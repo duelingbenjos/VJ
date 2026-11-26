@@ -128,43 +128,61 @@ warp_6=`{
 warp_7=`    float3 k = abs(frac(float3(h, h, h) + float3(1.0, 0.6667, 0.3333)) * 6.0 - float3(3.0, 3.0, 3.0)) - float3(1.0, 1.0, 1.0);
 warp_8=`    return v * lerp(float3(1.0, 1.0, 1.0), saturate(k), s);
 warp_9=`}
-warp_10=`sampler sampler_fw_bc_sdf_home;
-warp_11=`float bc_home(float2 p, float idx)
+warp_10=`sampler sampler_fw_bc_ph_home;
+warp_11=`float bc_ph_home(float2 p, float idx)
 warp_12=`{
 warp_13=`    float2 q = p + float2(0.5, 0.5);
 warp_14=`    float inb = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
-warp_15=`    q = clamp(q, float2(0.003, 0.003), float2(0.997, 0.997));
+warp_15=`    q = clamp(q, float2(0.004, 0.004), float2(0.996, 0.996));
 warp_16=`    float row = floor(idx / 4.0 + 0.001);
 warp_17=`    float col = idx - row * 4.0;
-warp_18=`    return tex2D(sampler_fw_bc_sdf_home, float2((col + q.x) * 0.25, (row + q.y) * 0.25)).x * inb;
+warp_18=`    return tex2D(sampler_fw_bc_ph_home, float2((col + q.x) / 4.0, (row + q.y) / 4.0)).x * inb;
 warp_19=`}
-warp_20=`shader_body
-warp_21=`{
-warp_22=`    float bcmark_w = 0.0;
-warp_23=`    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy / (1.0 + 0.04 * q1);
-warp_24=`    float jack = step(q30, 3.5);
-warp_25=`    float3 col = lerp(float3(0.42, 0.03, 0.08), float3(0.10, 0.0, 0.03), smoothstep(0.0, 0.6, length(c)));
-warp_26=`    float2 bu = float2(frac((c.x + 0.5) * 24.0) - 0.5, (abs(c.y) - 0.250) * 24.0);
-warp_27=`    float lit = max(step(0.5, frac((floor((c.x + 0.5) * 24.0) + q10 + q28) * 0.5)), jack);
-warp_28=`    col = lerp(col, lerp(float3(0.30, 0.16, 0.05), float3(1.0, 0.92, 0.55), lit), smoothstep(0.34, 0.26, length(bu)));
-warp_29=`    float fi = 0.0;
-warp_30=`    for (int i = 0; i < 3; i++)
-warp_31=`    {
-warp_32=`        float rp = lerp(lerp(q31, q32, step(0.5, fi)), q13, step(1.5, fi));
-warp_33=`        float2 w = float2((c.x - (fi - 1.0) * 0.29) / 0.20, c.y / 0.20);
-warp_34=`        float edge = max(abs(w.x) / 0.62, abs(w.y) / 0.98);
-warp_35=`        float v = w.y + rp;
-warp_36=`        float idx = lerp(floor(bc_hash(float2(floor(v + 0.5), fi * 7.0 + 3.0)) * 5.99), 3.0, jack);
-warp_37=`        float d = bc_home(float2(w.x, frac(v + 0.5) - 0.5) / 0.92, idx);
-warp_38=`        float3 win = lerp(float3(0.96, 0.93, 0.85), float3(1.0, 0.82, 0.18), jack * (0.6 + 0.4 * q9)) * (1.0 - 0.55 * w.y * w.y);
-warp_39=`        win = lerp(win, float3(0.10, 0.03, 0.05), smoothstep(0.47, 0.53, d));
-warp_40=`        win = lerp(win, float3(0.85, 0.05, 0.10), step(abs(w.y), 0.012));
-warp_41=`        col = lerp(col, win, step(edge, 1.0));
-warp_42=`        col = lerp(col, float3(1.0, 0.80, 0.20), step(abs(edge - 1.035), 0.035));
-warp_43=`        fi += 1.0;
-warp_44=`    }
-warp_45=`    ret = col;
-warp_46=`}
+warp_20=`sampler sampler_fw_bc_ph_home_sdf;
+warp_21=`float bc_ph_homed(float2 p, float idx)
+warp_22=`{
+warp_23=`    float2 q = p + float2(0.5, 0.5);
+warp_24=`    float inb = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
+warp_25=`    q = clamp(q, float2(0.003, 0.003), float2(0.997, 0.997));
+warp_26=`    float row = floor(idx / 4.0 + 0.001);
+warp_27=`    float col = idx - row * 4.0;
+warp_28=`    return tex2D(sampler_fw_bc_ph_home_sdf, float2((col + q.x) * 0.25, (row + q.y) * 0.25)).x * inb;
+warp_29=`}
+warp_30=`float3 bc_phink(float t, float3 inkd, float3 inkm, float3 inkl)
+warp_31=`{
+warp_32=`    float3 o = lerp(inkd, inkm, smoothstep(0.27, 0.33, t));
+warp_33=`    return lerp(o, inkl, smoothstep(0.59, 0.65, t));
+warp_34=`}
+warp_35=`shader_body
+warp_36=`{
+warp_37=`    float bcmark_w = 0.0;
+warp_38=`    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy / (1.0 + 0.04 * q1);
+warp_39=`    float jack = step(q30, 3.5);
+warp_40=`    float3 col = lerp(float3(0.42, 0.03, 0.08), float3(0.10, 0.0, 0.03), smoothstep(0.0, 0.6, length(c)));
+warp_41=`    float2 bu = float2(frac((c.x + 0.5) * 24.0) - 0.5, (abs(c.y) - 0.250) * 24.0);
+warp_42=`    float lit = max(step(0.5, frac((floor((c.x + 0.5) * 24.0) + q10 + q28) * 0.5)), jack);
+warp_43=`    col = lerp(col, lerp(float3(0.30, 0.16, 0.05), float3(1.0, 0.92, 0.55), lit), smoothstep(0.34, 0.26, length(bu)));
+warp_44=`    float fi = 0.0;
+warp_45=`    for (int i = 0; i < 3; i++)
+warp_46=`    {
+warp_47=`        float rp = lerp(lerp(q31, q32, step(0.5, fi)), q13, step(1.5, fi));
+warp_48=`        float2 w = float2((c.x - (fi - 1.0) * 0.29) / 0.20, c.y / 0.20);
+warp_49=`        float edge = max(abs(w.x) / 0.62, abs(w.y) / 0.98);
+warp_50=`        float v = w.y + rp;
+warp_51=`        float idx = lerp(floor(bc_hash(float2(floor(v + 0.5), fi * 7.0 + 3.0)) * 5.99), 3.0, jack);
+warp_52=`        float2 rq = float2(w.x, frac(v + 0.5) - 0.5) / 0.92;
+warp_53=`        float d = bc_ph_homed(rq, idx);
+warp_54=`        float tn = saturate((bc_ph_home(rq, idx) - 0.25) / 0.75);
+warp_55=`        float3 win = lerp(float3(0.96, 0.93, 0.85), float3(1.0, 0.82, 0.18), jack * (0.6 + 0.4 * q9)) * (1.0 - 0.55 * w.y * w.y);
+warp_56=`        float3 sym = bc_phink(tn, float3(0.10, 0.03, 0.05), float3(0.72, 0.08, 0.12), float3(1.0, 0.90, 0.70)) * (1.0 - 0.55 * w.y * w.y);
+warp_57=`        win = lerp(win, sym, smoothstep(0.47, 0.53, d));
+warp_58=`        win = lerp(win, float3(0.85, 0.05, 0.10), step(abs(w.y), 0.012));
+warp_59=`        col = lerp(col, win, step(edge, 1.0));
+warp_60=`        col = lerp(col, float3(1.0, 0.80, 0.20), step(abs(edge - 1.035), 0.035));
+warp_61=`        fi += 1.0;
+warp_62=`    }
+warp_63=`    ret = col;
+warp_64=`}
 comp_1=`shader_body
 comp_2=`{
 comp_3=`    float bcmark_c = 0.0;

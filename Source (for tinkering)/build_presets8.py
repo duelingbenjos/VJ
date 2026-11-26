@@ -14,6 +14,7 @@ one; BOG_OUT=<folder> builds somewhere else; BOG_MODE=k pins scene k."""
 import build_presets6 as V7
 from build_presets6 import *          # preset, MODEW, comp_k, C0, the H_ helpers and the atlases
 from build_presets import H_SLOGANS
+from photo_beasts import H_BEAST
 
 V7.PRESETS.clear()                    # this file builds only its own presets
 
@@ -89,7 +90,10 @@ RAINBOW = """    float cmx = max(col.x, max(col.y, col.z));
 @preset("11 Causeway Slogans", nmodes=4, every=12, init=["cw=0; kr=0;"],
         frame=["cw=cw+(0.35+0.6*energy+2.0*flash+3.0*drop)*dt; kr=kr+(0.2+2.0*flash)*dt; q31=cw; q18=kr;"])
 def p11c():
-    warp = H_SLOGANS + H_HASH + H_HSV + H_ROT + CAUSE + """shader_body
+    # 26 Nov evening (the party's theme is a deck of cards): in the kaleidoscope, a real court card (bc_cards) lit on
+    # the small LEDs in every slice, printed in the wall's inks, a new card every second flash.
+    from cards import H_CARDS, H_CARDINK
+    warp = H_SLOGANS + H_HASH + H_HSV + H_ROT + CAUSE + H_CARDS + H_CARDINK + """shader_body
 {
 """ + C0 + MODEW(4) + INKS + """    float wi = floor(q10 * 0.25) + floor(q12 * 30.0);
     float2 c0 = bc_rot(c, 0.05 * sin(q18 * 0.35));
@@ -133,6 +137,13 @@ def p11c():
     float rk = length((h3.zw - float2(q31 * 0.8, 0.0)) / 11.0);
     float lv3 = pow(sin(rk * 20.0 - q4 * 8.0) * 0.5 + 0.5, 2.0) * 0.8;
     float3 s3 = bc_column(h3.xy, h3.zw, lv3, lerp(nA, nC, step(0.5, frac(ks * 0.5))), nB, length(c));
+    float4 h3c = bc_hexc(kc * 70.0);
+    float2 kk3 = h3c.zw / 70.0;
+    float cidx = floor(q10 * 0.5) * 5.0 + floor(q12 * 12.0);
+    cidx = cidx - 12.0 * floor(cidx / 12.0);
+    float4 cd = bc_card(bc_rot(kk3 - float2(0.30, 0.0), 1.5708) / (0.17 + 0.012 * q1), cidx);
+    float3 led3 = bc_cardink(cd.xyz, nB, nA, nC, float3(0.0, 0.0, 0.0), float3(0.62, 0.56, 0.46)) * cd.w;
+    s3 = lerp(s3, bc_wall(kc, h3c, led3, nA, nB, 11.0, length(c)), step(0.02, cd.w));
     float4 h3b = bc_hexc(c * 62.0);
     float2 kb = h3b.zw / 62.0;
     float iw = wi - NSLOG * floor(wi / NSLOG);
@@ -211,78 +222,92 @@ def p15c():
 
 
 # ================================================================= 109 Causeway Puca
-# The causeway x Puca Morph (the shapeshifter). The eight animals traced from photographs (bc_puca: hare, stag,
-# raven, swan, owl, ram, black horse, wild goat) shown on the LED wall in three inks by their own tones. Scenes: one
-# big animal, turning into the next every fourth flash, column by column at random; three of them running across
-# the causeway; one at the far end of the causeway tunnel; and a turning kaleidoscope of the animal.
+# The causeway x Puca Morph (the shapeshifter): the animals cut out of photographs (photo_beasts.py: Puca Morph's
+# eight and eight more) on the LED wall, printed in three inks by their own tones. 26 Nov evening review: "lit, more
+# variants !!! Text is not readable most of the time". So every animal now has a bright rim and a border of unlit
+# LEDs round it, finer LEDs, and no kaleidoscope. Scenes: one big animal, turning into the next every fourth snare,
+# column by column at random; two running along the causeway, the near one big; one at the far end of the causeway
+# tunnel; and a heraldic pair facing each other, changing the same way.
 # kick: the cones pump, a white ring runs out, the runners bound. drop: rainbow.
-H_PUCA = atlas_fn("puca", 4, 2)
-PUCA = """float3 bc_beast(float2 p, float k, float3 i1, float3 i2, float3 i3)
+CPUCA = """float3 bc_cbeast(float2 p, float k, float3 i1, float3 i2, float3 i3)
 {
-    float fl = 1.0 - 2.0 * step(0.5, PUCA_FLIP);
-    float v = bc_puca(float2(p.x * fl, p.y), k);
-    float t = saturate((v - 0.25) / 0.75);
-    return step(0.15, v) * lerp(lerp(i3 * 0.55, i1, step(0.36, t)), i2, step(0.68, t));
+    float d = bc_bsdf(p, k);
+    float t = saturate((max(bc_btone(p, k), 0.16) - 0.25) / 0.75);
+    float3 o = lerp(lerp(i3 * 0.62, i1, step(0.26, t)), lerp(i2, float3(1.0, 1.0, 1.0), 0.40), step(0.58, t));
+    o = lerp(o, lerp(i2, float3(1.0, 1.0, 1.0), 0.55), step(d, RIM));
+    return o * step(0.5, d);
+}
+float bc_chalo(float2 p, float k)
+{
+    return smoothstep(0.24, 0.40, bc_bsdf(p, k));
+}
+float3 bc_cwall(float2 c, float4 h, float3 led, float hal, float3 inkA, float3 inkB, float big)
+{
+    float lit = step(0.02, max(led.x, max(led.y, led.z)));
+    return bc_wall(c, h, led, inkA, inkB, big, length(c)) * (1.0 - 0.88 * hal * (1.0 - lit));
 }
 """
-# which cells face left (1) and need flipping so every animal faces right
-PUCA_LEFT = [0, 0, 0, 0, 0, 0, 0, 0]
 
 
-def puca_flip():
-    terms = " + ".join("%d.0 * step(abs(k - %d.0), 0.5)" % (f, i) for i, f in enumerate(PUCA_LEFT) if f)
-    return "(" + (terms or "0.0") + ")"
+def cpuca(rim="0.60"):
+    return CPUCA.replace("RIM", rim)
 
 
 @preset("109 Causeway Puca", nmodes=4, every=12, init=["cw=0; lan=0; at=0;"],
         frame=["cw=cw+(0.35+0.6*energy+1.5*flash+3.0*drop)*dt; q31=cw;",
                "an=floor(scount/4); at=if(equal(an,lan),at,time); lan=an; q32=min(1,(time-at)/0.8); q13=an;"])
 def p109c():
-    warp = H_PUCA + H_HASH + H_HSV + H_ROT + CAUSE + PUCA.replace("PUCA_FLIP", puca_flip()) + """shader_body
+    warp = H_BEAST + H_HASH + H_HSV + H_ROT + CAUSE + cpuca() + """shader_body
 {
-""" + C0 + MODEW(4) + INKS + """    float k1 = q13 + floor(q12 * 8.0);
-    k1 = k1 - 8.0 * floor(k1 / 8.0);
-    float k0 = k1 - 1.0 + 8.0 * step(k1, 0.5);
-    float4 h0 = bc_hexc(c * 70.0);
-    float2 e0 = (h0.zw / 70.0 - float2(0.0, -0.015)) / 0.56;
+""" + C0 + MODEW(4) + INKS + """    float k1 = q13 + floor(q12 * 16.0);
+    k1 = k1 - 16.0 * floor(k1 / 16.0);
+    float k0 = k1 - 1.0 + 16.0 * step(k1, 0.5);
+    float4 h0 = bc_hexc(c * 96.0);
+    float2 e0 = (h0.zw / 96.0 - float2(0.0, -0.005)) / 0.54;
     float nw = step(bc_hash(h0.zw + float2(7.0, 3.0)), q32);
-    float3 led0 = lerp(bc_beast(e0, k0, nA, nC, nB), bc_beast(e0, k1, nA, nC, nB), nw);
-    float3 s0 = bc_wall(c, h0, led0, nA, nB, 7.0, length(c));
-    float4 h1 = bc_hexc(c * 80.0);
-    float2 kc1 = h1.zw / 80.0;
+    float3 led0 = lerp(bc_cbeast(e0, k0, nA, nC, nB), bc_cbeast(e0, k1, nA, nC, nB), nw);
+    float hal0 = lerp(bc_chalo(e0, k0), bc_chalo(e0, k1), nw);
+    float3 s0 = bc_cwall(c, h0, led0, hal0, nA, nB, 7.0);
+    float4 h1 = bc_hexc(c * 96.0);
+    float2 kc1 = h1.zw / 96.0;
     float3 led1 = float3(0.0, 0.0, 0.0);
-    float fi = 0.0;
-    for (int i = 0; i < 3; i++)
+    float hal1 = 0.0;
+    float fi = 1.0;
+    for (int i = 0; i < 2; i++)
     {
-        float sz = 0.22 + 0.07 * fi;
-        float run = q31 * (0.10 + 0.03 * fi) + fi * 0.37;
-        float x = -0.78 + frac(run) * 1.56;
-        float ak = floor(run) * 3.0 + fi * 2.0 + k1;
-        ak = ak - 8.0 * floor(ak / 8.0);
-        float bound = abs(sin(q31 * (3.0 + fi))) * 0.03 + q1 * 0.02;
-        float3 b = bc_beast((kc1 - float2(x, 0.16 - sz * 0.42 - bound)) / sz, ak, lerp(nA, nC, step(1.5, fi)), nC, nB);
-        led1 = lerp(led1, b, step(0.01, max(b.x, max(b.y, b.z))));
-        fi += 1.0;
+        float sz = 0.42 - 0.15 * fi;
+        float run = q31 * (0.085 - 0.02 * fi) + fi * 0.5;
+        float x = -0.80 + frac(run) * 1.60;
+        float ak = floor(run) * 5.0 + fi * 3.0 + k1;
+        ak = ak - 16.0 * floor(ak / 16.0);
+        float bound = abs(sin(q31 * (2.6 + fi))) * 0.022 + q1 * 0.015;
+        float2 bp = (kc1 - float2(x, 0.165 - sz * 0.46 - bound - 0.05 * fi)) / sz;
+        float3 b = bc_cbeast(bp, ak, lerp(nA, nC, fi), nC, nB) * (1.0 - 0.30 * fi);
+        float bl = step(0.01, max(b.x, max(b.y, b.z)));
+        hal1 = max(hal1 * (1.0 - bl), bc_chalo(bp, ak));
+        led1 = lerp(led1, b, bl);
+        fi -= 1.0;
     }
-    led1 = lerp(led1, nB * 0.35 * (0.5 + 0.5 * q1), step(0.175, kc1.y) * step(kc1.y, 0.19));
-    float3 s1 = bc_wall(c, h1, led1, nA, nB, 7.0, length(c));
+    float gnd = step(0.178, kc1.y) * step(kc1.y, 0.19) * step(max(led1.x, max(led1.y, led1.z)), 0.01);
+    led1 = lerp(led1, nB * 0.35 * (0.5 + 0.5 * q1), gnd);
+    float3 s1 = bc_cwall(c, h1, led1, hal1 * (1.0 - gnd), nA, nB, 7.0);
     float rr = length(c) + 0.0001;
     float aa = atan2(c.y, c.x) + q31 * 0.05;
     float4 h2 = bc_hexc(float2(aa * 3.8197186, -log(rr) * 3.5 + q31 * 1.3));
     float lv2 = pow(sin(h2.w * 1.4 - q4 * 7.0) * 0.5 + 0.5, 2.0) * 0.7 + q1 * 0.8 * step(abs(frac(h2.z / 6.0 + 0.0833) - 0.5), 0.09);
-    float3 s2 = bc_column(h2.xy, h2.zw, saturate(lv2), nA, nB, rr) * smoothstep(0.10, 0.22, rr);
-    float4 h2b = bc_hexc(c * 100.0);
-    float3 led2 = bc_beast((h2b.zw / 100.0) / (0.30 + 0.03 * q1), k1, nA, nC, nB);
-    s2 = lerp(s2, bc_wall(c, h2b, led2, nA, nB, 14.0, rr), smoothstep(0.20, 0.14, rr));
-    float ka = atan2(c.y, c.x) + q31 * 0.08;
-    float ks = floor(ka / 1.0471976);
-    float ka2 = ka - 1.0471976 * (ks + 0.5);
-    float2 kf = float2(cos(ka2), sin(ka2)) * length(c);
-    float4 h3 = bc_hexc(kf * 70.0);
-    float2 kk = h3.zw / 70.0;
-    float3 led3 = bc_beast(bc_rot(kk - float2(0.33, 0.0), 1.5708) / 0.26, k1, nA, nC, nB);
-    led3 = lerp(led3, bc_beast(kk / 0.20, k0, nC, nA, nB), step(length(kk), 0.11));
-    float3 s3 = bc_wall(kf, h3, led3, nA, nB, 7.0, length(c));
+    float3 s2 = bc_column(h2.xy, h2.zw, saturate(lv2), nA, nB, rr) * smoothstep(0.12, 0.25, rr);
+    float4 h2b = bc_hexc(c * 120.0);
+    float2 e2 = (h2b.zw / 120.0) / (0.38 + 0.03 * q1);
+    float3 led2 = bc_cbeast(e2, k1, nA, nC, nB);
+    s2 = lerp(s2, bc_cwall(c, h2b, led2, bc_chalo(e2, k1), nA, nB, 14.0), smoothstep(0.25, 0.18, rr));
+    float2 c3 = bc_rot(c, 0.035 * sin(q31 * 0.4));
+    float4 h3 = bc_hexc(c3 * 96.0);
+    float2 kk = h3.zw / 96.0;
+    float2 e3 = (float2(abs(kk.x), kk.y) - float2(0.24, 0.0)) / 0.45 * float2(-1.0, 1.0);
+    float nw3 = step(bc_hash(h3.zw + float2(3.0, 9.0)), q32);
+    float3 led3 = lerp(bc_cbeast(e3, k0, nC, nA, nB), bc_cbeast(e3, k1, nC, nA, nB), nw3);
+    float hal3 = lerp(bc_chalo(e3, k0), bc_chalo(e3, k1), nw3);
+    float3 s3 = bc_cwall(c3, h3, led3, hal3, nA, nB, 7.0);
     float3 col = s0 * m0 + s1 * m1 + s2 * m2 + s3 * m3;
 """ + RAINBOW + """    ret = col;
 }

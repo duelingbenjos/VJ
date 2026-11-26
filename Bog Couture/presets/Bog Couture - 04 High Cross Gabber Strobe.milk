@@ -130,24 +130,41 @@ warp_7=`    float row = floor(idx / 4.0 + 0.001);
 warp_8=`    float col = idx - row * 4.0;
 warp_9=`    return tex2D(sampler_fw_bc_celtic, float2((col + q.x) / 4.0, (row + q.y) / 2.0)).x * inb;
 warp_10=`}
-warp_11=`shader_body
-warp_12=`{
-warp_13=`    float bcmark_w = 0.0;
-warp_14=`    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-warp_15=`    float2 ecc = (uv - float2(0.5, 0.5)) * aspect.xy;
-warp_16=`    float ecs = sin(q14);
-warp_17=`    float ecn = cos(q14);
-warp_18=`    ecc = float2(ecc.x * ecn - ecc.y * ecs, ecc.x * ecs + ecc.y * ecn) * q13;
-warp_19=`    float2 euv = ecc / aspect.xy + float2(0.5, 0.5);
-warp_20=`    float3 echo = tex2D(sampler_main, euv).xyz * q16 * step(abs(euv.x - 0.5), 0.5) * step(abs(euv.y - 0.5), 0.5);
-warp_21=`    echo = lerp(echo, echo * float3(1.0, 0.42, 0.52), q7);
-warp_22=`    float idx = q10 - 8.0 * floor(q10 / 8.0);
-warp_23=`    float m = bc_celtic(c / (0.40 + 0.03 * q19), idx);
-warp_24=`    float rp = 0.10 + (1.0 - q9) * 0.5;
-warp_25=`    float3 col = echo + float3(1.0, 0.15, 0.25) * smoothstep(0.02, 0.0, abs(length(c) - rp)) * q9;
-warp_26=`    col = lerp(col, float3(0.96, 0.94, 0.86) * (0.8 + 0.4 * q9), m);
-warp_27=`    ret = col;
-warp_28=`}
+warp_11=`sampler sampler_fw_bc_ph_land;
+warp_12=`float bc_ph_land(float2 p, float idx)
+warp_13=`{
+warp_14=`    float2 q = p + float2(0.5, 0.5);
+warp_15=`    float inb = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
+warp_16=`    q = clamp(q, float2(0.004, 0.004), float2(0.996, 0.996));
+warp_17=`    float row = floor(idx / 4.0 + 0.001);
+warp_18=`    float col = idx - row * 4.0;
+warp_19=`    return tex2D(sampler_fw_bc_ph_land, float2((col + q.x) / 4.0, (row + q.y) / 4.0)).x * inb;
+warp_20=`}
+warp_21=`shader_body
+warp_22=`{
+warp_23=`    float bcmark_w = 0.0;
+warp_24=`    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
+warp_25=`    float2 ecc = (uv - float2(0.5, 0.5)) * aspect.xy;
+warp_26=`    float ecs = sin(q14);
+warp_27=`    float ecn = cos(q14);
+warp_28=`    ecc = float2(ecc.x * ecn - ecc.y * ecs, ecc.x * ecs + ecc.y * ecn) * q13;
+warp_29=`    float2 euv = ecc / aspect.xy + float2(0.5, 0.5);
+warp_30=`    float3 echo = tex2D(sampler_main, euv).xyz * q16 * step(abs(euv.x - 0.5), 0.5) * step(abs(euv.y - 0.5), 0.5);
+warp_31=`    echo = lerp(echo, echo * float3(1.0, 0.42, 0.52), q7);
+warp_32=`    float hstep = floor(q10 / 2.0);
+warp_33=`    float isreal = step(0.5, frac(q10 * 0.5));
+warp_34=`    float idx = hstep - 7.0 * floor(hstep / 7.0);
+warp_35=`    float m = bc_celtic(c / (0.40 + 0.03 * q19), idx) * (1.0 - isreal);
+warp_36=`    float ri = hstep - 4.0 * floor(hstep / 4.0);
+warp_37=`    float rc = 7.0 * step(ri, 0.5) + 4.0 * step(0.5, ri) * step(ri, 1.5) + 9.0 * step(1.5, ri) * step(ri, 2.5) + 12.0 * step(2.5, ri);
+warp_38=`    float rv = bc_ph_land(c / (0.50 + 0.03 * q19), rc);
+warp_39=`    float rs = smoothstep(0.10, 0.18, rv) * isreal;
+warp_40=`    float rp = 0.10 + (1.0 - q9) * 0.5;
+warp_41=`    float3 col = echo + float3(1.0, 0.15, 0.25) * smoothstep(0.02, 0.0, abs(length(c) - rp)) * q9;
+warp_42=`    col = lerp(col, float3(0.96, 0.94, 0.86) * (0.8 + 0.4 * q9), m);
+warp_43=`    col = lerp(col, float3(0.96, 0.94, 0.86) * (0.30 + 0.85 * saturate((rv - 0.25) / 0.75)) * (0.8 + 0.4 * q9), rs);
+warp_44=`    ret = col;
+warp_45=`}
 comp_1=`sampler sampler_fw_bc_knot;
 comp_2=`shader_body
 comp_3=`{

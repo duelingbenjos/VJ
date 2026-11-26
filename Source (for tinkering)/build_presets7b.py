@@ -640,15 +640,18 @@ shader_body
 
 
 # ================================================================= 102 Aran Hypercolour
-# The Aran jumper, in the dye that changes colour where it is warm. The knitting is real stitches: cables,
-# diamonds and moss. The warmth is kept from frame to frame, spreads and cools, and each stitch takes its
-# colour from the warmth under it. Modes: the front of the jumper; close on the centre cable; a Fair Isle
-# band of sheep (from a photograph) and zigzags; and the label, HYPERCOLOUR, PURE NEW WOOL.
-# kick: a warm spot over the heart. snare: a handprint, somewhere new each time. hats: sparks of warmth.
-# rolls: a band of warmth climbs the jumper. drop: the whole jumper flushes, in a new pair of colours, and
-# cools again.
-@preset("102 Aran Hypercolour", nmodes=4, every=12)
+# The Aran jumper, knitted in the dye that changes colour where it is warm (reworked 26 Nov evening: "needs more
+# variations & work"). The warmth is kept from frame to frame in the warp shader, spreads and cools; the comp shader
+# knits. Modes: a real Aran jumper laid flat (a public-domain photograph, bc_celtaran, its own cables giving the
+# relief); close on the centre panel, rope cables crossing over and under with diamonds, honeycomb and moss; a Fair
+# Isle band of sheep (from a photograph) and zigzags; the label, HYPERCOLOUR, PURE NEW WOOL; and the jumper in the
+# wash, tumbling behind the porthole with the suds. Five dye pairs, a new one on every drop: purple to pink, teal to
+# yellow, blue to turquoise, green to lemon, red to orange.
+# kick: a warm spot over the heart. snare: a handprint, somewhere new each time. hats: sparks of warmth (bubbles in
+# the wash). rolls: a band of warmth climbs the jumper. drop: the whole jumper flushes, in the new pair, and cools.
+@preset("102 Aran Hypercolour", nmodes=5, every=12, init=["dr=0;"], frame=["dr=dr+(0.6+1.2*energy+3.5*flash+6.0*drop)*dt; q31=dr;"])
 def p102():
+    H_ARAN = atlas_fn("celtaran", 1, 1)
     warp = H_HASH + H_ROT + """float bc_hand(float2 p)
 {
     float d = length((p - float2(0.0, 0.16)) * float2(1.0, 0.85)) - 0.30;
@@ -669,15 +672,16 @@ def p102():
 }
 shader_body
 {
-""" + C0 + """    float heat = tex2D(sampler_main, uv).x;
-    heat = lerp(heat, GetBlur1(uv).x, 0.18);
+""" + C0 + MODEW(5) + """    float2 su = lerp(uv, bc_rot(c, -0.035 * (1.0 + q1)) / aspect.xy + float2(0.5, 0.5), m4);
+    float heat = tex2D(sampler_main, su).x;
+    heat = lerp(heat, GetBlur1(su).x, 0.18);
     float rnd = tex2D(sampler_noise_lq, (floor(uv * texsize.xy) + float2(floor(frac(time * 7.13) * 256.0), floor(frac(time * 3.71) * 256.0)) + float2(0.5, 0.5)) / 256.0).x;
     heat -= 0.024 * step(0.78, rnd);
     float2 hc = float2((bc_hash(float2(q20, 1.0)) - 0.5) * 0.8, (bc_hash(float2(q20, 2.0)) - 0.5) * 0.36);
     float2 hq = bc_rot(c - hc, (bc_hash(float2(q20, 3.0)) - 0.5) * 1.2) / 0.20;
     hq.x *= lerp(1.0, -1.0, step(0.5, bc_hash(float2(q20, 4.0))));
     heat = max(heat, bc_hand(hq) * step(0.55, q19) * 0.95);
-    heat = max(heat, smoothstep(0.075, 0.02, length(c - float2(0.10, -0.04))) * q1 * 0.85);
+    heat = max(heat, smoothstep(0.075, 0.02, length(c - float2(0.07, -0.05))) * q1 * 0.85);
     heat = max(heat, step(0.9975, bc_hash(floor(c * 62.0) + float2(q28, 0.0))) * step(0.5, q21) * 0.9);
     heat = max(heat, smoothstep(0.03, 0.0, abs(c.y - 0.28 + frac(q11 * 0.5) * 0.56)) * saturate(q25 - 0.3) * 0.8);
     heat = max(heat, step(0.93, q23));
@@ -685,32 +689,63 @@ shader_body
     ret = float3(heat, heat, heat);
 }
 """
-    comp = H_TRACE2 + H_W11 + H_HASH + H_HSV + H_ROT + """shader_body
+    comp = H_ARAN + H_TRACE2 + H_W11 + H_HASH + H_HSV + H_ROT + """float bc_cable(float u, float y, float amp, float fq)
 {
-    float3 col = tex2D(sampler_main, uv).xyz;
+    float s = sin(y * fq);
+    float wA = smoothstep(0.42, 0.12, abs(u - amp * s));
+    float wB = smoothstep(0.42, 0.12, abs(u + amp * s));
+    float over = step(0.0, cos(y * fq));
+    float top = lerp(wB, wA, over);
+    float bot = lerp(wA, wB, over);
+    return max(top, bot * (1.0 - smoothstep(0.0, 0.6, top)) * 0.62);
+}
+float2 bc_rope(float x, float y, float A, float w, float fq)
+{
+    float s = sin(y * fq);
+    float over = step(0.0, cos(y * fq));
+    float dA = x - A * s;
+    float dB = x + A * s;
+    float d1 = lerp(dB, dA, over);
+    float d2 = lerp(dA, dB, over);
+    float in1 = step(abs(d1), w);
+    float in2 = step(abs(d2), w) * (1.0 - in1);
+    float d = lerp(d2, d1, in1);
+    float tube = sqrt(saturate(1.0 - (d / w) * (d / w)));
+    float2 sf = float2(frac(d + 0.5) - 0.5, frac(y) - 0.5);
+    float st = smoothstep(0.46, 0.20, abs(sf.y - (abs(sf.x) * 1.5 - 0.30)));
+    float shade = (0.25 + 0.75 * st) * (0.30 + 0.70 * tube) * lerp(0.62, 1.0, in1);
+    shade *= 1.0 - 0.45 * in2 * smoothstep(w + 0.8, w, abs(d1));
+    return float2(saturate(in1 + in2), shade);
+}
+shader_body
+{
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-""" + MODEW(4) + """    float N = lerp(62.0, 15.0, m1);
-    float2 k = float2(c.x * N, c.y * N * 0.82);
+""" + MODEW(5) + """    float pk = q24 - 5.0 * floor(q24 / 5.0);
+    float hcold = lerp(lerp(lerp(0.78, 0.50, step(0.5, pk)), lerp(0.62, 0.36, step(2.5, pk)), step(1.5, pk)), 0.99, step(3.5, pk));
+    float hhot = lerp(lerp(lerp(0.92, 0.15, step(0.5, pk)), lerp(0.48, 0.17, step(2.5, pk)), step(1.5, pk)), 0.08, step(3.5, pk));
+    float3 cold = bc_hsv(hcold, 0.80, 0.62);
+    float3 hot = bc_hsv(hhot, 0.55, 1.0);
+    float2 kc = lerp(c, bc_rot(c, q31 * 0.35), m4);
+    float N = 52.0 * (m0 + m3) + 15.0 * m1 + 50.0 * m2 + 30.0 * m4;
+    float2 k = float2(kc.x * N, kc.y * N * 0.82);
     float2 kid = floor(k);
     float2 f = frac(k) - float2(0.5, 0.5);
-    float2 huv = (kid + float2(0.5, 0.5)) / float2(N, N * 0.82) / aspect.xy + float2(0.5, 0.5);
+    float2 huv = (kid + float2(0.5, 0.5)) / float2(N, N * 0.82);
+    huv = lerp(huv, bc_rot(huv, -q31 * 0.35), m4) / aspect.xy + float2(0.5, 0.5);
     float heat = saturate(tex2D(sampler_main, huv).x + (bc_hash(kid) - 0.5) * 0.12);
-    float yarn = smoothstep(0.46, 0.22, abs(f.y - (abs(f.x) * 1.5 - 0.30)));
-    yarn *= 1.0 - 0.18 * m1 * step(0.5, frac((f.x * sign(f.x) * 1.5 - f.y) * 5.0));
+    float yarn = smoothstep(0.46, 0.20, abs(f.y - (abs(f.x) * 1.5 - 0.30)));
+    float leg = 0.86 + 0.14 * sign(-f.x) + 0.12 * smoothstep(0.20, 0.0, abs(f.y - (abs(f.x) * 1.5 - 0.30)));
     float fuzz = 0.85 + 0.15 * tex2D(sampler_noise_hq, k * 0.21).x;
     float ax = abs(kid.x + 0.5);
-    float u1 = (kid.x + 0.5) / 4.0;
-    float a1 = 0.45 * sin(kid.y * 0.42);
-    float cab1 = max(smoothstep(0.42, 0.15, abs(u1 - a1)), smoothstep(0.42, 0.15, abs(u1 + a1))) * step(ax, 4.0);
-    float u2 = (ax - 17.0) / 3.0;
-    float a2 = 0.45 * sin(kid.y * 0.60);
-    float cab2 = max(smoothstep(0.45, 0.15, abs(u2 - a2)), smoothstep(0.45, 0.15, abs(u2 + a2))) * step(14.0, ax) * step(ax, 20.0);
+    float cab1 = bc_cable((kid.x + 0.5) / 4.0, kid.y, 0.45, 0.42) * step(ax, 4.0);
+    float cab2 = bc_cable((ax - 17.0) / 3.0, kid.y + 3.0 * step(kid.x, 0.0), 0.45, 0.60) * step(14.0, ax) * step(ax, 20.0);
     float gut = step(abs(ax - 4.5), 0.6) + step(abs(ax - 13.5), 0.6) + step(abs(ax - 20.5), 0.6);
     float dl = min(abs(frac((kid.x + kid.y) / 8.0) - 0.5), abs(frac((kid.x - kid.y) / 8.0) - 0.5)) * 8.0;
-    float dia = (step(dl, 0.9) + 0.25 * step(0.9, dl) * step(0.5, frac((kid.x + kid.y) * 0.5))) * step(5.0, ax) * step(ax, 13.0);
-    float moss = 0.40 * step(0.5, frac((floor(kid.x * 0.5) + floor(kid.y * 0.5)) * 0.5)) * step(21.0, ax);
-    float aran = saturate(cab1 + cab2 + dia + moss) - 0.5 * saturate(gut);
-    float relief = aran * saturate(m0 + m1) + 0.5 * saturate(m2 + m3);
+    float dia = (step(dl, 0.9) + 0.30 * step(0.9, dl) * step(0.5, frac((kid.x + kid.y) * 0.5))) * step(5.0, ax) * step(ax, 13.0);
+    float hcomb = 0.55 * step(0.5, frac(floor(kid.y / 3.0) * 0.5 + floor((kid.x + 0.5 * floor(kid.y / 3.0)) / 2.0) * 0.5)) * step(21.0, ax) * step(ax, 26.0);
+    float moss = 0.40 * step(0.5, frac((floor(kid.x * 0.5) + floor(kid.y * 0.5)) * 0.5)) * step(26.0, ax);
+    float aran = saturate(cab1 + cab2 + dia + hcomb + moss) - 0.5 * saturate(gut);
+    float relief = aran * saturate(m0 + m1 + m4) + 0.5 * saturate(m2 + m3);
     float yb = kid.y - 14.0 * floor(kid.y / 14.0);
     float stripe = step(yb, 1.5);
     float zig = step(abs(abs(frac(kid.x / 6.0) * 6.0 - 3.0) - (yb - 2.0)), 0.6) * step(1.5, yb) * step(yb, 4.5);
@@ -718,22 +753,74 @@ shader_body
     float2 shp = float2((frac(kid.x / 14.0) * 14.0 + 0.5 - 7.0) / 12.0 * lerp(1.0, -1.0, step(0.5, frac(sx * 0.5))), (yb - 9.5) / 9.5);
     float sheep = step(0.12, bc_trace2(shp, 0.0)) * step(4.5, yb);
     float fair = saturate(stripe + zig + sheep) * m2;
-    float hue = frac(0.74 + q24 * 0.31);
-    float3 cold = bc_hsv(hue, 0.70, 0.62);
-    float3 hot = bc_hsv(hue + 0.17, 0.55, 1.0);
     float3 dye = lerp(cold, hot, smoothstep(0.18, 0.55, heat));
-    dye = lerp(dye, lerp(float3(0.94, 0.91, 0.82), float3(0.80, 0.15, 0.12), stripe), fair);
-    col = dye * (0.30 + 0.70 * yarn) * (0.62 + 0.38 * relief) * fuzz;
+    dye = lerp(dye, lerp(float3(0.94, 0.91, 0.82), lerp(float3(0.80, 0.15, 0.12), dye, 0.5), stripe), fair);
+    float3 col = dye * (0.28 + 0.72 * yarn) * leg * (0.58 + 0.42 * relief) * fuzz;
+    if (m1 > 0.001)
+    {
+        float2 rc = bc_rope(k.x, k.y, 2.3, 1.7, 0.40);
+        float2 rl = bc_rope(abs(k.x) - 8.5, k.y + 3.0 * step(k.x, 0.0), 1.1, 1.0, 0.62);
+        float purl = smoothstep(0.40, 0.05, abs(f.y)) * (0.55 + 0.45 * abs(sin((f.x + 0.5) * 3.14159)));
+        float3 cc = dye * (0.16 + 0.30 * purl);
+        cc = lerp(cc, dye * rl.y * 1.15, rl.x);
+        cc = lerp(cc, dye * rc.y * 1.20, rc.x);
+        col = lerp(col, cc * fuzz, m1);
+    }
+    if (m0 > 0.001)
+    {
+        float2 jp = (c - float2(0.0, 0.005)) / 0.58;
+        float jv = bc_celtaran(jp, 0.0);
+        float jm = smoothstep(0.08, 0.16, jv);
+        float jt = saturate((jv - 0.25) / 0.75);
+        float jh = tex2D(sampler_main, uv).x;
+        float3 jd = lerp(cold, hot, smoothstep(0.18, 0.55, jh));
+        float2 fk = frac(float2(c.x * 110.0, c.y * 90.0)) - float2(0.5, 0.5);
+        float fy = smoothstep(0.46, 0.20, abs(fk.y - (abs(fk.x) * 1.5 - 0.30)));
+        float3 jc = jd * (0.10 + 1.25 * pow(jt, 1.2)) * (0.80 + 0.20 * fy);
+        float2 wv = frac(float2(c.x + c.y, c.x - c.y) * 70.0);
+        float3 bg = lerp(float3(0.10, 0.07, 0.06), float3(0.16, 0.12, 0.09), step(0.5, wv.x) * step(0.5, wv.y) + 0.3 * step(0.5, wv.x));
+        bg = lerp(bg, jd * 0.35, smoothstep(0.30, 0.9, jh) * 0.5);
+        float shadow = smoothstep(0.04, 0.16, bc_celtaran(jp - float2(0.018, -0.022), 0.0));
+        bg *= 1.0 - 0.55 * shadow;
+        col = lerp(col, lerp(bg, jc, jm), m0);
+    }
     float2 lb = abs(c - float2(0.0, 0.01)) - float2(0.27, 0.105);
     float inl = step(max(lb.x, lb.y), 0.0) * m3;
     float3 lab = float3(0.95, 0.94, 0.89) * (0.94 + 0.06 * step(0.5, frac(c.y * 240.0)));
     lab = lerp(lab, float3(0.75, 0.70, 0.55), step(-0.012, max(lb.x, lb.y)) * step(0.5, frac((c.x + c.y) * 60.0)));
     float lheat = tex2D(sampler_main, uv).x;
     float lg = bc_words11((c - float2(0.0, -0.022)) / float2(0.46, 0.115), 14.0);
-    lab = lerp(lab, lerp(bc_hsv(hue, 0.85, 0.75), bc_hsv(hue + 0.17, 0.80, 1.0), smoothstep(0.15, 0.5, lheat)), lg);
+    lab = lerp(lab, lerp(cold, hot, smoothstep(0.15, 0.5, lheat)), lg);
     lab = lerp(lab, float3(0.35, 0.33, 0.30), bc_words11((c - float2(0.0, 0.062)) / float2(0.24, 0.06), 15.0));
     col = lerp(col, float3(0.0, 0.0, 0.0), 0.35 * step(max(abs(c.x - 0.006) - 0.27, abs(c.y - 0.018) - 0.105), 0.0) * m3 * (1.0 - step(max(lb.x, lb.y), 0.0)));
     col = lerp(col, lab, inl);
+    if (m4 > 0.001)
+    {
+        float r = length(c);
+        float R = 0.235;
+        float2 jp = bc_rot(c, q31 * 0.35) / 0.40;
+        float jv = bc_celtaran(jp, 0.0);
+        float jt = saturate((jv - 0.25) / 0.75);
+        float3 tumble = lerp(col * 0.55, lerp(cold, hot, smoothstep(0.18, 0.55, tex2D(sampler_main, uv).x)) * (0.15 + 1.1 * jt), smoothstep(0.08, 0.16, jv));
+        float bub = 0.0;
+        float fb = 0.0;
+        for (int b = 0; b < 7; b++)
+        {
+            float h1 = bc_hash(float2(fb, floor(q28 / 7.0)));
+            float2 bp = float2((h1 - 0.5) * 0.36, 0.20 - frac(q11 * (0.12 + 0.05 * h1) + h1) * 0.42);
+            float br = 0.012 + 0.020 * bc_hash(float2(fb, 3.0));
+            bub += smoothstep(0.006, 0.0, abs(length(c - bp) - br)) + 0.5 * step(length(c - bp - float2(-0.3, -0.3) * br), br * 0.25);
+            fb += 1.0;
+        }
+        tumble += float3(0.9, 0.95, 1.0) * saturate(bub) * (0.5 + 0.5 * q21);
+        tumble *= 0.85 + 0.15 * smoothstep(R, 0.0, r);
+        float ring = smoothstep(0.004, 0.0, r - R - 0.036) * step(R, r);
+        float3 chrome = float3(0.62, 0.64, 0.70) * (0.55 + 0.45 * sin(atan2(c.y, c.x) * 2.0 + 1.2)) + float3(1.0, 1.0, 1.0) * smoothstep(0.006, 0.0, abs(r - R - 0.012)) * 0.4;
+        float3 front = float3(0.30, 0.31, 0.34) * (0.85 + 0.15 * c.y) + float3(1.0, 1.0, 1.0) * 0.03 * step(0.5, frac(c.x * 6.0));
+        float3 wash = lerp(lerp(front, chrome, ring), tumble, step(r, R));
+        wash += float3(1.0, 1.0, 1.0) * 0.18 * smoothstep(0.08, 0.0, length(c - float2(-0.09, -0.11))) * step(r, R);
+        col = lerp(col, wash, m4);
+    }
     col *= 1.0 - 0.45 * dot(c, c);
     ret = col;
 }

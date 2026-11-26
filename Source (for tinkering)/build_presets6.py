@@ -13,6 +13,7 @@ Lettering: bc_words5 (90s telly), 6 (Celtic mist), 7 (viewers' letters), 8 (quot
 from build_presets import H_ROT, H_HASH, H_HSV, H_KNOT, H_WORDS, COMP_POST, atlas_fn, write_preset
 from build_presets3 import sdf_fn
 from build_presets5 import H_SIGNS, H_TTX
+from photo_beasts import H_BEAST
 
 H_HEADS = atlas_fn("heads", 4, 2)
 H_TRACE = atlas_fn("trace", 4, 2)
@@ -291,9 +292,12 @@ shader_body
 # 16 October 1843: Hamilton scratches i2 = j2 = k2 = ijk = -1 into Broom Bridge. Quaternions turn things in space,
 # so the hero is a wire globe that turns about one axis, then another, then the third. Modes: the bridge over the
 # canal at night with the formula glowing in the stone; the globe; Hamilton in chalk on a slate with the formula;
-# and four globes nested inside each other, each turning its own way.
-# kick: the globe changes axis. snare: its lines flash. hats: stars. drop: the globe bursts outward and re-forms.
-@preset("59 Hamilton's Bridge", nmodes=4, every=12, init=["ra=0; rb=0; rc=0;"],
+# four globes nested inside each other, each turning its own way; (added 26 Nov 2026, "expand that shit") the
+# tesseract, a four-dimensional cube turned by two quaternions at once, its edges in the colours of i, j, k and the
+# fourth axis; and a quaternion Julia set, a slice through it drifting in four dimensions so its shape keeps melting.
+# kick: the globe changes axis. snare: its lines flash. hats: stars. drop: the globe bursts outward and re-forms,
+# the tesseract turns inside out.
+@preset("59 Hamilton's Bridge", nmodes=6, every=12, init=["ra=0; rb=0; rc=0;"],
         frame=["ax=bcount-3*floor(bcount/3); sp=(0.5+1.0*energy+3.0*flash)*dt;",
                "ra=ra+sp*equal(ax,0); rb=rb+sp*equal(ax,1); rc=rc+sp*equal(ax,2); q31=ra; q32=rb; q13=rc;"])
 def p59():
@@ -310,14 +314,38 @@ def p59():
     float grid = smoothstep(0.10, 0.02, min(lat, lon * sqrt(max(1.0 - n.y * n.y, 0.0)) * 2.0 + 0.0));
     return (grid * (0.45 + 0.55 * zz) + smoothstep(0.06, 0.0, abs(d2 - 0.96))) * step(d2, 1.0);
 }
+float2 bc_t4(float4 v, float4 an)
+{
+    float2 xw = bc_rot(float2(v.x, v.w), an.x);
+    v.x = xw.x;
+    v.w = xw.y;
+    float2 yw = bc_rot(float2(v.y, v.w), an.y);
+    v.y = yw.x;
+    v.w = yw.y;
+    float2 zw = bc_rot(float2(v.z, v.w), an.z);
+    v.z = zw.x;
+    v.w = zw.y;
+    float2 xz = bc_rot(float2(v.x, v.z), an.w);
+    v.x = xz.x;
+    v.z = xz.y;
+    float3 p = v.xyz / (4.0 - v.w);
+    return p.xy / (4.5 - p.z) * 6.0;
+}
+float bc_seg(float2 p, float2 a, float2 b)
+{
+    float2 pa = p - a;
+    float2 ba = b - a;
+    float h = saturate(dot(pa, ba) / max(dot(ba, ba), 0.000001));
+    return length(pa - ba * h);
+}
 shader_body
 {
-""" + C0 + MODEW(4) + """    float hb = frac(0.55 + q24 * 0.19);
+""" + C0 + MODEW(6) + """    float hb = frac(0.55 + q24 * 0.19);
     float3 neon = bc_hsv(hb, 0.75, 1.0);
     float3 warm = bc_hsv(hb + 0.52, 0.7, 1.0);
     float3 col = lerp(float3(0.02, 0.02, 0.07), float3(0.07, 0.05, 0.16), saturate(0.3 - c.y * 2.0));
     col += float3(1.0, 1.0, 1.0) * step(0.9985, bc_hash(floor(c * 240.0))) * (0.4 + 0.9 * q21);
-    float form = bc_words8((c - float2(0.0, m0 * -0.015 + m1 * 0.215 + m2 * 0.19 + m3 * 0.225)) / (float2(0.52, 0.13) * (1.0 + 0.3 * m2)), 9.0);
+    float form = bc_words8((c - float2(0.0, m0 * -0.015 + m1 * 0.215 + m2 * 0.19 + (m3 + m4 + m5) * 0.225)) / (float2(0.52, 0.13) * (1.0 + 0.3 * m2)), 9.0);
     float below = step(0.085, c.y);
     float2 bq = float2(c.x + below * 0.008 * sin(c.y * 120.0 + q11 * 3.0), 0.085 - abs(c.y - 0.085));
     float arch = step(length(float2(bq.x, (bq.y - 0.085) * 1.5)), 0.17);
@@ -339,7 +367,60 @@ shader_body
     slate = lerp(slate, float3(0.92, 0.94, 0.88), chalk * 0.9);
     slate += neon * bc_globe((c - float2(0.25, -0.07)) / 0.11, 0.0, 6.0) * 0.9;
     col = lerp(col, slate, m2);
-    col = lerp(col, lerp(warm, float3(0.95, 0.96, 0.9), m2), form * (m1 + m2 + m3));
+    float3 i3 = float3(0.15, 0.85, 1.0);
+    float3 j3 = float3(1.0, 0.25, 0.70);
+    float3 k3 = float3(1.0, 0.80, 0.20);
+    float3 tess = float3(0.0, 0.0, 0.0);
+    if (m4 > 0.001)
+    {
+        float4 an4 = float4(q31 * 0.55, q32 * 0.45, q13 * 0.50, q11 * 0.15 + q23 * 3.0);
+        float2 tp = (c - float2(0.0, -0.03)) / (0.30 * (1.0 + 0.06 * q1));
+        float fv = 0.0;
+        for (int i = 0; i < 16; i++)
+        {
+            float b0 = step(0.5, frac(fv * 0.5));
+            float b1 = step(0.5, frac(floor(fv * 0.5) * 0.5));
+            float b2 = step(0.5, frac(floor(fv * 0.25) * 0.5));
+            float b3 = step(0.5, frac(floor(fv * 0.125) * 0.5));
+            float4 v4 = float4(b0, b1, b2, b3) * 2.0 - float4(1.0, 1.0, 1.0, 1.0);
+            float2 P = bc_t4(v4, an4);
+            float d0 = bc_seg(tp, P, bc_t4(v4 + float4(2.0, 0.0, 0.0, 0.0), an4)) + b0 * 9.0;
+            float d1 = bc_seg(tp, P, bc_t4(v4 + float4(0.0, 2.0, 0.0, 0.0), an4)) + b1 * 9.0;
+            float d2 = bc_seg(tp, P, bc_t4(v4 + float4(0.0, 0.0, 2.0, 0.0), an4)) + b2 * 9.0;
+            float d3 = bc_seg(tp, P, bc_t4(v4 + float4(0.0, 0.0, 0.0, 2.0), an4)) + b3 * 9.0;
+            tess += i3 * (smoothstep(0.014, 0.005, d0) + 0.22 * smoothstep(0.07, 0.0, d0));
+            tess += j3 * (smoothstep(0.014, 0.005, d1) + 0.22 * smoothstep(0.07, 0.0, d1));
+            tess += k3 * (smoothstep(0.014, 0.005, d2) + 0.22 * smoothstep(0.07, 0.0, d2));
+            tess += float3(0.9, 0.9, 1.0) * (smoothstep(0.014, 0.005, d3) + 0.22 * smoothstep(0.07, 0.0, d3));
+            tess += float3(1.0, 1.0, 1.0) * smoothstep(0.035, 0.012, length(tp - P)) * (0.5 + 1.0 * q19);
+            fv += 1.0;
+        }
+    }
+    col += tess * m4 * (1.0 + 0.6 * q19);
+    float3 jul = float3(0.0, 0.0, 0.0);
+    if (m5 > 0.001)
+    {
+        float2 jc = bc_rot(c, q11 * 0.05) * 3.2;
+        float4 z = float4(jc.x, jc.y, 0.22 * sin(q11 * 0.11), 0.16 * cos(q11 * 0.07));
+        float4 qc = float4(-0.74 + 0.07 * sin(q31 * 0.4), 0.13 + 0.07 * cos(q32 * 0.5), 0.10 * sin(q13 * 0.6), 0.05 * q3 + 0.03 * q1);
+        float it = 0.0;
+        float esc = 0.0;
+        float trap = 9.0;
+        for (int j = 0; j < 40; j++)
+        {
+            float3 vz = z.yzw;
+            z = float4(z.x * z.x - dot(vz, vz), 2.0 * z.x * vz) + qc;
+            esc = max(esc, step(4.0, dot(z, z)));
+            it += 1.0 - esc;
+            trap = lerp(min(trap, dot(z.xy, z.xy)), trap, esc);
+            z = lerp(z, float4(2.0, 0.0, 0.0, 0.0), esc);
+        }
+        float tj = it / 40.0;
+        jul = bc_hsv(tj * 2.2 + hb + q11 * 0.03, 0.80, pow(tj, 0.45)) * esc * (1.0 + 0.6 * q19 * smoothstep(0.1, 0.0, abs(frac(tj * 6.0 - q11 * 0.5) - 0.5)));
+        jul += bc_hsv(hb + 0.5 + sqrt(trap) * 1.2 - q11 * 0.04, 0.75, 0.18 + 0.55 * smoothstep(0.6, 0.0, sqrt(trap))) * (1.0 - esc);
+    }
+    col = lerp(col, jul + col * 0.3, m5);
+    col = lerp(col, lerp(warm, float3(0.95, 0.96, 0.9), m2), form * (m1 + m2 + m3 + m4 + m5));
     ret = col;
 }
 """
@@ -1458,7 +1539,10 @@ shader_body
 # dark vellum and inks that glow, until the next drop turns it back.
 @preset("79 Book of Kells Rave", nmodes=4, every=12, init=["bk=0;"], frame=["bk=bk+(0.08+0.12*energy+0.3*flash)*dt; q31=bk;"])
 def p79():
-    warp = H_W6 + H_KNOT + H_HASH + H_HSV + H_ROT + sdf_fn("celtic") + """shader_body
+    # 26 Nov evening review: "use traced images for the animals". The animals running the border are cut out of
+    # photographs (photo_beasts.py): peacock, bull calf, eagle, cat, wolfhound after a hare, salmon, cockerel, as in
+    # the margins of the book, coloured by their own tones in verdigris or red, lapis and gold, inked and dotted.
+    warp = H_W6 + H_KNOT + H_HASH + H_HSV + H_ROT + sdf_fn("celtic") + H_BEAST + """shader_body
 {
 """ + C0 + MODEW(4) + """    float night = step(0.5, frac(q24 * 0.5));
     float3 vel = lerp(float3(0.90, 0.82, 0.62), float3(0.07, 0.05, 0.10), night) * (0.88 + 0.16 * tex2D(sampler_noise_hq, c * 1.2).x);
@@ -1492,13 +1576,28 @@ def p79():
     carpet = lerp(carpet, lerp(gold, redl * glowk, spir), step(rr, 0.055));
     carpet = lerp(carpet, ink, smoothstep(0.005, 0.002, abs(rr - 0.055)));
     float trk = frac(atan2(c.y * 1.9, c.x) * 0.1591549 + 0.5 + q31 * 0.05);
-    float seg = (frac(trk * 8.0) - 0.5) / 8.0 * 6.2832;
-    float rad2 = length(float2(c.x, c.y * 1.9));
-    float2 ap = float2(rad2 * sin(seg) * 1.0, 0.33 - rad2) / 0.22;
-    float ad = bc_celtic(float2(-ap.x, ap.y), 8.0 + floor(trk * 8.0) - 8.0 * floor(floor(trk * 8.0) / 8.0));
-    float dots = step(length(frac(c * 55.0) - float2(0.5, 0.5)), 0.28 + 0.15 * q19) * smoothstep(0.10, 0.0, abs(ad - 0.40));
-    float3 loose = lerp(col, lerp(ink, verd * glowk, 0.35), smoothstep(0.47, 0.53, ad));
-    loose = lerp(loose, redl * glowk, dots);
+    float tk8 = trk * 8.0;
+    float kb = floor(tk8);
+    float kn = kb + lerp(-1.0, 1.0, step(0.5, frac(tk8)));
+    float dotm = step(length(frac(c * 55.0) - float2(0.5, 0.5)), 0.28 + 0.15 * q19);
+    float3 loose = col;
+    float asel = 0.0;
+    for (int ai = 0; ai < 2; ai++)
+    {
+        float kq = lerp(kn, kb, asel);
+        float thc = ((kq + 0.5) / 8.0 - 0.5 - q31 * 0.05) * 6.2831853;
+        float2 aq = (c - float2(cos(thc), sin(thc) / 1.9) * 0.33) / 0.21 * float2(1.0 - 2.0 * step(sin(thc), 0.0), 1.0);
+        float kt = kq - 8.0 * floor(kq / 8.0);
+        float an = lerp(lerp(lerp(14.0, 13.0, step(0.5, kt)), lerp(9.0, 10.0, step(2.5, kt)), step(1.5, kt)), lerp(lerp(12.0, 0.0, step(4.5, kt)), lerp(11.0, 15.0, step(6.5, kt)), step(5.5, kt)), step(3.5, kt));
+        float ad = bc_bsdf(aq, an);
+        float3 apr = bc_bprint(max(bc_btone(aq, an), 0.16));
+        float3 amid = lerp(verd, redl, step(0.5, frac(kt * 0.5)));
+        float3 acol = lerp(lerp(amid, lapis, apr.z), gold, apr.y) * glowk;
+        loose = lerp(loose, redl * glowk, dotm * smoothstep(0.10, 0.0, abs(ad - 0.40)));
+        loose = lerp(loose, acol, smoothstep(0.47, 0.53, ad));
+        loose = lerp(loose, ink, smoothstep(0.04, 0.0, abs(ad - 0.5)));
+        asel += 1.0;
+    }
     float l1 = bc_words6((c - float2(0.08, -0.09)) / float2(0.62, 0.155), 9.0);
     float l2 = bc_words6((c - float2(0.08, 0.06)) / float2(0.62, 0.155), 12.0);
     float id2 = bc_celtic((c - float2(-0.32, -0.02)) / 0.22, 1.0);

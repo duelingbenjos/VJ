@@ -11,10 +11,12 @@
 //
 // Markup inside a line, each tag takes no space:  {r}{g}{y}{b}{m}{c}{w}{k} text colour   {R}..{W}{K} background
 //   {d} double height from here to the end of the row (leave the next row empty)   {f} flash   {s} steady   {t12} jump to column 12
+//   {j12} jump to column 12 without painting the cells passed over (for labels laid over mosaic art)
 // usage: make_bogtext <out.png>
 import AppKit
 
-let CW = 6, CH = 10, COLS = 40, ROWS = 25, PW = 240, PH = 250, AW = 960, AH = 750
+let CW = 6, CH = 10, COLS = 40, ROWS = 25, PW = 240, PH = 250
+var AW = 960, AH = 750          // the sheet being drawn: bc_ttx first, then bc_ttx2 (960 x 1500)
 let palette: [Character: (UInt8, UInt8, UInt8)] = ["k": (0, 0, 0), "r": (255, 0, 0), "g": (0, 255, 0), "y": (255, 255, 0),
                                                    "b": (0, 0, 255), "m": (255, 0, 255), "c": (0, 255, 255), "w": (255, 255, 255), "x": (60, 60, 60)]
 var atlas = [UInt8](repeating: 0, count: AW * AH * 4)
@@ -68,6 +70,7 @@ func line(_ page: Int, _ row: Int, _ text: String) {
         while let t = it.next(), t != "}" { tag.append(t) }
         if tag == "d" { dbl = true } else if tag == "f" { flash = true } else if tag == "s" { flash = false }
         else if tag.hasPrefix("t"), let n = Int(tag.dropFirst()) { while col < n { cell(" ") } }
+        else if tag.hasPrefix("j"), let n = Int(tag.dropFirst()) { col = n }
         else if let c = tag.first, tag.count == 1 { if c.isUppercase { bg = Character(c.lowercased()) } else { fg = c } }
     }
     if bg != "k" { while col < COLS { cell(" ") } }       // a coloured background runs to the end of the row
@@ -184,7 +187,287 @@ line(10, 24, "{c}  Voting by the lads in the chipper")
 // ---- font sheet
 line(7, 0, "{w}0123456789:/.-%")
 
-let out = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: AW, pixelsHigh: AH, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
-                           isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: AW * 4, bitsPerPixel: 32)!
-atlas.withUnsafeBufferPointer { src in out.bitmapData!.update(from: src.baseAddress!, count: atlas.count) }
-try! out.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: CommandLine.arguments[1]))
+// ================================================================= bc_ttx2.png: a page per preset (presets 86-100, 26 Nov 2026 evening)
+// Benji: "Errortext all of those are absolutely lit. Each page deserves its own preset complete with progressions."
+// A 4 x 7 atlas (960 x 1750) of the same 240 x 250 pages. The shaders (build_presets9e.py) add what moves: the page
+// number and clock in the header, the cursor and highlights, lines typing in, BPM figures, the weather, the race,
+// the cards, the trains. Areas they draw into are left empty here.
+//   0 P100 index            1-4 P101 news 1/4-4/4      5 P160 weather map       6 P161 weather, towns
+//   7 P162 weather outlook  8 P200 sport, latest       9 P201 sport, table      10 P202 racing, Gowran Park
+//   11 P300 TV KILKENNY ONE 12 P301 KILKENNY TWO, radio 13 P302 Top of the Pots   14 P180 travel map
+//   15 P181 departures      16 P182 lost property      17-19 P190 horoscopes     20 P400 tonight's hand
+//   21 P401 whist drive     22 live strings (NEWSFLASH, poker hands, weather lines)
+//   23 font row 0 "0123456789:/.-%+ ", row 1 "ABCDEFGHIJKLMNOPQRSTUVWXYZ'!?&", then more live strings
+//   24 Ireland at full page height (44 x 75 blocks), the big weather map
+// The two Ireland maps are the land in a NASA MODIS picture (Ireland, 26 July 2017, public domain), cut to blocks by
+// counting land pixels in each block (Source (for tinkering)/landgrid.swift).
+func drawPages2() {
+    let eireS = ["..................#..........", ".................###.........", "..............###########....",
+                 ".............######.######...", "............##############...", "............##############...",
+                 "............###############..", "...........#################.", "..........#################..",
+                 "..........#############.####.", ".............##########.#####", "............###.#############",
+                 "...........##################", "...........##################", "..##########################.",
+                 "...#######################...", "...#######################...", "..#######################....",
+                 "..######################.....", ".....###################.....", "....####################.....",
+                 "...######################....", "...######################....", "..#######################....",
+                 "..#######################....", "....#####################....", ".....####################....",
+                 ".........################....", ".......##################....", "......####################...",
+                 "......####################...", "......####################...", "......###################....",
+                 ".....####################....", "....#####################....", "....#.###################....",
+                 "....#####################....", "...#####################.....", "....####################.....",
+                 "....####################.....", "#####################.##.....", "##.###############...........",
+                 "..###############............", ".###############.............", "###############..............",
+                 ".###########.................", "...#########.................", "..##.######..................",
+                 "....#####....................", "....#.#......................"]
+    let eireB = ["...........................#................", "...........................##...............", "........................#.#####.............",
+                 ".....................#.##.#####..#####......", "....................#########.#########.....", "...................#########..#########.....",
+                 "..................#####################.....", "...................####################.....", "..................######################....",
+                 "..................#######################...", ".................#########################..", ".................#########################..",
+                 "...............##########################...", "...............####################..###....", "................###################.#######.",
+                 "....................##############..########", "...................################.########", "..................#####.##################.#",
+                 ".................###########################", "................############################", ".....##.##.......##########################.",
+                 "...########.###############################.", "...#####################################....", "...#####################################....",
+                 "....####################################....", ".....##################################.....", "...###################################......",
+                 "....################################........", "....#################################.......", ".......##############################.......",
+                 ".......##############################.......", ".....################################.......", ".....################################.......",
+                 ".....################################.......", "....#####.############################......", "...###################################......",
+                 "....######.###########################......", "...#.#################################......", ".....#################################......",
+                 ".....#..#.############################......", "........####.#################.#######......", ".............#########################......",
+                 "............###########################.....", "..........###############.#############.....", "..........#############################.....",
+                 ".........##############################.....", ".........##############################.....", ".........##############################.....",
+                 ".........##############################.....", ".........#############################......", "........##############################......",
+                 ".......###############################......", "......################################......", ".....#...#############################......",
+                 ".......##############################.......", "......###############################.......", ".....###############################........",
+                 ".....###############################........", ".....###############################........", "..##.###############################........",
+                 ".###################################........", "###############################.............", "#....#####################..................",
+                 "....#####################...................", "..#######################...................", "..######################....................",
+                 ".######################.....................", ".#################.###......................", "..###.############..........................",
+                 ".....##############.........................", "....####.#########..........................", "...##..##########...........................",
+                 "......########..............................", ".......#####................................", "......#....................................."]
+    func pg2(_ n: Int, _ rows: [Int: String], _ fast: String) { header(n); for (r, t) in rows { line(n, r, t) }; line(n, 24, fast) }
+
+    // ---- 0 P100 index
+    pg2(0, [5: "{y}   THE BROWN MOUNTAIN'S OWN TELETEXT",
+            7: "{w}NEWS{t14}{y}101{t19}{w}TRAVEL{t34}{y}180", 8: "{w}WEATHER{t14}{y}160{t19}{w}HOROSCOPES{t34}{y}190",
+            9: "{w}SPORT{t14}{y}200{t19}{w}TONIGHT'S HAND{t34}{y}400", 10: "{w}RACING{t14}{y}202{t19}{w}WHIST DRIVE{t34}{y}401",
+            11: "{w}TV TONIGHT{t14}{y}300{t19}{w}THE CHARTS{t34}{y}302",
+            13: "{R}{w}{f} NEW! {s}{K}{g} TONIGHT'S HAND IS ON {y}p400",
+            15: "{c}Rave confirmed for the Brown Mountain", 16: "{c}Immersion on in Freshford since 1997", 17: "{c}Man drops penny. Search continues.",
+            19: "{g}IN TONIGHT? {w}Put the kettle on and", 20: "{w}press {y}HOLD{w}. We'll do the rest.",
+            22: "{m}Errortext is updated whenever the lad", 23: "{m}gets back from the shop."],
+        "{r}News {t10}{g}Weather {t21}{y}Sport {t32}{c}Cards")
+    for (i, ch) in "ERRORTEXT".enumerated() { art(0, col: 2 + i * 4, row: 1, block[ch]!, ["#": ["c", "y", "g"][i % 3]], scale: 2) }
+
+    // ---- 1-4 P101 news: headline in double height, the story down the left, a picture box (cols 27-39, rows 9-20) drawn live
+    let news: [(String, String, [String])] = [
+        ("RAVE CONFIRMED FOR", "THE BROWN MOUNTAIN", ["Organisers have confirmed", "tonight's event goes ahead", "despite the weather.", "",
+            "Buses leave Callan,", "Thomastown and Gowran at", "nine. \"Sure it's only down", "the road,\" said a driver.", "\"Twenty minutes max.\"", "",
+            "Bring a coat."]),
+        ("IMMERSION ON IN", "FRESHFORD SINCE 1997", ["The immersion in a house", "outside Freshford has been", "on since 1997, Errortext", "can reveal.", "",
+            "\"The water is lovely,\"", "said a neighbour. \"You'd", "make a cup of scald off", "the tap.\"", "",
+            "Family to be told", "in stages."]),
+        ("MAN DROPS PENNY:", "SEARCH CONTINUES", ["A man at the Brown", "Mountain says he dropped", "his penny shortly after", "ten o'clock last night.", "",
+            "\"I dropped my penny,\" he", "told Errortext. \"Did", "anyone see my penny?\"", "",
+            "A gull is helping gardai", "with their enquiries."]),
+        ("SHEEP BLOCK ROAD", "OUTSIDE INISTIOGE", ["Traffic was held up for", "forty minutes outside", "Inistioge last night when", "a flock of sheep refused",
+            "to move off the road.", "", "\"They had right of way,\"", "said a garda. \"Fierce", "mild night for it.\"", "", "No one was injured."])]
+    for (i, n) in news.enumerated() {
+        var rows: [Int: String] = [1: "{B}{y}{d} NEWS{t35}\(i + 1)/4", 4: "{y}{d}\(n.0)", 6: "{y}{d}\(n.1)",
+                                   22: "{y}{f}MORE FOLLOWS{s} {w}when we find the remote"]
+        for (j, l) in n.2.enumerated() { rows[9 + j] = (j < 4 ? "{w}" : "{c}") + l }
+        pg2(1 + i, rows, "{r}Next {t10}{g}Sport {t21}{y}Weather {t32}{c}Index")
+    }
+
+    // ---- 5 P160 weather map: rain, cloud, sun, lightning and the BPM figures (cols 31-33, rows 9-13) are live
+    pg2(5, [1: "{B}{y}{d} WEATHER{t35}1/3",
+            4: "{t15}{w}TONIGHT", 5: "{t15}{c}Rain with a chance of tea", 6: "{t15}{c}spreading from the west.", 7: "{t15}{c}Heavy bass later.",
+            9: "{t15}{w}KILKENNY{t35}{g}BPM", 10: "{t15}{w}CALLAN{t35}{g}BPM", 11: "{t15}{w}THOMASTOWN{t35}{g}BPM",
+            12: "{t15}{w}CASTLECOMER{t35}{g}BPM", 13: "{t15}{w}BROWN MOUNTAIN{t35}{g}BPM",
+            15: "{t15}{w}OUTLOOK", 16: "{t15}{c}Fierce mild. Further", 17: "{t15}{c}outbreaks of jungle from", 18: "{t15}{c}the Atlantic overnight.",
+            20: "{t15}{y}Towns {w}p161  {y}Outlook {w}p162",
+            22: "{m}Pollen {w}low  {m}Glowsticks {w}high  {m}Tea {w}yes"],
+        "{r}Towns {t10}{g}Outlook {t21}{y}Farm {t32}{c}Index")
+    art(5, col: 0, row: 4, eireS, ["#": "g"])
+
+    // ---- 6 P161 towns: BPM (cols 27-29) and the wind bars (cols 33-39) are live
+    var towns: [Int: String] = [1: "{B}{y}{d} WEATHER: TOWNS{t35}2/3", 4: "{y}TOWN{t16}SKY{t29}BPM{t33}WIND",
+                                21: "{y}I'M SURE THE WIND HAD CUT THE", 22: "{y}BOLLOCKS OFF YOU."]
+    let tw: [(String, String)] = [("KILKENNY", "Rain"), ("CALLAN", "Tea"), ("THOMASTOWN", "Fierce mild"), ("CASTLECOMER", "Sideways"),
+                                  ("GOWRAN", "Drizzle"), ("GRAIGUENAMANAGH", "Grand"), ("INISTIOGE", "Fog, sheep"), ("FRESHFORD", "Mild"),
+                                  ("BALLYRAGGET", "Lasers"), ("URLINGFORD", "Rain"), ("MOONCOIN", "Sun, briefly"), ("PILTOWN", "Tea"),
+                                  ("BENNETTSBRIDGE", "Wet"), ("BROWN MOUNTAIN", "Glowsticks")]
+    for (i, t) in tw.enumerated() { towns[6 + i] = "{w}\(t.0){t16}{c}\(t.1)" }
+    pg2(6, towns, "{r}Map {t10}{g}Outlook {t21}{y}Farm {t32}{c}Index")
+
+    // ---- 7 P162 outlook: icons (rows 5-11, eight columns a day) and BPM (row 13) are live; rows 15-16 cycle the weather lines
+    pg2(7, [1: "{B}{y}{d} WEATHER: OUTLOOK{t35}3/3", 4: "{w}  FRI{t10}SAT{t18}SUN{t26}MON{t34}TUE",
+            13: "{t5}{g}BPM{t13}BPM{t21}BPM{t29}BPM{t37}BPM",
+            18: "{w}SEA AREA CALLAN {c}Choppy. Then grand.", 19: "{w}FARM {c}Silage weather. Get stuck in.",
+            21: "{m}FIERCE MILD {w}for the time of year.", 22: "{y}Map {w}p160   {y}Towns {w}p161"],
+        "{r}Map {t10}{g}Towns {t21}{y}Farm {t32}{c}Index")
+
+    // ---- 8 P200 sport, latest: the results (rows 6-15) type in live, like the old vidiprinter
+    pg2(8, [1: "{G}{k}{d} SPORT: LATEST{t35}1/3", 4: "{y}HURLING {w}County senior, latest scores",
+            6: "{w}Callan {c}2-14 {w}Thomastown {c}1-19 {g}FT", 7: "{w}Mooncoin {c}0-21 {w}Piltown {c}3-09 {g}FT",
+            8: "{w}Gowran {c}1-12 {w}Bennettsbridge {c}1-12 {g}FT", 9: "{w}Freshford {c}0-17 {w}Urlingford {c}0-16 {g}HT",
+            10: "{w}Castlecomer {c}4-04 {w}Ballyragget {c}2-10 {g}FT", 11: "{w}Inistioge {c}1-15 {w}Graiguenamanagh {c}0-20",
+            12: "{y}ROAD BOWLING {w}Postponed (rave on road)", 13: "{y}TUG O' WAR {w}Callan 2 Thomastown 1",
+            14: "{y}CAMOGIE {w}Mooncoin 3-11 Freshford 2-09", 15: "{y}HANDBALL {w}Lost. Check the hedge.",
+            17: "{r}Gowran replay Tuesday, if ref is found", 19: "{g}HUP OUT OF IT {w}- the crowd, all evening",
+            21: "{m}Racing from Gowran Park {w}p202"],
+        "{r}Table {t10}{g}Racing {t21}{y}Hurling {t32}{c}Index")
+
+    // ---- 9 P201 the table: the form blocks (cols 35-39) are live
+    var table: [Int: String] = [1: "{G}{k}{d} SPORT: TABLE{t35}2/3", 4: "{y}SOUNDSYSTEM LEAGUE{t25}{w}P  W PTS FORM",
+                                17: "{y}LEADERS {w}play {c}Callan Hi-Fi {w}tonight", 19: "{m}Relegation: whoever unplugs the urn",
+                                21: "{g}SURE G'WAN {w}- the league motto"]
+    let teams: [(String, String)] = [("Sideways Rain Sound", "9  8  24"), ("The Good Room Posse", "9  7  21"), ("Thomastown Sound", "9  6  18"),
+                                     ("Callan Hi-Fi", "9  6  18"), ("Coalface Sound", "9  5  15"), ("The Kettle Collective", "9  4  12"),
+                                     ("Mooncoin Dub Club", "9  3   9"), ("Immersion Crew", "9  2   6"), ("Piltown Pressure", "9  1   3"),
+                                     ("Gowran Bass Society", "9  0   0")]
+    for (i, t) in teams.enumerated() { table[6 + i] = "{w}\(i + 1 < 10 ? " " : "")\(i + 1) {c}\(t.0){t25}{w}\(t.1)" }
+    pg2(9, table, "{r}Latest {t10}{g}Racing {t21}{y}Hurling {t32}{c}Index")
+
+    // ---- 10 P202 racing: the race (rows 13-21) and the result (row 22) are live
+    pg2(10, [1: "{G}{k}{d} RACING: GOWRAN PARK{t35}3/3", 4: "{y}9.40 {w}The Brown Mountain Handicap", 5: "{c}2m 4f. Soft, getting softer.",
+             6: "{w}1 {y}HUP OUT OF IT{t30}{w}2/1 F", 7: "{w}2 {y}SURE G'WAN{t30}{w}5/1", 8: "{w}3 {y}GET STUCK IN{t30}{w}7/2",
+             9: "{w}4 {y}TAKE THE GAMBLE{t30}{w}10/1", 10: "{w}5 {y}CLASS{t30}{w}12/1", 11: "{w}6 {y}TRAIN!!!{t30}{w}33/1"],
+        "{r}Latest {t10}{g}Table {t21}{y}Cards {t32}{c}Index")
+
+    // ---- 11 P300 TV, KILKENNY ONE: one programme a row so the NOW bar can work down them
+    pg2(11, [1: "{M}{w}{d} TV TONIGHT: KILKENNY ONE{t35}1/3",
+             4: "{w}6.00{t6}{c}The Bells (hardcore mix)", 5: "{w}6.01{t6}{c}News, Weather and Jungle", 6: "{w}6.30{t6}{c}Live from the Brown Mountain",
+             7: "{w}7.00{t6}{c}Farm Diary: Silage Special", 8: "{w}7.30{t6}{c}Spin the Wheel: Spud Night", 9: "{w}8.30{t6}{c}Home and Astray",
+             10: "{w}9.00{t6}{c}FILM: The Turf Accountant", 11: "{w}10.40{t6}{c}The Very Late Rave Show", 12: "{w}12.10{t6}{c}Know Your Mink",
+             13: "{w}12.40{t6}{c}Sheepdog Trials (highlights)", 14: "{w}1.20{t6}{c}Weather for the Afters", 15: "{w}1.50{t6}{c}Closedown: Anthem (200 BPM)",
+             17: "{g}FILM: {w}A man. A mountain. A breakbeat.", 19: "{m}SUBTITLES p888 {w}on most programmes",
+             21: "{y}Kilkenny Two {w}p301  {y}Top of the Pots {w}p302"],
+        "{r}KK Two {t10}{g}Radio {t21}{y}Charts {t32}{c}Index")
+
+    // ---- 12 P301 KILKENNY TWO and the radio: the meters (cols 33-39, rows 15-18) are live
+    pg2(12, [1: "{M}{w}{d} TV TONIGHT: KILKENNY TWO{t35}2/3",
+             4: "{w}7.00{t6}{c}Cartoons (the good ones)", 5: "{w}7.30{t6}{c}Top of the Pots", 6: "{w}8.00{t6}{c}Handball: the Replay",
+             7: "{w}9.00{t6}{c}Who Wants to Be a Thousandaire", 8: "{w}10.00{t6}{c}The Rave Report", 9: "{w}11.00{t6}{c}Sheepdog Trials (live)",
+             10: "{w}12.30{t6}{c}Test card, with music",
+             13: "{Y}{k} RADIO TONIGHT", 15: "{w}SPIN 103{t12}{c}Jungle till six", 16: "{w}FM 10MORE{t12}{c}The Gabber Hour",
+             17: "{w}KILKENNY FM{t12}{c}Death notices", 18: "{w}CALLAN CB{t12}{c}Yer man, the van",
+             21: "{y}ADVERTISEMENT {w}SALE ON IN GUINEYS"],
+        "{r}KK One {t10}{g}Radio {t21}{y}Charts {t32}{c}Index")
+
+    // ---- 13 P302 Top of the Pots: last week (cols 4-5), the arrows (col 7) and the bars (cols 31-39) are live
+    var pots: [Int: String] = [1: "{M}{w}{d} TOP OF THE POTS{t35}3/3", 4: "{y}TW LW{t9}TITLE",
+                               17: "{y}NUMBER ONE {w}DJ Yer Man, third week.", 18: "{w}Class.",
+                               20: "{y}NEW AT 4 {w}MC Coalface", 22: "{m}Charts compiled in the chipper"]
+    let chart = ["IMMERSION ON", "HUP OUT OF IT", "20 MINUTES MAX", "ANY BRIQUETTES GOIN?", "CUP OF SCALD", "SAIL N RAIL, YEA?",
+                 "FIERCE MILD", "WHERE THE FUCK AM I?", "LOVELY DAY", "MUM, I'M AT A RAVE"]
+    for (i, t) in chart.enumerated() { pots[6 + i] = "{w}\(i + 1 < 10 ? " " : "")\(i + 1){t9}{c}\(t)" }
+    pg2(13, pots, "{r}KK One {t10}{g}KK Two {t21}{y}Radio {t32}{c}Index")
+
+    // ---- 14 P180 travel: County Kilkenny; the roads, the traffic and the towns are live
+    let kk: [(Int, Int)] = [(11, 13), (10, 14), (9, 15), (7, 15), (5, 16), (3, 16), (2, 17), (1, 17), (1, 18), (1, 18), (1, 19), (2, 19), (2, 20),
+                            (3, 20), (3, 20), (3, 21), (4, 21), (4, 20), (5, 19), (5, 18), (5, 18), (5, 17), (5, 17), (6, 16), (6, 16), (7, 16),
+                            (8, 16), (9, 17), (10, 17), (12, 16)]
+    let county = kk.map { r in String((0..<22).map { $0 >= r.0 && $0 <= r.1 ? "#" : "." }) }
+    header(14)
+    art(14, col: 0, row: 3, county, ["#": "g"], scale: 2)
+    for (r, t) in [(1, "{Y}{k}{d} TRAVEL: ROADWATCH{t35}1/3"),
+                   (4, "{j9}{y}CASTLECOMER"), (10, "{j3}{y}KILKENNY"), (12, "{j16}{y}GOWRAN"), (14, "{j1}{y}CALLAN"), (15, "{j5}{y}THOMASTOWN"),
+                   (22, "{j14}{y}MOONCOIN"),
+                   (5, "{j24}{w}N78 {c}Tractor."), (6, "{j24}{c}Hold back."), (8, "{j24}{w}N76 {c}Sheep near"), (9, "{j24}{c}Callan. They"),
+                   (10, "{j24}{c}have right of"), (11, "{j24}{c}way."), (13, "{j24}{w}M9 {c}Moving well."), (15, "{j24}{w}N10 {c}Caravan."),
+                   (16, "{j24}{c}Settle in."), (18, "{j24}{w}BROWN MOUNTAIN"), (19, "{j24}{c}Car park full"), (20, "{j24}{c}since nine."),
+                   (23, "{t21}{y}HOW MUCH IS A TAXI?")] {
+        line(14, r, t)
+    }
+    line(14, 24, "{r}Trains {t10}{g}Lost {t21}{y}Buses {t32}{c}Index")
+
+    // ---- 15 P181 departures: status words flip live; rows 13-23 are the sea crossing in one scene
+    pg2(15, [1: "{Y}{k}{d} TRAVEL: DEPARTURES{t35}2/3", 4: "{y}TRAINS FROM THOMASTOWN{t28}PLAT",
+             5: "{w}21:12 {c}KILKENNY{t29}{w}1 {g}ON TIME", 6: "{w}21:40 {c}BALLYRAGGET{t29}{w}2 {r}{f}DELAYED",
+             7: "{w}22:05 {c}MOONCOIN{t29}{w}1 {g}ON TIME", 8: "{w}23:59 {c}THE BROWN MOUNTAIN{t29}{w}3 {y}TRAIN!!!",
+             10: "{y}SAIL N RAIL, YEA?", 11: "{w}22:30 {c}THE BOAT{t29}{w}- {g}BOARDING", 12: "{w}06:00 {c}THE BOAT HOME{t29}{w}- {c}MAYBE",
+             15: "{y}BUSES", 16: "{w}23:00 {c}CALLAN{t20}{g}20 MINUTES MAX", 17: "{w}23:15 {c}GOWRAN{t20}{y}SURE IT'S ONLY",
+             18: "{t20}{y}DOWN THE ROAD", 19: "{w}03:00 {c}HOME{t20}{r}{f}HOW MUCH IS A TAXI?"],
+        "{r}Roads {t10}{g}Lost {t21}{y}Boats {t32}{c}Index")
+
+    // ---- 16 P182 lost property: rows 17-22 are left for the sheep
+    pg2(16, [1: "{Y}{k}{d} TRAVEL: LOST PROPERTY{t35}3/3", 4: "{w}Handed in at Thomastown station:",
+             6: "{c}One penny {w}(claimed by four men)", 7: "{c}A coat {w}(not the one you're thinking)", 8: "{c}Seventeen lighters",
+             9: "{c}A hurley {w}(Callan, by the looks)", 10: "{c}One glowstick, still going", 11: "{c}A flask of tea, still warm",
+             12: "{c}Somebody's reception", 13: "{c}A sheep {w}(it has since left)",
+             15: "{y}DID ANYONE SEE MY PENNY?", 23: "{m}Open 9 till 5. Closed for the rave."],
+        "{r}Roads {t10}{g}Trains {t21}{y}Boats {t32}{c}Index")
+
+    // ---- 17-19 P190 horoscopes, four signs a page; the lucky BPM (cols 36-38) is live
+    let signs: [(String, String, String, String)] = [
+        ("ARIES", "21 MAR-19 APR", "Someone will ask you for a lift home.", "Say nothing."),
+        ("TAURUS", "20 APR-20 MAY", "A cup of scald will change your life.", "Or your evening, anyway."),
+        ("GEMINI", "21 MAY-20 JUN", "Two of you turn up. Only one of you", "has the tickets."),
+        ("CANCER", "21 JUN-22 JUL", "Stick the heating on fer a bit.", "You've earned it."),
+        ("LEO", "23 JUL-22 AUG", "All eyes on you on the dancefloor.", "It's the coat."),
+        ("VIRGO", "23 AUG-22 SEP", "You will find a penny. It is not", "his penny."),
+        ("LIBRA", "23 SEP-22 OCT", "Balance: one tea, one rave, one tea.", "Then bed."),
+        ("SCORPIO", "23 OCT-21 NOV", "Revenge is a dish best served at", "200 BPM."),
+        ("SAGITTARIUS", "22 NOV-21 DEC", "A long journey. Sure it's only down", "the road. Bring a coat."),
+        ("CAPRICORN", "22 DEC-19 JAN", "Hard work pays off. Get stuck in.", "Then get stuck in again."),
+        ("AQUARIUS", "20 JAN-18 FEB", "You will lose reception in the", "far field. Embrace it."),
+        ("PISCES", "19 FEB-20 MAR", "The salmon says go home at a", "reasonable hour. Don't.")]
+    for k in 0..<3 {
+        var rows: [Int: String] = [1: "{M}{y}{d} HOROSCOPES{t35}\(k + 1)/3"]
+        for j in 0..<4 {
+            let s = signs[k * 4 + j], r = 4 + j * 5
+            rows[r] = "{y}{d}\(s.0){t13}{w}\(s.1)"
+            rows[r + 2] = "{c}\(s.2)"
+            rows[r + 3] = "{c}\(s.3){t26}{w}Lucky BPM"
+        }
+        pg2(17 + k, rows, "{r}Next {t10}{g}Cards {t21}{y}Sport {t32}{c}Index")
+    }
+
+    // ---- 20 P400 tonight's hand: the five cards (rows 6-13), HELD (row 15), the hand (rows 17-18) and the pot are live
+    pg2(20, [1: "{R}{w}{d} TONIGHT'S HAND{t35}1/2", 4: "{w}DEALER: {c}yer man {w}from Gowran",
+             20: "{w}POT: {y}    {w}bags of spuds", 21: "{c}TAKE THE GAMBLE?{t20}{g}IT COULD BE YOU",
+             22: "{m}Whist drive results {w}p401"],
+        "{r}Deal {t10}{g}Hold {t21}{y}Fold {t32}{c}Index")
+
+    // ---- 21 P401 whist drive
+    pg2(21, [1: "{R}{w}{d} WHIST DRIVE RESULTS{t35}2/2", 4: "{y}CALLAN PARISH HALL, FRIDAY",
+             6: "{w}1st{t6}{c}Table 4{t16}{w}212  {c}a ham", 7: "{w}2nd{t6}{c}Table 9{t16}{w}198  {c}a box of biscuits",
+             8: "{w}3rd{t6}{c}Table 2{t16}{w}190  {c}a naggin", 9: "{w}Last{t6}{c}Table 6{t16}{w} 41  {c}a lecture",
+             11: "{y}TWENTY-FIVE: THE RULES", 12: "{w}The five of trumps is the best card,", 13: "{w}then the jack, then the ace of hearts.",
+             14: "{w}If you can follow suit, you must.", 15: "{w}If you don't, you reneged.", 16: "{w}If you reneged, leave the hall.",
+             18: "{c}Tea and sandwiches after. Raffle.", 20: "{g}SURE LOOK, IT'S GRAND {w}- the dealer",
+             22: "{m}Tonight's hand {w}p400"],
+        "{r}Deal {t10}{g}Hold {t21}{y}Fold {t32}{c}Index")
+
+    // ---- 22 live strings: copied into place by the shaders
+    for (r, t) in [0: "{R}{w}{d}          N E W S F L A S H", 2: "{R}{y}{d}  SCENES AT THE BROWN MOUNTAIN",
+                   4: "{y}{d}NOTHING. FOLD.", 6: "{y}{d}A PAIR. HOLD THEM.", 8: "{y}{d}TWO PAIR", 10: "{y}{d}THREE OF A KIND",
+                   12: "{y}{d}FULL HOUSE", 14: "{y}{d}ROYAL FLUSH!!!",
+                   16: "{y}{d}TEA WITH A CHANCE OF RAIN", 18: "{y}{d}RAIN WITH A CHANCE OF TEA", 20: "{y}{d}FIERCE MILD",
+                   22: "{y}{d}STICK THE HEATING ON FER A BIT"] { line(22, r, t) }
+
+    // ---- 23 the font, then more strings
+    for (r, t) in [0: "{w}0123456789:/.-%+ ", 1: "{w}ABCDEFGHIJKLMNOPQRSTUVWXYZ'!?&",
+                   3: "{g}AND THEY'RE OFF", 4: "{y}{f}PHOTO FINISH", 5: "{w}RESULT: {y}1st",
+                   6: "{k}{W}HELD", 7: "{B}{y}NOW", 8: "{g}NEXT",
+                   10: "{y}{d}CALLAN", 12: "{c}{d}THOMASTOWN", 14: "{y}{d}GOAL!!!", 16: "{w}{d}NOW ON KILKENNY ONE",
+                   18: "{g}{d}HOROSCOPES", 20: "{r}{d}LIVE"] { line(23, r, t) }
+
+    // ---- 24 the big map
+    art(24, col: 0, row: 0, eireB, ["#": "g"])
+}
+
+func writeAtlas(_ path: String) {
+    let out = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: AW, pixelsHigh: AH, bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true,
+                               isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: AW * 4, bitsPerPixel: 32)!
+    atlas.withUnsafeBufferPointer { src in out.bitmapData!.update(from: src.baseAddress!, count: atlas.count) }
+    try! out.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: path))
+}
+writeAtlas(CommandLine.arguments[1])
+if CommandLine.arguments.count > 2 {
+    AW = 960; AH = 1750
+    atlas = [UInt8](repeating: 0, count: AW * AH * 4)
+    for i in stride(from: 3, to: atlas.count, by: 4) { atlas[i] = 255 }
+    drawPages2()
+    writeAtlas(CommandLine.arguments[2])
+}

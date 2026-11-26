@@ -5,6 +5,7 @@ import math
 from build_presets import H_ROT, H_HASH, H_HSV, H_CELTIC, H_FASHION, H_SLOGANS, COMP_POST, atlas_fn, write_preset
 from build_presets2 import atlas3_fn, H_PAINT
 from build_presets3 import sdf_fn, morph
+from photo_beasts import H_BEAST, beast_morph
 
 H_FACES = atlas_fn("faces_line", 2, 2)
 H_RURAL = atlas3_fn("rural", 4, 2)
@@ -142,7 +143,13 @@ def preset(name, finish="full", amp=None):
 # ================================================================= 28 Saint of the Bog
 @preset("28 Saint of the Bog", finish="light", amp=dict(modes=(0, 3, 2), decay=0.84, zoom=0.012, spin=0.005, hue=0.10, punch=0.035))
 def p28():
-    warp = H_HASH + H_HSV + sdf_fn("celtic") + """shader_body
+    # 26 Nov evening review ("same thing [traced images]. Can we get more pixels in."): inside the hexagon the drawn
+    # Celtic symbols are replaced by saints in real stained glass (Patrick, Brigid, Brigid again, Columba; public-domain
+    # and CC0 photographs, places.py), in full colour at 1024 px a saint, four times the detail the symbols had. Every
+    # five seconds the window breaks down into big glass pixels, leaded like a mosaic, and builds back up as the next
+    # saint; a snare knocks it briefly into pixels.
+    from places import H_SAINT_RGB
+    warp = H_HASH + H_HSV + H_SAINT_RGB + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
 """ + UV_HAZE + """    float r = length(c);
@@ -171,12 +178,22 @@ def p28():
         col = lerp(col, bc_hsv(frac(fi * 0.25 + q11 * 0.1), 0.6, 1.0), step(abs(dp.x) + abs(dp.y), 0.016 + 0.008 * q1));
         fi += 1.0;
     }
-    float sz = 0.27 * (1.0 + 0.06 * q1);
-    float2 sp = c / sz;
-""" + morph("bc_celtic", "2.0", "0.0", 16, salt="29.0") + """    float hh = frac(q11 * 0.07 + q10 * 0.17);
-    col = lerp(col, bc_hsv(hh, 0.9, 0.35), mfill * step(hd, 0.17));
-    col += (bc_hsv(hh + 0.33, 0.9, 1.0) * mring2 + bc_hsv(hh + 0.66, 0.9, 1.0) * mring3) * step(hd, 0.17);
-    col = lerp(col, float3(1.0, 1.0, 1.0), mline * step(hd, 0.17));
+    float sP = 5.0;
+    float sn = floor(q11 / sP + q12 * 7.0);
+    float tr = smoothstep(0.62, 1.0, frac(q11 / sP));
+    float blk = sin(3.14159 * tr);
+    float pix = max(lerp(1.0 / 1024.0, 1.0 / 11.0, blk * blk), q19 * q19 / 36.0);
+    float2 sp = c / (0.40 * (1.0 + 0.04 * q1));
+    float2 pg = (sp + float2(0.5, 0.5)) / pix;
+    float2 pq = (floor(pg) + float2(0.5, 0.5)) * pix - float2(0.5, 0.5);
+    float si = sn - 4.0 * floor(sn / 4.0);
+    float sj = si + 1.0 - 4.0 * step(2.5, si);
+    float3 glass = lerp(bc_saint(pq, si), bc_saint(pq, sj), step(0.5, tr));
+    float2 pf = abs(frac(pg) - float2(0.5, 0.5));
+    float lead = smoothstep(0.40, 0.47, max(pf.x, pf.y)) * smoothstep(1.0 / 300.0, 1.0 / 60.0, pix);
+    glass *= (0.80 + 0.35 * q1) * (1.0 - 0.75 * lead);
+    float inhex = step(hd, 0.165);
+    col = lerp(col, glass, inhex);
     ret = col;
 }
 """
@@ -190,54 +207,7 @@ def p28():
     return warp, comp
 
 
-# ================================================================= 29 Pixel Riot
-@preset("29 Pixel Riot", finish="light", amp=dict(modes=(0,), decay=0.78, zoom=0.016, spin=0.002, hue=0.06))
-def p29():
-    warp = H_SLOGANS + H_HASH + H_HSV + sdf_fn("celtic") + sdf_fn("tech") + """shader_body
-{
-    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-    float pal = q10 * 0.25;
-    float bgh = 0.58 + 0.36 * abs(frac(c.x * 0.35 + c.y * 0.6 + q11 * 0.06 + pal) * 2.0 - 1.0);
-    float3 col = bc_hsv(bgh, 0.95, 0.20 + 0.07 * sin(c.x * 14.0 + q11 * 2.0));
-    float cyc = floor(q11 / 3.5);
-    float ph = frac(q11 / 3.5);
-    float kind = cyc - 3.0 * floor(cyc / 3.0);
-    float G = lerp(104.0, 46.0 + floor(bc_hash(float2(cyc, 4.0)) * 4.0) * 12.0, step(0.5, kind));
-    float2 bcell = floor(c * G);
-    float2 bfr = frac(c * G);
-    float2 bctr = (bcell + float2(0.5, 0.5)) / G;
-    float asmb = smoothstep(0.02, 0.20, ph) * smoothstep(1.0, 0.88, ph);
-    float dang = bc_hash(float2(cyc, 7.0)) * 6.28318;
-    float2 dirv = float2(cos(dang), sin(dang));
-    float bh = bc_hash(bcell + float2(cyc, 0.0));
-    float2 off = dirv * (1.0 - asmb) * (0.25 + 0.6 * bh) + (float2(bh, bc_hash(bcell + float2(0.0, cyc + 7.0))) - float2(0.5, 0.5)) * 0.25 * (1.0 - asmb);
-    float2 home = bctr + off;
-    home += normalize(bctr + float2(0.0001, 0.0)) * q1 * 0.025 * sin(length(bctr) * 30.0 - q11 * 18.0);
-    float wi = cyc - NSLOG * floor(cyc / NSLOG);
-    float wm = bc_slogans(home / float2(0.95, 0.24), wi);
-    float si = floor(bc_hash(float2(cyc, 2.0)) * 15.999);
-    float sm = smoothstep(0.46, 0.54, lerp(bc_celtic(home / 0.48, si), bc_tech(home / 0.48, si), step(1.5, kind)));
-    float m = step(0.45, lerp(wm, sm, step(0.5, kind)));
-    float sq = step(0.12, bfr.x) * step(bfr.x, 0.88) * step(0.12, bfr.y) * step(bfr.y, 0.88);
-    float hue = frac(bctr.x * 0.9 + bctr.y * 0.4 - q11 * 0.25 + bh * 0.12 + pal);
-    float3 bc = lerp(bc_hsv(hue, 0.95, 1.0), float3(1.0, 1.0, 1.0), step(0.85, bh) * 0.8);
-    float scan = smoothstep(0.03, 0.0, abs(c.y - (-0.32 + frac(q11 * 0.6) * 0.64)));
-    float rain = step(0.93, bc_hash(float2(bcell.x, floor(bcell.y * 0.25 - q11 * 6.0 + bc_hash(float2(bcell.x, 3.0)) * 40.0))));
-    col = lerp(col, bc_hsv(hue + 0.5, 0.9, 0.55), rain * sq * (1.0 - m) * 0.6);
-    col = lerp(col, bc * (1.0 + scan), m * sq);
-    float fl = step(0.996, bc_hash(bcell + float2(floor(q11 * 15.0), 1.0)));
-    col = lerp(col, bc_hsv(hue + 0.25, 0.7, 1.0), fl * sq);
-    ret = col;
-}
-"""
-    comp = """shader_body
-{
-""" + COMP_POST.replace("GLOW", "0.8") + """    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-    col *= 1.0 - 0.4 * dot(c, c);
-    ret = col;
-}
-"""
-    return warp, comp
+# 29 Pixel Riot moved to build_presets9c.py (26 Nov evening review: new transitions, scenes)
 
 
 # ================================================================= 30 HUD Ceili
@@ -301,18 +271,26 @@ shader_body
 # ================================================================= 31 Mirror Beasts
 @preset("31 Mirror Beasts", finish="light", amp=dict(modes=(0, 2, 3), decay=0.90, zoom=0.012, spin=0.004, hue=0.08))
 def p32():
-    warp = H_HASH + sdf_fn("celtic") + """shader_body
+    # 26 Nov evening review: "need original images". The two beasts are the sixteen animals cut out of photographs
+    # (photo_beasts.py), facing each other like a heraldic pair, printed in three neon inks by their own tones.
+    # snare: the inks swap; hats: the highlights sparkle.
+    warp = H_HASH + H_BEAST + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
 """ + UV_HAZE + """    col *= 0.5;
     float2 mc = float2(abs(c.x), c.y);
-    float sz = 0.40 * (1.0 + 0.06 * q1);
-    float2 sp = (mc - float2(0.13, 0.0)) / sz;
-""" + morph("bc_celtic", "2.6", "8.0", 8, salt="53.0") + """    float bands = step(0.5, frac(md * 9.0)) * step(0.56, md);
+    float sz = 0.37 * (1.0 + 0.06 * q1);
+    float2 sp = (mc - float2(0.205, 0.0)) / sz * float2(-1.0, 1.0);
+""" + beast_morph("2.6", salt="53.0") + """    float swp = step(0.5, frac(q20 * 0.5));
+    float3 inkA = lerp(float3(1.0, 0.2, 0.75), float3(0.15, 0.9, 1.0), swp);
+    float3 inkB = lerp(float3(0.15, 0.9, 1.0), float3(1.0, 0.2, 0.75), swp);
+    float spk = q21 * step(0.82, bc_hash(floor(sp * 60.0) + float2(q28, 0.0)));
+    float3 body = lerp(inkA * 0.62, float3(0.08, 0.02, 0.16), mpr.z);
+    body = lerp(body, lerp(inkB * 0.80, float3(1.0, 1.0, 1.0), 0.8 * spk), mpr.y);
     col = lerp(col, float3(0.03, 0.01, 0.08), mfill);
-    col += float3(1.0, 0.2, 0.75) * bands * mfill * 0.6;
-    col += float3(1.0, 0.25, 0.8) * mring2 + float3(0.15, 0.9, 1.0) * mring3;
-    col = lerp(col, float3(1.0, 1.0, 1.0), mline);
+    col = lerp(col, body, mpr.x);
+    col += inkA * mring2 + inkB * mring3;
+    col = lerp(col, float3(1.0, 1.0, 1.0), mline * 0.85);
     float r = length(c);
     float a = atan2(c.y, c.x);
     float dring = smoothstep(0.004, 0.0, abs(r - 0.22)) * step(0.55, frac(a * 15.9155));
@@ -338,10 +316,15 @@ def p32():
 # ================================================================= 32 Slogan Stack
 @preset("32 Slogan Stack", amp=dict(modes=(0,), decay=0.78, zoom=0.010, spin=0.002, hue=0.0))
 def p33():
-    warp = H_SLOGANS + H_HASH + H_HSV + """shader_body
+    # 26 Nov evening (the party's theme is a deck of cards): 52 pickup on the drop. The stacks burst into a deck of
+    # real cards (bc_cards) that tumble out and are dealt back face up, one by one, then turn back into the slogans.
+    from cards import H_CARDS, H_PICKUP
+    warp = H_SLOGANS + H_HASH + H_HSV + H_ROT + H_CARDS + H_PICKUP + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float3 col = lerp(float3(0.02, 0.02, 0.12), float3(0.06, 0.08, 0.40), smoothstep(0.35, -0.2, length(c)));
+    float ptd = -1.1542 * log(max(q23, 0.0001));
+    float pvis = bc_pickvis(ptd);
     float sgn = lerp(1.0, -1.0, step(0.5, frac(q10 * 0.5)));
     float tilt = 0.9 * sgn;
     float2 p = float2(c.x + c.y * 0.35 * sgn, c.y / (1.0 + c.x * tilt));
@@ -357,7 +340,9 @@ def p33():
     float region = step(abs(p.x), 0.46) * step(abs(p.y), 0.24);
     float dim = 0.55 + 0.45 * step(0.5, frac((ri + floor(q2)) * 0.5));
     float3 rowc = bc_hsv(frac(ri * 0.17 + q11 * 0.05 + q10 * 0.125), 0.8, 1.0);
-    col = lerp(col, lerp(rowc, float3(1.0, 1.0, 1.0), step(0.99, dim)), wm * region * (0.45 + 0.55 * dim));
+    col = lerp(col, lerp(rowc, float3(1.0, 1.0, 1.0), step(0.99, dim)), wm * region * (0.45 + 0.55 * dim) * (1.0 - pvis));
+    float4 pk = bc_pickup(c, ptd, q24 * 1.37 + q12, float2(0.0, 0.0), float2(0.40, 0.20), 0.095, 0.0);
+    col = lerp(col, pk.xyz, pk.w);
     ret = col;
 }
 """
@@ -371,169 +356,8 @@ def p33():
     return warp, comp
 
 
-# ================================================================= 33 Slogan Towers
-@preset("33 Slogan Towers", finish="light", amp=dict(modes=(0,), decay=0.78, zoom=0.006, spin=0.0, hue=0.0))
-def p33():
-    warp = H_SLOGANS + H_HASH + H_HSV + """float2 bc_cyl(float3 ro, float3 rd, float R)
-{
-    float a = dot(rd.xz, rd.xz);
-    float b = 2.0 * dot(ro.xz, rd.xz);
-    float cc = dot(ro.xz, ro.xz) - R * R;
-    float disc = b * b - 4.0 * a * cc;
-    float sq = sqrt(max(disc, 0.0));
-    float2 t = float2(-b - sq, -b + sq) / (2.0 * a);
-    return lerp(float2(-1.0, -1.0), t, step(0.0, disc));
-}
-float4 bc_shade(float3 p, float R, float rot, float sd)
-{
-    float cang = atan2(p.z, p.x) + rot;
-    float uw = cang * R;
-    float rh = 0.15;
-    float ri = floor(p.y / rh);
-    float rf = frac(p.y / rh) - 0.5;
-    float dirn = lerp(1.0, -1.0, step(0.5, frac(ri * 0.5)));
-    float u = frac((uw + q11 * 0.14 * dirn + ri * 0.21) / 0.62) - 0.5;
-    float widx = ri + sd + floor(q11 / 5.0);
-    widx = widx - NSLOG * floor(widx / NSLOG);
-    float m = bc_slogans(float2(u, rf * 1.08), widx);
-    float hue = frac(ri * 0.13 + sd * 0.29 + q11 * 0.05 + q10 * 0.125);
-    return float4(bc_hsv(hue, 0.85, 1.0), m);
-}
-shader_body
-{
-    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-""" + UV_HAZE + """    col = col * 0.7 + bc_hsv(frac(q11 * 0.03 + 0.7), 0.8, 0.12) * smoothstep(0.6, 0.0, length(c));
-    float zoom = 1.0 + 0.10 * q9;
-    float3 ro = float3(0.0, 0.0, -1.75 / zoom);
-    float3 rd = normalize(float3(c.x * 1.5, c.y * 1.5, 1.0));
-    float tl = 0.12 * sin(q11 * 0.21);
-    rd = float3(rd.x, rd.y * cos(tl) - rd.z * sin(tl), rd.y * sin(tl) + rd.z * cos(tl));
-    float dirn = lerp(1.0, -1.0, step(0.5, frac(q10 * 0.5)));
-    float fi = 0.0;
-    for (int i = 0; i < 2; i++)
-    {
-        float R = 0.34;
-        float H = 1.2;
-        float rot = -q4 * 1.4 * dirn + fi * 2.1;
-        float3 o = ro - float3((fi * 2.0 - 1.0) * 1.15, 0.0, 0.7);
-        float2 t = bc_cyl(o, rd, R);
-        float3 pf = o + rd * t.x;
-        float vf = step(0.0, t.x) * step(abs(pf.y), H);
-        float4 sf = bc_shade(pf, R, rot, fi * 5.0);
-        col = lerp(col, col * 0.6 + float3(0.03, 0.02, 0.07), vf);
-        col = lerp(col, sf.xyz * (0.8 + 0.5 * q1), sf.w * vf);
-        col += bc_hsv(frac(q11 * 0.1 + fi * 0.3), 0.7, 1.0) * vf * smoothstep(0.012, 0.0, H - abs(pf.y));
-        float edge = vf * smoothstep(0.85, 1.0, abs(pf.x) / R);
-        col += bc_hsv(frac(q11 * 0.1 + fi * 0.3 + 0.5), 0.8, 1.0) * edge * 0.5;
-        fi += 1.0;
-    }
-    float R = 0.62;
-    float H = 1.6;
-    float rot = q4 * 0.9 * dirn + 4.2;
-    float2 t = bc_cyl(ro, rd, R);
-    float3 pb = ro + rd * t.y;
-    float vb = step(0.0, t.y) * step(abs(pb.y), H);
-    float4 sb = bc_shade(pb, R, rot, 10.0);
-    col = lerp(col, sb.xyz * 0.30, sb.w * vb * 0.85);
-    float3 pf = ro + rd * t.x;
-    float vf = step(0.0, t.x) * step(abs(pf.y), H);
-    float4 sf = bc_shade(pf, R, rot, 10.0);
-    col += float3(0.03, 0.02, 0.06) * vf;
-    col = lerp(col, sf.xyz * (0.8 + 0.5 * q1), sf.w * vf);
-    col += bc_hsv(frac(q11 * 0.1 + 0.6), 0.7, 1.0) * vf * smoothstep(0.012, 0.0, H - abs(pf.y));
-    ret = col;
-}
-"""
-    comp = """shader_body
-{
-""" + COMP_POST.replace("GLOW", "0.7") + """    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-    col *= 1.0 - 0.4 * dot(c, c);
-    ret = col;
-}
-"""
-    return warp, comp
-
-
-# ================================================================= 35 Turbine Mandala
-@preset("34 Turbine Mandala", amp=dict(modes=(0, 3), echo=False, punch=0.06))
-def p37():
-    warp = H_CELTIC + H_ROT + H_HASH + """shader_body
-{
-    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-    float2 e = float2(c.x, c.y * 1.25);
-    float r = length(e);
-    float a = atan2(e.y, e.x) * 0.1591549;
-    float dirn = lerp(1.0, -1.0, step(0.5, frac(q10 * 0.5)));
-    float3 col = float3(0.02, 0.015, 0.015);
-    float fi = 0.0;
-    float on = 0.0;
-    float red = 0.0;
-    for (int i = 0; i < 6; i++)
-    {
-        float r0 = 0.09 + fi * 0.055;
-        float band = step(r0, r) * step(r, r0 + 0.038);
-        float segs = 6.0 + fi * 4.0;
-        float sp = (0.05 + 0.03 * fi) * lerp(1.0, -1.0, frac(fi * 0.5) * 2.0) * dirn;
-        float pat = step(0.35 + 0.25 * bc_hash(float2(fi, floor(q2 / 4.0))), frac(a * segs + q4 * sp * 3.0));
-        on += band * pat;
-        red += band * (1.0 - pat) * step(0.5, frac(fi * 0.5 + 0.25));
-        fi += 1.0;
-    }
-    float spokes = step(abs(frac(a * 24.0 + q11 * 0.1) - 0.5), 0.06) * step(0.06, r) * step(r, 0.42) * 0.5;
-    col = lerp(col, float3(0.95, 0.93, 0.88), saturate(on + spokes * 0.4));
-    col = lerp(col, float3(0.85, 0.06, 0.08), saturate(red) * 0.85);
-    float tri = bc_celtic(bc_rot(c, -q11 * 1.2 * dirn) / (0.15 * (1.0 + 0.08 * q1)), 0.0);
-    col = lerp(col, float3(0.9, 0.08, 0.1), tri);
-    ret = col;
-}
-"""
-    comp = """shader_body
-{
-""" + COMP_POST.replace("GLOW", "0.4") + """    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-    col *= 1.0 - 0.6 * dot(c, c);
-    ret = col;
-}
-"""
-    return warp, comp
-
-
-# ================================================================= 36 Liquid Mosh
-@preset("35 Liquid Mosh", finish="light", amp=dict(modes=(0, 1, 2), echo=False, punch=0.04))
-def p36():
-    warp = H_HASH + sdf_fn("rave") + sdf_fn("fashion") + """shader_body
-{
-    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-    float2 fn = tex2D(sampler_noise_hq, uv * 0.45 + float2(q11 * 0.012, -q11 * 0.008)).xy - float2(0.5, 0.5);
-    float2 bl = floor(uv * float2(12.0, 8.0));
-    float bh = bc_hash(bl + float2(floor(q11 * 3.0), 0.0));
-    float2 drag = (float2(bc_hash(bl + float2(1.0, 0.0)), bc_hash(bl + float2(0.0, 1.0))) - float2(0.5, 0.5)) * 0.012 * step(0.86, bh);
-    float3 prev = tex2D(sampler_main, uv - fn * 0.006 - drag - float2(0.0, 0.0016)).xyz;
-    float sky = smoothstep(-0.3, 0.3, c.y + 0.1 * sin(c.x * 6.0 + q11 * 0.3));
-    float3 skyc = lerp(float3(0.55, 0.95, 1.0), float3(0.05, 0.55, 0.70), sky);
-    float blob = smoothstep(0.55, 0.60, tex2D(sampler_noise_hq, uv * 1.4 + float2(q11 * 0.04, q11 * 0.03)).x);
-    float3 paint = lerp(skyc, lerp(float3(0.95, 0.05, 0.25), float3(1.0, 0.25, 0.65), fn.x + 0.5), blob);
-    float sz = 0.42;
-    float2 sp = c / sz;
-    float pick = floor(q10 * 0.5);
-    float fig = lerp(bc_rave(sp, pick - 16.0 * floor(pick / 16.0)), bc_fashion(sp, pick - 16.0 * floor(pick / 16.0)), step(0.5, frac(q10 * 0.25)));
-    float figm = smoothstep(0.48, 0.52, fig);
-    paint = lerp(paint, float3(0.98, 0.08, 0.20), figm);
-    float refresh = step(0.55, bc_hash(bl + float2(q10, 5.0))) * step(0.5, q9);
-    float panel = step(0.93, bc_hash(bl + float2(q10, 9.0))) * step(0.5, q9);
-    float k = 0.035 + 0.25 * figm * q9 + refresh * 0.85;
-    float3 col = lerp(prev, paint, saturate(k));
-    col = lerp(col, float3(0.95, 0.05, 0.12), panel);
-    ret = col;
-}
-"""
-    comp = """shader_body
-{
-""" + COMP_POST.replace("GLOW", "0.35") + """    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-    col *= 1.0 - 0.4 * dot(c, c);
-    ret = col;
-}
-"""
-    return warp, comp
+# 33 Slogan Towers, 34 Turbine Mandala and 35 Liquid Mosh moved to build_presets9c.py (26 Nov evening review:
+# more scenes, colours and transitions, on the Vol. 7 scene machinery)
 
 
 def main(only=None):

@@ -197,9 +197,9 @@ comp_39=`    col.z = tex2D(sampler_main, kuv + cdir * ab - float2(0.0011, 0.0009
 comp_40=`    col += GetBlur2(kuv) * 0.240;
 comp_41=`    float2 c = (uvb - float2(0.5, 0.5)) * aspect.xy;
 comp_42=`    float idx = q10 - 4.0 * floor(q10 / 4.0);
-comp_43=`    float2 t = c * 2.2 + float2(q11 * 0.07, q4 * 0.15);
+comp_43=`    float2 t = c * 3.4 + float2(q11 * 0.07, q4 * 0.15);
 comp_44=`    float2 fl = floor(t);
-comp_45=`    float3 tile = bc_user((frac(t) - float2(0.5, 0.5)) * 1.06, idx);
+comp_45=`    float3 tile = bc_user((frac(t) - float2(0.5, 0.5)) * 1.12, idx);
 comp_46=`    float tl = max(tile.x, max(tile.y, tile.z));
 comp_47=`    float3 duo = lerp(float3(0.18, 0.55, 0.95), float3(0.10, 0.80, 0.72), step(0.5, frac((fl.x + fl.y) * 0.5)));
 comp_48=`    col = max(col, float3(0.13, 0.03, 0.20));

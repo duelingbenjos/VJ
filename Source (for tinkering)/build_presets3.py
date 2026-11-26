@@ -4,6 +4,7 @@ Morph engine: two SDF lookups per shape, lerped, thresholded at 0.5. A slow nois
 lookup coordinates mid-transition so shapes melt/warp into each other rather than cross-fade.
 Cheap (2 texture reads per morph), crisp at any size, outlines/glows come free from the distance field."""
 from build_presets import H_ROT, H_HASH, H_HSV, COMP_POST, atlas_fn, write_preset, fx_frame, fx_echo, kpost, grade
+from photo_tiles import H_PH_HOME, H_PH_TECH, H_PH_HOME_SDF, H_PH_TECH_SDF, H_PH_INK, phmorph
 
 H_WORDS3 = atlas_fn("words3", 2, 8)
 
@@ -69,7 +70,13 @@ def p22():
     # burgundy, then 70s avocado/orange, then pink/teal; the wallpaper creeps, the doily turns and
     # lurches with the kick (q18) and is a little smaller so the slogan bar (now slimmer) clears it;
     # a gilt line follows the china.
-    warp = H_HASH + sdf_fn("home") + """shader_body
+    # 26 Nov evening review ("can we get proper images traced, instead of those things you drew"): the
+    # objects are now sixteen photographs (teapot, mug, sliced pan, spud, biscuit tin, milk bottle, switch,
+    # cut-glass decanter, kettle, telephone, radio, toaster, cup and saucer, clock, armchair, lamp: see
+    # photo_tiles.py), printed in three inks that change with the wallpaper (blue-and-white china, then brown
+    # and orange, then teal and plum), melting into each other through their distance fields, with a shadow
+    # on the doily. snare: the gilt line flares. hats: the gilt line glints.
+    warp = H_HASH + H_PH_HOME + H_PH_HOME_SDF + H_PH_INK + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float cw = q17 - 3.0 * floor(q17 / 3.0);
@@ -98,12 +105,16 @@ def p22():
     col = lerp(col, float3(0.97, 0.95, 0.90) * (0.78 + 0.22 * lace), doily);
     float sz = 0.37 * (1.0 + 0.08 * q1);
     float2 sp = dc / sz;
-""" + morph("bc_home", "2.4", "0.0", 8) + """    col *= 1.0 - 0.35 * mglow * (1.0 - mfill);
-    float band = step(0.5, frac(md * 7.0 + 0.25)) * step(0.62, md);
-    float3 china = lerp(float3(0.95, 0.94, 0.90), float3(0.16, 0.28, 0.80), band);
-    col = lerp(col, float3(0.90, 0.66, 0.20), mring2 * 0.8);
+""" + phmorph("bc_ph_home", "bc_ph_homed", "2.4", "0.0", 16) + """    float2 so = mws - float2(0.035, -0.045);
+    float shd = smoothstep(0.42, 0.62, lerp(bc_ph_homed(so, mi0), bc_ph_homed(so, mi1), mt));
+    col *= 1.0 - 0.40 * shd * (1.0 - mfill);
+    float3 ideep = float3(0.05, 0.07, 0.25) * (1.0 - w1 - w2) + float3(0.20, 0.08, 0.02) * w1 + float3(0.22, 0.04, 0.20) * w2;
+    float3 imid = float3(0.20, 0.34, 0.82) * (1.0 - w1 - w2) + float3(0.82, 0.42, 0.10) * w1 + float3(0.10, 0.58, 0.60) * w2;
+    float3 ilight = float3(0.96, 0.95, 0.90) * (1.0 - w1 - w2) + float3(0.98, 0.92, 0.72) * w1 + float3(0.98, 0.92, 0.95) * w2;
+    float3 china = bc_phink(mtone, ideep, imid, ilight);
+    col = lerp(col, float3(0.90, 0.66, 0.20) * (1.0 + 0.6 * q19 + 0.4 * q21), mring2 * 0.8);
     col = lerp(col, china, mfill);
-    col = lerp(col, float3(0.12, 0.18, 0.50), mline);
+    col = lerp(col, ideep, mline);
     ret = col;
 }
 """
@@ -164,7 +175,11 @@ def p24():
     # warm horizon and a full-strength rainbow, the field is properly green, the weather turns over in
     # 14 s instead of 24 s, the landmark gets a rim light (cold in rain, gold in sun) and pulses with
     # the kick. Lightning still only fires on the rate-capped strobe.
-    warp = H_HASH + sdf_fn("land") + """shader_body
+    # 26 Nov evening review ("can we get proper traced images"): the landmarks are cut out of real photographs
+    # (places.py, bc_ph_land) and printed in three inks with a halftone edge, cold steel in the rain and gold in the
+    # sun; they still melt into each other through their distance fields (bc_ph_landsdf). The bolt is a real one.
+    from places import H_PHL, H_PHLSDF, NLAND
+    warp = H_HASH + H_PHL + H_PHLSDF + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float st = frac(q11 / 14.0);
@@ -180,13 +195,27 @@ def p24():
     float3 col = lerp(sky, bow * 1.15, bowm * 0.9);
     float flash = q9 * rainy;
     col += float3(0.30, 0.36, 0.60) * flash;
-    float bolt = smoothstep(0.47, 0.53, bc_land((c - float2(q5 * 0.7 - 0.35, -0.13)) / 0.30, 10.0)) * step(0.45, flash);
-    col = lerp(col, float3(1.0, 1.0, 0.95), bolt);
+    float2 bq = (c - float2(q5 * 0.7 - 0.35, -0.13)) / 0.30;
+    float bon = step(0.45, flash);
+    col += float3(0.55, 0.60, 1.0) * smoothstep(0.25, 0.47, bc_ph_landsdf(bq, 10.0)) * bon * 0.45;
+    col = lerp(col, float3(1.0, 1.0, 0.95), smoothstep(0.15, 0.40, bc_ph_land(bq, 10.0)) * bon);
     float sz = 0.46 * (1.0 + 0.05 * q1);
     float2 sp = (c - float2(0.0, 0.02)) / sz;
-""" + morph("bc_land", "3.0", "0.0", 8) + """    col = lerp(col, float3(0.03, 0.03, 0.07), mfill);
-    float3 rim = lerp(float3(0.45, 0.85, 1.0), float3(1.0, 0.80, 0.30), sunny);
-    col += rim * (mline * (0.45 + 1.2 * flash + 0.5 * q1) + mring2 * 0.30 * q1);
+""" + morph("bc_ph_landsdf", "4.5", "0.0", NLAND) + """    float pv0 = bc_ph_land(mws, mi0);
+    float pv1 = bc_ph_land(mws, mi1);
+    float pt = lerp(saturate((pv0 - 0.25) / 0.75) * step(0.15, pv0), saturate((pv1 - 0.25) / 0.75) * step(0.15, pv1), mt);
+    float2 hg = frac(float2(c.x + c.y, c.x - c.y) * 130.0) - float2(0.5, 0.5);
+    float lv = pt * lerp(1.0, 0.85, sunny) + (0.32 - length(hg)) * 0.30;
+    float3 inkS = lerp(float3(0.02, 0.03, 0.09), float3(0.07, 0.02, 0.05), sunny);
+    float3 inkM = lerp(float3(0.26, 0.40, 0.62), float3(0.62, 0.22, 0.10), sunny);
+    float3 inkH = lerp(float3(0.78, 0.92, 1.0), float3(1.0, 0.80, 0.42), sunny);
+    float3 ink = lerp(inkS, inkM, smoothstep(0.30, 0.36, lv));
+    ink = lerp(ink, inkH, smoothstep(0.64, 0.70, lv));
+    ink *= 0.80 + 0.35 * q1 + 0.9 * flash;
+    col = lerp(col, ink, mfill);
+    col += float3(0.45, 0.85, 1.0) * (mline * (0.45 + 1.2 * flash + 0.5 * q1) + mring2 * 0.30 * q1) * (1.0 - sunny);
+    col = lerp(col, float3(0.06, 0.02, 0.04), mline * sunny * 0.85);
+    col += float3(1.0, 0.75, 0.30) * (mring2 * (0.35 + 0.5 * q1) + mring3 * 0.25) * sunny * (1.0 - mfill);
     col = lerp(col, lerp(float3(0.03, 0.20, 0.12), float3(0.10, 0.55, 0.12), sunny), step(0.205, c.y));
     float2 rp = float2(c.x + c.y * 0.35, c.y);
     float rid = floor(rp.x * 90.0);
@@ -212,7 +241,11 @@ def p25():
     # blue-screen dialog bar that covers it. Lift: darker blue-steel plate so the phosphor reads, the
     # object leaves CRT burn-in trails (keyed echo, out for one phrase and in for the next), hazard
     # tape moved to the comp shader so it frames the picture and never smears into the trails.
-    warp = H_HASH + sdf_fn("tech") + """shader_body
+    # 26 Nov evening review: the tech and the industrial kit are photographs now (monitor, video cassette,
+    # floppy, mobile, pager, personal stereo, games console, cassette, beacon, hazard sign, cog, girder,
+    # spanner, chain, cooling tower, hard hat: photo_tiles.py), shown as a phosphor print, one ink in three
+    # strengths, still melting into each other.
+    warp = H_HASH + H_PH_TECH + H_PH_TECH_SDF + H_PH_INK + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
 """ + fx_echo(key=0.42) + """    float2 pg = frac(c * 6.0) - float2(0.5, 0.5);
@@ -221,10 +254,10 @@ def p25():
     col += float3(0.05, 0.07, 0.12) * step(max(abs(pg.x), abs(pg.y)), 0.485) * step(0.47, max(abs(pg.x), abs(pg.y)));
     float sz = 0.40 * (1.0 + 0.10 * q1);
     float2 sp = c / sz;
-""" + morph("bc_tech", "1.6", "0.0", 16) + """    float3 phos = lerp(float3(0.2, 1.0, 0.45), float3(1.0, 0.35, 0.10), step(0.5, frac(q10 * 0.5)));
+""" + phmorph("bc_ph_tech", "bc_ph_techd", "1.6", "0.0", 16) + """    float3 phos = lerp(float3(0.2, 1.0, 0.45), float3(1.0, 0.35, 0.10), step(0.5, frac(q10 * 0.5)));
     col = max(col, echo * 0.96);
     col = lerp(col, phos * 0.15, mglow * (1.0 - mfill) * 0.7);
-    col = lerp(col, phos * (0.60 + 0.40 * smoothstep(0.5, 0.8, md)), mfill);
+    col = lerp(col, bc_phink(mtone, phos * 0.16, phos * 0.62, phos * 1.05 + float3(0.10, 0.10, 0.10)), mfill);
     col += phos * (mring2 * 0.6 + mring3 * 0.35);
     col = lerp(col, float3(1.0, 1.0, 1.0), mline * 0.5);
     ret = col;
@@ -256,49 +289,8 @@ def p25():
     return warp, comp
 
 
-# ================================================================= 26 Neo-Rave Ceili (Bangface-inspired)
-@preset("26 Neo-Rave Ceili")
-def p26():
-    # already strong, so only two touches: the checker tunnel was printed at half strength (mustard /
-    # dull purple) and is now at 0.78, and the picture punches on the kick. No symmetry modes: the
-    # placards carry lettering.
-    warp = H_HASH + sdf_fn("rave") + """shader_body
-{
-    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-    float r = length(c);
-    float a = atan2(c.y, c.x);
-    float2 w = float2(a * 0.9549297 + q11 * 0.1, log(r + 0.02) * 2.5 - q4 * 0.6);
-    float chk = abs(step(0.5, frac(w.x)) - step(0.5, frac(w.y)));
-    float pc = q10 - 3.0 * floor(q10 / 3.0);
-    float3 cA = float3(1.0, 0.95, 0.0) * step(pc, 0.5) + float3(1.0, 0.2, 0.7) * step(0.5, pc) * step(pc, 1.5) + float3(0.1, 1.0, 0.9) * step(1.5, pc);
-    float3 col = lerp(float3(0.06, 0.0, 0.12), cA, chk) * 0.78;
-    float2 g = c * float2(4.0, 4.0) + float2(0.0, q11 * 0.08);
-    float2 gid = floor(g);
-    float2 gl = g - gid - float2(0.5, 0.5);
-    float gh = bc_hash(gid + float2(q12 * 11.0, 0.0));
-    float fidx = floor(gh * 3.999);
-    float fidx2 = fidx + step(2.5, fidx) * 1.0;
-    float fd = bc_rave((gl + float2(0.0, 0.06 * sin(q11 * 2.0 + gh * 6.0))) / 0.8, fidx2) * step(0.55, bc_hash(gid + float2(5.0, 9.0)));
-    float fo = smoothstep(0.035, 0.0, abs(fd - 0.5));
-    col = lerp(col, float3(0.02, 0.0, 0.05), smoothstep(0.45, 0.5, fd));
-    col += float3(1.0, 0.9, 0.2) * fo * 0.8;
-    float sz = 0.44 * (1.0 + 0.10 * q1);
-    float2 sp = c / sz;
-""" + morph("bc_rave", "2.0", "0.0", 16) + """    col = lerp(col, float3(0.0, 0.0, 0.0), mglow * 0.85);
-    col += float3(1.0, 0.15, 0.65) * mring2 + float3(0.1, 1.0, 0.85) * mring3;
-    col = lerp(col, float3(1.0, 1.0, 1.0), mfill);
-    col = lerp(col, float3(1.0, 0.95, 0.2), mline);
-    ret = col;
-}
-"""
-    comp = """shader_body
-{
-""" + kpost(0.5, punch=0.05) + """    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-    col *= 1.0 - 0.5 * dot(c, c);
-    ret = col;
-}
-"""
-    return warp, comp
+# 26 Neo-Rave Ceili was reworked in the 26 Nov evening review (four scenes, photo props) and moved to
+# build_presets9g.py.
 
 
 # ================================================================= 27 Everything Melts
@@ -307,9 +299,25 @@ def p27():
     # tune-up: tile grounds lifted from 12% to 20% ink, contour rings pulse with the kick, the picture
     # punches on the kick, and each phrase the 3x2 grid is either plain, mirrored four ways, or folded
     # into a six-fold kaleidoscope (no lettering in these atlases, so mirroring is safe).
-    warp = H_HASH + sdf_fn("home") + sdf_fn("land") + sdf_fn("tech") + """float bc_any(float2 p, float idx, float cat)
+    # 26 Nov evening review ("cool, but we need traced images"): every shape is a photograph now, sixteen
+    # Good Room objects, sixteen pieces of Y2K and industrial kit (photo_tiles.py) and eight landmarks
+    # (places.py: Poolbeg, St Canice's, Kilkenny Castle, Hook Head, Kilmogue dolmen, the Spire, the Cliffs of
+    # Moher, a high cross), printed in three inks of the tile's neon and still melting through their distance
+    # fields. snare: a scatter of tiles prints in negative for the hit. hats: the contour rings glint.
+    from places import H_PHL, H_PHLSDF
+    warp = H_HASH + H_PH_HOME + H_PH_TECH + H_PHL + H_PH_HOME_SDF + H_PH_TECH_SDF + H_PHLSDF + H_PH_INK + """float bc_anyd(float2 p, float idx, float cat)
 {
-    return bc_home(p, idx) * step(cat, 0.5) + bc_land(p, idx) * step(0.5, cat) * step(cat, 1.5) + bc_tech(p, idx) * step(1.5, cat);
+    if (cat < 0.5) return bc_ph_homed(p, idx);
+    if (cat < 1.5) return bc_ph_landsdf(p, idx - 8.0 * floor(idx / 8.0));
+    return bc_ph_techd(p, idx);
+}
+float bc_anyt(float2 p, float idx, float cat)
+{
+    float v;
+    if (cat < 0.5) v = bc_ph_home(p, idx);
+    else if (cat < 1.5) v = bc_ph_land(p, idx - 8.0 * floor(idx / 8.0));
+    else v = bc_ph_tech(p, idx);
+    return v;
 }
 shader_body
 {
@@ -329,17 +337,24 @@ shader_body
     float mi1 = floor(15.999 * bc_hash(float2(mn + 1.0, th * 91.0)));
     float mwob = sin(3.14159 * mt);
     float2 mws = sp + 0.10 * mwob * float2(sin(sp.y * 5.0 + q11 * 2.3 + th * 6.0) + 0.5 * sin(sp.y * 11.0 - q11 * 3.1), cos(sp.x * 5.0 - q11 * 1.7) + 0.5 * cos(sp.x * 9.0 + q11 * 2.6));
-    float md = lerp(bc_any(mws, mi0, cat), bc_any(mws, mi1, cat), mt);
-    md += (tex2D(sampler_noise_lq, sp * 1.7 + float2(floor(q11 * 10.0) * 0.31, th)).x - 0.5) * 0.03;
+    float md = lerp(bc_anyd(mws, mi0, cat), bc_anyd(mws, mi1, cat), mt);
+    md += (tex2D(sampler_noise_lq, sp * 1.7 + float2(floor(q11 * 10.0) * 0.31, th)).x - 0.5) * 0.02;
     float aa = 0.02;
     float mfill = smoothstep(0.5 - aa, 0.5 + aa, md);
     float mline = smoothstep(aa * 2.0, 0.0, abs(md - 0.5));
     float mring = smoothstep(aa * 2.0, 0.0, abs(md - 0.38));
+    float tA = bc_anyt(mws, mi0, cat);
+    float tB = bc_anyt(mws, mi1, cat);
+    float iA = step(0.12, tA) * (1.0 - mt);
+    float iB = step(0.12, tB) * mt;
+    float tone = (iA * saturate((tA - 0.25) / 0.75) + iB * saturate((tB - 0.25) / 0.75) + 0.0005) / (iA + iB + 0.001);
+    float neg = step(0.80, bc_hash(tid + float2(q20 * 0.37, 4.0))) * step(0.5, q19);
+    tone = lerp(tone, 1.0 - tone, neg);
     float hue = frac(th * 3.7 + q10 * 0.13);
     float3 neon = float3(0.5, 0.5, 0.5) + 0.5 * cos(6.28318 * (float3(0.0, 0.33, 0.67) + hue));
     float3 col = neon.yzx * 0.20;
-    col = lerp(col, neon * 0.95, mfill);
-    col += neon * mring * (0.6 + 0.6 * q1);
+    col = lerp(col, bc_phink(tone, neon * 0.12, neon * 0.85, lerp(neon, float3(1.0, 1.0, 1.0), 0.75)), mfill);
+    col += neon * mring * (0.6 + 0.6 * q1 + 0.5 * q21);
     col = lerp(col, float3(1.0, 1.0, 1.0), mline * 0.8);
     float edge = smoothstep(0.485, 0.5, max(abs(tl.x), abs(tl.y)));
     col = lerp(col, float3(0.0, 0.0, 0.0), edge);

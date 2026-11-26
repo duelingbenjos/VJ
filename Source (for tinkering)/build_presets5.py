@@ -6,6 +6,8 @@ Rules that carry over: whole-screen changes only from q9/q10 or the drop (q23, q
 reactions stay local. No mirror modes on presets with lettering."""
 from build_presets import H_ROT, H_HASH, H_HSV, H_CELTIC, H_KNOT, H_WORDS, H_SLOGANS, COMP_POST, atlas_fn, write_preset
 from build_presets3 import sdf_fn, morph
+from photo_tiles import H_PH_HOME, H_PH_TECH, H_PH_HOME_SDF, H_PH_TECH_SDF, H_PH_INK
+from photo_beasts import H_BEAST, beast_morph
 from build_presets4 import amp_frame, amp_warp, amp_comp
 
 # bc_signs.png (drawn by make_signs.swift): 2x2 cells of full-colour sign artwork with alpha.
@@ -50,9 +52,14 @@ def comp_std(glow, vig=0.6):
 @preset("36 Slogan Wormhole", finish="light", amp=dict(modes=(0,), echo=False, punch=0.05),
         init=["rsp=0;"], frame=["rsp=rsp+(0.04+0.45*rush+0.10*energy)*dt; q31=rsp;"])
 def p36():
-    warp = H_SLOGANS + H_KNOT + H_HASH + H_HSV + H_CELTIC + H_ROT + """shader_body
+    # 26 Nov evening (the party's theme is a deck of cards): 52 pickup on the drop. The slogan rings burst into a deck
+    # of real cards (bc_cards) that fly out of the tunnel and are dealt back face up, then turn back into the words.
+    from cards import H_CARDS, H_PICKUP
+    warp = H_SLOGANS + H_KNOT + H_HASH + H_HSV + H_CELTIC + H_ROT + H_CARDS + H_PICKUP + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
+    float ptd = -1.1542 * log(max(q23, 0.0001));
+    float pvis = bc_pickvis(ptd);
     float2 p = c - float2(0.05 * sin(q11 * 0.37), 0.03 * cos(q11 * 0.29));
     float r = length(p) + 0.0001;
     float a = atan2(p.y, p.x) * 0.1591549 + 0.5;
@@ -66,7 +73,7 @@ def p36():
     float wrep = floor(tw) - 4.0 * floor(floor(tw) * 0.25);
     float widx = floor(ri * 0.5) * 3.0 + wrep * 5.0 + floor(q10 * 0.25);
     widx = widx - NSLOG * floor(widx / NSLOG);
-    float wm = bc_slogans(float2(frac(tw) - 0.5, (rf - 0.5) * 1.12), widx) * isw;
+    float wm = bc_slogans(float2(frac(tw) - 0.5, (rf - 0.5) * 1.12), widx) * isw * (1.0 - pvis);
     float kn = tex2D(sampler_fw_bc_knot, float2(a * 16.0 + q31 * sdir * 2.0, z)).x;
     float kk = kn * kn * (3.0 - 2.0 * kn);
     float hb = frac(q12 + q24 * 0.37 + floor(q10 / 16.0) * 0.21);
@@ -83,6 +90,8 @@ def p36():
     float tri = bc_celtic(bc_rot(p, -q11 * 1.3 * dirn - q2 * 0.5) / (pr * 1.5), 0.0);
     col = lerp(col, float3(0.02, 0.01, 0.04), tri);
     col += float3(1.0, 1.0, 1.0) * smoothstep(0.04, 0.0, abs(r - (1.0 - q23) * 0.75)) * q23 * 1.5;
+    float4 pk = bc_pickup(c, ptd, q24 * 1.37 + q12, float2(0.0, 0.0), float2(0.40, 0.21), 0.095, 0.0);
+    col = lerp(col, pk.xyz, pk.w);
     ret = col;
 }
 """
@@ -97,7 +106,11 @@ def p36():
 @preset("37 Turbine Beasts", amp=dict(modes=(0, 3), echo=False, punch=0.06),
         init=["zd=0;"], frame=["zd=zd+(0.04+0.22*energy+0.5*flash)*dt*if(above(dcount*0.5-floor(dcount*0.5),0.4),-1,1); q31=zd;"])
 def p37():
-    warp = H_ROT + H_HASH + H_HSV + sdf_fn("celtic") + """shader_body
+    # 26 Nov evening review: "needs real image traces", and the deck-of-cards theme. The beast in the hub is now the
+    # sixteen photographed animals (photo_beasts.py) printed in bone, red and ink; about half the rings carry the
+    # four suits (bc_sdf_cards) instead of teeth, hearts and diamonds in red, spades and clubs in ink, turning with
+    # their ring; a snare flips one suit ring's colours.
+    warp = H_ROT + H_HASH + H_HSV + H_BEAST + sdf_fn("cards") + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float r = length(c) + 0.0001;
@@ -118,12 +131,24 @@ def p37():
     float3 col = lerp(ink, lerp(bone, red, isred), band * pat);
     col = lerp(col, red * 0.8, band * (1.0 - pat) * (1.0 - isred) * step(0.8, bc_hash(float2(ri, 3.3))));
     col += bone * step(abs(frac(a * 24.0 + q11 * 0.1 * dirn) - 0.5), 0.04) * (1.0 - band) * (0.15 + 0.85 * q21);
+    float sring = step(0.45, bc_hash(float2(ri, 4.4))) * step(0.08, rf) * step(rf, 0.92);
+    float sx = a * 28.0 + q4 * rsp * 2.0;
+    float sk = floor(sx);
+    float suit = sk - 4.0 * floor(sk / 4.0);
+    float ssel = step(0.5, bc_hash(float2(ri, q20)));
+    float sg = smoothstep(0.46, 0.54, bc_cards(float2((frac(sx) - 0.5) * 31.4159 / 28.0, rf - 0.5) / 0.92, suit));
+    float3 sbg = lerp(bone, red, isred);
+    float3 sfg = lerp(lerp(ink, red, step(0.5, suit) * step(suit, 2.5)), bone, isred * step(0.5, suit) * step(suit, 2.5));
+    float3 sui = lerp(sbg, lerp(sfg, lerp(float3(1.0, 0.85, 0.3), ink, isred), ssel * q19), sg);
+    col = lerp(col, sui, sring);
     float disc = step(r, 0.165);
     col = lerp(col, ink, disc);
     col += red * smoothstep(0.010, 0.0, abs(r - 0.170));
     float sz = 0.27 * (1.0 + 0.10 * q1);
     float2 sp = c / sz;
-""" + morph("bc_celtic", "2.0", "8.0", "8") + """    col = lerp(col, bone, mfill * disc);
+""" + beast_morph("2.0") + """    float3 body = lerp(lerp(red, ink, mpr.z), bone, mpr.y);
+    col = lerp(col, body, mpr.x * disc);
+    col = lerp(col, bone, mline * disc * 0.8);
     col += red * (mring2 + mring3) * disc * (1.0 - mfill);
     col += bone * smoothstep(aa * 3.0, 0.0, abs(md - (0.15 + 0.35 * q19))) * q19 * disc * (1.0 - mfill);
     col = lerp(col, float3(1.0, 1.0, 1.0) - col, step(q30, 1.5));
@@ -184,7 +209,9 @@ def p38():
 # melts with the rest. hats: finer, faster ripples. drop: every row reprints at once, the drip reverses, new inks.
 @preset("39 Slogan Meltdown", finish="light", amp=dict(modes=(0,), echo=False, punch=0.04))
 def p39():
-    warp = H_SLOGANS + H_HASH + H_HSV + sdf_fn("celtic") + """shader_body
+    # 26 Nov evening review: the snare stamps a Celtic symbol or one of the animals cut out of photographs
+    # (photo_beasts.py), no longer the drawn ones.
+    warp = H_SLOGANS + H_HASH + H_HSV + sdf_fn("celtic") + H_BEAST + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float2 fn = tex2D(sampler_noise_hq, uv * 0.45 + float2(q11 * 0.012, -q11 * 0.008)).xy - float2(0.5, 0.5);
@@ -203,7 +230,8 @@ def p39():
     float hitrow = step(abs(rj - (q10 - 3.0 * floor(q10 / 3.0))), 0.5);
     float3 col = lerp(prev, paint, saturate(hitrow * (0.05 + 0.9 * step(0.3, q9)) + 0.92 * step(0.9, q23)));
     float2 sc = float2(q27 - 0.5, frac(q27 * 7.31) - 0.5) * float2(0.70, 0.34);
-    float sd = bc_celtic((c - sc) / 0.24, floor(frac(q27 * 13.7) * 15.99));
+    float spk = floor(frac(q27 * 13.7) * 15.99);
+    float sd = lerp(bc_celtic((c - sc) / 0.24, spk - 7.0 * floor(spk / 7.0)), bc_bsdf((c - sc) / 0.24, spk), step(6.5, spk));
     float son = step(0.6, q19);
     col = lerp(col, float3(1.0, 1.0, 1.0), smoothstep(0.48, 0.52, sd) * son);
     col = lerp(col, inkB, smoothstep(0.06, 0.0, abs(sd - 0.44)) * son);
@@ -269,7 +297,10 @@ def p40():
         init=["stp=0; whl=0;"],
         frame=["stp=stp+(0.10+0.25*energy+0.9*flash)*dt; whl=whl+(0.02+0.25*rush)*dt; q31=stp+dcount*0.37; q32=whl;"])
 def p41():
-    warp = H_HASH + H_HSV + sdf_fn("celtic") + """shader_body
+    # 26 Nov evening review: "needs new traced images - I love this, it's mental". The herd is now the sixteen
+    # animals cut out of photographs (photo_beasts.py): each one printed in its ring's ink by its own tones (shadow,
+    # ink, white highlights) inside the neon outlines, still shapeshifting as it comes.
+    warp = H_HASH + H_HSV + H_BEAST + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float r = length(c) + 0.0001;
@@ -285,15 +316,19 @@ def p41():
         float sc = 0.05 + ph * ph * 0.55;
         float seg = (frac((a + fi * 0.37 + q32 * (fi - 1.0)) * 5.0) - 0.5) * 1.2566;
         float2 lp = float2(r * sin(seg), 0.02 + ph * ph * 0.42 - r * cos(seg)) / sc;
-        float i0 = 8.0 + floor(bc_hash(float2(gen, fi)) * 7.99);
-        float i1 = 8.0 + floor(bc_hash(float2(gen, fi + 7.0)) * 7.99);
-        float d = lerp(bc_celtic(lp, i0), bc_celtic(lp, i1), smoothstep(0.35, 0.65, ph));
+        float i0 = floor(bc_hash(float2(gen, fi)) * 15.99);
+        float i1 = floor(bc_hash(float2(gen, fi + 7.0)) * 15.99);
+        float mx = smoothstep(0.35, 0.65, ph);
+        float d = lerp(bc_bsdf(lp, i0), bc_bsdf(lp, i1), mx);
         float aa = 0.004 / sc + 0.004;
         float al = smoothstep(0.0, 0.12, ph) * smoothstep(1.0, 0.82, ph);
         float3 ink = bc_hsv(hb + fi * 0.33, 0.9, 1.0);
         float hitl = step(abs(fi - floor(q27 * 2.99)), 0.5) * q19;
         float lin = smoothstep(aa * 2.5, 0.0, abs(d - 0.5)) + 0.6 * smoothstep(aa * 2.5, 0.0, abs(d - 0.38));
-        col = lerp(col, ink * 0.22, smoothstep(0.5 - aa, 0.5 + aa, d) * al);
+        float fil = smoothstep(0.5 - aa, 0.5 + aa, d);
+        float3 pr = bc_bprint(max(lerp(bc_btone(lp, i0), bc_btone(lp, i1), mx), 0.16));
+        float3 body = lerp(lerp(ink * 0.55, ink * 0.10, pr.z), lerp(ink, float3(1.0, 1.0, 1.0), 0.55), pr.y);
+        col = lerp(col, body, fil * al);
         col += lerp(ink, float3(1.0, 1.0, 1.0), hitl) * lin * al * (1.0 + 0.8 * q21 * step(0.6, bc_hash(float2(floor(seg * 30.0), q28))));
         fi += 1.0;
     }
@@ -362,9 +397,12 @@ float bc_hexd(float2 q)
 # Good Room object and a piece of Y2K tech, in three inks. kick: alternate tiles bounce. snare: a scatter of
 # tiles swaps ground and shape colour for the length of the hit. hats: outlines brighten. rush: tiles rock.
 # drop: the sheet re-cuts itself (3x2, 6x4 or 9x6 tiles) in new inks. Breakdowns dim the grounds, not the shapes.
+# 26 Nov evening review ("needs traced images if possible - expand the library"): every object is a photograph
+# now (sixteen Good Room objects, sixteen pieces of tech and industrial kit: photo_tiles.py), printed in three
+# inks, and each tile deals itself a new pair every eight flashes, so the whole library comes round.
 @preset("43 Tile Riot", amp=dict(modes=(0, 1, 2), echo=False, punch=0.05))
 def p43():
-    warp = H_HASH + H_HSV + H_ROT + sdf_fn("home") + sdf_fn("tech") + """shader_body
+    warp = H_HASH + H_HSV + H_ROT + H_PH_HOME + H_PH_TECH + H_PH_HOME_SDF + H_PH_TECH_SDF + H_PH_INK + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float lv = q24 + floor(q10 / 16.0);
@@ -374,12 +412,20 @@ def p43():
     float2 f = frac(g) - float2(0.5, 0.5);
     float h1 = bc_hash(id + float2(cut * 7.0, q24));
     float h2 = bc_hash(id + float2(3.3, cut));
+    float deal = floor(q10 / 8.0);
+    float o1 = floor(bc_hash(id + float2(deal * 1.7, 5.0 + q12)) * 15.99);
+    float o2 = floor(bc_hash(id + float2(deal * 2.3, 8.0 + q12)) * 15.99);
     float par = step(0.5, frac((id.x + id.y) * 0.5));
     float bnc = 1.0 + 0.14 * q1 * lerp(par, 1.0 - par, step(0.5, frac(q2 * 0.5)));
     float2 lp = bc_rot(float2(f.x * 1.185, f.y), (h2 - 0.5) * 0.5 * q25 * sin(q11 * 9.0 + h1 * 6.28)) / (0.80 * bnc);
     float mt = 0.5 + 0.5 * sin(q11 * 0.8 + h1 * 6.28);
     mt = mt * mt * (3.0 - 2.0 * mt);
-    float d = lerp(bc_home(lp, floor(h1 * 15.99)), bc_tech(lp, floor(h2 * 15.99)), mt);
+    float d = lerp(bc_ph_homed(lp, o1), bc_ph_techd(lp, o2), mt);
+    float tA = bc_ph_home(lp, o1);
+    float tB = bc_ph_tech(lp, o2);
+    float iA = step(0.12, tA) * (1.0 - mt);
+    float iB = step(0.12, tB) * mt;
+    float tone = (iA * saturate((tA - 0.25) / 0.75) + iB * saturate((tB - 0.25) / 0.75) + 0.0005) / (iA + iB + 0.001);
     float aa = 0.012 * cut;
     float fill = smoothstep(0.5 - aa, 0.5 + aa, d);
     float edge = smoothstep(aa * 2.5, 0.0, abs(d - 0.5));
@@ -388,7 +434,8 @@ def p43():
     float3 k0 = bc_hsv(hb + pk * 0.33, 0.85, 0.95);
     float3 k1 = bc_hsv(hb + pk * 0.33 + 0.5, 0.9, 1.0);
     float flip = step(0.85, bc_hash(id + float2(q20, 9.0))) * step(0.5, q19);
-    float3 col = lerp(lerp(k0 * (0.10 + 0.55 * q22), k1, flip), lerp(k1, float3(0.03, 0.02, 0.05), flip), fill);
+    float3 shape = bc_phink(tone, k1 * 0.14, k1, lerp(k1, float3(1.0, 1.0, 1.0), 0.70));
+    float3 col = lerp(lerp(k0 * (0.10 + 0.55 * q22), k1, flip), lerp(shape, bc_phink(tone, float3(0.03, 0.02, 0.05), k0 * 0.5, k0), flip), fill);
     col = lerp(col, float3(1.0, 1.0, 1.0), edge * (0.35 + 0.65 * q21));
     col = lerp(col, float3(0.02, 0.02, 0.03), smoothstep(0.47, 0.49, max(abs(f.x), abs(f.y))));
     ret = col;
@@ -406,7 +453,10 @@ def p43():
 @preset("44 N17 Night Drive", finish="light", amp=dict(modes=(0,), echo=False, punch=0.04),
         init=["rd=0;"], frame=["rd=rd+(0.35+0.9*energy+1.6*flash+0.8*rush)*dt; q31=rd;"])
 def p44():
-    warp = H_SIGNS + H_HASH + H_HSV + sdf_fn("land") + """shader_body
+    # 26 Nov evening review ("traced images"): the landmarks on the horizon are cut out of real photographs
+    # (places.py) and catch the sunset on their sunward side instead of being flat cut-outs.
+    from places import H_PHL, H_PHLSDF
+    warp = H_SIGNS + H_HASH + H_HSV + H_PHL + H_PHLSDF + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float bend = (0.10 * sin(q11 * 0.21) + 0.05 * sin(q11 * 0.53)) * (1.0 + 0.8 * q25);
@@ -415,15 +465,29 @@ def p44():
     float sk = saturate(-py / 0.26);
     float3 col = lerp(bc_hsv(hb + 0.05, 0.85, 0.80), float3(0.03, 0.01, 0.10), sqrt(sk));
     col += float3(1.0, 1.0, 1.0) * step(0.9985, bc_hash(floor(c * 260.0))) * sk * (0.4 + 0.9 * q21);
+    float2 mnp = c - float2(0.34 - bend * 0.3, -0.205);
+    float mnv = bc_ph_land(mnp / 0.085, 11.0);
+    col += bc_hsv(hb + 0.55, 0.35, 1.0) * smoothstep(0.075, 0.035, length(mnp)) * 0.25;
+    col = lerp(col, lerp(bc_hsv(hb + 0.55, 0.25, 0.55), float3(1.0, 0.97, 0.92), saturate((mnv - 0.25) / 0.75)), smoothstep(0.10, 0.18, mnv));
     float2 sp = c - float2(-bend * 0.6, -0.115);
     float sr = 0.13 * (1.0 + 0.06 * q1);
     float sun = smoothstep(sr, sr - 0.004, length(sp)) * step(frac(sp.y * 55.0 - q11 * 0.5), 0.65 - 0.3 * sp.y / sr);
     col = lerp(col, lerp(bc_hsv(hb + 0.12, 0.9, 1.0), bc_hsv(hb + 0.95, 0.9, 1.0), saturate(sp.y / sr * 0.5 + 0.5)), sun);
     float lph = q31 * 0.012 + 0.3;
-    float ld = bc_land((c - float2((frac(lph) - 0.5) * 1.6 - bend, -0.105)) / 0.17, floor(lph) - 8.0 * floor(floor(lph) / 8.0));
-    float ld2 = bc_land((c - float2((frac(lph + 0.5) - 0.5) * 1.6 - bend, -0.085)) / 0.11, floor(lph + 3.5) - 8.0 * floor(floor(lph + 3.5) / 8.0));
-    float lm = max(smoothstep(0.48, 0.52, ld), smoothstep(0.48, 0.52, ld2));
-    col = lerp(col, float3(0.02, 0.01, 0.05), lm);
+    float2 lq1 = (c - float2((frac(lph) - 0.5) * 1.6 - bend, -0.105)) / 0.17;
+    float2 lq2 = (c - float2((frac(lph + 0.5) - 0.5) * 1.6 - bend, -0.085)) / 0.11;
+    float li1 = floor(lph) - 8.0 * floor(floor(lph) / 8.0);
+    float li2 = floor(lph + 3.5) - 8.0 * floor(floor(lph + 3.5) / 8.0);
+    float ld = bc_ph_landsdf(lq1, li1);
+    float ld2 = bc_ph_landsdf(lq2, li2);
+    float lv1 = bc_ph_land(lq1, li1);
+    float lv2 = bc_ph_land(lq2, li2);
+    float lm1 = smoothstep(0.48, 0.52, ld);
+    float lm2 = smoothstep(0.48, 0.52, ld2);
+    float lm = max(lm1, lm2);
+    float lt = lerp(saturate((lv2 - 0.25) / 0.75) * step(0.15, lv2), saturate((lv1 - 0.25) / 0.75) * step(0.15, lv1), lm1);
+    float lit = saturate(1.0 - length(c - float2(-bend * 0.6, -0.115)) * 2.2);
+    col = lerp(col, float3(0.02, 0.01, 0.05) + bc_hsv(hb + 0.05, 0.75, 1.0) * lt * lt * (0.16 + 0.30 * lit) * (1.0 + 0.5 * q1), lm);
     col += bc_hsv(hb + 0.5, 0.7, 1.0) * (smoothstep(0.05, 0.0, abs(ld - 0.5)) + smoothstep(0.05, 0.0, abs(ld2 - 0.5))) * 0.5;
     float gy = max(py, 0.0005);
     float cxr = c.x + bend * 0.6 * (1.0 - saturate(gy * 5.0));
@@ -591,14 +655,17 @@ float bc_seg7(float2 p, float d)
 
 # ================================================================= 47 Tractor Beam
 # A flying saucer over the bog at night, taking the animals. Three of them at a time rise up the beam, turning
-# and shrinking as they go, shapeshifting on the way; a dolmen and standing stones wait on the horizon.
+# and shrinking as they go, shapeshifting on the way; two portal tombs wait on the horizon.
 # kick: the animals jolt upward. snare: the rim lights step round and the beam's edges flash. hats: stars.
 # rush: the saucer wobbles. drop: it darts to a new spot and the beam changes colour.
 @preset("47 Tractor Beam", finish="light", amp=dict(modes=(0,), echo=False, punch=0.04),
         init=["ux=0; uxt=0; rs=0;"],
         frame=["uxt=if(isdrop,(rand(100)*0.01-0.5)*0.5,uxt); ux=ux+(uxt-ux)*min(1,dt*3); rs=rs+(0.12+0.25*energy+0.6*flash)*dt; q31=ux; q32=rs;"])
 def p47():
-    warp = H_HASH + H_HSV + H_ROT + sdf_fn("celtic") + """shader_body
+    # 26 Nov evening review: the animals going up the beam are now the sixteen cut out of photographs
+    # (photo_beasts.py), lit by the beam in their own tones, and the drawn stones on the horizon are two real
+    # portal tombs, Kilmogue (Leac an Scail, Co. Kilkenny) and Brownshill, rimmed by the beam's light.
+    warp = H_HASH + H_HSV + H_ROT + H_BEAST + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float hb = frac(q12 + q24 * 0.37);
@@ -612,11 +679,16 @@ def p47():
     float gnd = step(0.14, c.y);
     col = lerp(col, float3(0.015, 0.03, 0.02) + float3(0.02, 0.05, 0.04) * sin(c.x * 40.0 + q11) * sin(c.y * 160.0), gnd);
     col += beamc * smoothstep(0.22, 0.0, length((c - float2(u.x, 0.19)) / float2(1.0, 0.25))) * gnd * (0.35 + 0.15 * q9);
-    float st = bc_celtic((c - float2(-0.31, 0.055)) / 0.28, 7.0);
-    float st2 = bc_celtic((c - float2(0.34, 0.085)) / 0.19, 7.0);
-    float stm = max(smoothstep(0.48, 0.52, st), smoothstep(0.48, 0.52, st2));
-    col = lerp(col, float3(0.01, 0.015, 0.02), stm);
-    col += beamc * (smoothstep(0.06, 0.0, abs(st - 0.5)) + smoothstep(0.06, 0.0, abs(st2 - 0.5))) * 0.35;
+    float2 dp1 = (c - float2(-0.31, 0.140 - 0.24 * 0.40)) / 0.24;
+    float2 dp2 = (c - float2(0.34, 0.140 - 0.16 * 0.40)) / 0.16;
+    float dv1 = bc_bthing(dp1, 1.0);
+    float dv2 = bc_bthing(dp2, 2.0);
+    float ds1 = step(0.15, dv1);
+    float ds2 = step(0.15, dv2);
+    float de1 = ds1 * (1.0 - step(0.15, bc_bthing(dp1 + float2(0.014, 0.0), 1.0)) * step(0.15, bc_bthing(dp1 - float2(0.014, 0.0), 1.0)) * step(0.15, bc_bthing(dp1 - float2(0.0, 0.014), 1.0)));
+    float de2 = ds2 * (1.0 - step(0.15, bc_bthing(dp2 + float2(0.02, 0.0), 2.0)) * step(0.15, bc_bthing(dp2 - float2(0.02, 0.0), 2.0)) * step(0.15, bc_bthing(dp2 - float2(0.0, 0.02), 2.0)));
+    col = lerp(col, float3(0.01, 0.015, 0.02) + beamc * 0.16 * saturate((dv1 + dv2 - 0.25) / 0.75), max(ds1, ds2));
+    col += beamc * (de1 + de2) * 0.40;
     col += beamc * cone * (0.25 + 0.50 * q9 + 0.10 * q22);
     col += beamc * smoothstep(0.50, 0.0, length(c - u)) * (0.10 + 0.45 * q9);
     col += float3(1.0, 1.0, 1.0) * smoothstep(0.004, 0.0, abs(abs(p.x) - (0.04 + p.y * 0.44))) * step(0.0, p.y) * step(c.y, 0.20) * q19 * 0.8;
@@ -627,9 +699,14 @@ def p47():
         float gen = floor(q32 + fi * 0.3333);
         float sz = 0.17 * (1.0 - 0.65 * ph);
         float2 ap = bc_rot(c - float2(u.x + 0.012 * sin(q11 * 2.0 + fi * 2.1), lerp(0.13, u.y + 0.04, ph)), q32 * 4.0 + fi * 2.0) / sz;
-        float d = lerp(bc_celtic(ap, 8.0 + floor(bc_hash(float2(gen, fi)) * 7.99)), bc_celtic(ap, 8.0 + floor(bc_hash(float2(gen, fi + 5.0)) * 7.99)), smoothstep(0.3, 0.7, ph));
+        float ia = floor(bc_hash(float2(gen, fi)) * 15.99);
+        float ib = floor(bc_hash(float2(gen, fi + 5.0)) * 15.99);
+        float mx = smoothstep(0.3, 0.7, ph);
+        float d = lerp(bc_bsdf(ap, ia), bc_bsdf(ap, ib), mx);
+        float3 pr = bc_bprint(max(lerp(bc_btone(ap, ia), bc_btone(ap, ib), mx), 0.16));
         float al = smoothstep(0.0, 0.10, ph) * smoothstep(1.0, 0.85, ph);
-        col = lerp(col, lerp(beamc, float3(1.0, 1.0, 1.0), 0.6), smoothstep(0.47, 0.53, d) * al);
+        float3 lit = lerp(lerp(beamc * 0.75, beamc * 0.22, pr.z), lerp(beamc, float3(1.0, 1.0, 1.0), 0.7), pr.y);
+        col = lerp(col, lit, smoothstep(0.47, 0.53, d) * al);
         col = lerp(col, float3(0.02, 0.02, 0.06), smoothstep(0.05, 0.0, abs(d - 0.5)) * al);
         fi += 1.0;
     }
@@ -704,7 +781,9 @@ def p48():
                "rp2=rp2+sp2*dt+if(below(sp2,0.5),(floor(rp2+0.5)-rp2)*min(1,dt*14),0);",
                "q31=rp0; q32=rp1; q13=rp2;"])
 def p49():
-    warp = H_HASH + H_HSV + sdf_fn("home") + """shader_body
+    # 26 Nov evening review: the symbols on the reels are photographs now (photo_tiles.py), printed in two inks
+    # and cream on the reel; the spud is a real spud.
+    warp = H_HASH + H_HSV + H_PH_HOME + H_PH_HOME_SDF + H_PH_INK + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy / (1.0 + 0.04 * q1);
     float jack = step(q30, 3.5);
@@ -720,9 +799,12 @@ def p49():
         float edge = max(abs(w.x) / 0.62, abs(w.y) / 0.98);
         float v = w.y + rp;
         float idx = lerp(floor(bc_hash(float2(floor(v + 0.5), fi * 7.0 + 3.0)) * 5.99), 3.0, jack);
-        float d = bc_home(float2(w.x, frac(v + 0.5) - 0.5) / 0.92, idx);
+        float2 rq = float2(w.x, frac(v + 0.5) - 0.5) / 0.92;
+        float d = bc_ph_homed(rq, idx);
+        float tn = saturate((bc_ph_home(rq, idx) - 0.25) / 0.75);
         float3 win = lerp(float3(0.96, 0.93, 0.85), float3(1.0, 0.82, 0.18), jack * (0.6 + 0.4 * q9)) * (1.0 - 0.55 * w.y * w.y);
-        win = lerp(win, float3(0.10, 0.03, 0.05), smoothstep(0.47, 0.53, d));
+        float3 sym = bc_phink(tn, float3(0.10, 0.03, 0.05), float3(0.72, 0.08, 0.12), float3(1.0, 0.90, 0.70)) * (1.0 - 0.55 * w.y * w.y);
+        win = lerp(win, sym, smoothstep(0.47, 0.53, d));
         win = lerp(win, float3(0.85, 0.05, 0.10), step(abs(w.y), 0.012));
         col = lerp(col, win, step(edge, 1.0));
         col = lerp(col, float3(1.0, 0.80, 0.20), step(abs(edge - 1.035), 0.035));
@@ -826,7 +908,10 @@ shader_body
 @preset("52 Screensaver at Newgrange", finish="light", amp=dict(modes=(0,), echo=False, punch=0.03),
         init=["bt=0;"], frame=["bt=bt+(0.35+0.5*energy+1.4*flash+0.6*rush)*dt; q31=bt;"])
 def p52():
-    warp = H_WORDS + H_HASH + H_HSV + sdf_fn("celtic") + """shader_body
+    # 26 Nov evening review ("anything drawn really, can we get traced images?"): the logo is now the real
+    # entrance stone at Newgrange, spirals and all, cut out of a photograph (places.py), printed in the logo colour.
+    from places import H_PHL
+    warp = H_WORDS + H_HASH + H_HSV + H_PHL + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float3 prev = tex2D(sampler_main, uv).xyz;
@@ -840,8 +925,14 @@ def p52():
         float hits = floor(t * 0.42) + floor(t * 0.58 + 0.6) + q24;
         float3 lc = lerp(bc_hsv(frac(hits * 0.381 + fi * 0.2), 0.9, 1.0), float3(1.0, 1.0, 1.0), q19 * step(fi, 0.5));
         float2 lp = c - pos;
-        float mk = saturate(smoothstep(0.47, 0.53, bc_celtic((lp - float2(0.0, -0.022)) / 0.15, 0.0)) + bc_words(float2(lp.x, lp.y - 0.072) / float2(0.27, 0.0675), 0.0));
-        col = lerp(col, lc, mk * lerp(step(fi, 0.5), 1.0, step(0.45, q25)));
+        float sv = bc_ph_land((lp - float2(0.0, -0.035)) / 0.24, 12.0);
+        float stn = smoothstep(0.12, 0.20, sv);
+        float st = saturate((sv - 0.25) / 0.75);
+        float wm = bc_words(float2(lp.x, lp.y - 0.072) / float2(0.27, 0.0675), 0.0);
+        float on = lerp(step(fi, 0.5), 1.0, step(0.45, q25));
+        col = lerp(col, lc * (0.22 + 0.95 * smoothstep(0.15, 0.85, st)), stn * on);
+        col = lerp(col, lc, wm * on);
+        float mk = max(stn, wm);
         col += lc * smoothstep(0.02, 0.0, abs(length(lp) - (1.0 - q23) * 0.5)) * q23 * step(fi, 0.5);
         fi += 1.0;
     }

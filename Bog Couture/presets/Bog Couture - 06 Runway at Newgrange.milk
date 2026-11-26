@@ -122,15 +122,15 @@ warp_7=`    float row = floor(idx / 4.0 + 0.001);
 warp_8=`    float col = idx - row * 4.0;
 warp_9=`    return tex2D(sampler_fw_bc_celtic, float2((col + q.x) / 4.0, (row + q.y) / 2.0)).x * inb;
 warp_10=`}
-warp_11=`sampler sampler_fw_bc_fashion;
-warp_12=`float bc_fashion(float2 p, float idx)
+warp_11=`sampler sampler_fw_bc_ph_land;
+warp_12=`float bc_ph_land(float2 p, float idx)
 warp_13=`{
 warp_14=`    float2 q = p + float2(0.5, 0.5);
 warp_15=`    float inb = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
 warp_16=`    q = clamp(q, float2(0.004, 0.004), float2(0.996, 0.996));
 warp_17=`    float row = floor(idx / 4.0 + 0.001);
 warp_18=`    float col = idx - row * 4.0;
-warp_19=`    return tex2D(sampler_fw_bc_fashion, float2((col + q.x) / 4.0, (row + q.y) / 2.0)).x * inb;
+warp_19=`    return tex2D(sampler_fw_bc_ph_land, float2((col + q.x) / 4.0, (row + q.y) / 4.0)).x * inb;
 warp_20=`}
 warp_21=`sampler sampler_fw_bc_knot;
 warp_22=`float bc_hash(float2 p)
@@ -148,53 +148,72 @@ warp_33=`{
 warp_34=`    float3 k = abs(frac(float3(h, h, h) + float3(1.0, 0.6667, 0.3333)) * 6.0 - float3(3.0, 3.0, 3.0)) - float3(1.0, 1.0, 1.0);
 warp_35=`    return v * lerp(float3(1.0, 1.0, 1.0), saturate(k), s);
 warp_36=`}
-warp_37=`shader_body
+warp_37=`float2 bc_stone(float2 c, float2 at, float sz, float idx, float2 acc)
 warp_38=`{
-warp_39=`    float bcmark_w = 0.0;
-warp_40=`    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-warp_41=`    float hz = -0.03;
-warp_42=`    float3 sky = lerp(float3(0.50, 0.06, 0.42), float3(0.03, 0.01, 0.10), saturate((hz - c.y) * 3.5));
-warp_43=`    float med = bc_celtic(bc_rot(c - float2(0.0, -0.13), q11 * 0.15) / 0.36, 6.0);
-warp_44=`    sky += float3(0.90, 0.30, 0.70) * med * (0.40 + 0.45 * q1);
-warp_45=`    float3 col = sky;
-warp_46=`    float fy = c.y - hz;
-warp_47=`    float isfloor = step(0.0, fy);
-warp_48=`    float depth = 0.06 / max(fy, 0.002);
-warp_49=`    float fx = c.x * depth;
-warp_50=`    float2 fuv = float2(fx * 2.0, depth - q11 * 0.6);
-warp_51=`    float run = step(abs(fx), 0.16);
-warp_52=`    float k = tex2D(sampler_fw_bc_knot, fuv).x;
-warp_53=`    float grid = saturate(step(frac(fx * 3.0), 0.10) + step(frac(depth * 1.5 - q11 * 0.9), 0.12));
-warp_54=`    float3 floorc = float3(0.07, 0.02, 0.09) + float3(0.75, 0.12, 0.80) * grid;
-warp_55=`    float3 runb = lerp(float3(1.0, 0.35, 0.75), float3(0.25, 0.90, 1.0), step(0.5, frac(q10 * 0.25)));
-warp_56=`    float3 runc = lerp(float3(0.85, 0.75, 0.85), runb, 0.5 + 0.5 * sin(depth * 2.0 - q11 * 3.0)) * (0.32 + 0.50 * k);
-warp_57=`    float3 fcol = lerp(floorc, runc, run);
-warp_58=`    float lamp = step(abs(abs(fx) - 0.175), 0.008) * step(0.6, frac(depth * 3.0 - q11 * 2.0));
-warp_59=`    fcol += float3(1.0, 0.8, 0.95) * lamp * (0.4 + 1.2 * q1);
-warp_60=`    fcol *= saturate(fy * 9.0 + 0.15);
-warp_61=`    col = lerp(col, fcol, isfloor);
-warp_62=`    float m = frac(q11 * 0.11);
-warp_63=`    float ssz = 0.10 + 0.50 * m * m;
-warp_64=`    float2 mp = float2(0.0, hz + 0.02 + 0.20 * m * m - ssz * 0.42);
-warp_65=`    float pose = 3.0 + step(0.5, frac(q2 * 0.5));
-warp_66=`    float mdl = bc_fashion((c - mp) / ssz, pose);
-warp_67=`    float fade = smoothstep(0.0, 0.08, m) * smoothstep(1.0, 0.9, m);
-warp_68=`    col = lerp(col, float3(1.0, 0.92, 0.97), mdl * fade);
-warp_69=`    float2 spL = (c - float2(-0.36, -0.06)) / float2(0.34, 0.26);
-warp_70=`    float2 spR = (c - float2(0.36, -0.06)) / float2(-0.34, 0.26);
-warp_71=`    float stL = bc_celtic(spL, 7.0) * step(-0.22, spL.y);
-warp_72=`    float stR = bc_celtic(spR, 7.0) * step(-0.22, spR.y);
-warp_73=`    col = lerp(col, float3(0.01, 0.0, 0.02), saturate(stL + stR));
-warp_74=`    float2 g = c * float2(14.0, 14.0);
-warp_75=`    float2 cell = floor(g);
-warp_76=`    float2 fp = frac(g) - float2(0.5, 0.5);
-warp_77=`    float tf = floor(q11 * 9.0);
-warp_78=`    float fl = step(0.975 - 0.03 * saturate(q6 - 0.9), bc_hash(cell + float2(tf, tf * 1.7)));
-warp_79=`    float spark = smoothstep(0.22, 0.0, length(fp)) + smoothstep(0.05, 0.0, abs(fp.x)) * smoothstep(0.5, 0.0, abs(fp.y)) + smoothstep(0.05, 0.0, abs(fp.y)) * smoothstep(0.5, 0.0, abs(fp.x));
-warp_80=`    float side = step(0.17, abs(c.x)) * step(c.y, 0.05) * step(-0.2, c.y);
-warp_81=`    col += float3(1.0, 1.0, 1.0) * fl * side * spark * 1.6;
-warp_82=`    ret = col;
-warp_83=`}
+warp_39=`    float v = bc_ph_land((c - at) / sz, idx);
+warp_40=`    float s = smoothstep(0.10, 0.18, v);
+warp_41=`    return float2(max(acc.x, s), lerp(acc.y, saturate((v - 0.25) / 0.75), s));
+warp_42=`}
+warp_43=`shader_body
+warp_44=`{
+warp_45=`    float bcmark_w = 0.0;
+warp_46=`    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
+warp_47=`    float hz = -0.03;
+warp_48=`    float3 sky = lerp(float3(0.50, 0.06, 0.42), float3(0.03, 0.01, 0.10), saturate((hz - c.y) * 3.5));
+warp_49=`    float2 sunp = c - float2(0.0, -0.140);
+warp_50=`    float sund = length(sunp);
+warp_51=`    sky += float3(1.0, 0.45, 0.35) * smoothstep(0.34, 0.0, sund) * (0.30 + 0.15 * q1);
+warp_52=`    float med = bc_celtic(bc_rot(sunp, q11 * 0.15) / 0.17, 6.0);
+warp_53=`    float disc = smoothstep(0.086, 0.081, sund);
+warp_54=`    sky = lerp(sky, lerp(float3(1.0, 0.50, 0.30), float3(1.0, 0.93, 0.78), med) * (0.80 + 0.30 * q1), disc);
+warp_55=`    float nv = bc_ph_land((c - float2(0.0, hz - 0.49 * 0.64)) / 0.64, 8.0);
+warp_56=`    float nt = saturate((nv - 0.25) / 0.75);
+warp_57=`    float3 ngc = lerp(float3(0.06, 0.01, 0.09), float3(0.55, 0.20, 0.42), smoothstep(0.10, 0.45, nt));
+warp_58=`    ngc = lerp(ngc, float3(1.0, 0.88, 0.95), smoothstep(0.55, 0.85, nt));
+warp_59=`    sky = lerp(sky, ngc * (0.85 + 0.25 * q1), smoothstep(0.10, 0.18, nv));
+warp_60=`    float3 col = sky;
+warp_61=`    float fy = c.y - hz;
+warp_62=`    float isfloor = step(0.0, fy);
+warp_63=`    float depth = 0.06 / max(fy, 0.002);
+warp_64=`    float fx = c.x * depth;
+warp_65=`    float2 fuv = float2(fx * 2.0, depth - q11 * 0.6);
+warp_66=`    float run = step(abs(fx), 0.16);
+warp_67=`    float k = tex2D(sampler_fw_bc_knot, fuv).x;
+warp_68=`    float grid = saturate(step(frac(fx * 3.0), 0.10) + step(frac(depth * 1.5 - q11 * 0.9), 0.12));
+warp_69=`    float3 floorc = float3(0.07, 0.02, 0.09) + float3(0.75, 0.12, 0.80) * grid;
+warp_70=`    float3 runb = lerp(float3(1.0, 0.35, 0.75), float3(0.25, 0.90, 1.0), step(0.5, frac(q10 * 0.25)));
+warp_71=`    float3 runc = lerp(float3(0.85, 0.75, 0.85), runb, 0.5 + 0.5 * sin(depth * 2.0 - q11 * 3.0)) * (0.32 + 0.50 * k);
+warp_72=`    float3 fcol = lerp(floorc, runc, run);
+warp_73=`    float lamp = step(abs(abs(fx) - 0.175), 0.008) * step(0.6, frac(depth * 3.0 - q11 * 2.0));
+warp_74=`    fcol += float3(1.0, 0.8, 0.95) * lamp * (0.4 + 1.2 * q1);
+warp_75=`    fcol *= saturate(fy * 9.0 + 0.15);
+warp_76=`    col = lerp(col, fcol, isfloor);
+warp_77=`    float m = frac(q11 * 0.11);
+warp_78=`    float ssz = 0.10 + 0.50 * m * m;
+warp_79=`    float feet = hz + 0.02 + 0.20 * m * m + 0.04 * ssz;
+warp_80=`    float2 mq = (c - float2(0.0, feet - 0.49 * ssz)) / ssz;
+warp_81=`    mq.x *= 1.0 - 2.0 * step(0.5, frac(q2 * 0.5));
+warp_82=`    float who = 13.0 + step(0.5, frac(floor(q11 * 0.11) * 0.5));
+warp_83=`    float mv = bc_ph_land(mq, who);
+warp_84=`    float mtone = saturate((mv - 0.25) / 0.75);
+warp_85=`    float fade = smoothstep(0.0, 0.08, m) * smoothstep(1.0, 0.9, m);
+warp_86=`    float3 mcol = lerp(float3(0.20, 0.02, 0.18), float3(1.0, 0.92, 0.97), smoothstep(0.15, 0.60, mtone));
+warp_87=`    col = lerp(col, mcol * (0.90 + 0.30 * q1), smoothstep(0.10, 0.18, mv) * fade);
+warp_88=`    float2 sk = bc_stone(c, float2(-0.30, 0.06 - 0.49 * 0.22), 0.22, 9.0, float2(0.0, 0.0));
+warp_89=`    sk = bc_stone(c, float2(-0.43, 0.03 - 0.49 * 0.16), 0.16, 15.0, sk);
+warp_90=`    sk = bc_stone(c * float2(-1.0, 1.0), float2(-0.30, 0.06 - 0.49 * 0.22), 0.22, 15.0, sk);
+warp_91=`    sk = bc_stone(c * float2(-1.0, 1.0), float2(-0.43, 0.03 - 0.49 * 0.16), 0.16, 9.0, sk);
+warp_92=`    col = lerp(col, float3(0.01, 0.0, 0.02) + float3(0.70, 0.16, 0.55) * sk.y * sk.y * (0.30 + 0.60 * q1), sk.x);
+warp_93=`    float2 g = c * float2(14.0, 14.0);
+warp_94=`    float2 cell = floor(g);
+warp_95=`    float2 fp = frac(g) - float2(0.5, 0.5);
+warp_96=`    float tf = floor(q11 * 9.0);
+warp_97=`    float fl = step(0.975 - 0.03 * saturate(q6 - 0.9), bc_hash(cell + float2(tf, tf * 1.7)));
+warp_98=`    float spark = smoothstep(0.22, 0.0, length(fp)) + smoothstep(0.05, 0.0, abs(fp.x)) * smoothstep(0.5, 0.0, abs(fp.y)) + smoothstep(0.05, 0.0, abs(fp.y)) * smoothstep(0.5, 0.0, abs(fp.x));
+warp_99=`    float side = step(0.17, abs(c.x)) * step(c.y, 0.05) * step(-0.2, c.y);
+warp_100=`    col += float3(1.0, 1.0, 1.0) * fl * side * spark * 1.6;
+warp_101=`    ret = col;
+warp_102=`}
 comp_1=`sampler sampler_fw_bc_words;
 comp_2=`float bc_words(float2 p, float idx)
 comp_3=`{
@@ -205,53 +224,62 @@ comp_7=`    float row = floor(idx / 2.0 + 0.001);
 comp_8=`    float col = idx - row * 2.0;
 comp_9=`    return tex2D(sampler_fw_bc_words, float2((col + q.x) / 2.0, (row + q.y) / 8.0)).x * inb;
 comp_10=`}
-comp_11=`shader_body
-comp_12=`{
-comp_13=`    float bcmark_c = 0.0;
-comp_14=`    float bst = floor(q11 * 10.0);
-comp_15=`    float2 uvb = uv + float2(sin(uv.y * 37.0 + bst * 1.7) + 0.5 * sin(uv.y * 91.0 - bst * 2.3), cos(uv.x * 41.0 - bst * 1.3) + 0.5 * cos(uv.x * 87.0 + bst * 2.9)) * 0.0012;
-comp_16=`    float sgh = frac(sin(floor(uv.y * 11.0 + q27 * 5.0) * 91.7 + q20 * 13.1) * 43758.5453);
-comp_17=`    uvb.x += (sgh - 0.5) * step(0.7, frac(sgh * 7.31)) * q19 * (0.03 + 0.10 * q25);
-comp_18=`    float shk = floor(q11 * 60.0);
-comp_19=`    uvb += (float2(frac(sin(shk * 12.9898) * 43758.5453), frac(sin(shk * 78.233) * 43758.5453)) - float2(0.5, 0.5)) * 0.02 * max(q25 - 0.5, 0.0) * q22;
-comp_20=`    uvb = (uvb - float2(0.5, 0.5)) * (1.0 - 0.10 * q23) + float2(0.5, 0.5);
-comp_21=`
-comp_22=`    float2 kq = (uvb - float2(0.5, 0.5)) * aspect.xy;
-comp_23=`    kq = kq / (1.0 + 0.040 * q1);
-comp_24=`    float2 kuv = kq / aspect.xy + float2(0.5, 0.5);
-comp_25=`    float2 cdir = kuv - float2(0.5, 0.5);
-comp_26=`    float ab = 0.003 + 0.018 * q1;
-comp_27=`    float3 col;
-comp_28=`    col.x = tex2D(sampler_main, kuv - cdir * ab + float2(0.0013, 0.0007)).x;
-comp_29=`    col.y = tex2D(sampler_main, kuv).y;
-comp_30=`    col.z = tex2D(sampler_main, kuv + cdir * ab - float2(0.0011, 0.0009)).z;
-comp_31=`    col += GetBlur2(kuv) * 0.420;
-comp_32=`    float2 c = (uvb - float2(0.5, 0.5)) * aspect.xy;
-comp_33=`    float ph = q2 - 8.0 * floor(q2 / 8.0);
-comp_34=`    float show = step(5.5, ph);
-comp_35=`    float widx = 10.0 + 0.0 * q5;
-comp_36=`    widx = lerp(10.0, floor(q5 * 16.0), step(0.5, frac(q2 / 16.0)));
-comp_37=`    float w = bc_words((c - float2(0.0, -0.215)) / float2(0.80, 0.20), widx);
-comp_38=`    col = lerp(col, float3(0.02, 0.0, 0.04), step(abs(c.y + 0.215), 0.034) * show * 0.7);
-comp_39=`    col = lerp(col, float3(1.0, 1.0, 1.0), w * show);
-comp_40=`    col *= 1.0 - 0.45 * dot(c, c);
-comp_41=`    float rxl = dot(col, float3(0.30, 0.55, 0.15));
-comp_42=`    col = lerp(float3(rxl, rxl, rxl), col, (0.60 + 0.40 * q22) * (0.82 + 0.18 * q29) * 1.12 + 0.35 * q23);
-comp_43=`    col *= (0.70 + 0.30 * q22) * (1.0 + 0.30 * q9 * q22 + 0.15 * q23);
-comp_44=`    float rxh = frac(sin(dot(floor(uv * texsize.xy / 5.0), float2(12.9898, 78.233)) + q28 * 3.7) * 43758.5453);
-comp_45=`    col += float3(1.0, 0.95, 0.8) * step(0.9965, rxh) * q21 * (0.4 + 0.6 * q22);
-comp_46=`    float2 hpx = uv * texsize.xy;
-comp_47=`    float2 hrt = float2(hpx.x * 0.966 - hpx.y * 0.259, hpx.x * 0.259 + hpx.y * 0.966) / 6.0;
-comp_48=`    float2 hcc = frac(hrt) - float2(0.5, 0.5);
-comp_49=`    float hlm = dot(col, float3(0.30, 0.55, 0.15));
-comp_50=`    float hdot = smoothstep(0.08, -0.08, length(hcc) - 0.62 * sqrt(saturate(hlm)));
-comp_51=`    col = lerp(col, col * lerp(0.35, 1.25, hdot), 0.40);
-comp_52=`    col = lerp(col, floor(col * 6.0 + float3(0.5, 0.5, 0.5)) / 6.0, 0.45);
-comp_53=`    float gst = floor(q11 * 12.0);
-comp_54=`    float grn = tex2D(sampler_noise_lq, uv * texsize.xy / 256.0 + float2(gst * 0.37, gst * 0.61)).x;
-comp_55=`    col *= 0.90 + 0.14 * grn;
-comp_56=`    float dst = step(0.996, tex2D(sampler_noise_lq, uv * 3.1 + float2(gst * 0.13, gst * 0.71)).y);
-comp_57=`    col = lerp(col, float3(0.06, 0.05, 0.05), dst * 0.8);
-comp_58=`    col = max(col, float3(0.045, 0.035, 0.03));
-comp_59=`    ret = col;
-comp_60=`}
+comp_11=`sampler sampler_fw_bc_slogans;
+comp_12=`float bc_slogans(float2 p, float idx)
+comp_13=`{
+comp_14=`    float2 q = p + float2(0.5, 0.5);
+comp_15=`    float inb = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
+comp_16=`    q = clamp(q, float2(0.004, 0.004), float2(0.996, 0.996));
+comp_17=`    float row = floor(idx / 2.0 + 0.001);
+comp_18=`    float col = idx - row * 2.0;
+comp_19=`    return tex2D(sampler_fw_bc_slogans, float2((col + q.x) / 2.0, (row + q.y) / 24.0)).x * inb;
+comp_20=`}
+comp_21=`shader_body
+comp_22=`{
+comp_23=`    float bcmark_c = 0.0;
+comp_24=`    float bst = floor(q11 * 10.0);
+comp_25=`    float2 uvb = uv + float2(sin(uv.y * 37.0 + bst * 1.7) + 0.5 * sin(uv.y * 91.0 - bst * 2.3), cos(uv.x * 41.0 - bst * 1.3) + 0.5 * cos(uv.x * 87.0 + bst * 2.9)) * 0.0012;
+comp_26=`    float sgh = frac(sin(floor(uv.y * 11.0 + q27 * 5.0) * 91.7 + q20 * 13.1) * 43758.5453);
+comp_27=`    uvb.x += (sgh - 0.5) * step(0.7, frac(sgh * 7.31)) * q19 * (0.03 + 0.10 * q25);
+comp_28=`    float shk = floor(q11 * 60.0);
+comp_29=`    uvb += (float2(frac(sin(shk * 12.9898) * 43758.5453), frac(sin(shk * 78.233) * 43758.5453)) - float2(0.5, 0.5)) * 0.02 * max(q25 - 0.5, 0.0) * q22;
+comp_30=`    uvb = (uvb - float2(0.5, 0.5)) * (1.0 - 0.10 * q23) + float2(0.5, 0.5);
+comp_31=`
+comp_32=`    float2 kq = (uvb - float2(0.5, 0.5)) * aspect.xy;
+comp_33=`    kq = kq / (1.0 + 0.040 * q1);
+comp_34=`    float2 kuv = kq / aspect.xy + float2(0.5, 0.5);
+comp_35=`    float2 cdir = kuv - float2(0.5, 0.5);
+comp_36=`    float ab = 0.003 + 0.018 * q1;
+comp_37=`    float3 col;
+comp_38=`    col.x = tex2D(sampler_main, kuv - cdir * ab + float2(0.0013, 0.0007)).x;
+comp_39=`    col.y = tex2D(sampler_main, kuv).y;
+comp_40=`    col.z = tex2D(sampler_main, kuv + cdir * ab - float2(0.0011, 0.0009)).z;
+comp_41=`    col += GetBlur2(kuv) * 0.420;
+comp_42=`    float2 c = (uvb - float2(0.5, 0.5)) * aspect.xy;
+comp_43=`    float ph = q2 - 8.0 * floor(q2 / 8.0);
+comp_44=`    float show = step(5.5, ph);
+comp_45=`    float2 wq = (c - float2(0.0, -0.215)) / float2(0.80, 0.20);
+comp_46=`    float w = lerp(bc_words(wq, 10.0), bc_slogans(wq, floor(q5 * (41.0 - 0.01))), step(0.5, frac(q2 / 16.0)));
+comp_47=`    col = lerp(col, float3(0.02, 0.0, 0.04), step(abs(c.y + 0.215), 0.034) * show * 0.7);
+comp_48=`    col = lerp(col, float3(1.0, 1.0, 1.0), w * show);
+comp_49=`    col *= 1.0 - 0.45 * dot(c, c);
+comp_50=`    float rxl = dot(col, float3(0.30, 0.55, 0.15));
+comp_51=`    col = lerp(float3(rxl, rxl, rxl), col, (0.60 + 0.40 * q22) * (0.82 + 0.18 * q29) * 1.12 + 0.35 * q23);
+comp_52=`    col *= (0.70 + 0.30 * q22) * (1.0 + 0.30 * q9 * q22 + 0.15 * q23);
+comp_53=`    float rxh = frac(sin(dot(floor(uv * texsize.xy / 5.0), float2(12.9898, 78.233)) + q28 * 3.7) * 43758.5453);
+comp_54=`    col += float3(1.0, 0.95, 0.8) * step(0.9965, rxh) * q21 * (0.4 + 0.6 * q22);
+comp_55=`    float2 hpx = uv * texsize.xy;
+comp_56=`    float2 hrt = float2(hpx.x * 0.966 - hpx.y * 0.259, hpx.x * 0.259 + hpx.y * 0.966) / 6.0;
+comp_57=`    float2 hcc = frac(hrt) - float2(0.5, 0.5);
+comp_58=`    float hlm = dot(col, float3(0.30, 0.55, 0.15));
+comp_59=`    float hdot = smoothstep(0.08, -0.08, length(hcc) - 0.62 * sqrt(saturate(hlm)));
+comp_60=`    col = lerp(col, col * lerp(0.35, 1.25, hdot), 0.40);
+comp_61=`    col = lerp(col, floor(col * 6.0 + float3(0.5, 0.5, 0.5)) / 6.0, 0.45);
+comp_62=`    float gst = floor(q11 * 12.0);
+comp_63=`    float grn = tex2D(sampler_noise_lq, uv * texsize.xy / 256.0 + float2(gst * 0.37, gst * 0.61)).x;
+comp_64=`    col *= 0.90 + 0.14 * grn;
+comp_65=`    float dst = step(0.996, tex2D(sampler_noise_lq, uv * 3.1 + float2(gst * 0.13, gst * 0.71)).y);
+comp_66=`    col = lerp(col, float3(0.06, 0.05, 0.05), dst * 0.8);
+comp_67=`    col = max(col, float3(0.045, 0.035, 0.03));
+comp_68=`    ret = col;
+comp_69=`}

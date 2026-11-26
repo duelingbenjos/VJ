@@ -418,8 +418,14 @@ def p18():
     # are bigger, jittered, fully black, and pack solid inside the letters so the word really forms;
     # a striped sun pulses on the strobe behind them, the sky changes colourway each phrase (q17), a
     # farb flock drifts behind, and the kick startles the flock outward. Since the 26 Nov 2026 review the flock
-    # spells the approved slogans (SLOGANS.txt) instead of the Vol. 2 fashion lines.
-    warp = H_CELTIC + H_SLOGANS + H_HASH + """shader_body
+    # spells the approved slogans (SLOGANS.txt) instead of the Vol. 2 fashion lines. 26 Nov evening (the party's
+    # theme is a deck of cards): 52 pickup on the drop. The word bursts into a deck of real cards (bc_cards) that
+    # tumble through the flock's own currents and are dealt back into its place, then turn back into birds.
+    # The drawn stone circle on the horizon is gone too: standing stones and the Kilmogue dolmen (Co. Kilkenny), cut
+    # out of photographs (bc_ph_land, see places.py), stand in silhouette against the sunset.
+    from cards import H_CARDS, H_PICKUP
+    from places import H_PHL
+    warp = H_SLOGANS + H_HASH + H_ROT + H_CARDS + H_PICKUP + H_PHL + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float hz = 0.17;
@@ -432,8 +438,12 @@ def p18():
     float sun = smoothstep(0.125, 0.120, sd) * step(0.35, frac(sv.y * 22.0 - time * 0.25) + smoothstep(-0.02, -0.11, sv.y));
     col = lerp(col, float3(1.0, 0.93, 0.62), sun * (0.80 + 0.20 * q9));
     col += lowc * smoothstep(0.014, 0.0, abs(sd - 0.14 - 0.30 * (1.0 - q9))) * q9 * 0.8;
-    float2 sp = (c - float2(0.25, 0.115)) / float2(0.5, 0.2);
-    float st = bc_celtic(sp, 7.0) * step(-0.22, sp.y);
+    float2 sb = c - float2(0.0, hz);
+    float st = step(0.15, bc_ph_land((sb - float2(0.30, -0.095)) / 0.20, 4.0));
+    st = max(st, step(0.15, bc_ph_land((sb - float2(0.15, -0.065)) / 0.13, 15.0)));
+    st = max(st, step(0.15, bc_ph_land((sb - float2(0.44, -0.055)) / 0.11, 9.0)));
+    st = max(st, step(0.15, bc_ph_land((sb - float2(0.06, -0.035)) / float2(-0.07, 0.07), 9.0)));
+    st = max(st, step(0.15, bc_ph_land((sb - float2(-0.42, -0.045)) / float2(-0.09, 0.09), 15.0)));
     float ph = frac(time / 7.0);
     float form = smoothstep(0.12, 0.40, ph) * smoothstep(0.98, 0.74, ph);
     float widx = floor(time / 7.0);
@@ -448,11 +458,15 @@ def p18():
     float dt = smoothstep(0.40, 0.24, length(dj * float2(0.85, 1.5)));
     float w = bc_slogans((s - float2(0.0, -0.07)) / float2(0.97, 0.245), widx);
     float cloud = smoothstep(0.54, 0.62, tex2D(sampler_noise_hq, s * 0.9 + float2(time * 0.01, 0.0)).z) * (1.0 - form);
-    float bird = saturate(dt * cloud + w * (0.55 + 0.45 * dt) * smoothstep(0.0, 0.6, form)) * step(c.y, hz);
+    float ptd = -1.1542 * log(max(q23, 0.0001));
+    float pvis = bc_pickvis(ptd);
+    float bird = saturate(dt * cloud + w * (0.55 + 0.45 * dt) * smoothstep(0.0, 0.6, form) * (1.0 - pvis)) * step(c.y, hz);
     float2 fg = (c + n1 * 0.5 + float2(time * 0.02, 0.0)) / 0.006;
     float farb = smoothstep(0.38, 0.2, length(frac(fg) - float2(0.5, 0.5))) * smoothstep(0.60, 0.68, tex2D(sampler_noise_hq, c * 0.5 + float2(-time * 0.012, 0.3)).y) * step(c.y, hz);
     col = lerp(col, col * 0.45, farb);
     col = lerp(col, float3(0.03, 0.01, 0.05), bird);
+    float4 pk = bc_pickup(c, ptd, q24 * 1.37 + q12, float2(0.0, -0.07), float2(0.40, 0.09), 0.075, 0.7);
+    col = lerp(col, pk.xyz * lerp(float3(1.0, 1.0, 1.0), lowc, 0.25), pk.w);
     col = lerp(col, float3(0.02, 0.01, 0.03), max(st, step(hz, c.y)));
     ret = col;
 }
@@ -579,48 +593,8 @@ def p19():
     return warp, comp
 
 
-# ================================================================= 20 Gabba Gaeilge
-@preset("20 Gabba Gaeilge")
-def p20():
-    warp = H_CELTIC + H_WORDS2 + H_KNOT + H_ROT + H_HASH + """shader_body
-{
-    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-    c += float2(bc_hash(float2(time, 1.0)) - 0.5, bc_hash(float2(time, 2.0)) - 0.5) * q1 * 0.012;
-    float3 col = float3(0.04, 0.0, 0.0);
-    float tri = bc_celtic(bc_rot(c, time * 0.8 + q10 * 0.4) / 0.95, 0.0);
-    col = lerp(col, float3(0.50, 0.02, 0.02), tri);
-    float band = step(0.205, abs(c.y));
-    float stripes = step(0.5, frac((c.x + c.y) * 7.0 + time * 1.5));
-    float k = tex2D(sampler_fw_bc_knot, c * 4.0).x;
-    float3 haz = lerp(float3(0.02, 0.02, 0.02), float3(1.0, 0.85, 0.0), stripes) * (0.75 + 0.25 * k);
-    col = lerp(col, haz, band);
-    float wi = q10 - 4.0 * floor(q10 / 4.0);
-    float widx = step(0.5, wi) * step(wi, 1.5) + 11.0 * step(1.5, wi) * step(wi, 2.5) + 14.0 * step(2.5, wi);
-    float punch = 1.0 + 0.35 * q9;
-    float w = bc_words2(c / float2(0.98 * punch, 0.30 * punch), widx);
-    col = lerp(col, float3(1.0, 1.0, 1.0), w);
-    ret = col;
-}
-"""
-    comp = H_HASH + """shader_body
-{
-    float glt = saturate((q6 - 1.15) * 2.0);
-    float2 u2 = uv;
-    float band = floor(uv.y * 24.0 + floor(time * 16.0));
-    u2.x += (bc_hash(float2(band, 3.1)) - 0.5) * 0.10 * glt * step(0.55, bc_hash(float2(band, 9.7)));
-    float2 cdir = u2 - float2(0.5, 0.5);
-    float ab = 0.004 + 0.02 * q1;
-    float3 col;
-    col.x = tex2D(sampler_main, u2 - cdir * ab).x;
-    col.y = tex2D(sampler_main, u2).y;
-    col.z = tex2D(sampler_main, u2 + cdir * ab).z;
-    col += GetBlur2(uv) * 0.3;
-    float flip = step(0.5, frac(q10 * 0.5)) * step(0.55, q9);
-    col = lerp(col, float3(1.0, 1.0, 1.0) - col, flip);
-    ret = col;
-}
-"""
-    return warp, comp
+# 20 Gabba Gaeilge was reworked in the 26 Nov evening review (more scenes, the approved slogans) and moved to
+# build_presets9g.py, with its three mutations.
 
 
 # ================================================================= 21 Iron Age Hair Gel (breakdown)

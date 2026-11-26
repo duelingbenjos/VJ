@@ -139,15 +139,15 @@ warp_16=`{
 warp_17=`    float3 k = abs(frac(float3(h, h, h) + float3(1.0, 0.6667, 0.3333)) * 6.0 - float3(3.0, 3.0, 3.0)) - float3(1.0, 1.0, 1.0);
 warp_18=`    return v * lerp(float3(1.0, 1.0, 1.0), saturate(k), s);
 warp_19=`}
-warp_20=`sampler sampler_fw_bc_sdf_celtic;
-warp_21=`float bc_celtic(float2 p, float idx)
+warp_20=`sampler sampler_fw_bc_ph_land;
+warp_21=`float bc_ph_land(float2 p, float idx)
 warp_22=`{
 warp_23=`    float2 q = p + float2(0.5, 0.5);
 warp_24=`    float inb = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
-warp_25=`    q = clamp(q, float2(0.003, 0.003), float2(0.997, 0.997));
+warp_25=`    q = clamp(q, float2(0.004, 0.004), float2(0.996, 0.996));
 warp_26=`    float row = floor(idx / 4.0 + 0.001);
 warp_27=`    float col = idx - row * 4.0;
-warp_28=`    return tex2D(sampler_fw_bc_sdf_celtic, float2((col + q.x) * 0.25, (row + q.y) * 0.25)).x * inb;
+warp_28=`    return tex2D(sampler_fw_bc_ph_land, float2((col + q.x) / 4.0, (row + q.y) / 4.0)).x * inb;
 warp_29=`}
 warp_30=`shader_body
 warp_31=`{
@@ -164,13 +164,19 @@ warp_41=`        float2 pos = (float2(abs(frac(t * 0.21) * 2.0 - 1.0), abs(frac(
 warp_42=`        float hits = floor(t * 0.42) + floor(t * 0.58 + 0.6) + q24;
 warp_43=`        float3 lc = lerp(bc_hsv(frac(hits * 0.381 + fi * 0.2), 0.9, 1.0), float3(1.0, 1.0, 1.0), q19 * step(fi, 0.5));
 warp_44=`        float2 lp = c - pos;
-warp_45=`        float mk = saturate(smoothstep(0.47, 0.53, bc_celtic((lp - float2(0.0, -0.022)) / 0.15, 0.0)) + bc_words(float2(lp.x, lp.y - 0.072) / float2(0.27, 0.0675), 0.0));
-warp_46=`        col = lerp(col, lc, mk * lerp(step(fi, 0.5), 1.0, step(0.45, q25)));
-warp_47=`        col += lc * smoothstep(0.02, 0.0, abs(length(lp) - (1.0 - q23) * 0.5)) * q23 * step(fi, 0.5);
-warp_48=`        fi += 1.0;
-warp_49=`    }
-warp_50=`    ret = col;
-warp_51=`}
+warp_45=`        float sv = bc_ph_land((lp - float2(0.0, -0.035)) / 0.24, 12.0);
+warp_46=`        float stn = smoothstep(0.12, 0.20, sv);
+warp_47=`        float st = saturate((sv - 0.25) / 0.75);
+warp_48=`        float wm = bc_words(float2(lp.x, lp.y - 0.072) / float2(0.27, 0.0675), 0.0);
+warp_49=`        float on = lerp(step(fi, 0.5), 1.0, step(0.45, q25));
+warp_50=`        col = lerp(col, lc * (0.22 + 0.95 * smoothstep(0.15, 0.85, st)), stn * on);
+warp_51=`        col = lerp(col, lc, wm * on);
+warp_52=`        float mk = max(stn, wm);
+warp_53=`        col += lc * smoothstep(0.02, 0.0, abs(length(lp) - (1.0 - q23) * 0.5)) * q23 * step(fi, 0.5);
+warp_54=`        fi += 1.0;
+warp_55=`    }
+warp_56=`    ret = col;
+warp_57=`}
 comp_1=`shader_body
 comp_2=`{
 comp_3=`    float bcmark_c = 0.0;

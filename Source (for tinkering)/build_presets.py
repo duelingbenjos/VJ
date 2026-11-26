@@ -587,16 +587,36 @@ def p03():
     ret = lerp(prev, f, 0.55);
 }
 """
-    comp = H_CELTIC + """shader_body
+    # 26 Nov evening review ("wherever we have the Stonehenge ... can we get traced images?"): the drawn stone circle
+    # is replaced by photographs (places.py): the Kilmogue portal tomb in Co. Kilkenny between two real standing
+    # stones and two more further off, under the real moon. They stand in silhouette with the moonlight just catching
+    # the stone, and the lightning (the capped strobe) lights them up for a moment.
+    from places import H_PHL
+    comp = H_PHL + """float2 bc_stone(float2 c, float2 at, float sz, float idx, float2 acc)
+{
+    float v = bc_ph_land((c - at) / sz, idx);
+    float s = smoothstep(0.10, 0.18, v);
+    return float2(max(acc.x, s), lerp(acc.y, saturate((v - 0.25) / 0.75), s));
+}
+shader_body
 {
 """ + COMP_POST.replace("GLOW", "0.5") + """    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-    float2 sp = (c - float2(0.0, 0.135)) / float2(1.05, 0.62);
-    float stones = bc_celtic(sp, 7.0);
-    float moon = stones * step(sp.y, -0.22);
     float sky = saturate((0.30 - c.y) * 3.0);
     col += float3(0.9, 0.95, 1.0) * q9 * q9 * sky * 0.9;
-    col = lerp(col, float3(0.0, 0.0, 0.0), stones - moon);
-    col = lerp(col, float3(1.0, 0.97, 0.85), moon);
+    float2 mpos = float2(0.30, -0.165);
+    float mv = bc_ph_land((c - mpos) / 0.13, 11.0);
+    float ms = smoothstep(0.10, 0.18, mv);
+    col += float3(0.45, 0.50, 0.60) * smoothstep(0.13, 0.055, length(c - mpos)) * 0.35 * (1.0 - ms);
+    col = lerp(col, float3(1.0, 0.97, 0.88) * (0.30 + 0.80 * saturate((mv - 0.25) / 0.75)), ms);
+    float2 sk = bc_stone(c, float2(-0.17, 0.171), 0.14, 9.0, float2(0.0, 0.0));
+    sk = bc_stone(c * float2(-1.0, 1.0), float2(-0.205, 0.185), 0.12, 15.0, sk);
+    sk = bc_stone(c, float2(0.02, 0.066), 0.40, 4.0, sk);
+    sk = bc_stone(c, float2(-0.34, 0.115), 0.30, 9.0, sk);
+    sk = bc_stone(c * float2(-1.0, 1.0), float2(-0.37, 0.132), 0.26, 15.0, sk);
+    float st = sk.x;
+    float tone = sk.y;
+    float3 lit = float3(0.62, 0.66, 0.78) * tone * tone * (0.24 + 0.95 * q9 * q9) + float3(0.10, 0.08, 0.12) * q1 * tone;
+    col = lerp(col, float3(0.005, 0.006, 0.012) + lit, st);
     col = lerp(col, float3(0.02, 0.03, 0.02), step(0.255, c.y));
     col *= 1.0 - 0.8 * dot(c, c);
     ret = col;
@@ -612,14 +632,25 @@ def p04():
     # only the symbol, and every kick pushes the earlier symbols one step outward and reddens them
     # (stepped echo -> crisp nested copies, no smear). A red shock ring leaves the centre on each
     # rate-capped strobe. Emerald knotwork ground is laid under it in the comp shader.
-    warp = H_CELTIC + """shader_body
+    # 26 Nov evening review ("anything drawn really, can we get traced images?"): every other strobe the stamp is a
+    # real stone cut out of a photograph (places.py) instead of a symbol: Muiredach's high cross at Monasterboice,
+    # the Kilmogue dolmen, a standing stone, the Newgrange entrance stone. The drawn stone circle is gone.
+    from places import H_PHL
+    warp = H_CELTIC + H_PHL + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-""" + fx_echo(beat_tint="float3(1.0, 0.42, 0.52)") + """    float idx = q10 - 8.0 * floor(q10 / 8.0);
-    float m = bc_celtic(c / (0.40 + 0.03 * q19), idx);
+""" + fx_echo(beat_tint="float3(1.0, 0.42, 0.52)") + """    float hstep = floor(q10 / 2.0);
+    float isreal = step(0.5, frac(q10 * 0.5));
+    float idx = hstep - 7.0 * floor(hstep / 7.0);
+    float m = bc_celtic(c / (0.40 + 0.03 * q19), idx) * (1.0 - isreal);
+    float ri = hstep - 4.0 * floor(hstep / 4.0);
+    float rc = 7.0 * step(ri, 0.5) + 4.0 * step(0.5, ri) * step(ri, 1.5) + 9.0 * step(1.5, ri) * step(ri, 2.5) + 12.0 * step(2.5, ri);
+    float rv = bc_ph_land(c / (0.50 + 0.03 * q19), rc);
+    float rs = smoothstep(0.10, 0.18, rv) * isreal;
     float rp = 0.10 + (1.0 - q9) * 0.5;
     float3 col = echo + float3(1.0, 0.15, 0.25) * smoothstep(0.02, 0.0, abs(length(c) - rp)) * q9;
     col = lerp(col, float3(0.96, 0.94, 0.86) * (0.8 + 0.4 * q9), m);
+    col = lerp(col, float3(0.96, 0.94, 0.86) * (0.30 + 0.85 * saturate((rv - 0.25) / 0.75)) * (0.8 + 0.4 * q9), rs);
     ret = col;
 }
 """
@@ -685,13 +716,34 @@ def p05():
 def p06():
     # tune-up: hotter sky, neon perspective grid on the (previously black) ground beside the runway,
     # runway colour swaps pink/cyan every second strobe, brighter knotwork, kick punch.
-    warp = H_CELTIC + H_FASHION + H_KNOT + H_HASH + H_ROT + H_HSV + """shader_body
+    # 26 Nov evening review ("we need traced images"): Newgrange itself now sits on the horizon (a photograph of the
+    # mound and its white quartz wall) with the solstice sun rising behind it, the Celtic medallion turning in the
+    # sun; the drawn model and stone circle are replaced by cut-outs of photographs (places.py): models from 1950s-70s
+    # Dutch fashion shows, each walk a different one, mirrored every other beat for the next step, and real
+    # standing stones beside the runway.
+    from places import H_PHL
+    warp = H_CELTIC + H_PHL + H_KNOT + H_HASH + H_ROT + H_HSV + """float2 bc_stone(float2 c, float2 at, float sz, float idx, float2 acc)
+{
+    float v = bc_ph_land((c - at) / sz, idx);
+    float s = smoothstep(0.10, 0.18, v);
+    return float2(max(acc.x, s), lerp(acc.y, saturate((v - 0.25) / 0.75), s));
+}
+shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float hz = -0.03;
     float3 sky = lerp(float3(0.50, 0.06, 0.42), float3(0.03, 0.01, 0.10), saturate((hz - c.y) * 3.5));
-    float med = bc_celtic(bc_rot(c - float2(0.0, -0.13), time * 0.15) / 0.36, 6.0);
-    sky += float3(0.90, 0.30, 0.70) * med * (0.40 + 0.45 * q1);
+    float2 sunp = c - float2(0.0, -0.140);
+    float sund = length(sunp);
+    sky += float3(1.0, 0.45, 0.35) * smoothstep(0.34, 0.0, sund) * (0.30 + 0.15 * q1);
+    float med = bc_celtic(bc_rot(sunp, time * 0.15) / 0.17, 6.0);
+    float disc = smoothstep(0.086, 0.081, sund);
+    sky = lerp(sky, lerp(float3(1.0, 0.50, 0.30), float3(1.0, 0.93, 0.78), med) * (0.80 + 0.30 * q1), disc);
+    float nv = bc_ph_land((c - float2(0.0, hz - 0.49 * 0.64)) / 0.64, 8.0);
+    float nt = saturate((nv - 0.25) / 0.75);
+    float3 ngc = lerp(float3(0.06, 0.01, 0.09), float3(0.55, 0.20, 0.42), smoothstep(0.10, 0.45, nt));
+    ngc = lerp(ngc, float3(1.0, 0.88, 0.95), smoothstep(0.55, 0.85, nt));
+    sky = lerp(sky, ngc * (0.85 + 0.25 * q1), smoothstep(0.10, 0.18, nv));
     float3 col = sky;
     float fy = c.y - hz;
     float isfloor = step(0.0, fy);
@@ -711,16 +763,20 @@ def p06():
     col = lerp(col, fcol, isfloor);
     float m = frac(time * 0.11);
     float ssz = 0.10 + 0.50 * m * m;
-    float2 mp = float2(0.0, hz + 0.02 + 0.20 * m * m - ssz * 0.42);
-    float pose = 3.0 + step(0.5, frac(q2 * 0.5));
-    float mdl = bc_fashion((c - mp) / ssz, pose);
+    float feet = hz + 0.02 + 0.20 * m * m + 0.04 * ssz;
+    float2 mq = (c - float2(0.0, feet - 0.49 * ssz)) / ssz;
+    mq.x *= 1.0 - 2.0 * step(0.5, frac(q2 * 0.5));
+    float who = 13.0 + step(0.5, frac(floor(time * 0.11) * 0.5));
+    float mv = bc_ph_land(mq, who);
+    float mtone = saturate((mv - 0.25) / 0.75);
     float fade = smoothstep(0.0, 0.08, m) * smoothstep(1.0, 0.9, m);
-    col = lerp(col, float3(1.0, 0.92, 0.97), mdl * fade);
-    float2 spL = (c - float2(-0.36, -0.06)) / float2(0.34, 0.26);
-    float2 spR = (c - float2(0.36, -0.06)) / float2(-0.34, 0.26);
-    float stL = bc_celtic(spL, 7.0) * step(-0.22, spL.y);
-    float stR = bc_celtic(spR, 7.0) * step(-0.22, spR.y);
-    col = lerp(col, float3(0.01, 0.0, 0.02), saturate(stL + stR));
+    float3 mcol = lerp(float3(0.20, 0.02, 0.18), float3(1.0, 0.92, 0.97), smoothstep(0.15, 0.60, mtone));
+    col = lerp(col, mcol * (0.90 + 0.30 * q1), smoothstep(0.10, 0.18, mv) * fade);
+    float2 sk = bc_stone(c, float2(-0.30, 0.06 - 0.49 * 0.22), 0.22, 9.0, float2(0.0, 0.0));
+    sk = bc_stone(c, float2(-0.43, 0.03 - 0.49 * 0.16), 0.16, 15.0, sk);
+    sk = bc_stone(c * float2(-1.0, 1.0), float2(-0.30, 0.06 - 0.49 * 0.22), 0.22, 15.0, sk);
+    sk = bc_stone(c * float2(-1.0, 1.0), float2(-0.43, 0.03 - 0.49 * 0.16), 0.16, 9.0, sk);
+    col = lerp(col, float3(0.01, 0.0, 0.02) + float3(0.70, 0.16, 0.55) * sk.y * sk.y * (0.30 + 0.60 * q1), sk.x);
     float2 g = c * float2(14.0, 14.0);
     float2 cell = floor(g);
     float2 fp = frac(g) - float2(0.5, 0.5);
@@ -732,14 +788,15 @@ def p06():
     ret = col;
 }
 """
-    comp = H_WORDS + """shader_body
+    # the caption alternates NEWGRANGE FASHION WEEK with an approved slogan (it used to pick any line of the old
+    # fashion-house sheet, which has places outside Kilkenny on it)
+    comp = H_WORDS + H_SLOGANS + """shader_body
 {
 """ + kpost(0.7, punch=0.04) + """    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float ph = q2 - 8.0 * floor(q2 / 8.0);
     float show = step(5.5, ph);
-    float widx = 10.0 + 0.0 * q5;
-    widx = lerp(10.0, floor(q5 * 16.0), step(0.5, frac(q2 / 16.0)));
-    float w = bc_words((c - float2(0.0, -0.215)) / float2(0.80, 0.20), widx);
+    float2 wq = (c - float2(0.0, -0.215)) / float2(0.80, 0.20);
+    float w = lerp(bc_words(wq, 10.0), bc_slogans(wq, floor(q5 * (NSLOG - 0.01))), step(0.5, frac(q2 / 16.0)));
     col = lerp(col, float3(0.02, 0.0, 0.04), step(abs(c.y + 0.215), 0.034) * show * 0.7);
     col = lerp(col, float3(1.0, 1.0, 1.0), w * show);
     col *= 1.0 - 0.45 * dot(c, c);
@@ -752,43 +809,69 @@ def p06():
 # ================================================================= 07 Heel Storm
 @preset("07 Heel Storm", fx=dict())
 def p07():
-    # tune-up: brighter knot ground whose colour changes each phrase, the whole storm sways with the
-    # kick (q18), items in three inks instead of two, kick punch.
+    # 26 Nov evening review: "needs less slogans, more visuals". The storm is now three layers deep (small
+    # dim items far off, big ones close, each layer falling at its own speed, with drop shadows under the near
+    # ones). kick: the near layer swells. snare: a scatter of near items flips to a hot negative for the hit.
+    # hats: glints on the near items. drop: the storm twists into a vortex that unwinds over six flashes.
+    # One approved slogan now, low down, for the last three beats of every sixteen (it was half the time).
     warp = H_FASHION + H_KNOT + H_HASH + H_ROT + H_HSV + """shader_body
 {
     float2 c = bc_rot((uv - float2(0.5, 0.5)) * aspect.xy, 0.22 * sin(q18 * 0.6));
+    float vort = saturate(1.0 - q30 / 6.0) * step(0.5, q24);
+    c = bc_rot(c, vort * 0.55 * sin(q11 * 0.9) / (length(c) + 0.18));
     float2 kuv = c * 2.2 + float2(time * 0.05, time * 0.08);
     float k = tex2D(sampler_fw_bc_knot, kuv).x;
     float bph = q17 - 3.0 * floor(q17 / 3.0);
-    float3 bg = bc_hsv(0.36 + 0.21 * bph + 0.03 * sin(time * 0.2), 0.85, 0.46) * k + float3(0.0, 0.03, 0.02);
-    float cs = 0.17;
-    float2 pc = c + float2(time * 0.035, -q4 * 0.18);
-    float2 id = floor(pc / cs);
-    float2 lp = (pc / cs) - id - float2(0.5, 0.5);
-    float h = bc_hash(id);
-    float h2 = bc_hash(id + float2(19.1, 7.3));
-    float pick = floor(h * 6.0);
-    float idx = pick + step(2.5, pick) * 2.0;
-    float sz = 0.78 + 0.18 * q1 + 0.1 * h2;
-    float2 sp = bc_rot(lp, (h - 0.5) * 6.0 + time * (h2 - 0.5) * 3.0) / sz;
-    float edge = step(abs(lp.x), 0.48) * step(abs(lp.y), 0.48);
-    float m = bc_fashion(sp, idx) * step(0.30, h2) * edge;
-    float3 tint = lerp(float3(1.0, 0.25, 0.68), float3(1.0, 0.84, 0.30), step(0.62, h));
-    tint = lerp(tint, float3(0.97, 0.95, 0.90), step(h, 0.16));
-    ret = lerp(bg, tint * (0.9 + 0.4 * q9), m);
+    float3 col = bc_hsv(0.36 + 0.21 * bph + 0.03 * sin(time * 0.2), 0.85, 0.40) * k + float3(0.0, 0.03, 0.02);
+    float fl = 0.0;
+    for (int L = 0; L < 3; L++)
+    {
+        float near = fl * 0.5;
+        float cs = 0.095 + 0.205 * near * near;
+        float2 pc = c + float2(time * (0.02 + 0.03 * near) + fl * 0.37, -q4 * lerp(0.08, 0.26, near) + fl * 0.61);
+        float2 id = floor(pc / cs);
+        float2 lp = (pc / cs) - id - float2(0.5, 0.5);
+        float h = bc_hash(id + float2(fl * 13.0, 0.0));
+        float h2 = bc_hash(id + float2(19.1, 7.3 + fl * 5.0));
+        float pick = floor(h * 6.0);
+        float idx = pick + step(2.5, pick) * 2.0;
+        float sz = 0.70 + 0.10 * h2 + 0.22 * q1 * near;
+        float spin = (h - 0.5) * 6.0 + time * (h2 - 0.5) * (2.0 + 2.0 * near);
+        float2 sp = bc_rot(lp, spin) / sz;
+        float edge = step(abs(lp.x), 0.48) * step(abs(lp.y), 0.48);
+        float keep = step(lerp(0.55, 0.30, near), h2) * edge;
+        float shad = smoothstep(0.40, 0.56, bc_fashion(bc_rot(lp - float2(0.05, 0.07), spin) / sz, idx)) * keep * near;
+        col *= 1.0 - 0.55 * shad;
+        float rim = smoothstep(0.40, 0.56, bc_fashion(sp * 0.92, idx)) * keep;
+        col = lerp(col, float3(0.02, 0.01, 0.03), rim * (0.45 + 0.5 * near));
+        float m = bc_fashion(sp, idx) * keep;
+        float cover = smoothstep(0.40, 0.56, m);
+        float shade = lerp(0.28, 1.30, saturate((m - 0.55) / 0.45));
+        float3 tint = lerp(float3(1.0, 0.25, 0.68), float3(1.0, 0.84, 0.30), step(0.62, h));
+        tint = lerp(tint, float3(0.97, 0.95, 0.90), step(h, 0.16));
+        tint = lerp(tint * float3(0.45, 0.55, 0.75), tint, 0.35 + 0.65 * near);
+        float neg = step(0.75, bc_hash(id + float2(q20, 3.0))) * q19 * step(1.5, fl);
+        float3 ink = lerp(tint * shade * (0.9 + 0.3 * q9 * near), float3(1.0, 0.95, 0.30) - tint * shade * 0.8, neg);
+        col = lerp(col, ink, cover);
+        float2 gp = lp - float2(0.12, -0.10) * sz;
+        float star = saturate(1.0 - abs(gp.x) * 60.0) * saturate(1.0 - abs(gp.y) * 9.0) + saturate(1.0 - abs(gp.y) * 60.0) * saturate(1.0 - abs(gp.x) * 9.0);
+        col += float3(1.0, 1.0, 1.0) * star * q21 * cover * step(0.5, bc_hash(id + float2(q28, 1.0))) * near;
+        fl += 1.0;
+    }
+    ret = col;
 }
 """
-    comp = H_WORDS + """shader_body
+    comp = H_SLOGANS + """shader_body
 {
 """ + kpost(0.45, punch=0.05) + """    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-    float wi = floor(q2 / 4.0);
-    wi = wi - 16.0 * floor(wi / 16.0);
-    float ph = q2 - 4.0 * floor(q2 / 4.0);
-    float on = step(2.5, ph);
-    float punch = 1.0 + 0.25 * q1;
-    float bar = step(abs(c.y), 0.075 * punch) * on;
-    col = lerp(col, float3(0.0, 0.0, 0.0), bar * 0.85);
-    float w = bc_words(c / float2(0.95 * punch, 0.24 * punch), wi);
+    float wi = floor(q2 / 16.0);
+    wi = wi - NSLOG * floor(wi / NSLOG);
+    float ph = q2 - 16.0 * floor(q2 / 16.0);
+    float on = step(12.5, ph);
+    float2 wc = c - float2(0.0, 0.195);
+    float bar = step(abs(wc.y), 0.036) * on;
+    col = lerp(col, float3(0.0, 0.0, 0.0), bar * 0.80);
+    float w = bc_slogans(wc / float2(0.56, 0.14), wi);
     col = lerp(col, float3(1.0, 1.0, 1.0), w * on);
     col *= 1.0 - 0.45 * dot(c, c);
     ret = col;
@@ -856,6 +939,11 @@ def p09():
     # feedback buffer is stamped once per kick, each kick throwing earlier stamps one step out and 30
     # degrees round, so the rings leave crisp interleaved ghosts instead of a smear. 26 Nov 2026: the items are
     # cut out of photographs now (bc_fashion holds them as a three-tone print), drawn solid with the photo's shading.
+    # 26 Nov 2026 evening (the party's theme is a deck of cards): every eight flashes the deck deals in. The inner
+    # ring becomes real court cards (bc_cards, from a mid-1800s deck) printed in the preset's inks, and the outer ring
+    # the four suits; then eight flashes of the fashion items again.
+    from build_presets3 import sdf_fn
+    from cards import H_CARDS, H_CARDINK
     kal = """    float r = length(c);
     float a = atan2(c.y, c.x) + q18 * 0.25;
     float seg = 1.0471976;
@@ -872,14 +960,21 @@ def p09():
     float3 c1 = float3(1.0, 0.22, 0.62) * step(cw, 0.5) + float3(0.15, 0.95, 0.55) * step(0.5, cw) * step(cw, 1.5) + float3(0.55, 0.35, 1.0) * step(1.5, cw);
     float3 c2 = float3(1.0, 0.84, 0.38);
     float3 c3 = c1.zxy;
+    float deck = step(0.5, frac(q10 / 16.0 + q12));
+    float cidx = floor(frac(sin(q10 * 78.233 + 1.3) * 43758.5453) * 11.99);
+    float4 cd = bc_card(bc_rot(k - float2(0.185, 0.0), time * 0.7) / (sz * 1.2), cidx);
+    float cm = cd.w * deck;
+    float3 cink = bc_cardink(cd.xyz, c1, c3, c2, float3(0.03, 0.02, 0.05), float3(0.90, 0.85, 0.74));
+    m = m * (1.0 - deck);
+    m2 = lerp(m2, bc_cards(bc_rot(k - float2(0.42, 0.0), -time * 0.5) / (sz * 1.2), floor(frac(q10 * 0.25) * 4.0)), deck);
 """
-    warp = H_FASHION + H_CELTIC + H_ROT + """shader_body
+    warp = H_FASHION + H_CELTIC + H_ROT + H_CARDS + H_CARDINK + sdf_fn("cards") + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-""" + fx_echo() + kal.replace("SIZE", "0.15") + """    ret = max(echo, (c1 * smoothstep(0.40, 0.56, m) + c3 * smoothstep(0.40, 0.56, m2) + c2 * t) * (0.9 * q7));
+""" + fx_echo() + kal.replace("SIZE", "0.15") + """    ret = max(echo, (c1 * smoothstep(0.40, 0.56, m) + c3 * smoothstep(0.40, 0.56, m2) + c2 * t + cink * cm) * (0.9 * q7));
 }
 """
-    comp = H_FASHION + H_CELTIC + H_ROT + """shader_body
+    comp = H_FASHION + H_CELTIC + H_ROT + H_CARDS + H_CARDINK + sdf_fn("cards") + """shader_body
 {
 """ + kpost(0.35, punch=0.05) + """    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
 """ + kal.replace("SIZE", "0.15 + 0.03 * q1") + """    float chk = abs(step(0.5, frac(k.x * 7.0 - q4 * 0.5)) - step(0.5, frac(a2 * 1.9098593)));
@@ -887,6 +982,7 @@ def p09():
     col *= 1.0 - 0.5 * dot(c, c);
     col = lerp(col, c1 * lerp(0.40, 1.25, saturate((m - 0.55) / 0.45)) * (1.0 + 0.3 * q9), smoothstep(0.40, 0.56, m));
     col = lerp(col, c3 * lerp(0.40, 1.25, saturate((m2 - 0.55) / 0.45)), smoothstep(0.40, 0.56, m2));
+    col = lerp(col, cink * (1.0 + 0.25 * q9), cm);
     col = lerp(col, c2, t);
     col += float3(1.0, 0.9, 0.95) * q9 * q9 * 0.12;
     ret = col;
@@ -922,6 +1018,9 @@ float3 bc_user(float2 p, float idx)
     # so its lettering read backwards. Now the feedback buffer holds only the logo: each kick throws a
     # hot-pink copy of it one step outward (stepped echo, crisp nested logos). The wallpaper moved to
     # the comp shader as a two-ink pattern, unmirrored. No symmetry modes: logos contain lettering.
+    # 26 Nov evening review ("replace all those images with the traced images we have"): user1-4.png are now
+    # the traced stag, stiletto, Testarossa and hare as three-ink prints, and the wallpaper is finer (3.4 tiles
+    # across) because the cut-outs fill their tile where the old ring logos did not. Your own logos still drop in.
     warp = users + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
@@ -937,9 +1036,9 @@ float3 bc_user(float2 p, float idx)
 {
 """ + kpost(0.4, punch=0.08) + """    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float idx = q10 - 4.0 * floor(q10 / 4.0);
-    float2 t = c * 2.2 + float2(time * 0.07, q4 * 0.15);
+    float2 t = c * 3.4 + float2(time * 0.07, q4 * 0.15);
     float2 fl = floor(t);
-    float3 tile = bc_user((frac(t) - float2(0.5, 0.5)) * 1.06, idx);
+    float3 tile = bc_user((frac(t) - float2(0.5, 0.5)) * 1.12, idx);
     float tl = max(tile.x, max(tile.y, tile.z));
     float3 duo = lerp(float3(0.18, 0.55, 0.95), float3(0.10, 0.80, 0.72), step(0.5, frac((fl.x + fl.y) * 0.5)));
     col = max(col, float3(0.13, 0.03, 0.20));

@@ -679,16 +679,22 @@ shader_body
 # ================================================================= 112 The Merries
 # The funfair on the edge of town, at night. Modes: the big wheel turning, bulbs chasing round its rim and out
 # along its spokes, THE MERRIES in lights; the waltzer from straight above, six cars spinning on a turning
-# floor; the gallopers, a stag, a hare, a swan and a sheep going up and down under a striped canopy; and reels
+# floor; the gallopers, two carousel horses, a stag and a hare going up and down under a striped canopy; and reels
 # of ADMIT ONE tickets running past each other.
 # kick: the bulbs step on, the cars spin harder. snare: the ticket reels jump. hats: bulbs sparkle.
 # drop: everything turns the other way and every bulb comes on in colours for a few flashes.
 @preset("112 The Merries", nmodes=4, every=12, init=["mr=0; mdir=1;"],
         frame=["mdir=if(isdrop,-mdir,mdir); mr=mr+mdir*(0.20+0.35*energy+0.8*flash)*dt; q31=mr;"])
 def p112():
-    warp = H_W12 + H_W13 + H_GLYPH + H_HASH + H_HSV + H_ROT + sdf_fn("celtic") + """float bc_bulb(float2 d, float sz)
+    # 26 Nov evening review ("anything drawn really, can we get traced images?"): the gallopers are now cut out of
+    # photographs and paintings (photo_beasts.py): two carousel horses, the stag and the hare, each pole a new colour.
+    warp = H_W12 + H_W13 + H_GLYPH + H_HASH + H_HSV + H_ROT + H_BEAST + """float bc_bulb(float2 d, float sz)
 {
     return smoothstep(sz, sz * 0.3, length(d));
+}
+float bc_galv(float2 p, float pk)
+{
+    return lerp(bc_bthing(p, lerp(0.0, 3.0, step(0.5, pk))), bc_btone(p, lerp(1.0, 0.0, step(2.5, pk))), step(1.5, pk));
 }
 shader_body
 {
@@ -753,11 +759,13 @@ shader_body
     float bob = 0.035 * cos(q2 * 3.14159 + sk * 3.14159) * (1.0 - q1) * (1.0 - q1);
     s2 = lerp(s2, lerp(float3(0.75, 0.55, 0.12), float3(1.0, 0.9, 0.45), step(0.5, frac(c.y * 40.0 + fx * 30.0))), step(abs(fx), 0.012) * step(-0.15, c.y) * step(c.y, 0.20));
     float pick = floor(bc_hash(float2(sk, 3.0)) * 3.999);
-    float aidx = lerp(lerp(9.0, 10.0, step(0.5, pick)), lerp(12.0, 14.0, step(2.5, pick)), step(1.5, pick));
-    float ad = bc_celtic(float2(fx * 0.3125, c.y - 0.035 - bob) / 0.23, aidx);
+    float2 gq = float2(fx * 0.3125, c.y - 0.035 - bob) / 0.23;
+    float gv = bc_galv(gq, pick);
+    float gs = step(0.15, gv);
+    float gin = step(0.15, bc_galv(gq + float2(0.010, 0.0), pick)) * step(0.15, bc_galv(gq - float2(0.010, 0.0), pick)) * step(0.15, bc_galv(gq + float2(0.0, 0.010), pick)) * step(0.15, bc_galv(gq - float2(0.0, 0.010), pick));
     float3 anc = bc_hsv(sk * 0.23 + hb, 0.45, 1.0);
-    s2 = lerp(s2, float3(0.25, 0.12, 0.05), smoothstep(0.44, 0.48, ad));
-    s2 = lerp(s2, anc * (0.75 + 0.25 * smoothstep(0.5, 0.75, ad)), smoothstep(0.50, 0.53, ad));
+    s2 = lerp(s2, anc * (0.28 + 0.85 * saturate((gv - 0.25) / 0.75)), gs);
+    s2 = lerp(s2, float3(0.25, 0.12, 0.05), gs * (1.0 - gin));
     float scal = -0.150 + 0.022 * abs(sin(sx * 9.4248));
     float3 canopy = lerp(float3(0.80, 0.12, 0.14), float3(0.97, 0.93, 0.80), step(0.5, frac(sx * 1.5))) * (0.75 + 0.25 * saturate(-c.y * 6.0 - 0.8));
     s2 = lerp(s2, canopy, step(c.y, scal));
@@ -790,206 +798,7 @@ shader_body
     return warp, comp_k(0.9, 0.4, 0.03)
 
 
-# ================================================================= 113 Ninety-Nine
-# A ninety-nine. Modes: the machine piping the swirl into a wafer cone, one turn at a time, and the flake going
-# in at the end; a wall of real cones (cut from a photograph of one being held up) in ice-cream colours; the
-# side of the van, MIND THAT CHILD, a price star for 99 WITH A FLAKE, the chimes coming out as notes and a
-# gull (a real one) patrolling the roof; and the gull and the cone face to face.
-# kick: the cones bob, the swirl wobbles. snare: the gull lunges and the cone gets out of the way.
-# hats: sugar sparkles, notes. drop: hundreds and thousands rain down, and the flavour changes.
-@preset("113 Ninety-Nine", nmodes=4, every=12, init=["sv=0;"], frame=["sv=sv+(0.10+0.12*energy+0.30*flash)*dt; q31=sv;"])
-def p113():
-    warp = H_TRACE2 + H_W12 + H_GLYPH + H_HASH + H_HSV + H_ROT + """float4 bc_cut(float2 p, float idx, float3 dark, float3 light)
-{
-    float v = bc_trace2(p, idx);
-    return float4(lerp(dark, light, saturate((v - 0.25) / 0.75)), step(0.12, v));
-}
-shader_body
-{
-""" + C0 + MODEW(4) + """    float fl = q24 - 4.0 * floor(q24 / 4.0);
-    float3 cream = lerp(lerp(float3(1.0, 0.97, 0.86), float3(1.0, 0.72, 0.80), step(0.5, fl)), lerp(float3(0.70, 0.95, 0.80), float3(0.62, 0.42, 0.28), step(2.5, fl)), step(1.5, fl));
-    float3 stripes = lerp(float3(1.0, 0.72, 0.82), float3(1.0, 0.95, 0.90), step(0.5, frac((c.x + c.y) * 5.0 + q31 * 0.3)));
-    float3 s0 = stripes;
-    float prog = frac(q31 * 0.45);
-    float cy = c.y - 0.01;
-    float cw = 0.078 * saturate((0.275 - cy) / 0.26);
-    float cone = step(abs(c.x), cw) * step(0.015, cy);
-    float2 lt = float2(c.x + cy * 0.6, c.x - cy * 0.6) * 38.0;
-    float wafer = step(0.12, abs(frac(lt.x) - 0.5)) * step(0.12, abs(frac(lt.y) - 0.5));
-    s0 = lerp(s0, lerp(float3(0.62, 0.40, 0.16), float3(0.90, 0.68, 0.34), wafer) * (0.85 + 0.15 * smoothstep(0.08, -0.08, c.x)), cone);
-    s0 = lerp(s0, float3(0.88, 0.64, 0.30) * (0.85 + 0.15 * smoothstep(0.08, -0.08, c.x)), step(abs(c.x), 0.088) * step(abs(cy - 0.012), 0.016));
-    float fi = 0.0;
-    for (int i = 0; i < 6; i++)
-    {
-        float grow = saturate(prog * 7.5 - fi);
-        float2 ep = float2(c.x - 0.008 * sin(fi * 2.4 + q11 * 2.0) * (1.0 + q1), cy + 0.012 + fi * 0.036) / (float2(0.098 - fi * 0.0135, 0.032) * grow * (1.0 + 0.05 * q1) + float2(0.0001, 0.0001));
-        float el = dot(ep, ep);
-        s0 = lerp(s0, cream * (0.72 + 0.28 * smoothstep(0.6, -0.5, ep.y)), step(el, 1.0) * step(0.02, grow));
-        s0 = lerp(s0, cream * 0.62, smoothstep(0.80, 1.0, el) * step(el, 1.0) * step(0.0, ep.y) * step(0.02, grow) * 0.6);
-        fi += 1.0;
-    }
-    float tipg = saturate(prog * 7.5 - 6.0);
-    s0 = lerp(s0, cream * 0.95, step(length(float2(c.x - 0.012, cy + 0.228 + 0.0) / (float2(0.020, 0.026) * tipg + float2(0.0001, 0.0001))), 1.0) * step(0.02, tipg));
-    float fin = smoothstep(0.86, 0.93, prog);
-    float2 fk = bc_rot(c - float2(0.050, -0.150 - 0.12 * (1.0 - fin)), 0.45);
-    float flake = step(abs(fk.x), 0.014) * step(abs(fk.y), 0.075) * step(0.01, fin);
-    s0 = lerp(s0, lerp(float3(0.30, 0.16, 0.08), float3(0.42, 0.24, 0.12), step(0.5, frac(fk.x * 150.0 + fk.y * 20.0))), flake);
-    float pour = step(prog, 0.84);
-    s0 = lerp(s0, float3(0.55, 0.57, 0.62) * (0.7 + 0.3 * smoothstep(0.05, -0.05, c.x)), step(abs(c.x), 0.05 - 0.03 * saturate((c.y + 0.28) / 0.05)) * step(c.y, -0.225));
-    s0 = lerp(s0, cream, pour * step(abs(c.x - 0.006 * sin(c.y * 60.0 + q11 * 12.0)), 0.010) * step(-0.225, c.y) * step(cy, -0.01 - min(prog * 7.5, 6.0) * 0.036));
-    s0 += float3(1.0, 1.0, 1.0) * step(0.985, bc_hash(floor(c * 110.0) + float2(q28, 1.0))) * q21 * step(abs(c.x), 0.11) * step(c.y, 0.02);
-    float2 gq = c * float2(5.0, 5.0) + float2(0.5, 0.5);
-    float2 gid = floor(gq);
-    float odd = step(0.5, frac((gid.x + gid.y) * 0.5));
-    float2 gf = frac(gq) - float2(0.5, 0.5);
-    float hop = 0.07 * (1.0 - 2.0 * odd) * cos(q2 * 3.14159) * (1.0 - q1);
-    float gh = bc_hash(gid + float2(q24, 0.0));
-    float3 bgc = lerp(lerp(float3(1.0, 0.62, 0.74), float3(0.62, 0.93, 0.80), step(0.33, gh)), float3(1.0, 0.92, 0.55), step(0.66, gh));
-    float4 cn = bc_cut(float2(gf.x * (1.0 - 2.0 * odd), gf.y + hop) * 1.08, 4.0, bgc * 0.30, float3(1.0, 0.98, 0.94));
-    float3 s1 = lerp(bgc, lerp(bgc * 0.45, cn.xyz, step(0.5, dot(cn.xyz, float3(0.33, 0.33, 0.33)) * 1.1) * 0.6 + 0.4), cn.w);
-    s1 = lerp(s1, float3(1.0, 1.0, 1.0), step(0.47, max(abs(gf.x), abs(gf.y))) * 0.9);
-    float roof = -0.170;
-    float3 s2 = lerp(float3(0.99, 0.96, 0.88), float3(1.0, 0.62, 0.74), step(0.155, c.y));
-    s2 = lerp(s2, float3(0.85, 0.20, 0.30), step(abs(c.y - 0.155), 0.005));
-    float2 hq = c - float2(-0.17, 0.045);
-    s2 = lerp(s2, lerp(float3(0.10, 0.12, 0.18), float3(0.35, 0.40, 0.50), saturate(0.5 - hq.y * 5.0)), step(abs(hq.x), 0.15) * step(abs(hq.y), 0.080));
-    s2 = lerp(s2, lerp(float3(1.0, 0.45, 0.60), float3(1.0, 1.0, 1.0), step(0.5, frac(hq.x * 16.0))), step(abs(hq.x), 0.17) * step(-0.125, hq.y) * step(hq.y, -0.072 + 0.010 * abs(sin(hq.x * 55.0))));
-    s2 = lerp(s2, float3(0.80, 0.82, 0.86), step(abs(hq.x), 0.158) * step(abs(hq.y - 0.086), 0.007));
-    s2 = lerp(s2, float3(0.85, 0.10, 0.14), bc_words12((c - float2(0.0, -0.125)) / float2(0.56, 0.14), 11.0));
-    float2 sq = bc_rot(c - float2(0.26, 0.045), 0.15 * sin(q11 * 1.2));
-    float starm = step(length(sq), 0.118 + 0.020 * cos(atan2(sq.y, sq.x) * 12.0) + 0.006 * q1);
-    s2 = lerp(s2, float3(1.0, 0.88, 0.15), starm);
-    s2 = lerp(s2, float3(0.85, 0.10, 0.14), bc_words12(sq / float2(0.21, 0.0525), 12.0) * starm);
-    s2 = lerp(s2, float3(0.06, 0.06, 0.08), step(length(float2(abs(c.x) - 0.30, c.y - 0.285)), 0.075));
-    s2 = lerp(s2, float3(0.55, 0.56, 0.60), step(length(float2(abs(c.x) - 0.30, c.y - 0.285)), 0.035));
-    float fn = 0.0;
-    for (int n = 0; n < 3; n++)
-    {
-        float nu = frac(q11 * 0.35 + fn / 3.0);
-        s2 = lerp(s2, bc_hsv(fn * 0.33 + q28 * 0.1, 0.8, 0.85), bc_glyphs((c - float2(0.02 + 0.10 * nu + 0.015 * sin(nu * 12.0), 0.11 - 0.14 * nu)) / (0.05 + 0.03 * nu), 59.0) * smoothstep(1.0, 0.7, nu) * (0.5 + 0.5 * q21));
-        fn += 1.0;
-    }
-    float3 sky3 = lerp(float3(0.35, 0.65, 0.95), float3(0.75, 0.90, 1.0), saturate(c.y * 2.0 + 0.5));
-    s2 = lerp(s2, sky3, step(c.y, roof));
-    s2 = lerp(s2, float3(0.85, 0.20, 0.30), step(abs(c.y - roof - 0.004), 0.004));
-    float gx = 0.30 * sin(q31 * 2.2);
-    float gdir = sign(cos(q31 * 2.2));
-    float4 gl = bc_cut(float2((c.x - gx) * -gdir, c.y - roof + 0.052 + 0.004 * abs(sin(q11 * 9.0))) / 0.105, 5.0, float3(0.25, 0.25, 0.30), float3(1.0, 1.0, 1.0));
-    s2 = lerp(s2, gl.xyz, gl.w);
-    float3 s3 = lerp(sky3, float3(1.0, 0.98, 0.85), 0.5 * step(0.5, frac(atan2(c.y + 0.4, c.x - 0.5) * 2.5 + q31 * 0.2)) * saturate(1.0 - length(c - float2(0.5, -0.4)) * 1.2));
-    float4 g3 = bc_cut(float2(-(c.x + 0.20 - 0.10 * q19), c.y + 0.01 - 0.012 * cos(q2 * 3.14159) * (1.0 - q1)) / 0.50, 5.0, float3(0.22, 0.22, 0.28), float3(1.0, 1.0, 1.0));
-    float4 c3 = bc_cut((c - float2(0.24 + 0.07 * q19, 0.03 - 0.04 * q19)) / 0.50, 4.0, float3(0.35, 0.20, 0.12), float3(1.0, 0.96, 0.88));
-    s3 = lerp(s3, c3.xyz, c3.w);
-    s3 = lerp(s3, g3.xyz, g3.w);
-    float3 col = s0 * m0 + s1 * m1 + s2 * m2 + s3 * m3;
-    float rainy = step(q30, 3.5);
-    float2 hg = float2(c.x * 30.0, (c.y - q11 * 0.45) * 30.0);
-    float2 hid = floor(hg);
-    float hh = bc_hash(hid);
-    float2 hr = bc_rot(frac(hg) - float2(0.5, 0.5), hh * 6.28);
-    col = lerp(col, bc_hsv(hh * 7.0, 0.85, 1.0), step(abs(hr.x), 0.30) * step(abs(hr.y), 0.09) * step(0.72, hh) * rainy);
-    ret = col;
-}
-"""
-    return warp, comp_k(0.3, 0.3, 0.03)
-
-
-# ================================================================= 114 Rainbow Road
-# Sun and rain at once, so a rainbow, and it listens: the red and orange bands swell with the low end of the
-# music, the middle bands with the mids, blue and violet with the highs. Modes: a double rainbow over the
-# fields, rain on one side and sun on the other; looking straight down the rainbow, a tunnel of rings; the seven
-# bands close up as seven strings, each shaking to its own part of the music; and END OF THE RAINBOW, where it
-# comes down into a pot of gold.
-# kick: the low bands thicken, the coins jump. snare: the rain gusts. hats: the gold and the raindrops glint.
-# drop: a third bow appears and the colours run round the arc for a few flashes.
-@preset("114 Rainbow Road", nmodes=4, every=12, init=["rb=0;"], frame=["rb=rb+(0.20+0.30*energy+0.6*flash)*dt; q31=rb;"])
-def p114():
-    warp = H_W12 + H_HASH + H_HSV + H_ROT + """float bc_lv(float b)
-{
-    return saturate(lerp(lerp(q6, q26, step(1.5, b)), q3, step(4.5, b)) - 0.45);
-}
-float3 bc_bow(float b, float sh)
-{
-    return bc_hsv(0.78 * (1.0 - (b + 0.5) / 7.0) + sh, 0.85, 1.0);
-}
-float4 bc_arc(float2 d, float r0, float w, float rev, float sh)
-{
-    float t = (length(d) - r0) / w;
-    float b = floor(t * 7.0);
-    float bb = lerp(b, 6.0 - b, rev);
-    return float4(bc_bow(bb, sh) * (0.72 + 0.45 * bc_lv(bb)), step(0.0, t) * step(t, 1.0));
-}
-shader_body
-{
-""" + C0 + MODEW(4) + """    float party = step(q30, 5.5);
-    float sh = party * q11 * 0.6;
-    float gust = 1.0 + 1.5 * q19;
-    float rain = step(0.972, bc_hash(floor(float2(c.x * 120.0 + c.y * 45.0 * gust, c.y * 11.0 - q11 * 10.0))));
-    float wet = smoothstep(0.15, -0.35, c.x + c.y * 0.3);
-    float3 sky = lerp(lerp(float3(0.62, 0.80, 0.98), float3(0.95, 0.93, 0.80), saturate(c.x + 0.4)), float3(0.38, 0.42, 0.52), wet * 0.85);
-    float3 s0 = sky + float3(1.0, 0.95, 0.75) * smoothstep(0.30, 0.0, length(c - float2(0.42, -0.24))) * 0.6;
-    float2 bd = c - float2(0.0, 0.27);
-    float4 a1 = bc_arc(bd, 0.335, 0.085, 0.0, sh);
-    float4 a2 = bc_arc(bd, 0.475, 0.055, 1.0, sh);
-    float4 a3 = bc_arc(bd, 0.235, 0.050, 1.0, sh);
-    s0 = lerp(s0, a1.xyz, a1.w * 0.80);
-    s0 = lerp(s0, a2.xyz, a2.w * 0.38);
-    s0 = lerp(s0, a3.xyz, a3.w * 0.55 * party);
-    s0 += float3(0.7, 0.8, 0.95) * rain * wet * (0.25 + 0.5 * q21);
-    float fi = 0.0;
-    for (int i = 0; i < 3; i++)
-    {
-        float hy = 0.11 + fi * 0.055 + 0.022 * sin(c.x * (5.0 + fi * 2.0) + fi * 2.0) + 0.008 * sin(c.x * (17.0 + fi * 5.0) + fi);
-        float3 g = bc_hsv(0.27 + 0.03 * fi + 0.03 * step(0.5, frac(c.x * (7.0 + fi * 3.0) + fi * 0.3)), 0.75, 0.62 - 0.12 * fi) * (0.85 + 0.25 * (1.0 - wet));
-        g = lerp(g, g * 0.6, smoothstep(0.004, 0.0, abs(frac((c.x + (c.y - hy) * 0.8) * (9.0 + fi * 3.0)) - 0.5) - 0.47));
-        s0 = lerp(s0, g, step(hy, c.y));
-        fi += 1.0;
-    }
-    float r = length(c);
-    float a = atan2(c.y, c.x);
-    float z = log(r + 0.01) * 1.1 - q31 + 0.045 * (bc_lv(6.0) * sin(a * 4.0 + q11 * 2.0) + bc_lv(3.0) * sin(a * 9.0 - q11 * 3.0) + bc_lv(0.0) * sin(a * 17.0 + q11 * 5.0));
-    float ri = floor(z * 7.0);
-    float rbn = ri - 7.0 * floor(ri / 7.0);
-    float3 rc = bc_bow(rbn, sh);
-    rc = rc / (0.45 + 0.75 * dot(rc, float3(0.25, 0.65, 0.10))) * 0.72;
-    float3 s1 = rc * (0.78 + 0.22 * smoothstep(0.0, 0.10, frac(z * 7.0)) * smoothstep(1.0, 0.90, frac(z * 7.0)));
-    s1 = lerp(s1, float3(1.0, 1.0, 0.95), smoothstep(0.05, 0.0, r));
-    float3 s2 = lerp(float3(0.30, 0.33, 0.45), float3(0.98, 0.88, 0.55), smoothstep(-0.25, 0.25, c.x * 0.6 - c.y));
-    float2 dq = bc_rot(c, -0.38);
-    float fb = 0.0;
-    for (int b = 0; b < 7; b++)
-    {
-        float amp = 0.004 + 0.030 * bc_lv(fb);
-        float yy = (fb - 3.0) * 0.040 + amp * sin(dq.x * (14.0 + fb * 3.0) + q11 * (6.0 + fb) + fb * 1.3) * sin(saturate(dq.x + 0.6) * 2.6);
-        float rib = smoothstep(0.016, 0.012, abs(dq.y - yy));
-        s2 = lerp(s2, float3(0.0, 0.0, 0.0), 0.18 * smoothstep(0.016, 0.012, abs(dq.y - yy - 0.008)));
-        s2 = lerp(s2, bc_bow(fb, sh) * (0.85 + 0.15 * smoothstep(0.012, 0.0, abs(dq.y - yy))), rib);
-        fb += 1.0;
-    }
-    s2 += float3(0.9, 0.95, 1.0) * rain * (0.20 + 0.6 * q21) + bc_hsv(c.x * 3.0 + c.y * 5.0, 0.6, 1.0) * step(0.9935, bc_hash(floor(c * 130.0) + float2(q28, 5.0))) * q21;
-    float3 s3 = lerp(float3(0.30, 0.45, 0.75), float3(0.98, 0.80, 0.55), saturate(c.y * 2.6 + 0.55));
-    float4 a4 = bc_arc(c - float2(-0.30, 0.16), 0.415, 0.090, 0.0, sh);
-    s3 = lerp(s3, a4.xyz, a4.w * 0.85);
-    float gy = 0.150 + 0.02 * sin(c.x * 6.0);
-    s3 = lerp(s3, bc_hsv(0.29, 0.75, 0.50) * (0.85 + 0.15 * step(0.5, frac(c.x * 9.0 + c.y * 30.0))), step(gy, c.y));
-    float2 pp = c - float2(0.155, 0.150);
-    s3 += float3(1.0, 0.85, 0.35) * smoothstep(0.22, 0.0, length(pp - float2(0.0, -0.04))) * 0.35;
-    float jump = 0.012 * q1;
-    float heap = step(length(float2(pp.x, (pp.y + 0.030 + jump) * 1.5)), 0.070) * step(pp.y, -0.020);
-    float2 cg = float2(pp.x * 46.0, (pp.y + jump) * 70.0 + 0.5 * floor(pp.x * 46.0));
-    float coin = smoothstep(0.50, 0.38, length(frac(cg) - float2(0.5, 0.5)));
-    float3 gold = lerp(float3(0.75, 0.50, 0.08), float3(1.0, 0.86, 0.30), coin) + float3(1.0, 1.0, 0.9) * step(0.80, bc_hash(floor(cg) + float2(q28, 0.0))) * q21 * coin;
-    s3 = lerp(s3, gold, heap);
-    float pot = step(length(float2(pp.x, (pp.y - 0.045) * 1.25)), 0.085) * step(-0.020, pp.y) + step(abs(pp.x), 0.092) * step(abs(pp.y + 0.016), 0.010);
-    pot += step(abs(abs(pp.x) - 0.045), 0.010) * step(0.09, pp.y) * step(pp.y, 0.125);
-    s3 = lerp(s3, float3(0.05, 0.05, 0.07) + float3(0.25, 0.25, 0.30) * smoothstep(0.03, 0.0, length(pp - float2(-0.035, 0.03))), saturate(pot));
-    float ttl = bc_words12((c - float2(-0.16, 0.212)) / float2(0.42, 0.105), 14.0);
-    s3 = lerp(s3, float3(0.10, 0.05, 0.0), smoothstep(0.0, 0.5, bc_words12((c - float2(-0.157, 0.216)) / float2(0.42, 0.105), 14.0)));
-    s3 = lerp(s3, float3(1.0, 0.86, 0.30), ttl);
-    ret = s0 * m0 + s1 * m1 + s2 * m2 + s3 * m3;
-}
-"""
-    return warp, comp_k(0.35, 0.3, 0.03)
+# 113 Ninety-Nine and 114 Rainbow Road were reworked in the 26 Nov evening review and moved to build_presets9g.py.
 
 
 if __name__ == "__main__":
