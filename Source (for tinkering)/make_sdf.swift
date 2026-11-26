@@ -7,6 +7,10 @@
 //        the eight placards in bc_sdf_rave (cells 8-15) from the == PLACARDS == section of SLOGANS.txt
 //   make_sdf masks <atlas.png> <first cell> <mask.png> ...
 //        cells from white-on-black mask images (any size, square; brighter than half is inside)
+//   make_sdf cards <textures folder>
+//        makes bc_sdf_cards.png for the deck-of-cards theme: cells 0-3 the four suits (spade, heart, diamond, club,
+//        from the Apple Symbols font), 4 a blank playing card (2.5 x 3.5, rounded corners), 5-8 the letters A K Q J
+//        (Didot Bold, like an old card's index); cells 9-15 are left empty for later
 import AppKit
 
 let CELL = 512, SDF = 256, SPREAD = 48.0
@@ -119,8 +123,38 @@ func placard(_ l1: String, _ l2: String) -> [Bool] {
     }
 }
 
+// ---------------------------------------------------------------- the deck of cards
+func glyphMask(_ text: String, _ fontName: String, fill: CGFloat) -> [Bool] {
+    drawMask { g in
+        let N = CGFloat(CELL)
+        let font = NSFont(name: fontName, size: N)!
+        let l = CTLineCreateWithAttributedString(NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: NSColor.white]))
+        let b = CTLineGetBoundsWithOptions(l, .useGlyphPathBounds)
+        let k = fill * N / max(b.width, b.height)
+        g.translateBy(x: N * 0.5, y: N * 0.5); g.scaleBy(x: k, y: k); g.translateBy(x: -b.midX, y: -b.midY)
+        g.textPosition = .zero
+        CTLineDraw(l, g)
+    }
+}
+func blankCard() -> [Bool] {
+    drawMask { g in
+        let N = CGFloat(CELL), h = 0.80 * N, w = h * 2.5 / 3.5
+        g.addPath(CGPath(roundedRect: CGRect(x: (N - w) / 2, y: (N - h) / 2, width: w, height: h), cornerWidth: 0.06 * h, cornerHeight: 0.06 * h, transform: nil))
+        g.setFillColor(gray: 1, alpha: 1); g.fillPath()
+    }
+}
+
 let a = CommandLine.arguments
-if a.count >= 4 && a[1] == "placards" {
+if a.count >= 3 && a[1] == "cards" {
+    let path = a[2] + "/bc_sdf_cards.png"
+    writeGray([UInt8](repeating: 0, count: SDF * SDF * 16), SDF * 4, SDF * 4, path)
+    var cells: [(Int, [Bool])] = []
+    for (i, s) in ["\u{2660}", "\u{2665}", "\u{2666}", "\u{2663}"].enumerated() { cells.append((i, glyphMask(s, "AppleSymbols", fill: 0.72))) }
+    cells.append((4, blankCard()))
+    for (i, s) in ["A", "K", "Q", "J"].enumerated() { cells.append((5 + i, glyphMask(s, "Didot-Bold", fill: 0.66))) }
+    putCells(path, cells)
+    print("bc_sdf_cards: suits, blank card, A K Q J")
+} else if a.count >= 4 && a[1] == "placards" {
     let lines = try! String(contentsOfFile: a[2], encoding: .utf8).components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
     guard let s0 = lines.firstIndex(of: "== PLACARDS =="), let s1 = lines[s0...].firstIndex(of: "== END ==") else {
         print("\(a[2]): no '== PLACARDS ==' ... '== END ==' section"); exit(1)
