@@ -111,12 +111,13 @@ shader_body
 # ================================================================= 106 Wild Atlantic
 # Big rollers coming in. Modes: side-on in daylight, six ranks of swell with foam on the crests, spray and a
 # rainbow in it; inside the tube, water wheeling round the light at the end; the wash from above, foam lace
-# sliding up the sand and back; and sunset, glitter on the water, with the brown tourist sign: WILD ATLANTIC RAVE.
+# sliding up the sand and back; and sunset, the sun glowing with slow rays, its path burning on the water and
+# the swell lines catching it (the tourist sign went in the 26 Nov evening review: "glow it up a bit" instead).
 # kick: the swell lurches on. snare: spray flies higher. hats: sparkle in the spray and on the water.
 # drop: one enormous set rolls through and the sea changes colour.
 @preset("106 Wild Atlantic", nmodes=4, every=12, init=["wv=0;"], frame=["wv=wv+(0.30+0.5*energy+0.9*flash)*dt; q31=wv;"])
 def p106():
-    warp = H_W13 + H_HASH + H_HSV + H_ROT + """shader_body
+    warp = H_HASH + H_HSV + H_ROT + """shader_body
 {
 """ + C0 + MODEW(4) + """    float hs = q24 * 0.23;
     float big = 1.0 + 0.8 * q23;
@@ -174,24 +175,25 @@ def p106():
     s2 += float3(1.0, 1.0, 1.0) * step(0.992, bc_hash(floor(c * 150.0) + float2(q28, 0.0))) * q21 * step(shore, 0.0);
     float hz3 = 0.02;
     float3 s3 = lerp(bc_hsv(0.72 + hs, 0.6, 0.45), bc_hsv(0.06 + hs, 0.85, 1.0), saturate((c.y + 0.28) / 0.30));
-    s3 = lerp(s3, float3(1.0, 0.92, 0.55), smoothstep(0.062, 0.058, length(c - float2(-0.10, hz3 - 0.035))));
+    float2 sun3 = c - float2(-0.10, hz3 - 0.035);
+    float sd3 = length(sun3);
+    float ra3 = atan2(sun3.y, sun3.x);
+    float rays3 = pow(saturate(0.5 + 0.5 * sin(ra3 * 18.0 + q11 * 0.25 + 0.6 * sin(ra3 * 5.0 - q11 * 0.4))), 5.0) * smoothstep(0.55, 0.07, sd3);
+    s3 += float3(1.0, 0.55, 0.22) * (smoothstep(0.34, 0.0, sd3) * 0.50 + smoothstep(0.13, 0.05, sd3) * 0.45 + rays3 * (0.28 + 0.12 * q22)) * step(c.y, hz3);
+    s3 = lerp(s3, float3(1.0, 0.92, 0.55), smoothstep(0.062, 0.058, sd3));
     float dp3 = max(c.y - hz3, 0.0);
     float3 sea3 = lerp(bc_hsv(0.05 + hs, 0.8, 0.55), bc_hsv(0.66 + hs, 0.7, 0.18), saturate(dp3 * 5.0));
     float gl = step(0.45 + 0.5 * abs(c.x + 0.10) / (0.03 + dp3 * 0.9), bc_hash(floor(float2(c.x * 70.0 / (0.25 + dp3 * 4.0), dp3 * 260.0 / (1.0 + dp3 * 7.0))) + float2(floor(q11 * 9.0), q28)));
-    sea3 += float3(1.0, 0.85, 0.45) * gl;
+    sea3 += float3(1.0, 0.85, 0.45) * gl * (1.2 + 0.4 * q21);
+    sea3 += float3(1.0, 0.55, 0.25) * smoothstep(0.05 + dp3 * 0.7, 0.0, abs(c.x + 0.10)) * 0.40 * (1.0 - saturate(dp3 * 3.0));
     float swl = smoothstep(0.06, 0.0, abs(frac(dp3 * 40.0 / (1.0 + dp3 * 10.0) - q31 * 0.4 + 0.02 * sin(c.x * 20.0)) - 0.5));
     sea3 *= 1.0 - 0.35 * swl;
+    sea3 += float3(1.0, 0.62, 0.30) * swl * 0.30 * smoothstep(0.40, 0.0, abs(c.x + 0.10)) * (1.0 - saturate(dp3 * 2.5));
     s3 = lerp(s3, sea3, step(hz3, c.y));
-    float2 sg = bc_rot(c - float2(0.21, -0.05), -0.04 + 0.02 * sin(q11 * 1.5));
-    float plate = step(abs(sg.x), 0.225) * step(abs(sg.y), 0.062);
-    s3 = lerp(s3, float3(0.22, 0.22, 0.25), step(abs(c.x - 0.21), 0.008) * step(-0.05, c.y));
-    s3 = lerp(s3, float3(0.36, 0.20, 0.08), plate);
-    float edge = step(0.210, abs(sg.x)) * step(abs(sg.x), 0.217) * step(abs(sg.y), 0.054) + step(0.048, abs(sg.y)) * step(abs(sg.y), 0.054) * step(abs(sg.x), 0.217);
-    s3 = lerp(s3, float3(1.0, 1.0, 1.0), plate * saturate(bc_words13(sg / float2(0.40, 0.10), 9.0) + edge));
     ret = s0 * m0 + s1 * m1 + s2 * m2 + s3 * m3;
 }
 """
-    return warp, comp_k(0.35, 0.3, 0.03)
+    return warp, comp_k(0.45, 0.3, 0.03)
 
 
 # ================================================================= 107 Jellyfish

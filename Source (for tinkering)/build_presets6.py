@@ -347,13 +347,13 @@ shader_body
 
 
 # ================================================================= 60 Rave Away
-# The Enya shelf: a moonlit lake, mist in layers, calligraphy drifting through. Modes: the lake, moon and its path
-# on the water; a choir of moons, one row of soft lights per band of the music; under the surface, light rippling
-# over the lettering; and the northern lights over the water. Quiet passages thicken the mist.
+# The Enya shelf: a moonlit lake, mist in layers (no lettering since the 26 Nov evening review). Modes: the lake,
+# moon and its path on the water; a choir of moons, one row of soft lights per band of the music; under the surface,
+# shafts of moonlight and caustics swaying; and the northern lights over the water. Quiet passages thicken the mist.
 # kick: the halo breathes. snare: a shooting star. hats: glitter on the water. drop: the mist parts and it is dawn.
 @preset("60 Rave Away", nmodes=4, every=14, init=["dr=0;"], frame=["dr=dr+(0.04+0.06*energy)*dt; q31=dr;"])
 def p60():
-    warp = H_W6 + H_HASH + H_HSV + """shader_body
+    warp = H_HASH + H_HSV + """shader_body
 {
 """ + C0 + MODEW(4) + """    float dawn = q23;
     float hor = 0.03;
@@ -390,12 +390,13 @@ def p60():
     float ca = tex2D(sampler_noise_hq, c * 0.9 + float2(q11 * 0.02, q11 * 0.013)).x;
     float cb = tex2D(sampler_noise_hq, c * 1.3 - float2(q11 * 0.017, q11 * 0.021)).x;
     float caus = smoothstep(0.08, 0.0, abs(ca - cb));
-    float ti = floor(q10 / 12.0) + floor(q14);
-    float tm = bc_words6((c + float2(0.03 * sin(q31 * 3.0) + 0.012 * (ca - 0.5) * m2, 0.07 + 0.012 * (cb - 0.5) * m2)) / float2(0.80, 0.20), ti - 6.0 * floor(ti / 6.0));
-    float3 deep = lerp(float3(0.02, 0.10, 0.22), float3(0.05, 0.35, 0.45), saturate(0.3 - c.y * 1.6)) + float3(0.6, 0.9, 1.0) * caus * 0.45;
+    float sx2 = c.x + (c.y + 0.28) * 0.35 + 0.02 * sin(q31 * 2.0);
+    float shaft = tex2D(sampler_noise_hq, float2(sx2 * 1.6 + q31 * 0.15, 0.37)).x * tex2D(sampler_noise_hq, float2(sx2 * 3.1 - q31 * 0.11, 0.71)).y;
+    shaft = smoothstep(0.18, 0.55, shaft) * saturate(0.75 - (c.y + 0.28) * 1.4);
+    float3 deep = lerp(float3(0.02, 0.10, 0.22), float3(0.05, 0.35, 0.45), saturate(0.3 - c.y * 1.6)) + float3(0.6, 0.9, 1.0) * caus * (0.45 + 0.20 * q1);
+    deep += float3(0.55, 0.80, 1.0) * shaft * (0.55 + 0.25 * q22);
+    deep += float3(0.9, 0.95, 1.0) * step(0.997 - 0.004 * q21, bc_hash(floor(float2(c.x * 160.0, c.y * 160.0 + q11 * 6.0)))) * 0.7;
     col = lerp(col, deep, m2);
-    float fade = 0.5 + 0.5 * sin(q31 * 5.0);
-    col = lerp(col, float3(1.0, 0.96, 0.88), tm * (0.35 + 0.65 * fade) * (1.0 - 0.6 * m1));
     float mist = tex2D(sampler_noise_hq, float2(c.x * 0.25 + q31, c.y * 0.9 + 0.3)).x * tex2D(sampler_noise_hq, float2(c.x * 0.4 - q31 * 0.7, c.y * 1.4)).y;
     col = lerp(col, lerp(float3(0.62, 0.60, 0.80), float3(1.0, 0.85, 0.7), dawn), saturate(mist * 3.2 - 0.25) * smoothstep(0.30, 0.0, abs(c.y - hor - 0.02)) * (0.85 - 0.5 * q22) * (1.0 - dawn) * (1.0 - 0.6 * m2));
     ret = col;

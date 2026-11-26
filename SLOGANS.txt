@@ -7,7 +7,8 @@ Mountain (the venue).
 HOW IT WORKS
 The slogan presets (Slogan Stack, Slogan Towers, Slogan Wormhole, Hazard Halo, Slogan Meltdown, Stack
 Canyon, Hex Marquee, Pixel Riot, Murmuration Wordmarks, Ogham Matrix, Errortext P303, Neo-Rave Ceili's
-placards, Salmon of Knowledge and the three Causeway presets) take their lines ONLY from the APPROVED
+placards, Salmon of Knowledge, the bar along the bottom of Silage Bale Monogram, the three Causeway presets and
+the slogan presets added in the evening review) take their lines ONLY from the APPROVED
 SLOGANS list below, in that order. To change them:
   1. Edit the list: one slogan per line, up to 48. Lines starting with # are ignored.
      To pick the lettering for one line, end it with @ and a Mac font name, e.g.  LET'S GO  @Didot-Bold

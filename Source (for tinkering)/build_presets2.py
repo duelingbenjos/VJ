@@ -161,12 +161,15 @@ def p13():
     ret = col;
 }
 """
-    comp = H_WORDS2 + """shader_body
+    # the bar at the bottom: one of the approved slogans (SLOGANS.txt), a new one every eight kicks
+    comp = H_SLOGANS + """shader_body
 {
 """ + kpost(0.35, punch=0.05) + """    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float bar = step(0.205, c.y);
     col = lerp(col, float3(0.0, 0.0, 0.0), bar * 0.9);
-    float w = bc_words2((c - float2(0.0, 0.243)) / float2(0.62, 0.155), 3.0);
+    float si = floor(q2 / 8.0) + floor(q12 * 97.0);
+    si = si - NSLOG * floor(si / NSLOG);
+    float w = bc_slogans((c - float2(0.0, 0.243)) / float2(0.62, 0.155), si);
     col = lerp(col, float3(1.0, 0.93, 0.66), saturate(w * 1.6));
     col *= 1.0 - 0.4 * dot(c, c);
 """ + grade(1.2, 1.05) + """    ret = col;

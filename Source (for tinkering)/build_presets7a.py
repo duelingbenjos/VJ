@@ -692,14 +692,15 @@ shader_body
 
 # ================================================================= 92 Bogamp
 # The skinned MP3 player. Modes: the main window, green on charcoal: the clock, the spectrum, the title going
-# past (DJ YER MAN - IMMERSION ON (CALLAN MIX)), volume, seek and the five buttons; the visualiser full screen, bars
-# mirrored about a scope trace; the equaliser, ten sliders and the curve through them; and the playlist, which
-# is the same tune seven times. The bars and sliders show which part of the music is ahead, not how loud it
+# past (DJ YER MAN - ROLL THE BASS, ROLLS AHEAD, OOPS I DROPPED THE BASS, QUIT PLAYING GAMES WITH MY DONK: bc_words14
+# cells 8-11), volume, seek and the five buttons; the visualiser full screen, bars mirrored about a scope trace;
+# the equaliser, ten sliders and the curve through them; and the playlist of those four tunes, the one playing
+# lit, moving on every eight kicks. The bars and sliders show which part of the music is ahead, not how loud it
 # is, so the screen keeps its brightness. kick: play lights, the scope jumps. snare: the EQ's ON lamp.
 # hats: peak caps glint. drop: a new skin, and the spectrum runs rainbow until the fourth flash.
 @preset("92 Bogamp", nmodes=4, every=12)
 def p92():
-    warp = H_GLYPH + H_NUM + H_STR + H_W10 + H_HASH + H_HSV + H_ROT + """float bc_bal(float w, float jit)
+    warp = H_GLYPH + H_NUM + H_STR + H_W14 + H_HASH + H_HSV + H_ROT + """float bc_bal(float w, float jit)
 {
     float band = lerp(lerp(q3, q26, saturate(w * 2.0)), q6, saturate(w * 2.0 - 1.0));
     return saturate(0.50 + 0.6 * (band - (q3 + q26 + q6) * 0.3333) + jit * min(band, 1.4));
@@ -746,7 +747,9 @@ shader_body
     float2 l3 = abs(c - float2(0.0, -0.002)) - float2(0.43, 0.024);
     float in3 = step(max(l3.x, l3.y), 0.0);
     s0 = lerp(s0, float3(0.01, 0.02, 0.02), in3);
-    s0 = lerp(s0, lcd, bc_words10(float2(frac((c.x + q11 * 0.07) / 0.64) - 0.5, (c.y + 0.002) / 0.16), 14.0) * in3);
+    float crow = floor(q2 / 8.0) - 7.0 * floor(q2 / 56.0);
+    float ctr = crow - 4.0 * floor(crow / 4.0);
+    s0 = lerp(s0, lcd, bc_words14(float2(frac((c.x + q11 * 0.07) / 0.64) - 0.5, (c.y + 0.002) / 0.16), 8.0 + ctr) * in3);
     float vx = -0.42 + 0.36 * q22;
     s0 = lerp(s0, float3(0.02, 0.02, 0.03), step(abs(c.x + 0.24), 0.185) * step(abs(c.y - 0.055), 0.006));
     s0 = lerp(s0, lcd * 0.8, step(c.x, vx) * step(-0.425, c.x) * step(abs(c.y - 0.055), 0.006));
@@ -793,10 +796,16 @@ shader_body
     float in5 = step(max(l5.x, l5.y), 0.0);
     float prow = floor((c.y + 0.156) / 0.048);
     float pfy = frac((c.y + 0.156) / 0.048) - 0.5;
-    float cur = step(abs(prow - (floor(q2 / 8.0) - 7.0 * floor(q2 / 56.0))), 0.5);
+    float cur = step(abs(prow - crow), 0.5);
     s3 = lerp(s3, lerp(float3(0.02, 0.03, 0.03), float3(0.05, 0.10, 0.55), cur), in5);
-    float ptx = bc_glyphs(float2((c.x + 0.395) / 0.042, pfy * 1.14), prow + 1.0) + bc_glyphs(float2((c.x + 0.372) / 0.042, pfy * 1.14), 38.0) + bc_words10(float2((c.x + 0.045) / 0.60, pfy * 0.32), 14.0);
-    ptx += bc_num(float2((c.x - 0.285) / 0.0264, pfy * 1.2), 3.0, 1.0) + bc_glyphs(float2((c.x - 0.318) / 0.04, pfy * 1.2), 39.0) + bc_num(float2((c.x - 0.325) / 0.0264, pfy * 1.2), 20.0, 2.0);
+    float ptr = prow - 4.0 * floor(prow / 4.0);
+    float pt1 = step(0.5, ptr) * step(ptr, 1.5);
+    float pt2 = step(1.5, ptr) * step(ptr, 2.5);
+    float pt3 = step(2.5, ptr);
+    float pmm = 3.0 + pt1 - pt2 + 2.0 * pt3;
+    float pss = 20.0 - 8.0 * pt1 + 39.0 * pt2 - 13.0 * pt3;
+    float ptx = bc_glyphs(float2((c.x + 0.395) / 0.042, pfy * 1.14), prow + 1.0) + bc_glyphs(float2((c.x + 0.372) / 0.042, pfy * 1.14), 38.0) + bc_words14(float2((c.x + 0.045) / 0.60, pfy * 0.32), 8.0 + ptr);
+    ptx += bc_num(float2((c.x - 0.285) / 0.0264, pfy * 1.2), pmm, 1.0) + bc_glyphs(float2((c.x - 0.318) / 0.04, pfy * 1.2), 39.0) + bc_num(float2((c.x - 0.325) / 0.0264, pfy * 1.2), pss, 2.0);
     s3 = lerp(s3, lerp(lcd, float3(1.0, 1.0, 1.0), cur), saturate(ptx) * in5 * step(-0.5, prow) * step(prow, 6.5));
     s3 = lerp(s3, skin * 1.5, step(abs(c.x - 0.415), 0.012) * step(abs(c.y - 0.012), 0.168));
     s3 = lerp(s3, lcd * 0.8, step(abs(c.x - 0.415), 0.009) * step(abs(c.y - 0.012 + 0.11 - 0.22 * frac(q2 / 56.0)), 0.035));

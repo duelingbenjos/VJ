@@ -80,9 +80,8 @@ Vol. 1: Bog Couture
 10 Bring Your Own Logo      - your images (user1-4.png) on two-ink wallpaper, pink copies thrown out on kicks
 
 Vol. 2: Collisions
-12 Morrigan Fashion Week    - a raven in pink stilettos struts the runway, crows overhead
-13 Silage Bale Monogram     - silage bales as quilted luxury handbags on a monogram canvas
-14 Ladies Day at Newgrange  - solstice beam into the passage tomb, hats and champagne floating up
+13 Silage Bale Monogram     - silage bales as quilted luxury handbags on a monogram canvas; along the bottom,
+                              the approved slogans, a new one every eight kicks
 16 Puca Morph               - the puca's shapes, cut out of photographs: hare, stag, raven, swan, owl, ram, black
                               horse and wild goat, shapeshifting one into the next, each printed in its own ink
 17 Giants Causeway Soundsystem - basalt hexagons as a neon LED wall, pumping like speaker cones
@@ -90,11 +89,9 @@ Vol. 2: Collisions
 19 Salmon of Knowledge      - the striped sun setting into the water; the approved slogans turn round it like a
                               kaleidoscope, rain down onto the water and leap out of it, reflected below
 20 Gabba Gaeilge            - TÁ SÉ 200 BPM: hazard tape, giant triskele, slogans slam
-21 Iron Age Hair Gel        - slow perfume-ad breakdown (yes, bog bodies really used hair gel)
 
 Vol. 3: The Raid (shapes melt into each other)
 22 The Good Room            - teapot, spud, sliced pan, immersion switch... on a doily
-23 Bog Finds                - torc, lunula, bog butter, dugout canoe, ogham stone in museum gold
 24 Landmarks in Weather     - Poolbeg, round tower, lighthouse, Skellig... through rain, sun and rainbow,
                               and storm with lightning; FIERCE MILD and the wind that cut the bollocks off you
 25 Y2K Industrial Meltdown  - CRTs, floppies, pagers melting into cogs and hazard signs, system-message bar
@@ -172,18 +169,14 @@ The greats (likenesses traced from public-domain portraits)
                               twelve, sliding strips, a quip along the bottom. On a drop every panel is a different great
 57 Yeats' Gyres             - his two interlocking cones and the 28 phases of the moon; side-on, down the gyre,
                               across his portrait, and the wheel of moons. The cones swap ends on a drop
-58 Children of the Night    - Stoker: the castle under a huge moon, bats crossing; his face in the moon; a vortex
-                              of bats; the line in blackletter. The sky goes blood red on a drop
 59 Hamilton's Bridge        - the quaternion formula glowing in the stone of Broom Bridge, a wire globe changing
                               axis on every kick, Hamilton in chalk on a slate, four globes nested
 66 Stamp Album              - all eight on definitive-style stamps: the sheet, one big stamp, a strip, a first-day
                               cover. A postmark lands with the kick; a drop cancels the lot
 
 Celtic mist
-60 Rave Away                - a moonlit lake and layered mist with calligraphy drifting through; a choir of moons;
-                              under the surface; the northern lights. The mist parts into dawn on a drop
-61 The Hooded Raver         - a foggy wood with shafts of light and hooded figures with glowsticks; a ring of
-                              them in a clearing; one close up; the title in uncial. Ultraviolet on a drop
+60 Rave Away                - a moonlit lake and layered mist; a choir of moons; under the surface, shafts of
+                              moonlight; the northern lights. No words. The mist parts into dawn on a drop
 62 Harp Strings             - twenty-six strings, low ones on the kick band, middle on the mids, top on the highs;
                               the harp and harpist, a wall of strings, a wheel, a weave. A glissando on a drop
 
@@ -195,10 +188,6 @@ Early-90s telly
 80 Closedown                - the test card with colour bars that are the tune's spectrum; the station clock,
                               one tick per kick; WE APOLOGISE FOR THE BASS; and the vertical hold gone under
                               NORMAL SERVICE WILL NOT RESUME. A drop switches the set off and on again
-81 The Bog Den              - after-school telly, THE TURF DEN: a zigzag set and two turf-sod puppets, Sod and Clod. Sod talks on
-                              the kick, Clod on the snare. Titles, COMPETITION TIME, and GUNGE! on the drop
-82 Bogbag                   - the letters programme, POSTBAG: envelopes flying out of the postbag, a letter of complaint
-                              open on the desk, the sorting wall, rubber stamps. RETURN TO SENDER on the snare
 83 Ident Ceili              - a station ident for KILKENNY ONE: a gold St Brigid's cross quarter-turning over clouds on each kick,
                               a wall of little crosses, the cross taken apart. Its arms fly out on a drop
 84 Rewind                   - taped off the telly: video feedback under tracking bands, dropouts, PLAY and the
@@ -212,19 +201,12 @@ Early-90s telly
                               migrating V, straight at you, a wheel round one enormous teapot
 69 Snake                    - the phone game playing itself; two snakes; the snake as a Celtic band; the phone
 70 Defrag                   - the disk defragmenter tidying blocks in time; a drop scatters the disk again
-71 Mixtape                  - taped off the telly (do not tape over), each label one of Muppet Christmas Carol,
-                              Captain Pugwash, Zig and Zag or Rave Mashup: the cassette, its reels, a rack of six,
-                              the tape pulled out in loops. Fast-forward on a drop
 
 Parish, party and place
 72 Rain on the Window       - the town's lights behind wet glass; a message written in the mist with a finger;
                               the street inside one huge drop; a windscreen with the wiper keeping time
 73 Fireworks over the Bog   - a shell on every kick, doubled in the bog pools; under one gold willow; KEEP 'ER LIT
                               as a set piece; the finale
-74 Showband Tinsel          - the glitter curtain, two spots, footlights and the bass drum; a sunburst; a wall of
-                              sequins; rainbow bands. The curtain flies open on a drop
-75 Ceili Formations         - sixteen dancers from the rafters: lines advancing and retiring, a ring, fours passing
-                              through, couples swinging. Everyone claps on the snare and leaps on a drop
 76 Parish Hall Disco        - a real mirror ball throwing dots round the hall, bunting, the tea urn, and the box of
                               four lamps: red on the kick, yellow on the snare, green and blue on the hats
 77 Forty Shades             - the patchwork of fields from the air, with sheep and cloud shadows; the same fields
@@ -242,10 +224,6 @@ a new scene every dozen flashes or so and on every drop, and a surprise on the d
 Screens and telly
 85 Lotto Drum               - balls tumbling in the drum, one out per kick; the line of drawn balls; one ball
                               close up; IT COULD BE YOU and TAKE THE GAMBLE
-86 Bingo Night              - the card and the dabber; the number called (EYES DOWN); the board of called
-                              numbers; a wall of cards. FULL HOUSE! on the drop
-87 The Sunday Pitch         - a GAA pitch from above with the players running plays; the scoreboard; the ball
-                              going over the bar; UP THE PARISH on the terrace flags
 88 Weather Chart            - isobars and fronts swirling in; the satellite swirl; the rainfall radar (RAIN.
                               THEN MORE RAIN.); the five-day forecast, which is rain (RAIN WITH A CHANCE OF TEA)
 89 Breaking Beat            - news titles: the wire globe, the strap and ticker (LIVE FROM THE BROWN MOUNTAIN,
@@ -254,31 +232,19 @@ Screens and telly
                               in flight in thermal, and the four-camera split
 91 Dial-Up                  - the modem handshake as a waterfall; CONNECTING AT 200 BPM; a page loading under
                               UNDER CONSTRUCTION; YOU'VE GOT POST
-92 Bogamp                   - the skinned MP3 player, SPINAMP, playing DJ Yer Man - Immersion On (Callan Mix): the player, its
-                              bars full screen, the equaliser, the playlist
+92 Bogamp                   - the skinned MP3 player, SPINAMP: the player, its bars full screen, the equaliser,
+                              and the playlist of DJ Yer Man's four: Roll the Bass, Rolls Ahead, Oops I Dropped
+                              the Bass, and Quit Playing Games With My Donk
 93 Wake.exe                 - Wake.exe is not responding (and leaving copies of itself everywhere); the blue
                               screen; It is now safe to stick the heating on; the EIREOS start-up screen
 94 Calculator Words         - the calculator typing a digit per kick, then turned upside down: 0.7734 reads hELLO.
                               The display close up, a wall of calculators, the keys
 
 Home, toys and machines
-95 Lava Lamp                - bog butter, slowly: one lamp, three in a row, inside the lamp, GROOVY. The calm one
-96 Plasma Ball              - tendrils to the glass, a fingertip that moves on the kick, close up, from inside:
-                              DO NOT TOUCH THE GLASS
-97 Magic Eye                - real random-dot stereograms hiding the teapot, the mink, a triskele and KILKENNY
-                              (cross your eyes on the two dots). The drop shows the hidden shape plainly
-98 Pocket Sheep             - the egg-shaped pixel pet, but a sheep (from a photograph): the egg, the screen,
-                              FEED ME SPUDS, the status screen. Sheep disco on the drop
-99 Dot-Matrix Banner        - HAPPY BIRTHDAY MAMMY printing on tractor-feed paper; the print head; the mink in
-                              dots; the banner up with balloons. PAPER JAM on the drop
-100 Slide Night             - holiday slides from real photographs (TRAMORE '91, Bundoran, raining): on the
-                              screen, the projector beam, one slide in its mount, the light box. One is in upside down
 101 Bog Paint               - the 90s paint program: the window, the canvas, zoomed in, three windows. The fill
                               bucket on the kick; Save changes to the afters? on the drop
 102 Aran Hypercolour        - a knitted jumper in heat-sensitive dye, warm patches where the music touches it:
                               the front, the cable, the Fair Isle sheep, the label
-103 Biscuit Tin             - the lid, the first layer, THE SECOND LAYER, one biscuit close up. On the drop:
-                              IT'S A SEWING KIT
 104 The Copybook            - I must not rave in class and I must not drink tea in class, writing themselves; doodles in the margin; sums that all come
                               to 200; the times tables on the back. A gold star on the drop
 
@@ -286,7 +252,7 @@ Parish, place and nature
 105 Lighthouse              - a real striped lighthouse at night, beams through the rain; inside the lamp room;
                               from a boat in the swell; the radar, MALIN HEAD: GALE 8
 106 Wild Atlantic           - rollers with a rainbow in the spray; inside the tube; foam lace on the sand; sunset,
-                              with the brown WILD ATLANTIC RAVE sign
+                              the sun glowing with slow rays and its path burning on the water
 107 Jellyfish               - Galway Bay: real jellyfish, one, a bloom of nine, six from below against the
                               surface, the long-tentacled one. Neon on the drop
 108 Constellations          - THE TEAPOT, THE MINK, THE HARP joined up in the stars; the turning sky; the star
@@ -316,9 +282,13 @@ of small LED hexagons. They take the numbers left by the presets that were cut. 
 
 
 Not in this set
-The folder "Not in this set" at the pack root holds presets taken out in the 26 November review: 11 Crann
-Bethadh Breakdown and 15 Hiace Haute Couture (cut), and 109 Counting Sheep (kept for another night). To use
-one, copy it into Bog Couture/presets.
+The folder "Not in this set" at the pack root holds presets taken out of the pack. In the 26 November review:
+11 Crann Bethadh Breakdown and 15 Hiace Haute Couture (cut), and 109 Counting Sheep (kept for another night).
+In the evening review: 12 Morrigan Fashion Week, 14 Ladies Day at Newgrange, 21 Iron Age Hair Gel, 23 Bog Finds,
+58 Children of the Night, 61 The Hooded Raver, 71 Mixtape, 74 Showband Tinsel, 75 Ceili Formations, 81 The Bog
+Den, 82 Bogbag, 86 Bingo Night, 87 The Sunday Pitch, 95 Lava Lamp, 96 Plasma Ball, 97 Magic Eye, 98 Pocket
+Sheep, 99 Dot-Matrix Banner, 100 Slide Night and 103 Biscuit Tin. To use one, copy it into Bog Couture/presets.
+(Some numbers are now taken by new presets, so a copied one may share its number with another.)
 
 
 HOW IT LISTENS

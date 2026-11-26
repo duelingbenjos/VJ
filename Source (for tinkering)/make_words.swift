@@ -64,7 +64,10 @@ let sheets: [(String, [(String, [String])])] = [
                     ("THE MINK", copper), ("THE HARP", copper), ("SALT & VINEGAR?", felt), ("ADMIT ONE", rock)]),
     // 14 = lines added in the 26 Nov 2026 review (the mixtape labels, the lotto, the copybook, the fireworks, the teletext name)
     ("bc_words14", [("Muppet Christmas Carol", hand), ("Captain Pugwash", hand), ("Zig and Zag", hand), ("Rave Mashup", hand),
-                    ("TAKE THE GAMBLE", round), ("I must not drink tea in class", hand), ("KEEP 'ER LIT", ["Arial-Black"]), ("ERRORTEXT", futura)])]
+                    ("TAKE THE GAMBLE", round), ("I must not drink tea in class", hand), ("KEEP 'ER LIT", ["Arial-Black"]), ("ERRORTEXT", futura),
+                    // 8-11: the SPINAMP playlist (Benji, 26 Nov evening)
+                    ("DJ YER MAN - ROLL THE BASS", osd), ("DJ YER MAN - ROLLS AHEAD", osd), ("DJ YER MAN - OOPS I DROPPED THE BASS", osd),
+                    ("DJ YER MAN - QUIT PLAYING GAMES WITH MY DONK", osd)])]
 
 let CW: CGFloat = 1024, CH: CGFloat = 256
 for (name, lines) in sheets {
