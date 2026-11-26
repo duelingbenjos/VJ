@@ -1,4 +1,4 @@
-BOG COUTURE: projectM / MilkDrop preset pack (126 presets)
+BOG COUTURE: projectM / MilkDrop preset pack (125 presets)
 ===========================================================
 Celtic and pagan imagery, bog finds, landmarks, Irish weather, the Good Room, Y2K tech and
 industrial hardcore, crashed into fashion-house glamour and neo-rave silliness (UV haze,
@@ -34,7 +34,7 @@ the copy is rebuilt.
 
 SETTINGS FOR A 7-HOUR NIGHT (projectMSDL.properties)
 ----------------------------------------------------
-   projectM.displayDuration = 30        (seconds per preset; 126 presets = ~63 min loop)
+   projectM.displayDuration = 30        (seconds per preset; 125 presets = ~63 min loop)
    projectM.transitionDuration = 2
    projectM.hardCutsEnabled = true      (jumps to a new preset on a big drop)
    projectM.hardCutDuration = 15
@@ -486,11 +486,6 @@ Museum
                               copies of itself; green baize, neon, four cascades mirrored, and the trails pouring
                               into a turning tunnel. Snare: every card in the air flips over. Drop: cards leave
                               twice as fast, trails go rainbow
-126 House of Cards          - a house of real cards on the card table, five storeys, forty cards, going up a card at
-                              a time on the kicks and snares through the breakdown; the drop brings it down and the
-                              dealer starts again (if no drop comes, it stands about fifteen seconds and falls
-                              anyway). The table under its lamp; neon with a reflection in black glass; four houses
-                              point to point as a kaleidoscope; close on the top storeys
 
 
 Not in this set
@@ -499,7 +494,8 @@ The folder "Not in this set" at the pack root holds presets taken out of the pac
 In the evening review: 12 Morrigan Fashion Week, 14 Ladies Day at Newgrange, 21 Iron Age Hair Gel, 23 Bog Finds,
 58 Children of the Night, 61 The Hooded Raver, 71 Mixtape, 74 Showband Tinsel, 75 Ceili Formations, 81 The Bog
 Den, 82 Bogbag, 86 Bingo Night, 87 The Sunday Pitch, 95 Lava Lamp, 96 Plasma Ball, 97 Magic Eye, 98 Pocket
-Sheep, 99 Dot-Matrix Banner, 100 Slide Night and 103 Biscuit Tin. To use one, copy it into Bog Couture/presets.
+Sheep, 99 Dot-Matrix Banner, 100 Slide Night and 103 Biscuit Tin. After the test on the Denon: 126 House of Cards
+(too heavy to render smoothly). To use one, copy it into Bog Couture/presets.
 (Some numbers are now taken by new presets, so a copied one may share its number with another.)
 
 
@@ -598,7 +594,8 @@ FOR TINKERING
                                               The evening review's builders: 9b = 12, 14 (Causeway animals);
                                               9c = 21, 23, 58 and the reworked 29, 33, 34, 35; 9d = 61, 71, 74, 75,
                                               81, 82, 115; 9e = the Errortext pages (86, 87, 95-100); 9f = 103,
-                                              116-121; 9g = 20, 26, 113, 114, 122-124; 9k = 125, 126. Each preset is
+                                              116-121; 9g = 20, 26, 113, 114, 122-124;
+                                              9k = 125 (and 126 House of Cards, now in Not in this set). Each preset is
                                               made by exactly one builder.
   photo_tiles.py, places.py, photo_beasts.py, cards.py
                                             - shader helpers for the photo atlases (Good Room and tech; places,
