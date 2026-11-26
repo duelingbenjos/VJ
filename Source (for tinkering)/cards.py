@@ -5,7 +5,13 @@ SOURCES.txt) holds real playing cards, each 357 x 500 px centred in its cell:
      0 K spades    1 K hearts    2 K diamonds    3 K clubs
      4 Q spades    5 Q hearts    6 Q diamonds    7 Q clubs
      8 J spades    9 J hearts   10 J diamonds   11 J clubs
-    12 A spades   13 A hearts   14 Joker        15 the back
+    12 A spades   13 A hearts   14 Joker        15 the back (bc_card prints it red, with a bone pattern and border)
+The courts and the A of hearts are one hand-coloured English-pattern deck (British Museum 1868,0711.475-526, four scans
+of sheets, one per suit); the A of spades is De La Rue's "Duty One Shilling" (BM 1896,0501.972); the Joker a dancing
+jester from a Russian Atlas deck of about 1920. How it was made (scans fetched with photo_tools/get.py):
+    make_cards cut <sheet> <card.png> x0 y0 x1 y1     for each card (rough box in the scan, pixels)
+    CARD_MONO=1 CARD_LEVELS="80 215" make_cards cut ...   for the faded A of spades
+    make_cards atlas bc_cards.png <16 cards in the order above, the back as "back.png#mirror">
 bc_sdf_cards.png (make_sdf.swift cards) holds the suits as distance fields: 0 spade, 1 heart, 2 diamond, 3 club,
 4 a blank card, 5-8 the letters A K Q J.
 

@@ -19,6 +19,8 @@ from build_presets6 import *          # preset, MODEW, comp_k, C0, the H_ helper
 from build_presets import H_SLOGANS, H_CELTIC, H_FASHION
 from build_presets3 import sdf_fn
 from build_presets4 import UV_HAZE
+from photo_beasts import H_BEAST    # sixteen animals and two Kilkenny dolmens cut from photographs (worker B)
+from photo_tiles import H_PH_TECH   # Y2K tech cut from photographs (worker A1): 0-7 computer, video, floppy, mobile, pager, mouse, console, tape
 
 V7.PRESETS.clear()                    # this file builds only its own presets
 
@@ -385,9 +387,10 @@ shader_body
 
 
 # ================================================================= 29 Pixel Riot
-# Rainbow pixel blocks making pictures: a slogan, one of the puca's animals in its own tones (from the photographs),
-# a Celtic symbol (triskele, triquetra, high cross, flower of life, tree, Brigid's cross, knot), three slogans
-# stacked; lettering in fine blocks, the rest chunkier. Benji: "the transitions suck, they feel rushed and not
+# Rainbow pixel blocks making pictures: a slogan, one of sixteen animals in its own tones (cut from photographs,
+# photo_beasts.py), a Celtic symbol (triskele, triquetra, high cross, flower of life, tree, Brigid's cross, knot),
+# three slogans stacked, a piece of Y2K tech and a Kilkenny dolmen (Kilmogue or Brownshill), both cut from
+# photographs (photo_tiles.py, photo_beasts.py); lettering in fine blocks, the rest chunkier. Benji: "the transitions suck, they feel rushed and not
 # integrated". Now a picture holds for ten capped flashes (or until a drop) and the next one arrives over two
 # seconds, block by block,
 # in one of four ways: the blocks turn over like cards in a wave from the corner, or out from the middle, or the old
@@ -397,14 +400,16 @@ shader_body
 @preset("29 Pixel Riot", nmodes=1, init=["pn=0; lpn=0; pat=-100;"],
         frame=["pn=floor(scount/10)+dcount*3; pat=if(equal(pn,lpn),pat,time); lpn=pn; q13=pn; q32=time-pat;"])
 def p29():
-    warp = H_SLOGANS + H_HASH + H_HSV + H_PUCA + sdf_fn("celtic") + """float2 bc_pic(float2 p, float n)
+    warp = H_SLOGANS + H_HASH + H_HSV + H_BEAST + H_PH_TECH + sdf_fn("celtic") + """float2 bc_pic(float2 p, float n)
 {
-    float kind = n - 4.0 * floor(n / 4.0);
+    float kind = n - 6.0 * floor(n / 6.0);
     float h = bc_hash(float2(n, 2.0));
     float w = n * 5.0 + floor(q12 * 40.0);
     float wa = w - NSLOG * floor(w / NSLOG);
     float s0 = step(0.42, bc_slogans(p / float2(0.98, 0.245), wa));
-    float v = bc_puca(p / 0.54, floor(h * 7.999));
+    float v = bc_btone(p / 0.54, floor(h * 15.999));
+    float dv = bc_bthing(p / float2(0.62, 0.62), 1.0 + step(0.5, h));
+    float tv = bc_ph_tech(p / 0.56, floor(h * 7.999));
     float s2 = smoothstep(0.46, 0.54, bc_celtic(p / 0.54, floor(h * 6.999)));
     float ry = floor((p.y + 0.255) / 0.17);
     float wb = w + ry * 7.0;
@@ -413,17 +418,20 @@ def p29():
     float k0 = step(kind, 0.5);
     float k1 = step(0.5, kind) * step(kind, 1.5);
     float k2 = step(1.5, kind) * step(kind, 2.5);
-    float k3 = step(2.5, kind);
-    float lit = s0 * k0 + step(0.15, v) * k1 + s2 * k2 + s3 * k3;
-    float tone = lerp(1.0, floor(saturate((v - 0.25) / 0.75) * 3.99) / 3.0, k1);
+    float k3 = step(2.5, kind) * step(kind, 3.5);
+    float k4 = step(3.5, kind) * step(kind, 4.5);
+    float k5 = step(4.5, kind);
+    float pv = v * k1 + tv * k4 + dv * k5;
+    float lit = s0 * k0 + s2 * k2 + s3 * k3 + step(0.15, pv) * (k1 + k4 + k5);
+    float tone = lerp(1.0, floor(saturate((pv - 0.25) / 0.75) * 3.99) / 3.0, k1 + k4 + k5);
     return float2(lit, tone);
 }
 // one picture drawn in its own blocks (fine ones for lettering, chunky ones for the animals and symbols), part way
 // through the change to picture q13: isn = 1 for the new picture, 0 for the old one. Returns colour and coverage.
 float4 bc_layer(float2 c, float n, float isn)
 {
-    float kind = n - 4.0 * floor(n / 4.0);
-    float G = lerp(lerp(54.0, 72.0, step(1.5, kind)), 92.0, step(kind, 0.5) + step(2.5, kind));
+    float kind = n - 6.0 * floor(n / 6.0);
+    float G = lerp(lerp(54.0, 72.0, step(1.5, kind) * step(kind, 2.5)), 92.0, step(kind, 0.5) + step(2.5, kind) * step(kind, 3.5));
     float2 id = floor(c * G);
     float2 bfr = frac(c * G) - float2(0.5, 0.5);
     float2 bctr = (id + float2(0.5, 0.5)) / G;

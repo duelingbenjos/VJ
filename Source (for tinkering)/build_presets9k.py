@@ -132,9 +132,10 @@ def p125():
 # side so each pair reads as a tent, ten laid flat across them). It goes up a card at a time on the kicks and snares, through the breakdown; on the drop it comes down, the
 # cards tumbling off the table, and the dealer starts again. If no drop comes, the finished house stands about
 # fifteen seconds and falls anyway. Scenes: the table under its lamp; neon, the cards' edges lit by storey with a
-# reflection in the black glass; four houses meeting point to point, a kaleidoscope; close on the top storeys.
+# reflection in the black glass; four houses meeting point to point, a kaleidoscope; close on the storey going up.
 # kick: the house trembles and the lamp swells. snare: places a card. hats: dust in the lamp light.
-# drop: the house falls. q31 = cards placed (eased), q32 = seconds since the fall began (-1 standing).
+# drop: the house falls. q31 = cards placed (eased), q32 = seconds since the fall began (-1 standing), q17 = the
+# height the close-up camera follows (the storey being built).
 HOUSE = """float4 bc_hc(float2 p, float i, float2 home, float an0, float flt, float P, float tc, float ox, float tr, float3 nc, float neon)
 {
     float f = saturate(P - i);
@@ -194,14 +195,15 @@ float4 bc_house(float2 p, float P, float tc, float ox, float tr, float neon)
 
 
 @preset("126 House of Cards", nmodes=4, every=12,
-        init=["hp=8+int(rand(18)); hps=hp; hc=0; hct=0; hl=0; hfull=time; hox=0;"],
+        init=["hp=8+int(rand(18)); hps=hp; hc=0; hct=0; hl=0; hfull=time; hox=0; hcam=0.1;"],
         frame=["hadd=above(time-hl,0.15)*min(1,isbeat+issn+above(time-hl,0.7))*below(hp,39.5)*below(hc,0.5);",
                "hp=hp+hadd; hl=if(hadd,time,hl); hfull=if(below(hp,39.5),time,hfull);",
                "hgo=below(hc,0.5)*min(1,isdrop*above(hp,5)+above(time-hfull,15));",
                "hct=if(hgo,time,hct); hox=if(hgo,(rand(1000)*0.001-0.5)*0.3,hox); hc=if(hgo,1,hc);",
                "hend=above(hc,0.5)*above(time-hct,2.0); hc=if(hend,0,hc); hp=if(hend,0,hp);",
                "hps=if(hend,0,hps+(hp-hps)*min(1,dt*7));",
-               "q31=hps; q32=if(above(hc,0.5),time-hct,-1); q13=hox;"])
+               "hlv=above(hp,13.5)+above(hp,24.5)+above(hp,32.5)+above(hp,37.5); hcam=hcam+(0.235-(hlv+0.6)*0.0875-hcam)*min(1,dt*1.5);",
+               "q31=hps; q32=if(above(hc,0.5),time-hct,-1); q13=hox; q17=hcam;"])
 def p126():
     warp = H_HASH + H_HSV + H_ROT + H_CARDS + HOUSE + """shader_body
 {
@@ -211,7 +213,7 @@ def p126():
     float ka2 = ka - 1.5707963 * (ks + 0.5);
     float2 kc = float2(cos(ka2), sin(ka2)) * rr;
     float2 pk = float2(kc.y, kc.x * 0.95 - 0.165);
-    float2 pz = c * 0.52 + float2(0.02 * sin(q11 * 0.21), -0.085 + 0.015 * sin(q11 * 0.13));
+    float2 pz = c * 0.55 + float2(0.02 * sin(q11 * 0.21), q17 + 0.012 * sin(q11 * 0.13));
     float2 hp = c * (m0 + m1) + pk * m2 + pz * m3;
     float tr = q1 * (0.6 + 1.6 * q25);
     float4 h = bc_house(hp, q31, q32, q13, tr, m1);

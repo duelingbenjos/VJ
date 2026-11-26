@@ -12,7 +12,7 @@
 // Markup inside a line, each tag takes no space:  {r}{g}{y}{b}{m}{c}{w}{k} text colour   {R}..{W}{K} background
 //   {d} double height from here to the end of the row (leave the next row empty)   {f} flash   {s} steady   {t12} jump to column 12
 //   {j12} jump to column 12 without painting the cells passed over (for labels laid over mosaic art)
-// usage: make_bogtext <out.png>
+// usage: make_bogtext <bc_ttx.png> [<bc_ttx2.png>]   (the second sheet, a page per preset for 86-100, is further down)
 import AppKit
 
 let CW = 6, CH = 10, COLS = 40, ROWS = 25, PW = 240, PH = 250

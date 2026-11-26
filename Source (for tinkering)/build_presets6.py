@@ -1578,13 +1578,13 @@ def p79():
     float trk = frac(atan2(c.y * 1.9, c.x) * 0.1591549 + 0.5 + q31 * 0.05);
     float tk8 = trk * 8.0;
     float kb = floor(tk8);
-    float kn = kb + lerp(-1.0, 1.0, step(0.5, frac(tk8)));
+    float knb = kb + lerp(-1.0, 1.0, step(0.5, frac(tk8)));
     float dotm = step(length(frac(c * 55.0) - float2(0.5, 0.5)), 0.28 + 0.15 * q19);
     float3 loose = col;
     float asel = 0.0;
     for (int ai = 0; ai < 2; ai++)
     {
-        float kq = lerp(kn, kb, asel);
+        float kq = lerp(knb, kb, asel);
         float thc = ((kq + 0.5) / 8.0 - 0.5 - q31 * 0.05) * 6.2831853;
         float2 aq = (c - float2(cos(thc), sin(thc) / 1.9) * 0.33) / 0.21 * float2(1.0 - 2.0 * step(sin(thc), 0.0), 1.0);
         float kt = kq - 8.0 * floor(kq / 8.0);

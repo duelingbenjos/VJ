@@ -287,83 +287,94 @@ def p116():
     float fn = tex2D(sampler_noise_hq, c * 4.0).x;
     float3 felt = float3(0.02, 0.21, 0.10) * (0.80 + 0.35 * fn) * (1.25 - 1.5 * dot(c, c)) + float3(0.06, 0.05, 0.02) * smoothstep(0.35, 0.0, length(c - float2(0.0, -0.05)));
     float3 gold = float3(1.0, 0.82, 0.35);
+    float3 s0 = felt;
+    float3 s1 = felt;
+    float3 s2 = felt;
+    float3 s3 = felt;
     // ---- 0: the fan
-    float2 piv = float2(0.0, 0.34);
-    float spread = 0.35 + 1.55 * (0.5 + 0.5 * sin(q31 * 0.5)) + 0.18 * q1;
-    float da = spread / 12.0;
-    float2 rp = c - piv;
-    float ap = atan2(rp.x, -rp.y);
-    float kf = floor((ap + 0.07 / max(length(rp), 0.15)) / da + 6.0) - 3.0;
-    float ck = floor(q27 * 12.99);
-    float4 fan = float4(0.0, 0.0, 0.0, 0.0);
-    for (int i = 0; i < 5; i++)
+    if (m0 > 0.001)
     {
-        float ok = step(-0.5, kf) * step(kf, 12.5);
-        float th = (kf - 6.0) * da;
-        float rise = 0.07 * q19 * step(abs(kf - ck), 0.5);
-        float2 ctr = piv + float2(sin(th), -cos(th)) * (0.30 + rise);
-        float2 d = c - ctr;
-        float2 lp = float2(dot(d, float2(cos(th), sin(th))), dot(d, float2(-sin(th), cos(th)))) / 0.19;
-        float4 cd = bc_card(lp, floor(bc_hash(float2(kf, dk)) * 12.99), floor(bc_hash(float2(kf + 3.0, dk)) * 3.99), 0.0, inkA);
-        fan = lerp(fan, float4(cd.xyz, 1.0), cd.w * ok);
-        kf += 1.0;
+        float2 piv = float2(0.0, 0.34);
+        float spread = 0.35 + 1.55 * (0.5 + 0.5 * sin(q31 * 0.5)) + 0.18 * q1;
+        float da = spread / 12.0;
+        float2 rp = c - piv;
+        float ap = atan2(rp.x, -rp.y);
+        float kf = floor((ap + 0.07 / max(length(rp), 0.15)) / da + 6.0) - 3.0;
+        float ck = floor(q27 * 12.99);
+        float4 fan = float4(0.0, 0.0, 0.0, 0.0);
+        for (int i = 0; i < 5; i++)
+        {
+            float ok = step(-0.5, kf) * step(kf, 12.5);
+            float th = (kf - 6.0) * da;
+            float rise = 0.07 * q19 * step(abs(kf - ck), 0.5);
+            float2 ctr = piv + float2(sin(th), -cos(th)) * (0.30 + rise);
+            float2 d = c - ctr;
+            float2 lp = float2(dot(d, float2(cos(th), sin(th))), dot(d, float2(-sin(th), cos(th)))) / 0.19;
+            float4 cd = bc_card(lp, floor(bc_hash(float2(kf, dk)) * 12.99), floor(bc_hash(float2(kf + 3.0, dk)) * 3.99), 0.0, inkA);
+            fan = lerp(fan, float4(cd.xyz, 1.0), cd.w * ok);
+            kf += 1.0;
+        }
+        s0 = lerp(felt, fan.xyz, fan.w);
+        s0 = lerp(s0, gold, bc_tvwords((c - float2(0.0, -0.165)) / float2(0.50, 0.125), 4.0));
     }
-    float3 s0 = lerp(felt, fan.xyz, fan.w);
-    s0 = lerp(s0, gold, bc_tvwords((c - float2(0.0, -0.165)) / float2(0.50, 0.125), 4.0));
-    // ---- 1: the cascade
-    float4 cas = float4(0.0, 0.0, 0.0, 0.0);
-    float fi = 0.0;
-    for (int i2 = 0; i2 < 14; i2++)
+    // ---- 1: the cascade (the first two cards are the decks in each hand)
+    if (m1 > 0.001)
     {
-        float tph = q31 * 0.42 + fi / 14.0;
-        float t = frac(tph);
-        float2 ctr = float2(lerp(0.30, -0.30, t), 0.13 - (0.26 + 0.05 * q3) * sin(t * 3.1416));
-        float2 d = bc_rot(c - ctr, (t - 0.5) * 1.4);
-        float4 cd = bc_card(d / 0.15, floor(bc_hash(float2(fi, floor(tph))) * 12.99), floor(bc_hash(float2(fi + 9.0, floor(tph))) * 3.99), t * 9.4248, inkA);
-        cas = lerp(cas, float4(cd.xyz, 1.0), cd.w);
-        fi += 1.0;
+        float4 cas = float4(0.0, 0.0, 0.0, 0.0);
+        float fi = 0.0;
+        for (int i2 = 0; i2 < 16; i2++)
+        {
+            float stk = step(fi, 1.5);
+            float tph = q31 * 0.42 + (fi - 2.0) / 14.0;
+            float t = frac(tph);
+            float2 ctr = lerp(float2(lerp(0.30, -0.30, t), 0.13 - (0.26 + 0.05 * q3) * sin(t * 3.1416)), float2(lerp(-0.33, 0.33, fi), 0.15), stk);
+            float2 d = bc_rot(c - ctr, (t - 0.5) * 1.4 * (1.0 - stk));
+            float4 cd = bc_card(d / 0.15, floor(bc_hash(float2(fi, floor(tph))) * 12.99), floor(bc_hash(float2(fi + 9.0, floor(tph))) * 3.99), lerp(t * 9.4248, 3.1416, stk), inkA);
+            cas = lerp(cas, float4(cd.xyz, 1.0), cd.w);
+            fi += 1.0;
+        }
+        s1 = lerp(felt, felt * 0.4, smoothstep(0.10, 0.0, abs(c.x) - 0.36) * smoothstep(0.03, 0.0, abs(c.y - 0.235)));
+        s1 = lerp(s1, cas.xyz, cas.w);
     }
-    float4 stl = bc_card((c - float2(-0.33, 0.15)) / 0.15, 0.0, 0.0, 3.1416, inkA);
-    float4 str = bc_card((c - float2(0.33, 0.15)) / 0.15, 0.0, 0.0, 3.1416, inkA);
-    float3 s1 = lerp(felt, felt * 0.4, smoothstep(0.10, 0.0, abs(c.x) - 0.36) * smoothstep(0.03, 0.0, abs(c.y - 0.235)));
-    s1 = lerp(s1, stl.xyz, stl.w);
-    s1 = lerp(s1, str.xyz, str.w);
-    s1 = lerp(s1, cas.xyz, cas.w);
     // ---- 2: the reveal
     float fl = (q10 - q9) * 3.1416;
-    float pick = floor(q10 * 0.5);
-    float r2 = floor(bc_hash(float2(pick, dk + 5.0)) * 3.99);
-    float rank2 = lerp(lerp(0.0, 12.0, step(0.5, r2)), lerp(11.0, 10.0, step(2.5, r2)), step(1.5, r2));
-    float suit2 = floor(bc_hash(float2(pick, 8.0)) * 3.99);
-    float2 rc = bc_rot(c - float2(0.0, -0.035), sin(q11 * 0.6) * 0.06) / (0.40 * (1.0 + 0.04 * q1));
-    float4 bigc = bc_card(rc, rank2, suit2, fl, inkA);
-    float ra = atan2(c.y + 0.035, c.x);
-    float3 s2 = felt + inkA * 0.30 * step(0.5, frac(ra * 2.546 + q11 * 0.08)) * smoothstep(0.55, 0.05, length(c));
-    float2 sg = c * 9.0 + float2(0.0, q11 * 0.6);
-    float2 sid = floor(sg);
-    float sh = bc_hash(sid + float2(floor(q12 * 9.0), 0.0));
-    float sut = bc_cs((frac(sg) - float2(0.5, 0.5)) / 0.55, floor(bc_hash(sid + float2(3.0, 1.0)) * 3.99)) * step(0.80, sh);
-    s2 = lerp(s2, lerp(float3(0.95, 0.15, 0.20), float3(1.0, 0.95, 0.85), step(0.9, sh)) * (0.5 + 0.8 * q21), sut * 0.6);
-    s2 = lerp(s2, bigc.xyz, bigc.w);
-    s2 = lerp(s2, gold, bc_tvwords((c - float2(0.0, 0.225)) / float2(0.52, 0.13), 5.0) * smoothstep(0.2, 0.6, cos(fl)));
-    // ---- 3: the ribbon spread
-    float front = abs(frac(q31 * 0.07) * 2.0 - 1.0) * 32.0 - 3.0;
-    float4 rib = float4(0.0, 0.0, 0.0, 0.0);
-    float ka = floor((c.x + 0.44 + 0.061) / 0.034) - 3.0;
-    float kb = ka;
-    for (int i3 = 0; i3 < 4; i3++)
+    if (m2 > 0.001)
     {
-        float oka = step(-0.5, ka) * step(ka, 25.5);
-        float anga = clamp((front - ka) * 0.55, 0.0, 3.1416);
-        float4 ca = bc_card((c - float2(-0.44 + ka * 0.034, -0.10 - 0.03 * sin(anga))) / 0.17, floor(bc_hash(float2(ka, dk + 1.0)) * 12.99), floor(bc_hash(float2(ka, dk + 2.0)) * 3.99), 3.1416 - anga, inkA);
-        rib = lerp(rib, float4(ca.xyz, 1.0), ca.w * oka);
-        float angb = clamp((29.0 - front - kb) * 0.55, 0.0, 3.1416);
-        float4 cb = bc_card((c - float2(-0.44 + kb * 0.034, 0.13 - 0.03 * sin(angb))) / 0.17, floor(bc_hash(float2(kb, dk + 3.0)) * 12.99), floor(bc_hash(float2(kb, dk + 4.0)) * 3.99), 3.1416 - angb, inkA);
-        rib = lerp(rib, float4(cb.xyz, 1.0), cb.w * oka);
-        ka += 1.0;
-        kb += 1.0;
+        float pick = floor(q10 * 0.5);
+        float r2 = floor(bc_hash(float2(pick, dk + 5.0)) * 3.99);
+        float rank2 = lerp(lerp(0.0, 12.0, step(0.5, r2)), lerp(11.0, 10.0, step(2.5, r2)), step(1.5, r2));
+        float suit2 = floor(bc_hash(float2(pick, 8.0)) * 3.99);
+        float2 rc = bc_rot(c - float2(0.0, -0.035), sin(q11 * 0.6) * 0.06) / (0.40 * (1.0 + 0.04 * q1));
+        float4 bigc = bc_card(rc, rank2, suit2, fl, inkA);
+        float ra = atan2(c.y + 0.035, c.x);
+        s2 = felt + inkA * 0.30 * step(0.5, frac(ra * 2.546 + q11 * 0.08)) * smoothstep(0.55, 0.05, length(c));
+        float2 sg = c * 9.0 + float2(0.0, q11 * 0.6);
+        float2 sid = floor(sg);
+        float sh = bc_hash(sid + float2(floor(q12 * 9.0), 0.0));
+        float sut = bc_cs((frac(sg) - float2(0.5, 0.5)) / 0.55, floor(bc_hash(sid + float2(3.0, 1.0)) * 3.99)) * step(0.80, sh);
+        s2 = lerp(s2, lerp(float3(0.95, 0.15, 0.20), float3(1.0, 0.95, 0.85), step(0.9, sh)) * (0.5 + 0.8 * q21), sut * 0.6);
+        s2 = lerp(s2, bigc.xyz, bigc.w);
+        s2 = lerp(s2, gold, bc_tvwords((c - float2(0.0, 0.225)) / float2(0.52, 0.13), 5.0) * smoothstep(0.2, 0.6, cos(fl)));
     }
-    float3 s3 = lerp(felt, rib.xyz, rib.w);
+    // ---- 3: the ribbon spread (two rows; the lower one turns the other way)
+    if (m3 > 0.001)
+    {
+        float front = abs(frac(q31 * 0.07) * 2.0 - 1.0) * 32.0 - 3.0;
+        float rowb = step(0.015, c.y);
+        float fr2 = lerp(front, 29.0 - front, rowb);
+        float ry = lerp(-0.10, 0.13, rowb);
+        float4 rib = float4(0.0, 0.0, 0.0, 0.0);
+        float ka = floor((c.x + 0.44 + 0.061) / 0.034) - 3.0;
+        for (int i3 = 0; i3 < 4; i3++)
+        {
+            float oka = step(-0.5, ka) * step(ka, 25.5);
+            float anga = clamp((fr2 - ka) * 0.55, 0.0, 3.1416);
+            float4 ca = bc_card((c - float2(-0.44 + ka * 0.034, ry - 0.03 * sin(anga))) / 0.17, floor(bc_hash(float2(ka, dk + 1.0 + rowb * 2.0)) * 12.99), floor(bc_hash(float2(ka, dk + 2.0 + rowb * 2.0)) * 3.99), 3.1416 - anga, inkA);
+            rib = lerp(rib, float4(ca.xyz, 1.0), ca.w * oka);
+            ka += 1.0;
+        }
+        s3 = lerp(felt, rib.xyz, rib.w);
+    }
     ret = s0 * m0 + s1 * m1 + s2 * m2 + s3 * m3;
 }
 """
@@ -768,7 +779,7 @@ def p119():
     float3 box = lerp(studio, lerp(float3(0.15, 0.10, 0.07), float3(1.0, 0.92, 0.80), ta), step(0.12, va));
     float cap = step(0.065, lp3.y) * step(lp3.y, 0.115) * step(-0.225, lp3.x) * step(lp3.x, 0.05);
     box = lerp(box, redc, cap);
-    box = lerp(box, float3(1.0, 1.0, 1.0), bc_tvtowns((lp3 - float2(-0.0875, 0.09)) / float2(0.26, 0.055), frac((floor(q12 * 16.0) + bi * 5.0 + floor(q10 / 12.0) * 3.0) / 16.0) * 16.0) * cap);
+    box = lerp(box, float3(1.0, 1.0, 1.0), bc_tvtowns((lp3 - float2(-0.0875, 0.09)) / float2(0.26, 0.055), floor(frac((floor(q12 * 16.0) + bi * 5.0 + floor(q10 / 12.0) * 3.0) / 16.0) * 16.0 + 0.5)) * cap);
     float lvb = step(abs(lp3.x + 0.19), 0.035) * step(abs(lp3.y + 0.10), 0.016);
     box = lerp(box, redc, lvb);
     box = lerp(box, float3(1.0, 1.0, 1.0), bc_tvwords((lp3 - float2(-0.19, -0.10)) / float2(0.10, 0.025), 15.0));
@@ -1061,8 +1072,8 @@ shader_body
         float e = 0.003;
         float3 n = normalize(float3(bc_tor(p + float3(e, 0.0, 0.0), 1.0, tr) - bc_tor(p - float3(e, 0.0, 0.0), 1.0, tr), bc_tor(p + float3(0.0, e, 0.0), 1.0, tr) - bc_tor(p - float3(0.0, e, 0.0), 1.0, tr), bc_tor(p + float3(0.0, 0.0, e), 1.0, tr) - bc_tor(p - float3(0.0, 0.0, e), 1.0, tr)));
         float lam = saturate(dot(n, -normalize(float3(-0.5, -0.7, -0.6))) * 0.5 + 0.5);
-        float3 tc = float3(0.03, 0.02, 0.07) * (0.5 + lam) + bc_hsv(floor(f1) / 9.0 + q11 * 0.02, 0.85, 1.0) * l1 * (0.45 + 0.7 * lam) * (1.0 + 0.8 * q19) + float3(0.6, 0.7, 1.0) * l2 * 0.35 * lam;
-        s0 = lerp(bg, tc, got);
+        float3 tc = float3(0.12, 0.07, 0.22) * (0.35 + lam) + bc_hsv(floor(f1) / 9.0 + q11 * 0.02, 0.85, 1.0) * l1 * (0.65 + 0.8 * lam) * (1.0 + 0.8 * q19) + float3(0.6, 0.7, 1.0) * l2 * 0.45 * lam;
+        s0 = lerp(bg + float3(0.20, 0.08, 0.35) * smoothstep(0.45, 0.0, length(c)) * 0.35, tc, got);
     }
     // ---- 1: the gimbal
     if (m1 > 0.001)
@@ -1132,8 +1143,8 @@ shader_body
     float al = dot(vf, dir);
     float ac = dot(vf, float2(-dir.y, dir.x));
     float ln = 0.12 + 0.26 * tone;
-    float arw = step(abs(ac), 0.06) * step(abs(al), ln) + step(abs(ac), (ln + 0.14 - al) * 0.75) * step(ln - 0.02, al) * step(al, ln + 0.14);
-    float3 s3 = bg * 0.6 + lerp(bc_hsv(aw * 0.1591549, 0.75, 1.0), float3(1.0, 0.97, 0.9), tone * tone) * saturate(arw) * (0.06 + 1.2 * tone * tone);
+    float arw = step(abs(ac), 0.08) * step(abs(al), ln) + step(abs(ac), (ln + 0.14 - al) * 0.75) * step(ln - 0.02, al) * step(al, ln + 0.14);
+    float3 s3 = bg * 0.6 + lerp(bc_hsv(aw * 0.1591549, 0.75, 1.0), float3(1.0, 0.97, 0.9), tone * tone) * saturate(arw) * (0.10 + 1.7 * tone);
     s3 = lerp(s3, float3(1.0, 0.95, 0.85), bc_tvwords((c - float2(0.0, 0.235)) / float2(0.44, 0.11), 13.0));
     ret = s0 * m0 + s1 * m1 + s2 * m2 + s3 * m3;
 }

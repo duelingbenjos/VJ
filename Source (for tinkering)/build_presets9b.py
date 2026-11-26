@@ -45,7 +45,7 @@ def p12():
 """ + C0 + MODEW(4) + INKS + KS + """    float rr = length(c) + 0.0001;
     float th = atan2(c.y, c.x);
     float4 ht = bc_hexc(float2(th * 3.8197186, -log(rr) * 3.5 + q31 * 1.3));
-    float lvt = pow(sin(ht.w * 1.4 - q4 * 7.0) * 0.5 + 0.5, 2.0) * 0.6 + q1 * 0.7 * step(abs(frac(ht.z / 6.0 + 0.0833) - 0.5), 0.09);
+    float lvt = pow(sin(ht.w * 1.4 - q4 * 7.0) * 0.5 + 0.5, 2.0) * 0.5 + q1 * 0.45 * step(abs(frac(ht.z / 6.0 + 0.0833) - 0.5), 0.09);
     float3 s0 = bc_column(ht.xy, ht.zw, saturate(lvt), nA, nB, rr) * smoothstep(0.02, 0.14, rr);
     float4 hl = bc_hexc(c * 100.0);
     float2 kl = hl.zw / 100.0;
