@@ -1,0 +1,94 @@
+BOG COUTURE: THE MASTER LIST OF PHRASES
+=======================================
+Started 26 November 2026 from Benji's review. One rule for everything on screen: no "bog" (the one
+exception is MAISON DU BOG, the fashion-house name). Places are towns in County Kilkenny, or the Brown
+Mountain (the venue).
+
+HOW IT WORKS
+The slogan presets (Slogan Stack, Slogan Towers, Slogan Wormhole, Hazard Halo, Slogan Meltdown, Stack
+Canyon, Hex Marquee, Pixel Riot, Murmuration Wordmarks, Ogham Matrix, Errortext P303, Neo-Rave Ceili's
+placards, Salmon of Knowledge and the three Causeway presets) take their lines ONLY from the APPROVED
+SLOGANS list below, in that order. To change them:
+  1. Edit the list: one slogan per line, up to 48. Lines starting with # are ignored.
+     To pick the lettering for one line, end it with @ and a Mac font name, e.g.  LET'S GO  @Didot-Bold
+  2. In Terminal, from the "Source (for tinkering)" folder, run
+         swiftc -O make_words.swift -o /tmp/make_words && /tmp/make_words "../Bog Couture/textures"
+     That redraws textures/bc_slogans.png.
+  3. If the NUMBER of slogans changed, rebuild the presets that cycle through them:
+         python3 rebuild_slogans.py
+     (If only the wording changed, step 2 is enough.)
+Everything else on screen is listed further down, with the file it is set in.
+
+== APPROVED SLOGANS ==
+ANY CRAIC
+SURE G'WAN
+HUP OUT OF IT
+I HAVE A RUBBER ARM
+SURE LOOK, IT'S GRAND
+CLASS
+LET'S GO
+STICK THE HEATING ON FER A BIT
+LOVELY DAY
+MUM, I'M AT A RAVE
+SPIN 103
+TRAIN!!!
+I DROPPED MY PENNY
+AS GAEILGE IF YOU CAN
+CUP OF SCALD
+ANY BRIQUETTES GOIN?
+AMEN LADS
+SILAGE & SEQUINS
+YER MAN HAS THEM
+SURE IT'S ONLY DOWN THE ROAD
+FIERCE MILD
+I'VE NO IDEA
+GET STUCK IN
+WHERE THE FUCK AM I?
+DO YOU HAVE RECEPTION?
+FM 10MORE
+HOW MUCH IS A TAXI?
+TAKE THE GAMBLE
+20 MINUTES MAX
+SAIL N RAIL, YEA?
+IT COULD BE YOU
+TEA WITH A CHANCE OF RAIN
+SALE ON IN GUINEYS
+DID ANYONE SEE MY PENNY?
+I MUST NOT RAVE IN CLASS
+LIVE FROM THE BROWN MOUNTAIN
+STUCK IN
+DO U HAVE RECEPTION?
+RAIN WITH A CHANCE OF TEA
+I MUST NOT DRINK TEA IN CLASS
+I'M SURE THE WIND HAD CUT THE BOLLOCKS OFF YOU
+== END ==
+
+The eight placards waved in Neo-Rave Ceili, two lines each, split with a / (keep them short).
+To redraw them: swiftc -O make_sdf.swift -o /tmp/make_sdf && /tmp/make_sdf placards ../SLOGANS.txt "../Bog Couture/textures"
+== PLACARDS ==
+CUP OF / SCALD
+AMEN, / LADS
+ANY / CRAIC?
+SURE / G'WAN
+HUP OUT / OF IT
+FIERCE / MILD
+LET'S / GO
+HOW MUCH IS / A TAXI?
+== END ==
+
+NOT ALLOWED (from the review)
+  anything with BOG in it (except MAISON DU BOG); BOG 95 is now EIREOS; Bogtext is now ERRORTEXT
+  nans ("they're cringe"): no nan, nans or granny anywhere
+  LET US RISE and OUR DAY WILL COME ("too politically charged"; LOVELY DAY and MUM, I'M AT A RAVE took their places)
+  MAISON MORRIGAN and LADIES' DAY AT NEWGRANGE (both presets are cut)
+  MAISON PUCA            FOUR SEASONS IN ONE DAY       SUNNY SPELLS? NO.
+  IT COULD BE YOUR NAN   RAVE '92                      the old rave-pun slogans (GURN FOR IRELAND, SAINT OF THE BOG,
+                                                       TEA & TEKNO, BRING YOUR NAN and the rest of that sheet)
+
+SUGGESTIONS (mine, not used anywhere until you move them up into the approved list)
+  UP THE CATS            GRAND SO                      GO WAY OUTTA THAT
+  THE CRAIC WAS NINETY   WHERE'S THE AFTERS?           HOW'S THE HEAD?
+  ARE YOU STILL UP?      MIND YOURSELF                 WHO'S DRIVING?
+  ONE MORE TUNE          THE LAST BUS IS GONE          I'M ONLY HERE FOR ONE
+  THE MAMMY'S RINGING    WHAT'S THE STORY?             SAY NOTHING
+  GIVING IT SOCKS        STOP THE LIGHTS               PUT ON A JUMPER

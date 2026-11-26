@@ -1,0 +1,65 @@
+ARTWORK SOURCES
+===============
+The portraits (textures/bc_heads.png) and the traced objects (textures/bc_trace.png, and the mink in
+textures/bc_signs.png) were cut out of these images on Wikimedia Commons by "Source (for tinkering)/trace.swift".
+Each was listed there as public domain or CC0 when fetched on 25 November 2026. Search for the title at
+commons.wikimedia.org to see the original and its licence statement.
+
+What it is in the pack                       Licence        Title on Wikimedia Commons
+James Joyce                                  Public domain  File:James Joyce by Alex Ehrenzweig, 1915 cropped.jpg
+Oscar Wilde                                  Public domain  File:Oscar Wilde by Sarony 1882 01.jpg
+W. B. Yeats                                  Public domain  File:William Butler Yeats by George Charles Beresford.jpg
+Jonathan Swift                               Public domain  File:Jonathan Swift by Charles Jervas detail.jpg
+Daniel O'Connell                             Public domain  File:Portrait of Daniel O'Connell (1775-1847) (by Stephen Catterson Smith the Elder).jpg
+Constance Markievicz                         Public domain  File:Countess Markievicz.jpg
+Bram Stoker                                  Public domain  File:Bram Stoker 1906.jpg
+William Rowan Hamilton                       Public domain  File:Sir William Rowan Hamilton, head-and-shoulders portrait, facing slightly right LCCN90713420.jpg
+mink, running (NO MINK sign, mink lanes)     Public domain  File:American mink (54228513176).jpg
+mink, second pose                            Public domain  File:American mink (54228342055).jpg
+mink, third pose                             Public domain  File:American mink (54228340960).jpg
+brown teapot (right-hand one)                Public domain  File:Sadler teapots.jpg
+white teapot and sugar bowl                  CC0            File:Teapot, York.JPG
+puffin                                       Public domain  File:Atlantic Puffin - DPLA - 4bfd34d830eddf7ee48d82341faeadec.jpg
+mirror ball                                  CC0            File:Mirrored Disco Ball with Light and Motor.jpg
+harpist                                      Public domain  File:Harp (PSF).png
+
+Second set (textures/bc_trace2.png), added for Vol. 8 and fetched the same evening. Each was listed as CC0:
+
+What it is in the pack                       Licence        Title on Wikimedia Commons
+sheep, side-on                               CC0            File:Teruel black-eyed sheep, Spain.jpg
+sheep's head                                 CC0            File:Black Sheep Closeup.jpg
+striped lighthouse                           CC0            File:Lighthouse Zadar.jpg
+donkey                                       CC0            File:Donkey Cart Kenya.jpg
+ice-cream cone in a hand                     CC0            File:It's time to have ice cream on the beach.jpg
+gull, walking                                CC0            File:Moscow, Vavilova Street, Herring Gull (Larus argentatus) July 2025 02.jpg
+jellyfish                                    CC0            File:Jellyfish from Corpus Christi.jpg
+caravan                                      CC0            File:White caravans in Sävens camping in Skalhamn.jpg
+barn owl, flying                             CC0            File:Front view of a barn owl - Tyto alba - in flight.jpg
+barn owl's face                              CC0            File:Barn owl 2550068.jpg
+barn owl, perched                            CC0            File:Barn Owl, Manchester area, UK, by Andy Chilton 2016-07-06 (Unsplash).jpg
+jellyfish, second                            CC0            File:Lion's mane jellyfish in Gullmarn fjord at Sämstad 3.jpg
+
+Third set, added in the 26 November 2026 review ("drawn from real images, or actually we take a real image and just
+use that"). Fetched that day; each was listed as CC0 or public domain. The fashion items replace the drawn ones in
+textures/bc_fashion.png (cells 0-2 and 5-7, printed in three tones; the two runway models are still drawn) and their
+outlines in bc_sdf_fashion.png. The animals are textures/bc_puca.png, used by Puca Morph and Causeway Puca. The hare
+and the stag are flipped to face right like the rest. Logos were masked out where any showed.
+
+What it is in the pack                       Licence        Title on Wikimedia Commons
+stiletto (one shoe of the pair)              CC0            File:2005 Christian Dior shoes, red and black snakeskin heels.jpg
+handbag, black crocodile                     CC0            File:Handtas van zwart krokodillenleer met zilverkleurige metalen beugel, knipsluiting en hengsel, BK-1984-111.jpg
+car, front three-quarter                     CC0            File:Ferrari Testarossa (1991) (54870182852).jpg
+lipstick (cap masked out)                    Public domain  File:DiorLippenstift.jpg
+perfume flask                                CC0            File:Perfume flask with ground-in stopper plug, 13.5 cm 02.jpg
+heart sunglasses                             CC0            File:Heart sunglasses, front view.jpg
+hare, running                                CC0            File:Feldhase302.JPG
+stag, roaring                                CC0            File:Cerf bramant Parc Sainte-Croix 22092018 01.jpg
+raven                                        CC0            File:Common Raven (Corvus corax) perched on a wooden post.jpg
+swan, flying                                 CC0            File:Cygnus olor im Flug.jpg
+long-eared owl                               CC0            File:Ականջավոր բու.jpg
+ram                                          Public domain  File:Bighorn Ram (42157567791).jpg
+black horse                                  CC0            File:Mooi zwart paard.jpg
+wild goat (Nubian ibex)                      CC0            File:Capra nubiana 13029282.jpg
+
+Everything else in the textures folder is original: drawn by the texture scripts, or set in fonts that come
+with macOS (make_words.swift, make_glyphs.swift, make_signs.swift, make_bogtext.swift).

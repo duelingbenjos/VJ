@@ -1,0 +1,11 @@
+# Mac clutter
+.DS_Store
+# Old snapshots: git history replaces these
+Backup - */
+# The test track (not ours to share)
+*.mp3
+# Compiled helpers
+Source (for tinkering)/launcher/*.dylib
+Source (for tinkering)/launcher/build/
+__pycache__/
+*.pyc
