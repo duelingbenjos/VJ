@@ -41,9 +41,10 @@ jellyfish, second                            CC0            File:Lion's mane jel
 
 Third set, added in the 26 November 2026 review ("drawn from real images, or actually we take a real image and just
 use that"). Fetched that day; each was listed as CC0 or public domain. The fashion items replace the drawn ones in
-textures/bc_fashion.png (cells 0-2 and 5-7, printed in three tones; the two runway models are still drawn) and their
-outlines in bc_sdf_fashion.png. The animals are textures/bc_puca.png, used by Puca Morph and Causeway Puca. The hare
-and the stag are flipped to face right like the rest. Logos were masked out where any showed.
+textures/bc_fashion.png (cells 0-2 and 5-7, printed in three tones; the two runway models in cells 3-4 are still
+drawn, but Runway at Newgrange now uses photographed models, see the fourth set) and their outlines in
+bc_sdf_fashion.png. The animals are textures/bc_puca.png, used by Puca Morph and Causeway Puca. The hare and the
+stag are flipped to face right like the rest. Logos were masked out where any showed.
 
 What it is in the pack                       Licence        Title on Wikimedia Commons
 stiletto (one shoe of the pair)              CC0            File:2005 Christian Dior shoes, red and black snakeskin heels.jpg
@@ -60,6 +61,130 @@ long-eared owl                               CC0            File:Ականջավ�
 ram                                          Public domain  File:Bighorn Ram (42157567791).jpg
 black horse                                  CC0            File:Mooi zwart paard.jpg
 wild goat (Nubian ibex)                      CC0            File:Capra nubiana 13029282.jpg
+
+Fourth set, added in the 26 November 2026 evening review ("can we get proper images traced, instead of those
+things you drew"; "New puca morph is lit, can we add those images to the rest of the places we have"; the deck of
+cards for the party). Fetched that day; each was listed as CC0 or public domain. Maker's names and logos were painted
+out where any showed (the floppy disk, the phone, the pager, the mouse, the games console, the Mac, the extinguisher,
+the barometer, the Aran jumper's label). How they were found and cut out: "Source (for tinkering)/photo tools".
+
+The Good Room (textures/bc_ph_home.png, its outlines in bc_ph_home_sdf.png; The Good Room, Everything Melts, Tile
+Riot, Spud Slots)
+What it is in the pack                       Licence        Title on Wikimedia Commons
+teapot                                       CC0            File:Theepot van hardgebakken aardewerk. BK-1975-30-1.jpg
+mug                                          CC0            File:Coffee - Massachusetts.jpg
+sliced pan                                   Public domain  File:ToastedWhiteBread.jpg
+spud                                         Public domain  File:Potato with sprouts.jpg
+biscuit tin                                  CC0            File:Biscuit tin with pictures of old sports, ca 1930, pic1.JPG
+milk bottle                                  CC0            File:Milk bottle and two doughnuts.jpg
+switch                                       CC0            File:LightSwitch.jpg
+decanter                                     CC0            File:Decanter with stopper MET DP228129.jpg
+kettle                                       CC0            File:Geëmailleerde waterketel met Kopenhaags motief - INDUS V09039-001.JPG
+telephone                                    CC0            File:Rotary dial telephone in Rio de Janeiro, Brazil.jpg
+radio (cropped below the handle)             CC0            File:Radio, Model K 412 R, Zenith Radio Corporation, Chicago, 1952-1953, Bakelite case - Museum für Angewandte Kunst Köln - Cologne, Germany - DSC09645.jpg
+toaster                                      CC0            File:Toaster, Model T2, Calkins Appliance Company, Niles, Michigan, 1930-1935, chrome, bakelite, aluminum, cotton - Museum für Angewandte Kunst Köln - Cologne, Germany - DSC09520.jpg
+cup and saucer                               CC0            File:Coffee Cup and Saucer MET DP258771.jpg
+clock                                        CC0            File:Shelf Clock MET 176177.jpg
+armchair                                     CC0            File:Fauteuil, BK-1975-20-B.jpg
+lamp                                         CC0            File:Wooden Antique Table Lamp.jpg
+
+Tech and kit (textures/bc_ph_tech.png and bc_ph_tech_sdf.png; Y2K Industrial Meltdown, Everything Melts, Tile Riot,
+Pixel Riot)
+computer                                     Public domain  File:Macintosh Classic II.png
+video cassette                               CC0            File:VHS cassette.png
+floppy disk                                  CC0            File:Samsung 3.5 inch floppy disk 20110519.jpg
+mobile phone                                 Public domain  File:Nokia 3310 blue.jpg
+pager                                        Public domain  File:Beeper.jpg
+computer mouse                               Public domain  File:Black ibm ps 2 ball mouse.jpg
+games console                                Public domain  File:Game-Boy-FL.jpg
+cassette tape                                CC0            File:Cassette-tape 8192.jpg
+oil drum                                     CC0            File:Oil drum at Lahälla.jpg
+fire extinguisher                            CC0            File:Fire extinguisher bottle.jpg
+cog                                          CC0            File:Moto Guzzi Lodola 235 pignone elastico.jpg
+girders                                      CC0            File:I-beam raw material at WP Welding 3.jpg
+spanner                                      Public domain  File:Adjustable spanner 20101109.jpg
+padlock (the red one of three)               CC0            File:Three padlocks.jpg
+cooling towers                               Public domain  File:Larderello Cooling Towers.jpg
+hard hat                                     Public domain  File:Hard hat 20111111.jpg
+
+Places and stones (textures/bc_ph_land.png and bc_ph_landsdf.png; Landmarks in Weather, N17 Night Drive, Fairy
+Fort Fractal, High Cross Gabber Strobe, Runway at Newgrange, Screensaver at Newgrange, Everything Melts, Murmuration
+Wordmarks, Pixel Riot). Newgrange and the Cliffs of Moher were cut out by hand, the lightning by its brightness.
+Poolbeg chimneys                             CC0            File:Backplate – Poolbeg (Savva Zakharov via Poly Haven) 10.jpg
+St Canice's Cathedral and round tower        CC0            File:St. Canice's Cathedral with round tower.jpg
+Kilkenny Castle                              Public domain  File:KilkennyCastle.jpg
+Hook Head lighthouse                         CC0            File:Hook head lighthouse.jpg
+Kilmogue portal tomb, Co. Kilkenny           Public domain  File:Portal Tomb Kilmogue Leacan Scoil.jpg
+the Spire                                    CC0            File:Spire of Dublin in 2025.05.jpg
+Cliffs of Moher                              CC0            File:Litice Mohera.jpg
+Muiredach's high cross, west face            CC0            File:Muiredach West Face 1987.jpg
+Newgrange                                    Public domain  File:Newgrange passage tombs dolmens.jpg
+standing stones (two views)                  CC0            File:Jan2026. Lankill Standing Stone, County Mayo, Ireland 04.jpg (and 03)
+lightning                                    Public domain  File:Lightning bolt, Johnston, Iowa (27661834650).jpg
+the moon                                     Public domain  File:Moon front-view (Clementine dataset).png
+Newgrange entrance stone                     Public domain  File:Bild Newgrange-trippelspiral.jpg
+catwalk model                                CC0            File:Couturier Edgar Vos toont nieuwe collectie de modeshow, Bestanddeelnr 922-1966.jpg
+catwalk model                                CC0            File:Mode, modeshows, modellen, mannequins, hr. van der Laag, Bestanddeelnr 920-4132.jpg
+
+Saints in stained glass (textures/bc_ph_placesaint.jpg, cropped, not cut out; Saint of the Bog)
+St Patrick                                   CC0            File:Saint Joseph Church (Macon, GA) - stained glass, Saint Patrick preaching to King Laoghaire - detail, St. Patrick.jpg
+St Brigid                                    CC0            File:Saint Joseph Church (Macon, GA) - stained glass, Ss. Teresa of Ávila & Bridget of Kildare - detail, St. Bridget of Kildare.jpg
+St Brigid by Michael Healy (1916)            CC0            File:Michael Healy stained glass window (1916), detail St. Brigid.png
+St Columba by Karl Parsons (1913)            CC0            File:St Columba, Karl Parsons 1913 - Stained Glass Museum.jpg
+
+Animals (textures/bc_ph_beast.png with seven of Puca Morph's and the flying barn owl from bc_trace2.png; outlines in
+bc_ph_beast_sdf.png; the carousel horses and two portal tombs in bc_ph_beast_things.png. Mirror Beasts, Turbine
+Beasts, Slogan Meltdown, Puca Stampede, Tractor Beam, Book of Kells Rave, The Merries, Pixel Riot and the three
+Causeway Puca presets. The cat, the wolfhound, the peacock and the spotted carousel horse are flipped to face right.)
+fox                                          Public domain  File:Vulpes vulpes standing.jpg
+golden eagle, flying                         Public domain  File:Golden Eagle on Seedskadee NWR (23661557775).jpg
+black cat                                    CC0            File:Solid black cat beside a red clay-block wall on Margarita Island, Venezuela.jpg
+salmon (fisheries illustration)              Public domain  File:Salmo salar flipped.jpg
+Irish wolfhound (engraving, 1890s book)      Public domain  File:Irish Wolfhound BDL.jpg
+bull, longhorn                               Public domain  File:Texas longhorn cattle bull grazing.jpg
+peacock                                      CC0            File:Male Peafowl (Peacock) at China National GeneBank, Shenzhen.jpg
+cockerel                                     CC0            File:Rooster in Key West, Florida.jpg
+carousel horse (watercolour, 1935-42)        Public domain  File:Howard Weld, Carousel Horse, 1935-1942, NGA 28835.jpg
+carousel horse, spotted (watercolour, 1938)  Public domain  File:Samuel Fineman, Carousel Horse, c. 1938, NGA 21333.jpg
+Brownshill dolmen                            Public domain  File:Brownshill Dolmen.JPG
+(Kilmogue portal tomb: as above)
+
+Celtic designs (textures/bc_celtline.png and bc_celtsdf.png, traced as line masks; Knotwork Deck, Kells Wormhole,
+HUD Kells, Celtic Hologram, Hypercolour Sleeve). The drawings are by J. Romilly Allen (1847-1907), from "Celtic Art
+in Pagan and Christian Times" (1904). The Aran jumper is textures/bc_celtaran.png (Aran Hypercolour).
+triple spiral at Newgrange                   Public domain  File:Celtic Art, p.jpg
+spiral roundel, Book of Kells                Public domain  File:Celtic Art p287.jpg
+spiral roundel                               Public domain  File:Celtic Art p169 (left spiral).jpg
+spiral roundel                               Public domain  File:Celtic Art p169 (right spiral).jpg
+spiral ornament from a manuscript            Public domain  File:Celtic Art p154.jpg
+interlace from a cross shaft                 Public domain  File:Celtic Art in Pagan and Christian Times, p.188.png
+high cross head                              Public domain  File:Celtic art in Pagan and Christian Times, p187.png
+spiral slab at Newgrange (George Coffey)     Public domain  File:Celtic Art, p49.jpg
+Aran jumper laid flat                        Public domain  File:Green Aran Sweater.JPG
+
+The deck of cards (textures/bc_cards.png, cut out by make_cards.swift: straightened, rounded corners, nothing
+redrawn; the museum stamp on the back covered by mirroring its top half)
+K, Q, J of hearts; A of hearts; the back     Public domain  File:Print, playing-card (BM 1868,0711.475-526 3).jpg
+K, Q, J of diamonds                          Public domain  File:Print, playing-card (BM 1868,0711.475-526).jpg
+K, Q, J of clubs                             Public domain  File:Print, playing-card (BM 1868,0711.475-526 1).jpg
+K, Q, J of spades                            Public domain  File:Print, playing-card (BM 1868,0711.475-526 2).jpg
+A of spades ("Duty One Shilling", De La Rue) Public domain  File:Print, playing-card (BM 1896,0501.972 1).jpg
+the Joker (a dancing jester, about 1920)     Public domain  File:Atlas deck joker.jpg
+
+The telly and the teletext
+Ireland from space (the Errortext weather     Public domain  File:Ireland (MODIS 2017-07-26).jpg
+  maps' coastline, cut to teletext blocks)
+aneroid barometer (Jet Stream; the maker's    Public domain  File:Negus Aneroid barometer.png
+  name painted out)
+The ninety-nine and the ceili props (textures/bc_99.png: the 99 composed from three photographs, the Flake pushed in
+under the swirl, the cone's hidden tip continued from its own wafer; textures/bc_ceili.png. Ninety-Nine, Neo-Rave Ceili)
+the wafer cone                               Public domain  File:Ice cream in cornet with chocolate chip sprinkling, from Joe's Ice Cream Parlour, St Helen's Road, Swansea, Wales.jpg
+the soft-serve swirl                         CC0            File:Kurokabe Soft Serve 20210626.jpg
+the Flake (a bare broken bar, no wrapper)    Public domain  File:Cadbury-Flake-Split.jpg
+traffic cone                                 CC0            File:Silver traffic cone.jpg
+whistle                                      CC0            File:Whistle-5855 - Hans Braxmeier.jpg
+glow sticks                                  Public domain  File:Knicklichter.jpg
+balloons                                     Public domain  File:InflatableBalloons.jpg
 
 Everything else in the textures folder is original: drawn by the texture scripts, or set in fonts that come
 with macOS (make_words.swift, make_glyphs.swift, make_signs.swift, make_bogtext.swift).

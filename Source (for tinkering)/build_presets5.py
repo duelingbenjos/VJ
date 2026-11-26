@@ -851,7 +851,7 @@ def p50():
     float3 col = glass * glow * streak;
     col = lerp(col, glass * 1.8, step(0.95, bc_hash(pid + float2(q20, 7.0))) * q19);
     float sz = 0.20 * (1.0 + 0.05 * q1);
-    float md = bc_celtic(bc_rot(c, q11 * 0.1) / sz, floor(q24) - 8.0 * floor(q24 / 8.0));
+    float md = bc_celtic(bc_rot(c, q11 * 0.1) / sz, floor(q24) - 7.0 * floor(q24 / 7.0));
     float med = step(r, 0.085);
     col = lerp(col, lerp(float3(0.10, 0.04, 0.16), float3(1.0, 0.80, 0.25) * (0.8 + 0.3 * q9), smoothstep(0.47, 0.53, md)), med);
     lead = lerp(lead, abs(r - 0.085), step(abs(r - 0.085), 0.006));

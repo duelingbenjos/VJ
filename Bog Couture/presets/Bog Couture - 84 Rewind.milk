@@ -200,7 +200,7 @@ warp_81=`    float2 fc = bc_rot(c, 0.035 + 0.02 * sin(q11 * 0.3)) * (1.035 - 0.0
 warp_82=`    float3 prev = tex2D(sampler_main, fc / aspect.xy + float2(0.5, 0.5)).xyz;
 warp_83=`    prev = lerp(prev, prev.yzx, 0.05) * 0.978;
 warp_84=`    float pk = floor(q10 / 8.0);
-warp_85=`    float sd = bc_celtic(bc_rot(c - float2(0.12 * sin(q11 * 0.7), 0.06 * cos(q11 * 0.9)), q11 * 0.5) / (0.22 * (1.0 + 0.2 * q1)), pk - 8.0 * floor(pk / 8.0));
+warp_85=`    float sd = bc_celtic(bc_rot(c - float2(0.12 * sin(q11 * 0.7), 0.06 * cos(q11 * 0.9)), q11 * 0.5) / (0.22 * (1.0 + 0.2 * q1)), pk - 7.0 * floor(pk / 7.0));
 warp_86=`    float3 col = max(prev, bc_hsv(q11 * 0.07 + q24 * 0.3, 0.85, 1.0) * (smoothstep(0.47, 0.53, sd) + 0.6 * smoothstep(0.04, 0.0, abs(sd - 0.36))));
 warp_87=`    col = max(col, bc_hsv(q11 * 0.05 + 0.5, 0.8, 0.5) * smoothstep(0.012, 0.0, abs(length(c) - 0.27 - 0.02 * q1)));
 warp_88=`    float3 pg = bc_page(float2(c.x / 0.75 + 0.5, c.y / 0.5625 + 0.5), 2.0, 2.0, 99.0);

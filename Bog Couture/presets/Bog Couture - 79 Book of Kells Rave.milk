@@ -215,8 +215,8 @@ warp_94=`    col = lerp(col, lerp(ink, bcol * glowk, smoothstep(0.35, 0.6, kn)),
 warp_95=`    col = lerp(col, gold, step(abs(bd + 0.046), 0.0025) + step(abs(bd), 0.0025));
 warp_96=`    float sz = 0.36 * (1.0 + 0.04 * q1);
 warp_97=`    float pk = floor(q31 * 0.25);
-warp_98=`    float d0 = bc_celtic(bc_rot(c, 0.0) / sz, pk - 8.0 * floor(pk / 8.0));
-warp_99=`    float d1 = bc_celtic(c / sz, pk + 1.0 - 8.0 * floor((pk + 1.0) / 8.0));
+warp_98=`    float d0 = bc_celtic(bc_rot(c, 0.0) / sz, pk - 7.0 * floor(pk / 7.0));
+warp_99=`    float d1 = bc_celtic(c / sz, pk + 1.0 - 7.0 * floor((pk + 1.0) / 7.0));
 warp_100=`    float md = lerp(d0, d1, smoothstep(0.7, 1.0, frac(q31 * 0.25)));
 warp_101=`    float3 med = lerp(lerp(lapis, verd, step(0.5, frac(md * 9.0 - q31 * 0.5))), redl, step(0.5, frac(md * 4.5 + 0.25)));
 warp_102=`    float3 carpet = lerp(col, med * glowk, smoothstep(0.16, 0.20, md) * step(length(c), 0.21));

@@ -185,8 +185,8 @@ shader_body
 # ---------------------------------------------------------------- Gabba Gaeilge and its mutations
 # The DNA: blood red, hazard yellow, bone and black; the triskele from bc_celtic (cell 0) turning a third of a turn on every
 # kick, like a stomp; hazard tape; the approved slogans slammed in big, a new one on every capped flash; chromatic
-# split on the kick, glitch bands on the highs and a negative flash on every other capped flash (comp). The first four
-# capped flashes after a drop swap the red and the yellow.
+# split on the kick, glitch bands on the highs and a negative flash on every other (or every fourth) capped flash
+# (comp). The first four capped flashes after a drop swap the red and the yellow.
 GABBA = """float bc_hazs(float2 c, float sc, float sp)
 {
     return step(0.5, frac((c.x + c.y) * sc + sp));
@@ -212,14 +212,15 @@ GINK = """    float drp = step(q30, 3.5);
     float r = length(c);
 """
 # the big slam, weighted by w: the slogan in bone (hazard yellow on every other flash) with a hard black drop shadow
-def SLAM(w, width="0.94", pos="0.0, 0.0"):
-    return """    float wsh = bc_sl(c, float2(%(pos)s) + float2(0.011, 0.011), %(wd)s * punch, wi);
-    float wsm = bc_sl(c, float2(%(pos)s), %(wd)s * punch, wi);
+def SLAM(w, width="0.84", pos="0.0, 0.0"):
+    return """    float wsh = bc_sl(c, float2(%(pos)s) + float2(0.011, 0.011), %(wd)s * (1.0 + 0.15 * q9), wi);
+    float wsm = bc_sl(c, float2(%(pos)s), %(wd)s * (1.0 + 0.15 * q9), wi);
     col = lerp(col, gK, wsh * (%(w)s));
     col = lerp(col, lerp(gW, gY, step(0.5, frac(q10 * 0.5))), wsm * (%(w)s));
 """ % {"w": w, "wd": width, "pos": pos}
 
-GCOMP = H_HASH + """shader_body
+def gcomp(every=2):
+    return H_HASH + """shader_body
 {
     float glt = saturate((q6 - 1.15) * 2.0);
     float2 u2 = uv;
@@ -233,20 +234,20 @@ GCOMP = H_HASH + """shader_body
     col.y = tex2D(sampler_main, u2).y;
     col.z = tex2D(sampler_main, u2 + cdir * ab).z;
     col += GetBlur2(uv) * 0.3;
-    float flip = step(0.5, frac(q10 * 0.5)) * step(0.55, q9);
+    float flip = step(1.0 - 1.0 / %(e)s.0, frac(q10 / %(e)s.0)) * step(0.55, q9);
     col = lerp(col, float3(1.0, 1.0, 1.0) - col, flip);
     ret = col;
 }
-"""
+""" % {"e": every}
 
 
 # ================================================================= 20 Gabba Gaeilge
-# TA SE 200 BPM. Modes: the classic, the giant triskele stomping round on a red field between bands of hazard tape and a
-# slogan slammed over it; a hazard-tape tunnel lurching forward a step on every kick, the triskele at the end of it;
-# a wall of slogans, every row running the other way, a triskele-shaped window turning the wall to negative; and three
+# Modes: the classic, the giant triskele stomping round on a red field between bands of hazard tape and a slogan slammed
+# over it; a hazard-tape tunnel stomping round a twelfth of a turn on every kick, the triskele at the end of it; a wall
+# of slogans, every row running the other way, a triskele-shaped window turning the wall to negative; and three
 # triskeles in a row, one for the kick, one for the snare, one for the hats, under a slogan banner.
-# kick: the triskeles stomp round a third of a turn, the tunnel lurches. snare: the triskele flares yellow, the middle
-# one stomps. hats: the right one ticks round. capped flash: a new slogan, slammed in; every other one, the negative.
+# kick: the triskeles stomp round a third of a turn, the tunnel twists. snare: the triskele flares, the middle one
+# stomps. hats: the right one ticks round. capped flash: a new slogan, slammed in; every fourth one, the negative.
 # drop: red and yellow swap for four flashes.
 @preset("20 Gabba Gaeilge", finish="full", nmodes=4, every=10)
 def p20():
@@ -254,10 +255,10 @@ def p20():
 {
 """ + C0 + MODEW(4) + GINK + """    c += float2(bc_hash(float2(time, 1.0)) - 0.5, bc_hash(float2(time, 2.0)) - 0.5) * q1 * 0.010;
     float3 s0 = lerp(float3(0.10, 0.0, 0.0), gR * 0.50, step(0.5, frac(r * 9.0 - q11 * 1.5)));
-    s0 = lerp(s0, lerp(gR, gY, q19), bc_tri(c, float2(0.0, 0.0), 0.60 + 0.05 * q3, tang));
+    s0 = lerp(s0, lerp(gR, gY, 0.3 * q19), bc_tri(c, float2(0.0, 0.0), 0.60 + 0.05 * q3, tang));
     s0 = lerp(s0, lerp(gK, gY, bc_hazs(c, 7.0, q11 * 1.5 * sign(c.y))), step(0.205, abs(c.y)));
-    float a1 = atan2(c.y, c.x) + 0.25 * sin(q11 * 0.7);
-    float z1 = 0.09 / max(r, 0.004) + q11 * 1.2 + 0.6 * (q2 - q1);
+    float a1 = atan2(c.y, c.x) + 0.25 * sin(q11 * 0.7) + 0.5235988 * (q2 - q1);
+    float z1 = 0.09 / max(r, 0.004) + q11 * 1.2;
     float rb = step(0.5, frac(z1 * 0.5));
     float hz = step(0.5, frac(a1 * 1.9098593 + z1 * 2.0));
     float3 s1 = lerp(lerp(gK, gY, hz), lerp(gR * 0.35, gR, hz), rb) * smoothstep(0.0, 0.22, r);
@@ -284,7 +285,7 @@ def p20():
 """ + SLAM("m0 + m1") + """    ret = col;
 }
 """
-    return warp, GCOMP
+    return warp, gcomp(4)
 
 
 # ================================================================= 122 Gabba Engine
@@ -397,16 +398,16 @@ shader_body
     ret = col;
 }
 """
-    return warp, GCOMP
+    return warp, gcomp(2)
 
 
 # ================================================================= 123 Gabba Cubes
 # Gabba Gaeilge in three dimensions: cubes whose faces are its panels (the triskele on red, hazard tape, a slogan on
-# black). Modes: one big cube tumbling over a field of red rays, a quarter turn on every snare; eight cubes in two rows,
-# turning in a wave a quarter turn per kick, each with its own slogan; and inside the cube, the room turning round you,
+# black). Modes: one big cube tumbling over a field of red rays, an eighth of a turn on every snare; eight cubes in two rows,
+# turning in a wave a quarter turn per kick, each with its own slogan; and inside the cube, the room turning slowly round you,
 # a slogan on the far wall.
-# kick: the cubes swell and the row turns. snare: the big cube and the room snap a quarter turn. hats: the edges glint.
-# capped flash: new slogans, every other one the negative. drop: red and yellow swap for four flashes.
+# kick: the cubes swell and the row turns. snare: the big cube snaps round. hats: the edges glint.
+# capped flash: new slogans, every fourth one the negative. drop: red and yellow swap for four flashes.
 GCUBE = """float3 bc_r3(float3 v, float yaw, float pitch)
 {
     float2 a = bc_rot(float2(v.x, v.z), yaw);
@@ -434,9 +435,9 @@ def p123():
     warp = H_SLOGANS + H_CELTIC + H_ROT + H_HASH + GABBA + GCUBE + """shader_body
 {
 """ + C0 + MODEW(3) + GINK + """    float3 Lw = normalize(float3(-0.5, -0.7, -0.6));
-    float yaw0 = q11 * 0.35 + 1.5707963 * (q20 - q19);
+    float yaw0 = q11 * 0.35 + 0.7853982 * (q20 - q19);
     float pit0 = 0.50 + 0.25 * sin(q11 * 0.4);
-    float b0 = 0.60 * (1.0 + 0.10 * q1);
+    float b0 = 0.60 * (1.0 + 0.05 * q1);
     float3 rd0 = bc_r3(normalize(float3(c.x * 1.2, c.y * 1.2, 1.0)) + float3(0.00001, 0.00001, 0.00001), yaw0, pit0);
     float3 ro0 = bc_r3(float3(0.0, 0.0, -3.0), yaw0, pit0);
     float3 L0 = bc_r3(Lw, yaw0, pit0);
@@ -477,9 +478,9 @@ def p123():
     i1 = i1 - NSLOG * floor(i1 / NSLOG);
     float3 s1 = lerp(lerp(gK, gR * 0.25, odd), lerp(gR * 0.25, gK, odd), bc_hazs(c, 3.0, q11 * 0.2) * 0.6);
     s1 = lerp(s1, bc_cubecol(ro1 + rd1 * tn1, nr1, b1, L1, i1, gR, gY, gW, gK, tang, -sign(nr1.z)), hit1);
-    float yaw2 = q11 * 0.22 + 1.5707963 * (q20 - q19);
+    float yaw2 = q11 * 0.22;
     float pit2 = 0.30 * sin(q11 * 0.27) + 0.15 * sin(q11 * 0.61);
-    float3 rd2 = bc_r3(normalize(float3(c.x * 1.6, c.y * 1.6, 1.0)) + float3(0.00001, 0.00001, 0.00001), yaw2, pit2);
+    float3 rd2 = bc_r3(normalize(float3(c.x * 2.4, c.y * 2.4, 1.0)) + float3(0.00001, 0.00001, 0.00001), yaw2, pit2);
     float3 L2 = bc_r3(Lw, yaw2, pit2);
     float3 m2r = 1.0 / rd2;
     float3 k2 = abs(m2r) * (1.0 + 0.04 * q1);
@@ -492,7 +493,7 @@ def p123():
     ret = col;
 }
 """
-    return warp, GCOMP
+    return warp, gcomp(4)
 
 
 # ================================================================= 124 Gabba Kaleidoscope
@@ -542,7 +543,7 @@ shader_body
     ret = col;
 }
 """
-    return warp, GCOMP
+    return warp, gcomp(2)
 
 
 # ================================================================= 114 Rainbow Road
@@ -678,9 +679,9 @@ shader_body
     float kz = r * (1.0 + 0.6 * sin(kf * 3.0)) * 7.0 / 0.42 - q31 * 3.0;
     float kb = floor(kz);
     float kbn = kb - 7.0 * floor(kb / 7.0);
-    float3 s5 = lerp(bc_bow(kbn, sh), float3(1.0, 1.0, 1.0), 0.5 * bc_hit(kbn)) * (0.70 + 0.30 * smoothstep(0.0, 0.15, frac(kz)) * smoothstep(1.0, 0.8, frac(kz)));
-    s5 = lerp(s5, s5 * 0.25, smoothstep(0.02, 0.0, abs(frac(kz) - 0.5) - 0.46));
-    s5 = lerp(s5, float3(1.0, 0.97, 0.85), smoothstep(0.07 + 0.02 * q1, 0.05, r));
+    float3 s5 = lerp(bc_bow(kbn, sh), float3(1.0, 1.0, 1.0), 0.18 * bc_hit(kbn)) * (0.58 + 0.24 * smoothstep(0.0, 0.15, frac(kz)) * smoothstep(1.0, 0.8, frac(kz)));
+    s5 = lerp(s5, s5 * 0.25, smoothstep(0.44, 0.48, abs(frac(kz) - 0.5)));
+    s5 = lerp(s5, float3(1.0, 0.97, 0.85), smoothstep(0.07 + 0.008 * q1, 0.05, r));
     float3 col = s0 * m0 + s1 * m1 + s2 * m2 + s3 * m3 + s4 * m4 + s5 * m5;
     ret = col;
 }
@@ -806,10 +807,12 @@ def p26():
     float3 gls = bc_ceili(bc_rot(float2(frac(c.x * 1.6 + q11 * 0.04) - 0.5, c.y * 1.6 + 0.20), 0.2 * sin(q11 * 0.5)), 2.0);
     s3 += gls * (0.55 + 0.6 * q21) * step(c.y, 0.0);
     s3 = lerp(s3, lerp(float3(0.03, 0.0, 0.06), lerp(float3(1.0, 0.2, 0.7), float3(1.0, 0.95, 0.0), step(0.5, frac(q10 * 0.5))), fchk) * saturate(fy * 6.0), step(0.0, fy));
-    float wx = (c.x + 0.5) * 6.0 + 0.5;
+    float wx = (c.x + 0.5) * 5.0;
     float wi2 = floor(wx);
     float walt = step(0.5, frac(wi2 * 0.5));
-    float3 wv = bc_ceili(float2((frac(wx) - 0.5) / 6.0, c.y - 0.035 + 0.03 * q19 * walt) / 0.12, 1.0);
+    float2 wq = float2((frac(wx) - 0.5) / 5.0, c.y + 0.20);
+    wq = bc_rot(wq, 0.35 * sin(q11 * 2.5 + wi2 * 1.3) + 0.5 * q19 * (1.0 - 2.0 * walt));
+    float3 wv = bc_ceili((wq - float2(0.0, 0.075)) / 0.15, 1.0);
     float wa = saturate(wv.x * 4.0);
     s3 = lerp(s3, lerp(float3(0.30, 0.30, 0.34), float3(1.0, 1.0, 1.0), saturate((wv.x / max(wa, 0.02) - 0.25) / 0.75)) * lerp(float3(1.0, 1.0, 1.0), bc_neon(wi2), 0.35), wa);
     float cx = (c.x + 0.5) * 4.0;

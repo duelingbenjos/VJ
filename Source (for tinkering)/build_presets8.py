@@ -144,12 +144,12 @@ def p11c():
     float4 cd = bc_card(bc_rot(kk3 - float2(0.30, 0.0), 1.5708) / (0.17 + 0.012 * q1), cidx);
     float3 led3 = bc_cardink(cd.xyz, nB, nA, nC, float3(0.0, 0.0, 0.0), float3(0.62, 0.56, 0.46)) * cd.w;
     s3 = lerp(s3, bc_wall(kc, h3c, led3, nA, nB, 11.0, length(c)), step(0.02, cd.w));
-    float4 h3b = bc_hexc(c * 62.0);
-    float2 kb = h3b.zw / 62.0;
+    float4 h3b = bc_hexc(c * 110.0);
+    float2 kb = h3b.zw / 110.0;
     float iw = wi - NSLOG * floor(wi / NSLOG);
-    float sl3 = step(0.45, bc_slogans(kb / float2(0.90, 0.225), iw));
-    float plate = step(abs(c.y), 0.078) * step(abs(c.x), 0.47);
-    s3 = lerp(s3, bc_wall(c, h3b, nC * sl3, nA, nB, 8.0, length(c)), plate);
+    float sl3 = step(0.45, bc_slogans(kb / float2(0.94, 0.235), iw));
+    float plate = step(abs(c.y), 0.125) * step(abs(c.x), 0.485);
+    s3 = lerp(s3, bc_wall(c, h3b, nC * sl3, nA * 0.35, nB, 8.0, length(c)), plate);
     float3 col = s0 * m0 + s1 * m1 + s2 * m2 + s3 * m3;
 """ + RAINBOW + """    ret = col;
 }
@@ -162,6 +162,9 @@ def p11c():
 # pixel or block. Scenes: the ERRORTEXT block logo; the news headlines going past as the camera pans along each
 # line; the weather map of Ireland with rain rings travelling across it and lightning on the snare; and the
 # subtitles for the tune, a new caption on every fourth snare. Between the lit LEDs the causeway carries on.
+# 26 Nov evening ("text is not readable most of the time"): the headlines and subtitles had fewer LEDs than teletext
+# pixels, so letters broke up. They are now one round LED per teletext pixel on a grid lined up with the page, the
+# headlines ten characters to the screen, the subtitles the full caption width.
 # kick: the cones pump, a white ring runs out. snare: a new caption, lightning on the map. drop: rainbow.
 H_TTXPX = """float3 bc_ttxpx(float pg, float2 px)
 {
@@ -187,13 +190,13 @@ def p15c():
     float2 lp0 = float2(k0.x * 236.0 + 117.0, k0.y * 236.0 + 28.5);
     float3 led0 = bc_ttxpx(0.0, lp0) * step(10.0, lp0.y) * step(lp0.y, 47.0);
     float3 s0 = bc_wall(c, h0, led0, nA, nB, 8.0, length(c));
-    float4 h1 = bc_hexc(c * 80.0);
-    float2 k1 = h1.zw / 80.0;
     float hl = floor(q31 / 9.0);
     float hrow = 4.0 + 3.0 * (hl - 6.0 * floor(hl / 6.0));
-    float pan = -12.0 + frac(q31 / 9.0) * 260.0;
-    float3 led1 = bc_ttxpx(1.0, float2(k1.x * 96.0 + pan, k1.y * 96.0 + hrow * 10.0 + 10.0));
-    float3 s1 = bc_wall(c, h1, led1, nA, nB, 6.0, length(c));
+    float pan = -60.0 + frac(q31 / 9.0) * 300.0;
+    float2 pq1 = float2(c.x * 60.0 + pan, c.y * 83.0 + hrow * 10.0 + 10.0);
+    float2 pc1 = floor(pq1) + float2(0.5, 0.5);
+    float3 led1 = bc_ttxpx(1.0, pc1) * step(hrow * 10.0, pc1.y) * step(pc1.y, hrow * 10.0 + 20.0);
+    float3 s1 = bc_wall(c, float4((frac(pq1) - float2(0.5, 0.5)) * float2(1.0, 0.72), 0.0, 0.0), led1, nA, nB, 6.0, length(c));
     float4 h2 = bc_hexc(c * 55.0);
     float2 k2 = h2.zw / 55.0;
     float2 mp = float2(k2.x * 330.0 + 42.0, k2.y * 330.0 + 125.0);
@@ -205,15 +208,14 @@ def p15c():
     float2 bolt = float2(15.0 + 55.0 * frac(q27 * 3.7), 60.0 + 130.0 * frac(q27 * 7.1));
     led2 = lerp(led2, float3(1.0, 1.0, 0.6), step(length(mp - bolt), 9.0) * step(0.3, q19) * isl);
     float3 s2 = bc_wall(c, h2, led2, nA, nB, 7.0, length(c));
-    float4 h3 = bc_hexc(c * 140.0);
-    float2 k3 = h3.zw / 140.0;
     float ci = floor(q20 * 0.25) + floor(q12 * 24.0);
     ci = ci - 24.0 * floor(ci / 24.0);
     float cpg = 8.0 + step(11.5, ci);
     float crow = (ci - 12.0 * step(11.5, ci)) * 2.0;
-    float2 cp3 = float2(k3.x * 210.0 + 120.0, k3.y * 210.0 + crow * 10.0 + 10.0);
+    float2 pq3 = float2(c.x * 216.0 + 120.0, c.y * 300.0 + crow * 10.0 + 10.0);
+    float2 cp3 = floor(pq3) + float2(0.5, 0.5);
     float3 led3 = bc_ttxpx(cpg, cp3) * step(crow * 10.0, cp3.y) * step(cp3.y, crow * 10.0 + 20.0);
-    float3 s3 = bc_wall(c, h3, led3, nA, nB, 8.0, length(c));
+    float3 s3 = bc_wall(c, float4((frac(pq3) - float2(0.5, 0.5)) * float2(1.0, 0.72), 0.0, 0.0), led3, nA, nB, 8.0, length(c));
     float3 col = s0 * m0 + s1 * m1 + s2 * m2 + s3 * m3;
 """ + RAINBOW + """    ret = col;
 }

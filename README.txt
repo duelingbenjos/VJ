@@ -1,4 +1,4 @@
-BOG COUTURE: projectM / MilkDrop preset pack (114 presets)
+BOG COUTURE: projectM / MilkDrop preset pack (126 presets)
 ===========================================================
 Celtic and pagan imagery, bog finds, landmarks, Irish weather, the Good Room, Y2K tech and
 industrial hardcore, crashed into fashion-house glamour and neo-rave silliness (UV haze,
@@ -34,7 +34,7 @@ the copy is rebuilt.
 
 SETTINGS FOR A 7-HOUR NIGHT (projectMSDL.properties)
 ----------------------------------------------------
-   projectM.displayDuration = 30        (seconds per preset; 114 presets = ~57 min loop)
+   projectM.displayDuration = 30        (seconds per preset; 126 presets = ~63 min loop)
    projectM.transitionDuration = 2
    projectM.hardCutsEnabled = true      (jumps to a new preset on a big drop)
    projectM.hardCutDuration = 15
@@ -68,16 +68,28 @@ THE PRESETS
 Vol. 1: Bog Couture
 01 Knotwork Wormhole        - two-colour tunnel of Celtic interlace that spins with the kick; mirror phrases
 02 Flower of Life Pressure  - sacred-geometry linework with trails, colour walks round the wheel
-03 Fairy Fort Fractal       - fractal sky over a dolmen and standing stones, lightning on kicks
-04 High Cross Gabber Strobe - bone-white Celtic symbols on emerald knotwork, red ghosts thrown out on kicks
+03 Fairy Fort Fractal       - fractal sky over the Kilmogue portal tomb (Co. Kilkenny) and real standing stones
+                              under the real moon, all from photographs; lightning lights up the stone
+04 High Cross Gabber Strobe - bone-white Celtic symbols on emerald knotwork, red ghosts thrown out on kicks; every
+                              other strobe a real stone instead: Muiredach's high cross, the Kilmogue dolmen, a
+                              standing stone, the Newgrange entrance stone
 05 Triskele Heel Vortex     - a triskele that turns into a pink stiletto, kick-stamped ghosts, spiral ground
-06 Runway at Newgrange      - catwalk model strutting on the beat, paparazzi sparkles
-07 Heel Storm               - raining heels, handbags and cars, slogans slam in
+06 Runway at Newgrange      - catwalk models from 1960s fashion-show photographs strutting on the beat, Newgrange
+                              itself on the horizon with the solstice sun rising behind it, real standing stones
+                              beside the runway, paparazzi sparkles; NEWGRANGE FASHION WEEK and the approved slogans
+07 Heel Storm               - three layers of falling heels, handbags, cars, lipsticks, perfume and sunglasses (the
+                              photo cut-outs), small and dim far off, big with drop shadows up close; snare flips a
+                              few to negative, hats glint, a drop twists the storm into a vortex. One approved
+                              slogan, low down, three beats in sixteen
 08 Maison du Bog            - fashion-ad cards changing colour and item, glitch on treble
-09 Handbag Kaleidoscope     - two-ring kaleidoscope of fashion items and triquetras on a mandala
+09 Handbag Kaleidoscope     - two-ring kaleidoscope of fashion items and triquetras on a mandala; every eighth flash
+                              the deck deals in: the inner ring turns into real court cards printed in the preset's
+                              inks, the outer ring into the four suits
    (05-09: since the 26 November review the heel, handbag, car, sunglasses, lipstick and perfume are cut out
     of photographs, printed in three tones; the car is a front three-quarter view)
-10 Bring Your Own Logo      - your images (user1-4.png) on two-ink wallpaper, pink copies thrown out on kicks
+10 Bring Your Own Logo      - your images (user1-4.png) on two-ink wallpaper, pink copies thrown out on kicks. Until
+                              you add your own, the four are the traced stag, stiletto, Testarossa and hare as
+                              three-ink screenprints
 
 Vol. 2: Collisions
 13 Silage Bale Monogram     - silage bales as quilted luxury handbags on a monogram canvas; along the bottom,
@@ -85,67 +97,107 @@ Vol. 2: Collisions
 16 Puca Morph               - the puca's shapes, cut out of photographs: hare, stag, raven, swan, owl, ram, black
                               horse and wild goat, shapeshifting one into the next, each printed in its own ink
 17 Giants Causeway Soundsystem - basalt hexagons as a neon LED wall, pumping like speaker cones
-18 Murmuration Wordmarks    - starlings swarm into the approved slogans over the bog at sunset
+18 Murmuration Wordmarks    - starlings swarm into the approved slogans at sunset, standing stones and the Kilmogue
+                              dolmen (from photographs) in silhouette on the horizon; 52 pickup on the drop: the
+                              word bursts into a deck of cards that tumble through the flock's currents and are
+                              dealt back into place
 19 Salmon of Knowledge      - the striped sun setting into the water; the approved slogans turn round it like a
                               kaleidoscope, rain down onto the water and leap out of it, reflected below
-20 Gabba Gaeilge            - TÁ SÉ 200 BPM: hazard tape, giant triskele, slogans slam
+20 Gabba Gaeilge            - the classic: the giant triskele stomping round a third of a turn on every kick between
+                              bands of hazard tape, an approved slogan slammed over it on every capped flash; a
+                              hazard-tape tunnel; a wall of slogans with a triskele window into the negative; three
+                              triskeles in a row, one each for the kick, the snare and the hats
 
 Vol. 3: The Raid (shapes melt into each other)
-22 The Good Room            - teapot, spud, sliced pan, immersion switch... on a doily
-24 Landmarks in Weather     - Poolbeg, round tower, lighthouse, Skellig... through rain, sun and rainbow,
-                              and storm with lightning; FIERCE MILD and the wind that cut the bollocks off you
-25 Y2K Industrial Meltdown  - CRTs, floppies, pagers melting into cogs and hazard signs, system-message bar
-26 Neo-Rave Ceili           - acid smileys, inflatables and placards (CUP OF SCALD, AMEN, LADS, ANY CRAIC?...) on
-                              op-art checks
-27 Everything Melts         - six tiles, each melting through home, landmark and tech shapes
+22 The Good Room            - sixteen real objects (teapot, mug, sliced pan, spud, biscuit tin, milk bottle, switch,
+                              decanter, kettle, telephone, radio, toaster, cup and saucer, clock, armchair, lamp)
+                              melting into each other on a doily, printed like transfer china in the wallpaper's
+                              inks
+24 Landmarks in Weather     - Poolbeg, St Canice's and its round tower, Kilkenny Castle, Hook Head, the Kilmogue
+                              dolmen, the Spire, the Cliffs of Moher and Muiredach's high cross, cut out of
+                              photographs and printed in three inks, melting into each other through rain, sun and
+                              rainbow, and storm with real lightning; FIERCE MILD and the wind that cut the bollocks
+                              off you
+25 Y2K Industrial Meltdown  - real tech and kit (computer, video, floppy, mobile, pager, mouse, games console,
+                              cassette, oil drum, extinguisher, cog, girders, spanner, padlock, cooling towers, hard
+                              hat) melting as a phosphor print, CRT burn-in trails, system-message bar
+26 Neo-Rave Ceili           - acid smileys, inflatables and placards (CUP OF SCALD, AMEN, LADS, ANY CRAIC?...): the
+                              op-art checks with the big shape melting from object to placard; a crowd of placards
+                              waving under the lasers; two rings of smileys dancing round each other, swapping on
+                              the snare; real traffic cones bouncing and whistles swinging under glow sticks. On the
+                              drop a heap of real balloons falls through
+27 Everything Melts         - six tiles, each melting through photographs of Good Room objects, landmarks (St
+                              Canice's, Kilkenny Castle, Poolbeg, Hook Head...) and tech, in neon three-ink print
 
 Vol. 4: Neo-Rave Bog (UV haze, lasers and screen visuals)
-28 Saint of the Bog         - rainbow sunburst halo and double neon hexagon; inside, Celtic symbols
-                              and the animals melt into each other with neon contour rings
-29 Pixel Riot               - rainbow pixel blocks fly in from a new direction every few seconds
-                              and snap into slogans, Celtic symbols or Y2K tech
+28 Saint of the Bog         - rainbow sunburst halo and double neon hexagon; inside, saints in real stained glass
+                              (Patrick, Brigid, Brigid by Michael Healy, Columba by Karl Parsons) in full colour;
+                              every five seconds the window breaks into big leaded glass pixels and builds back up
+                              as the next saint, and a snare knocks it into pixels for a moment
+29 Pixel Riot               - rainbow pixel blocks making pictures: a slogan, an animal, a Celtic symbol, three
+                              slogans stacked, a piece of Y2K tech, a Kilkenny dolmen (the animals, tech and dolmens
+                              cut from photographs). Each picture holds for ten flashes; the next arrives over two
+                              seconds, block by block: turning over like cards in a wave from the corner or from the
+                              middle, flying in as the old one flies out, or turning at random
 30 HUD Ceili                - neon square tunnel, sliding brackets, dashed rings, LED chase and
                               Celtic key boxes; the whole palette rotates on the beat
-31 Mirror Beasts            - mirrored neon creatures melting into each other, reticle, lens flares
-32 Slogan Stack             - slanted, scrolling stacks of the approved slogans in rotating neon colours
-33 Slogan Towers            - three giant glass towers of the approved slogans rotating in 3D, rows
-                              scrolling in opposite directions, spin flips on the beat
-34 Turbine Mandala          - black, red and white turbine rings spinning around a red triskele
-35 Liquid Mosh              - red and cyan liquid glitch collage, shapes melting through, glitch panels
+31 Mirror Beasts            - two neon beasts face to face like a heraldic pair, cut out of photographs (sixteen
+                              animals, from Puca Morph's hare and stag to a wolfhound and a peacock), printed in
+                              three inks by their own tones and melting into each other; reticle, lens flares; the
+                              snare swaps the inks
+32 Slogan Stack             - slanted, scrolling stacks of the approved slogans in rotating neon colours; 52 pickup
+                              on the drop: the stacks burst into a deck of cards, dealt back face up
+33 Slogan Towers            - glass towers of the approved slogans turning in 3D, colours running up and round them
+                              and jumping on the beat; three towers, a carousel of seven seen from above, and one
+                              huge tower like a combination lock, rows clicking round on every beat
+34 Turbine Mandala          - black, red and bone turbine rings round a red triskele, every other ring spinning the
+                              four suits; a tunnel of turbine rings; the card wheel (twelve cards round a roulette
+                              rim, a big suit turning over on the snare); overdrive, six ways in every colour.
+                              Scenes change through an iris, a clock hand or ring by ring
+35 Liquid Mosh              - a liquid glitch collage where everything melts: red and cyan with the fashion
+                              photographs; acid rainbow swirl with the slogans, folded six ways; datamosh blocks in
+                              neon green and magenta with the puca's animals; a gold and purple drip, four ways
 
 Vol. 5: Cross-Pollination (the strongest ideas bred with each other)
-36 Slogan Wormhole          - a tunnel whose rings alternate between slogans and knotwork, spinning against
-                              each other, with a triskele in the portal; a drop reverses the flight
-37 Turbine Beasts           - the black, red and bone turbine as a full tunnel of rings, animals shapeshifting
-                              in the hub; a drop flips the whole print to its negative
+36 Slogan Wormhole          - a tunnel whose rings alternate between slogans and knotwork, spinning against each
+                              other, with a triskele in the portal; a drop reverses the flight, and the slogan rings
+                              burst into a deck of cards that is dealt back (52 pickup)
+37 Turbine Beasts           - the black, red and bone turbine as a full tunnel of rings, half of them carrying the
+                              four suits (hearts and diamonds red, spades and clubs ink); the animals cut out of
+                              photographs shapeshift in the hub, printed in bone, red and ink
 38 Hazard Halo              - sunburst of hazard-yellow wedges with chevrons racing outward, tape band, one
                               enormous slogan slammed on it; snares throw red and cyan ghost copies
-39 Slogan Meltdown          - three rows of slogans printed crisp, one row per flash, melting as liquid in
-                              between; snares stamp animals and symbols that melt with them
+39 Slogan Meltdown          - three rows of slogans printed crisp, one row per flash, melting as liquid in between;
+                              snares stamp Celtic symbols and animals (from photographs) that melt with them
 40 Stack Canyon             - a corridor in perspective: slogan stacks for walls (readable on both sides),
                               op-art floor, knotwork ceiling, light at the end; a drop sends you backwards
-41 Puca Stampede            - rings of five neon animals flying out of an op-art tunnel, shapeshifting
-                              as they come; mirror and kaleidoscope phrases
+41 Puca Stampede            - rings of five animals cut out of photographs flying out of an op-art tunnel at you,
+                              each printed in its ring's ink by its own tones, shapeshifting as it comes; mirror and
+                              kaleidoscope phrases
 42 Hex Marquee              - an LED wall of hexagon pixels with a giant slogan scrolling across it; a drop
                               lights the whole wall
-43 Tile Riot                - a sheet of tiles, each melting between a Good Room object and Y2K tech; a drop
-                              re-cuts the sheet into more or fewer tiles
+43 Tile Riot                - a sheet of tiles, each melting between a Good Room photograph and a piece of tech;
+                              every eight flashes each tile deals itself a new pair, so all 32 come round; a drop
+                              re-cuts the sheet
 
 Vol. 6: New Concepts
-44 N17 Night Drive          - outrun night road with yellow dashed edge lines, cat's-eyes, poles and wires,
-                              landmarks on the horizon and 200 BPM speed signs coming up at the roadside
+44 N17 Night Drive          - outrun night road with yellow dashed edge lines, cat's-eyes, poles and wires, real
+                              landmarks (photographs) on the horizon catching the sunset, and 200 BPM speed signs
+                              coming up at the roadside
 45 Ogham Matrix             - digital rain in ogham script; a slogan three screens wide drifts through it
 46 Errortext P303           - a teletext page: slogans in chunky mosaic blocks, a live three-band level
                               meter, a page number that goes up on every drop
-47 Tractor Beam             - a flying saucer over the bog taking shapeshifting animals up its beam,
-                              dolmens on the horizon; it darts somewhere new on a drop
+47 Tractor Beam             - a flying saucer over the fields at night taking the animals (cut out of photographs,
+                              lit by the beam) up its beam; two real portal tombs on the horizon, Kilmogue (Co.
+                              Kilkenny) and Brownshill; it darts somewhere new on a drop
 48 No Mink                  - the NO MINK sign on its pole, lanes of mink running past behind it, a red X
                               landing on them with the kick; the sign spins on a drop
-49 Spud Slots               - three-reel slot machine of Good Room objects; a drop pays out three spuds
+49 Spud Slots               - three-reel slot machine of real Good Room objects; a drop pays out three spuds
 50 Stained Glass Ceili      - a rose window of jewel panes in black leading round a gold Celtic medallion
 51 Bodhran Chladni          - the patterns sand makes on a vibrating drum skin; each snare retunes the drum
-52 Screensaver at Newgrange - the bouncing-logo screensaver with a triskele, new colour off every wall,
-                              trails behind it; three more logos join in a snare roll
+52 Screensaver at Newgrange - the bouncing-logo screensaver: the real Newgrange entrance stone (a photograph) over
+                              MAISON DU BOG, new colour off every wall, trails behind it; three more logos join in a
+                              snare roll
 
 Errortext (teletext; it was Bogtext until the 26 November review)
 46 Errortext P303 is the acid page; these two run the whole service:
@@ -170,7 +222,9 @@ The greats (likenesses traced from public-domain portraits)
 57 Yeats' Gyres             - his two interlocking cones and the 28 phases of the moon; side-on, down the gyre,
                               across his portrait, and the wheel of moons. The cones swap ends on a drop
 59 Hamilton's Bridge        - the quaternion formula glowing in the stone of Broom Bridge, a wire globe changing
-                              axis on every kick, Hamilton in chalk on a slate, four globes nested
+                              axis on every kick, Hamilton in chalk on a slate, four globes nested; a tesseract (a
+                              four-dimensional cube) turning, its edges in the colours of i, j and k; a quaternion
+                              Julia set melting as its slice drifts through four dimensions
 66 Stamp Album              - all eight on definitive-style stamps: the sheet, one big stamp, a strip, a first-day
                               cover. A postmark lands with the kick; a drop cancels the lot
 
@@ -213,9 +267,11 @@ Parish, party and place
                               in colours they never were; as a map; from much higher up
 78 Greetings from the Bog   - the big-letter postcard (GREETINGS FROM KILKENNY), a different moving scene in every letter; inside the
                               letters; inside out; and the back of the card, written and stamped
-79 Book of Kells Rave       - a page of the gospel book: vellum, knotwork border, a symbol in rings of colour,
-                              the margin animals loose, a page of script, deep in the interlace. A drop turns the
-                              page to night: dark vellum and glowing inks
+79 Book of Kells Rave       - a page of the gospel book: vellum, knotwork border, a symbol in rings of colour, the
+                              margin animals loose (peacock, bull, eagle, cat, the wolfhound after the hare, salmon,
+                              cockerel, cut out of photographs and coloured like the book's margins), a page of
+                              script, deep in the interlace. A drop turns the page to night: dark vellum and glowing
+                              inks
 
 
 Vol. 8: Thirty More (thirty more from the bench in "CONCEPTS.txt", same build as Vol. 7: four scenes each,
@@ -243,8 +299,9 @@ Screens and telly
 Home, toys and machines
 101 Bog Paint               - the 90s paint program: the window, the canvas, zoomed in, three windows. The fill
                               bucket on the kick; Save changes to the afters? on the drop
-102 Aran Hypercolour        - a knitted jumper in heat-sensitive dye, warm patches where the music touches it:
-                              the front, the cable, the Fair Isle sheep, the label
+102 Aran Hypercolour        - a real Aran jumper (from a photograph) in heat-sensitive dye, warm where the music
+                              touches it; cables crossing over and under; the Fair Isle sheep; the label; the jumper
+                              tumbling in the wash. Five dye pairs, a new one on every drop
 104 The Copybook            - I must not rave in class and I must not drink tea in class, writing themselves; doodles in the margin; sums that all come
                               to 200; the times tables on the back. A gold star on the drop
 
@@ -261,24 +318,172 @@ Parish, place and nature
                               close up; the menu priced in BPM; the sign in a puddle
 111 Fingerpost              - the crossroads sign with too many arms (BALLYGOBACKWARDS 7, THE RAVE 200, AN LÁR);
                               one arm; a wood of signposts; the map. The arms spin free on the drop
-112 The Merries             - the big wheel and its bulbs, the waltzer from above, the gallopers, ADMIT ONE
-113 Ninety-Nine             - the swirl being piped, a wall of real cones, the van (MIND THAT CHILD), and a gull
-                              face to face with a cone
-114 Rainbow Road            - a double rainbow, one band per band of the music; a tunnel of rainbow rings; the
-                              bands as strings; END OF THE RAINBOW and the pot of gold
+112 The Merries             - the big wheel and its bulbs, the waltzer from above, the gallopers (two 1930s carousel
+                              horses, the stag and the hare), ADMIT ONE
+113 Ninety-Nine             - a real ninety-nine (cut from photographs, the Flake pushed in properly): the swirl
+                              piped up the cone and the Flake going in; a conveyor of 99s, every Flake jumping on
+                              the snare; the van (MIND THAT CHILD) with a 99 held out of the hatch; a gull face to
+                              face with one; a kaleidoscope of 99s
+114 Rainbow Road            - every band has its own part of the music and flares when it hits (red the kick, green
+                              the snare, blue the hats...): a double rainbow; a tunnel of rainbow rings; the bands
+                              as strings; END OF THE RAINBOW and the pot of gold; the bow as a level meter; a
+                              rainbow mandala stomping round on the kick
 
 
 The Causeway crosses (26 November 2026)
 Giants Causeway Soundsystem bred with the others: the column tops as a neon LED wall with speakers pumping,
 rings of light running out with the bass. Where there are words or pictures, each big basalt column is a panel
 of small LED hexagons. They take the numbers left by the presets that were cut. Four scenes each, like Vol. 7.
-11 Causeway Slogans         - the approved slogans as a marquee on the wall; flying low over the columns at
-                              sunset (near columns on the kick, middle on the snare, far on the hats); the
-                              causeway rolled into a tunnel with a speaker at the end; a turning kaleidoscope
+11 Causeway Slogans         - the approved slogans as a marquee on the wall; flying low over the columns at sunset
+                              (near columns on the kick, middle on the snare, far on the hats); the causeway rolled
+                              into a tunnel with a speaker at the end; a turning kaleidoscope with a real court card
+                              lit on the small LEDs of every slice
 15 Causeway Errortext       - the teletext on the wall: the ERRORTEXT logo, the headlines panning past, the
                               weather map of Ireland with rain rings and lightning, the subtitles for the tune
-109 Causeway Puca           - the puca's animals on the wall, turning into the next column by column; three of
-                              them running across; one at the end of the tunnel; a kaleidoscope of them
+109 Causeway Puca           - the animals cut out of photographs (now sixteen) on the LED wall, each with a bright
+                              rim and a border of unlit LEDs so it reads against the causeway: one big animal
+                              changing column by column; two running along the causeway; one at the far end of the
+                              causeway tunnel; a heraldic pair face to face
+
+
+Vol. 9: The Evening Review (26 November 2026: new presets in the numbers the cuts left, then 115 on.
+Four scenes each, like Vols. 7 and 8)
+
+More from the Causeway
+12 Causeway Stampede        - the herd pouring out of the causeway tunnel at you, rings of five animals cut out of
+                              photographs growing as they come; the herd galloping along the causeway in three lanes
+                              under the approved slogans in big LEDs; flying low over the columns at sunset with a
+                              raven, a swan, an owl and an eagle crossing the sun; six animals running round a
+                              pumping speaker, changing column by column every fourth snare
+14 Causeway Chase           - the animals after each other on the LED wall, a new pair every fourth snare (the
+                              wolfhound after the hare, the fox after the cockerel, the eagle after the salmon, the
+                              cat after the raven): the chase across the causeway, the hunted one jinking on the
+                              snare; a duel face to face with an approved slogan in big LEDs between them; one
+                              animal huge, its outline running out across the wall in rings of light; the chase
+                              round the mouth of the causeway tunnel
+
+Marquees (Hex Marquee's family)
+21 Suit Marquee             - Hex Marquee dealt from a deck: the LED wall's pixels are spades, hearts, diamonds and
+                              clubs. The giant slogan in one suit; a giant suit beating like a heart with a slogan
+                              cut through it; two lines going opposite ways, red over bone. New scenes turn the
+                              board over card by card; a snare turns a scatter of cards right over
+23 Flip-Dot Marquee         - the flip-dot sign on the front of the bus: discs turning over column by column to
+                              spell the approved slogans; a big board scrolling; the departures wall, five boards
+                              each changing in its own time. A drop sweeps a band of discs over and repaints them
+58 Ribbon Marquee           - the LED ribbon boards round a stadium's tiers, each scrolling its own slogan its own
+                              way, the crowd's phone lights between; one ribbon twisted into a helix; lying on the
+                              pitch looking up, the tiers as rings round the night sky
+
+Celtic geometry, again (designs traced from J. Romilly Allen's 1904 drawings)
+61 Knotwork Deck            - Knotwork Wormhole lined with playing cards: Celtic card backs (knotwork, a triskele in
+                              the oval) and faces, turning over in a wave down the tunnel on every flash; the tunnel
+                              twisted into a spiral; unrolled into a wall of cards doing a card stunt; a
+                              kaleidoscope. An Ace spins at the far end; a drop deals a new colour of backs
+71 Kells Wormhole           - a writhing knotwork tunnel with friezes of real Celtic designs (the Newgrange triple
+                              spiral, Book of Kells roundels, cross-shaft interlace) in neon; a tunnel that changes
+                              shape every second flash; two wormholes orbiting each other; the knotwork as a
+                              spinning ball
+74 Metatron Pressure        - the flower of life drawing itself ring by ring like a compass; Metatron's cube
+                              snapping flat on every flash and turning away into 3D; pressure waves running out
+                              through the endless lattice; a tunnel of the lattice zooming in forever
+75 Flower of Life Dancefloor - every petal of the flower of life a light-up disco tile: the floor from above, in
+                              perspective under a mirror ball, cut into rings that click round like a lock, and the
+                              tiles come loose and spin. Kick: the centre; snare: a ring of light runs out
+81 HUD Kells                - HUD Ceili with real Celtic designs as the instruments: the Kells roundel as the
+                              gunsight, interlace scrolling up the side panels, lock-on brackets jumping to a spiral
+                              target on every flash; a radar sweep over the Newgrange slab; a vector scope drawing
+                              one design at a time; the square tunnel framed in interlace
+82 Celtic Hologram          - the traced designs as holograms: glass panels on a carousel round the Newgrange
+                              spiral; a neon grid floor with the Kells roundel as a striped setting sun; one design
+                              in six layers of colour that spread on the kick; shattered into hex shards
+115 Hypercolour Sleeve      - the hypercolour Aran knitting as a tunnel: down the sleeve with warm rings flowing
+                              away; the ribbed cuff end-on; a knitting machine knitting one of the Celtic designs
+                              into a Fair Isle panel; a kaleidoscope of cables
+
+Errortext, a page each (the new page paints in over the old one from the top, the way a real set did it; the
+header's page number and clock are live)
+86 Errortext P100 Index     - the front page: a cursor works down the index a flash at a time, keying each page
+                              number into the header; the ERRORTEXT logo huge, its blocks arriving one by one; the
+                              whole service as a wall of nine pages; and the page search, the header counting
+                              through the pages in green. On a drop every row takes a new colour
+87 Errortext P101 News      - four stories, a subpage each (RAVE CONFIRMED FOR THE BROWN MOUNTAIN, IMMERSION ON IN
+                              FRESHFORD SINCE 1997, MAN DROPS PENNY: SEARCH CONTINUES, SHEEP BLOCK ROAD OUTSIDE
+                              INISTIOGE), each typing itself out, then its picture developing block by block; the
+                              SIZE button; all four subpages at once; MIX. A drop boxes NEWSFLASH: SCENES AT THE
+                              BROWN MOUNTAIN across the page
+95 Errortext P160 Weather   - the map with the weather on it live: a rain band crossing the country with the bass,
+                              sun over Kilkenny, lightning on the snare; the map huge with a low coming in from the
+                              Atlantic; the towns typing in with wind bars that are the music's three bands; the
+                              five-day outlook (sun, cloud, rain, thunder, a cup of tea). STATUS RED on a drop
+96 Errortext P200 Sport     - the latest scores typing in like the old vidiprinter; racing from Gowran Park, six
+                              runners named after the approved slogans galloping across the page; the Soundsystem
+                              League table; and CALLAN v THOMASTOWN in giant blocks, a point every fourth snare.
+                              GOAL!!! on a drop
+97 Errortext P300 TV        - KILKENNY ONE with the NOW bar working down the evening; KILKENNY TWO and the radio
+                              (SPIN 103, FM 10MORE...), each station's meter one of the music's bands; TOP OF THE
+                              POTS, re-done every six flashes; and channel hopping, the picture rolling as the set
+                              changes channel
+98 Errortext P180 Travel    - ROADWATCH, a map of County Kilkenny with traffic moving with the bass and one road
+                              jammed; DEPARTURES, the statuses flicking over (23:59 THE BROWN MOUNTAIN: TRAIN!!!);
+                              LOST PROPERTY, and once the sheep is listed the sheep walks off across the page; and
+                              SAIL N RAIL, the boat crossing towards a striped lighthouse
+99 Errortext P190 Horoscopes - twelve signs over three pages, the sign in focus lit and its lucky BPM rolling like a
+                              fruit machine; the wheel of fortune, faster in a roll and flying on a drop; one sign
+                              in giant rainbow blocks; all twelve stepping up a row on every kick
+100 Errortext P400 Tonight's Hand - the party's deck of cards on teletext: five cards dealt face down and turned one
+                              per kick, the hand called (and for ten flashes after a drop a ROYAL FLUSH); one card
+                              huge, flipping every second flash; the whist drive results from Callan parish hall
+                              with the rules of Twenty-Five; the whole deck dealt face up
+
+Telly, again
+103 Fast Forward            - Rewind's worn tape with the remote in someone's hand: a nature programme, Wild
+                              Kilkenny (the puca's animals, from photographs), in PLAY, FF with the search bars,
+                              PAUSE juddering a frame on per kick, and SLOW. REWIND spirals it back on a drop
+116 Pick a Card             - the Saturday night magic show, taped off the telly: the fan (PICK A CARD), the cascade
+                              from hand to hand, IS THIS YOUR CARD? on a card the size of the screen, the ribbon
+                              spread turning over. A drop rewinds the trick
+117 Weather Board           - the forecast on the old magnetic board, every town in County Kilkenny: symbols slapped
+                              on with the kicks (FIERCE MILD), the wind round a low (I'M SURE THE WIND HAD CUT THE
+                              BOLLOCKS OFF YOU), the temperatures, the town forecasts (RAIN WITH A CHANCE OF TEA). A
+                              heatwave on the drop
+118 Jet Stream              - the jet stream racing in the forecasters' colours; down the eye of the storm in
+                              satellite infrared; the lightning map, a strike per snare; the barometer in the hall
+                              (a real one, from a photograph) swinging to STORMY with the bass. STATUS RED on a drop
+119 Newsroom                - the video wall (twelve stories, then one picture across all of them); the markets, a
+                              live chart of the bass, mids and tops; BREAKING BEAT in chrome slamming in; four of
+                              the animals interviewed down the line from four towns
+120 The Count               - the count centre with the approved slogans standing: the swingometer, the race to the
+                              quota (ELECTED), the map in hexagons with declarations sweeping it, the tally sheet. A
+                              drop elects one, with confetti
+121 Flash of Genius         - more Hamilton: the Hopf torus with its rainbow circles flowing, the gimbal (its middle
+                              ring swings flat on the drop), a grid of cubes all turning in a wave on each flash,
+                              his portrait as a field of turning arrows
+
+Gabba Gaeilge, mutated
+122 Gabba Engine            - Gabba Gaeilge as a machine: hazard-striped gears turning a tooth per kick round a
+                              triskele hub; eight pistons, each slamming to its own part of the music; the press
+                              stamping a slogan into a plate, red-hot, sparks on the snare
+123 Gabba Cubes             - Gabba Gaeilge in 3D: cubes whose faces are its panels (triskele, hazard tape, a
+                              slogan): one big cube tumbling; eight turning in a wave; inside the cube, the room
+                              turning round you
+124 Gabba Kaleidoscope      - Gabba Gaeilge through a kaleidoscope: folded six ways and stomping round; three ways
+                              and twisted into a spiral pouring outward; mirrored into a wallpaper. A plate in the
+                              middle keeps the slogan readable
+
+The deck of cards (the party's theme). Also dealt into Handbag Kaleidoscope, Causeway Slogans, Turbine Mandala,
+Turbine Beasts, Suit Marquee, Knotwork Deck, Pick a Card and Errortext P400, with 52 pickup on the drop in Slogan
+Stack, Slogan Wormhole and Murmuration Wordmarks. The cards are cut from an 1860s hand-coloured deck in the British
+Museum
+125 Solitaire Win           - the end of a game of patience on a 90s PC: real cards leave the four piles of kings on
+                              the kick and bounce down the screen in the old jerky steps, each leaving a trail of
+                              copies of itself; green baize, neon, four cascades mirrored, and the trails pouring
+                              into a turning tunnel. Snare: every card in the air flips over. Drop: cards leave
+                              twice as fast, trails go rainbow
+126 House of Cards          - a house of real cards on the card table, five storeys, forty cards, going up a card at
+                              a time on the kicks and snares through the breakdown; the drop brings it down and the
+                              dealer starts again (if no drop comes, it stands about fifteen seconds and falls
+                              anyway). The table under its lamp; neon with a reflection in black glass; four houses
+                              point to point as a kaleidoscope; close on the top storeys
 
 
 Not in this set
@@ -316,9 +521,10 @@ Three things are layered over the Vol. 4 presets, and over many of the earlier o
 - Phrases: about every 8 seconds, on a beat, the preset changes mode: the tunnel reverses, the
   spin may flip, and the picture switches between normal, mirrored, four-way mirrored and a
   rotating six-fold kaleidoscope. So one preset never sits still for its 30 seconds.
-Slogan Towers and Turbine Mandala keep their trails short or off so text and edges stay crisp.
 To tune a preset, change its amp=dict(...) line in build_presets4.py (decay = trail length,
-zoom = tunnel speed, spin, hue = rainbow drift in the trails, punch, modes).
+zoom = tunnel speed, spin, hue = rainbow drift in the trails, punch, modes). Pixel Riot, Slogan Towers,
+Turbine Mandala and Liquid Mosh were rebuilt as scene presets in the evening review (build_presets9c.py) and no
+longer use this layer.
 
 
 HOW THE MELTING WORKS
@@ -333,6 +539,8 @@ YOUR OWN IMAGES
 ---------------
 Replace textures/user1.png to user4.png with your own picture (same file name). A square PNG
 about 1024 x 1024 with the artwork on a transparent or black background works best.
+The pack ships with four traced pictures in those files (a stag, a stiletto, a Testarossa and a hare, printed in
+three inks); the old ring logos are in the backup folders and the git history.
 
 
 IF SOMETHING LOOKS WRONG
@@ -355,14 +563,16 @@ sparse, so the pack flashes more often than it used to but never faster than tha
 lands inside the half-second after a flash still punches, at about half strength. Snare, hat and
 roll reactions are kept local (slices, flecks, outlines).
 Measured, not just designed: with a real jungle track playing (breakdown, drop and 9 seconds of
-groove), every one of the 114 presets came in at 2 or fewer full-screen flashes in its busiest second,
+groove), every one of the 114 presets the pack had then came in at 2 or fewer full-screen flashes in its busiest second,
 counting any rise and fall of at least 10% of full white in the whole-screen brightness. The Vol. 7 and
 Vol. 8 presets start in a random scene, so each of their 241 scenes was also measured on its own: all at 2
 or fewer. (That second pass found scenes over the limit in five presets, which were then changed: Fairy
 Lights, Stamp Album, Parish Hall Disco, Closedown and Bog Paint.)
 After the 26 November review every new or changed preset was measured again: the three Causeway presets
 scene by scene, Salmon of Knowledge, Puca Morph, Lotto Drum (scene by scene), Handbag Kaleidoscope and the
-presets using the new photo sprites and lettering. All at 2 or fewer.
+presets using the new photo sprites and lettering. All at 2 or fewer. The same again after the evening review:
+every one of the 32 new presets and every reworked one, scene by scene where it has scenes (the 52 pickup and
+the other drop effects measured across a drop). All at 2 or fewer; about a third of the scenes sit right at 2.
 That is one section of one track (presets 01-84 measured on 25 November 2026, 85-114 on 26 November). To
 repeat it on any track: "Source (for tinkering)/mactest/flash.sh" for whole presets and "modeflash.sh" for
 single scenes.
@@ -374,13 +584,32 @@ FOR TINKERING
 "Source (for tinkering)" has the Python that generated everything:
   textures.py ... textures4.py              - drew the Vol. 1-4 textures and distance-field atlases (on Linux;
                                               some cells have since been redrawn on the Mac, see below)
-  build_presets.py ... build_presets8.py    - write the .milk files (5 = Vols 5 and 6, 6 = Vol. 7, 7a/7b/7c =
+  build_presets.py ... build_presets9k.py   - write the .milk files (5 = Vols 5 and 6, 6 = Vol. 7, 7a/7b/7c =
                                               Vol. 8, 8 = the Causeway crosses; the shared beat engine and the reaction layer every preset
                                               gets are in build_presets.py). Run one with part of a preset's name
                                               to rebuild just that preset:  python3 build_presets6.py Teapots
+                                              The evening review's builders: 9b = 12, 14 (Causeway animals);
+                                              9c = 21, 23, 58 and the reworked 29, 33, 34, 35; 9d = 61, 71, 74, 75,
+                                              81, 82, 115; 9e = the Errortext pages (86, 87, 95-100); 9f = 103,
+                                              116-121; 9g = 20, 26, 113, 114, 122-124; 9k = 125, 126. Each preset is
+                                              made by exactly one builder.
+  photo_tiles.py, places.py, photo_beasts.py, cards.py
+                                            - shader helpers for the photo atlases (Good Room and tech; places,
+                                              stones and saints; the sixteen animals; the deck of cards). Each one's
+                                              docstring lists what is in every cell
+  photo tools/                              - how the photographs were found on Wikimedia Commons and cut out
+                                              (search, previews, download with the licence checked, crop, mask), and
+                                              retouch.swift, which painted out the maker's names. photo_tools/ has
+                                              the hand masks and the colour atlas tool used for the places
+  make_cards.swift                          - cuts the playing cards out of the museum scans into bc_cards.png
+  make_tvwords.swift                        - the telly variants' lettering and the Kilkenny towns (bc_tvwords,
+                                              bc_tvtowns)
+  landgrid.swift                            - cuts the land in a satellite picture into teletext blocks (the
+                                              Errortext weather map)
   make_signs.swift                          - draws textures/bc_signs.png on the Mac (200 BPM speed sign,
                                               NO MINK sign, mink outline, NO MINK plate)
-  make_bogtext.swift                        - draws textures/bc_ttx.png: the Errortext pages. Pages are written
+  make_bogtext.swift                        - draws textures/bc_ttx.png and bc_ttx2.png (the page-a-preset pages,
+                                              86-100): the Errortext pages. Pages are written
                                               as plain lines of text with colour tags; edit the wording there,
                                               run it, and the presets pick up the new pages.
   SLOGANS.txt (pack root)                   - THE MASTER LIST: the approved slogans every slogan preset uses, the
@@ -391,7 +620,8 @@ FOR TINKERING
                                               viewers' letters, quotes). Edit the lists of lines at the top and run it.
   rebuild_slogans.py                        - rebuilds the slogan presets after the number of slogans changes
   make_sdf.swift                            - redraws cells of the distance-field atlases on the Mac (the placards,
-                                              and the outlines of the traced fashion items)
+                                              the outlines of the traced items, and bc_sdf_cards: the four suits, a
+                                              blank card and A K Q J)
   make_glyphs.swift                         - draws textures/bc_glyphs.png: digits, letters and symbols one to a
                                               cell, for numbers that change while a preset runs (lotto balls,
                                               scoreboards, counters).

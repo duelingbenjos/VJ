@@ -274,12 +274,14 @@ shader_body
 @preset("58 Ribbon Marquee", nmodes=3, every=12, init=["rb=0;"],
         frame=["rb=rb+(0.16+0.25*energy+0.9*rush+0.5*flash)*dt; q31=rb;", SLOW_MIX % "1.6"])
 def p58():
-    warp = H_SLOGANS + H_HASH + H_HSV + H_ROT + HEX + """float3 bc_rib(float2 st, float H, float W, float N, float w, float3 ink, float3 inkB, float neg)
+    warp = H_SLOGANS + H_HASH + H_HSV + H_ROT + HEX + """float3 bc_rib(float2 st, float H, float W, float N, float w, float3 ink, float3 inkB, float neg, float per)
 {
     float4 hx = bc_hexc(st * N);
     float2 k = hx.zw / N;
     float u = k.x / W;
-    float wi = floor(u) * 3.0 + w;
+    float fu = floor(u);
+    fu = lerp(fu, fu - per * floor(fu / max(per, 1.0)), step(0.5, per));
+    float wi = fu * 3.0 + w;
     wi = wi - NSLOG * floor(wi / NSLOG);
     float lit = step(0.5, bc_slogans(float2((frac(u) - 0.5) * 1.08, k.y / H), wi));
     lit = lerp(lit, 1.0 - lit, neg);
@@ -324,7 +326,7 @@ shader_body
         float onb = step(abs(hy - yc), 0.21);
         float dirn = lerp(1.0, -1.0, step(0.5, frac(fi * 0.5)));
         float3 ink = lerp(lerp(iA, iB, step(0.5, fi)), iC, step(1.5, fi));
-        float3 rb = bc_rib(float2(sa + q31 * dirn * (1.0 + 0.3 * fi), yc - hy), 0.42, 1.7952, 50.0, wb + fi * 7.0, ink, lerp(iC, iA, step(0.5, fi)), sn * step(abs(snt - fi), 0.5));
+        float3 rb = bc_rib(float2(sa + q31 * dirn * (1.0 + 0.3 * fi), yc - hy), 0.42, 1.7952, 50.0, wb + fi * 7.0, ink, lerp(iC, iA, step(0.5, fi)), sn * step(abs(snt - fi), 0.5), 7.0);
         float rim = smoothstep(0.012, 0.0, abs(abs(hy - yc) - 0.215));
         s0 = lerp(s0, rb, onb);
         s0 += ink * rim * (0.35 + 0.65 * q1);
@@ -353,7 +355,7 @@ shader_body
         float th = a + 6.28318 * n;
         float v = p.y - th / 6.28318 * Ph;
         float on = step(abs(v), 0.17) * hit;
-        float3 rb = bc_rib(float2(th * Rh * lerp(-1.0, 1.0, bk), -v), 0.34, 1.36, 62.0, wb + 3.0, lerp(iA, iB, step(0.5, frac(n * 0.5))), iC, sn);
+        float3 rb = bc_rib(float2(th * Rh * lerp(-1.0, 1.0, bk), -v), 0.34, 1.36, 62.0, wb + 3.0, lerp(iA, iB, step(0.5, frac(n * 0.5))), iC, sn, 0.0);
         s1 = lerp(s1, rb * lerp(0.35, 1.0, bk), on);
         s1 += lerp(iA, iB, step(0.5, frac(n * 0.5))) * smoothstep(0.010, 0.0, abs(abs(v) - 0.172)) * hit * lerp(0.3, 1.0, bk) * (0.4 + 0.6 * q1);
         bk += 1.0;
@@ -371,7 +373,7 @@ shader_body
         float dirn = lerp(1.0, -1.0, step(0.5, frac(fk * 0.5)));
         float onr = step(abs(rr - rc), 0.04);
         float3 ink = lerp(lerp(iA, iB, step(0.5, frac(fk * 0.5))), iC, step(1.5, fk) * step(fk, 2.5));
-        float3 rb = bc_rib(float2(pa * rc + q31 * dirn * 0.5, -(rr - rc)), 0.18, W, 220.0, wb + fk * 5.0, ink, iC, sn * step(abs(snt - fk), 0.5));
+        float3 rb = bc_rib(float2(pa * rc + q31 * dirn * 0.5, -(rr - rc)), 0.18, W, 220.0, wb + fk * 5.0, ink, iC, sn * step(abs(snt - fk), 0.5), nc);
         s2 = lerp(s2, rb, onr);
         s2 += ink * smoothstep(0.004, 0.0, abs(abs(rr - rc) - 0.042)) * (0.35 + 0.65 * q1);
         fk += 1.0;
@@ -388,7 +390,7 @@ shader_body
 
 # ================================================================= 29 Pixel Riot
 # Rainbow pixel blocks making pictures: a slogan, one of sixteen animals in its own tones (cut from photographs,
-# photo_beasts.py), a Celtic symbol (triskele, triquetra, high cross, flower of life, tree, Brigid's cross, knot),
+# photo_beasts.py), a Celtic symbol (triskele, triquetra, high cross, tree of life, Brigid's cross),
 # three slogans stacked, a piece of Y2K tech and a Kilkenny dolmen (Kilmogue or Brownshill), both cut from
 # photographs (photo_tiles.py, photo_beasts.py); lettering in fine blocks, the rest chunkier. Benji: "the transitions suck, they feel rushed and not
 # integrated". Now a picture holds for ten capped flashes (or until a drop) and the next one arrives over two
@@ -410,7 +412,8 @@ def p29():
     float v = bc_btone(p / 0.54, floor(h * 15.999));
     float dv = bc_bthing(p / float2(0.62, 0.62), 1.0 + step(0.5, h));
     float tv = bc_ph_tech(p / 0.56, floor(h * 7.999));
-    float s2 = smoothstep(0.46, 0.54, bc_celtic(p / 0.54, floor(h * 6.999)));
+    float ci = floor(h * 4.999);
+    float s2 = smoothstep(0.46, 0.54, bc_celtic(p / 0.54, ci + step(2.5, ci)));
     float ry = floor((p.y + 0.255) / 0.17);
     float wb = w + ry * 7.0;
     wb = wb - NSLOG * floor(wb / NSLOG);

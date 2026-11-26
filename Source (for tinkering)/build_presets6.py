@@ -1563,8 +1563,8 @@ def p79():
     col = lerp(col, gold, step(abs(bd + 0.046), 0.0025) + step(abs(bd), 0.0025));
     float sz = 0.36 * (1.0 + 0.04 * q1);
     float pk = floor(q31 * 0.25);
-    float d0 = bc_celtic(bc_rot(c, 0.0) / sz, pk - 8.0 * floor(pk / 8.0));
-    float d1 = bc_celtic(c / sz, pk + 1.0 - 8.0 * floor((pk + 1.0) / 8.0));
+    float d0 = bc_celtic(bc_rot(c, 0.0) / sz, pk - 7.0 * floor(pk / 7.0));
+    float d1 = bc_celtic(c / sz, pk + 1.0 - 7.0 * floor((pk + 1.0) / 7.0));
     float md = lerp(d0, d1, smoothstep(0.7, 1.0, frac(q31 * 0.25)));
     float3 med = lerp(lerp(lapis, verd, step(0.5, frac(md * 9.0 - q31 * 0.5))), redl, step(0.5, frac(md * 4.5 + 0.25)));
     float3 carpet = lerp(col, med * glowk, smoothstep(0.16, 0.20, md) * step(length(c), 0.21));
@@ -1888,7 +1888,7 @@ def p84():
     float3 prev = tex2D(sampler_main, fc / aspect.xy + float2(0.5, 0.5)).xyz;
     prev = lerp(prev, prev.yzx, 0.05) * 0.978;
     float pk = floor(q10 / 8.0);
-    float sd = bc_celtic(bc_rot(c - float2(0.12 * sin(q11 * 0.7), 0.06 * cos(q11 * 0.9)), q11 * 0.5) / (0.22 * (1.0 + 0.2 * q1)), pk - 8.0 * floor(pk / 8.0));
+    float sd = bc_celtic(bc_rot(c - float2(0.12 * sin(q11 * 0.7), 0.06 * cos(q11 * 0.9)), q11 * 0.5) / (0.22 * (1.0 + 0.2 * q1)), pk - 7.0 * floor(pk / 7.0));
     float3 col = max(prev, bc_hsv(q11 * 0.07 + q24 * 0.3, 0.85, 1.0) * (smoothstep(0.47, 0.53, sd) + 0.6 * smoothstep(0.04, 0.0, abs(sd - 0.36))));
     col = max(col, bc_hsv(q11 * 0.05 + 0.5, 0.8, 0.5) * smoothstep(0.012, 0.0, abs(length(c) - 0.27 - 0.02 * q1)));
     float3 pg = bc_page(float2(c.x / 0.75 + 0.5, c.y / 0.5625 + 0.5), 2.0, 2.0, 99.0);
