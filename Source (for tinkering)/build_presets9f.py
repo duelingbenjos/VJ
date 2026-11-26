@@ -24,7 +24,7 @@ photograph (ARTWORK SOURCES.txt)."""
 import os
 import build_presets6 as V7
 from build_presets6 import *          # preset, MODEW, comp_k, C0, the H_ helpers and the atlases
-from build_presets import H_SLOGANS, COMP_POST
+from build_presets import H_SLOGAN_LIST as H_SLOGANS, COMP_POST   # Weather Board, Newsroom and The Count show their lists
 from build_presets3 import sdf_fn
 from build_presets7a import H_NUM, H_STR, H_EIRE
 
@@ -77,6 +77,72 @@ H_SEG = """float bc_seg(float2 p, float2 a, float2 b)
     return length(pa - ba * h);
 }
 """
+# County Kilkenny for Weather Board (26 Nov evening: "keep it geographically accurate"). textures/bc_tvkk.png is
+# the county (red) and the rest of Ireland (green) from Natural Earth's admin-1 boundaries (public domain), cut by
+# "photo tools/kk_map_fill.swift": 1024 px square, 0.80 degrees of latitude across, centred on 52.575 N 7.27 W, x
+# scaled by cos(latitude). On screen the board is 0.80 units per degree, centred at (-0.20, 0). The towns sit at
+# their real coordinates (Wikipedia); the Brown Mountain is the hill the Kilmogue portal tomb stands on.
+H_KK = """sampler sampler_fc_bc_tvkk;
+float2 bc_kk(float2 c)
+{
+    float2 t = (c - float2(-0.20, 0.0)) / 0.64 + float2(0.5, 0.5);
+    float inb = step(0.0, t.x) * step(t.x, 1.0) * step(0.0, t.y) * step(t.y, 1.0);
+    float fade = smoothstep(0.0, 0.16, min(min(t.x, 1.0 - t.x), min(t.y, 1.0 - t.y)));
+    float2 m = tex2D(sampler_fc_bc_tvkk, t).xy;
+    return float2(m.x, max(m.x, m.y * fade)) * inb;
+}
+"""
+KK_LATC, KK_LONC, KK_S, KK_CX = 52.575, -7.27, 0.80, -0.20
+# bc_tvtowns cell: (latitude, longitude)
+KK_TOWNS = {0: (52.55, -7.3833), 1: (52.5264, -7.1372), 3: (52.806, -7.21), 4: (52.54, -6.955), 8: (52.7203, -7.5826),
+            9: (52.2956, -7.2594), 11: (52.6506, -7.2514), 12: (52.405, -7.29)}
+def kk_pos(cell):
+    import math
+    lat, lon = KK_TOWNS[cell]
+    return (KK_CX + (lon - KK_LONC) * math.cos(math.radians(KK_LATC)) * KK_S, (KK_LATC - lat) * KK_S)
+# the board's magnets in the order they go up, and which side of the magnet each label sits (checked for overlaps)
+KK_BOARD = [(3, "b"), (8, "b"), (11, "r"), (0, "l"), (4, "a"), (1, "b"), (12, "r"), (9, "r")]
+
+
+def kk_magnets():
+    n = len(KK_BOARD)
+    out = []
+    for i, (cell, side) in enumerate(KK_BOARD):
+        x, y = kk_pos(cell)
+        dx, dy = {"b": (0.0, 0.048), "a": (0.0, -0.048), "r": (0.105, 0.0), "l": (-0.105, 0.0)}[side]
+        out.append("""    {
+        float ni = q2 - ((q2 - %(i)d.0) - %(n)d.0 * floor((q2 - %(i)d.0) / %(n)d.0));
+        float ok = step(%(i)d.0, q2);
+        float ty = lerp(floor(bc_hash(float2(ni, 3.7)) * 4.99), 0.0, heat);
+        float fresh = step(q2 - 0.5, ni);
+        float2 mpos = float2(%(x).4f, %(y).4f);
+        float sc = 0.034 * (1.0 + 0.6 * fresh * q1);
+        float4 sh = bc_wx((c - mpos - float2(0.005, 0.007) * (1.0 + 3.0 * fresh * q1)) / sc, ty, q11);
+        s0 = lerp(s0, s0 * 0.55, sh.w * ok);
+        float4 mg = bc_wx((c - mpos) / sc, ty, q11);
+        s0 = lerp(s0, mg.xyz, mg.w * ok);
+        float2 lq = (c - mpos - float2(%(dx).3f, %(dy).3f)) / float2(0.14, 0.034);
+        s0 = lerp(s0, float3(0.96, 0.96, 0.92), step(abs(lq.x), 0.52) * step(abs(lq.y), 0.62) * ok * 0.85);
+        s0 = lerp(s0, float3(0.05, 0.08, 0.15), bc_tvtowns(lq, %(cell)d.0) * ok);
+    }
+""" % {"i": i, "n": n, "x": x, "y": y, "dx": dx, "dy": dy, "cell": cell})
+    return "".join(out)
+
+
+def kk_temps():
+    out = []
+    for j, cell in enumerate([3, 8, 11, 1, 9, 4]):
+        x, y = kk_pos(cell)
+        out.append("""    {
+        float2 tp = float2(%(x).4f, %(y).4f);
+        float tt = 0.42 + 0.22 * sin(tp.x * 6.0 + q31 * 0.6) * cos(tp.y * 7.0 - q31 * 0.4) + 0.25 * (q22 - 0.5) - 0.45 * tp.y + 0.35 * heat;
+        float4 tr = bc_temp((c - tp) / 0.032, clamp(floor(4.0 + tt * 22.0), 0.0, 99.0), lerp(float3(0.15, 0.30, 0.85), float3(0.92, 0.25, 0.10), saturate(tt * 1.6 - 0.3)));
+        s2 = lerp(s2, tr.xyz, tr.w);
+    }
+""" % {"x": x, "y": y})
+    return "".join(out)
+
+
 # Ireland, from Errortext's weather map, sampled smoothly and softened, for maps that should not look like teletext
 H_EIRS = """sampler sampler_fc_bc_ttx;
 float bc_eir1(float2 p)
@@ -426,44 +492,31 @@ float4 bc_temp(float2 p, float v, float3 c0)
 
 
 # ================================================================= 117 Weather Board
-# The forecast the way it used to be done: a board with the country on it and magnetic symbols slapped on by hand.
-# Every town on it is in County Kilkenny. Modes: the board, a new symbol slapped on with each kick (ten towns,
-# labelled), the big one for the day on the right with FIERCE MILD; the wind, arrows streaming round a low
+# The forecast the way it used to be done: a board with the county on it and magnetic symbols slapped on by hand.
+# Modes: the board, County Kilkenny (its real outline, the neighbouring counties pale round it), a new symbol slapped
+# on with each kick at eight towns, each where it really is and labelled; the big one for the day on the right with
+# FIERCE MILD; the wind, arrows streaming round a low
 # (I'M SURE THE WIND HAD CUT THE BOLLOCKS OFF YOU); the temperatures, a warm-and-cold map that breathes with the
 # music; and the town forecasts, eight towns a page, one line updating with each kick, RAIN WITH A CHANCE OF TEA.
 # kick: the latest magnet thumps on; snare: gusts; hats: the rain glints. drop: a heatwave. Every symbol is
 # a sun and the board goes warm until the fourth flash.
 @preset("117 Weather Board", nmodes=4, every=12, init=["wb=0;"], frame=["wb=wb+(0.12+0.2*energy+0.4*flash)*dt; q31=wb;"])
 def p117():
-    warp = H_EIRS + H_TOWNS + H_SLOGANS + H_GLYPH + H_NUM + H_WX + H_TVW + H_HASH + H_HSV + """shader_body
+    warp = H_EIRS + H_KK + H_TOWNS + H_SLOGANS + H_GLYPH + H_NUM + H_WX + H_TVW + H_HASH + H_HSV + """shader_body
 {
 """ + C0 + MODEW(4) + """    float heat = step(q30, 3.5);
     float2 mp = (c - float2(-0.36, -0.265)) / float2(0.36, 0.53);
     float land = bc_eirs(mp);
     float landS = bc_eirs(mp - float2(0.030, 0.016));
-    // ---- 0: the magnetic board
+    // ---- 0: the magnetic board, County Kilkenny
+    float2 kk = bc_kk(c);
+    float2 kkS = bc_kk(c - float2(0.010, 0.007));
     float3 board = float3(0.62, 0.78, 0.90) * (0.92 + 0.08 * tex2D(sampler_noise_hq, c * 2.0).x);
     board *= 1.0 - 0.06 * step(0.96, max(frac(c.x * 10.0), frac(c.y * 10.0)));
-    board = lerp(board, board * 0.72, landS * (1.0 - land));
-    float3 s0 = lerp(board, float3(0.42, 0.72, 0.30), land);
-    float fi = 0.0;
-    for (int i = 0; i < 6; i++)
-    {
-        float ni = q2 - ((q2 - fi) - 6.0 * floor((q2 - fi) / 6.0));
-        float ok = step(fi, q2);
-        float ty = lerp(floor(bc_hash(float2(ni, 3.7)) * 4.99), 0.0, heat);
-        float fresh = step(q2 - 0.5, ni);
-        float2 mpos = float2(-0.36 + 0.36 * (0.30 + 0.38 * frac(fi * 0.618 + 0.2)), -0.265 + 0.53 * (0.10 + 0.135 * fi));
-        float sc = 0.042 * (1.0 + 0.6 * fresh * q1);
-        float4 sh = bc_wx((c - mpos - float2(0.005, 0.007) * (1.0 + 3.0 * fresh * q1)) / sc, ty, q11);
-        s0 = lerp(s0, s0 * 0.55, sh.w * ok);
-        float4 mg = bc_wx((c - mpos) / sc, ty, q11);
-        s0 = lerp(s0, mg.xyz, mg.w * ok);
-        float tw = bc_tvtowns((c - mpos - float2(0.0, 0.056)) / float2(0.16, 0.040), fi);
-        s0 = lerp(s0, float3(0.05, 0.08, 0.15), tw * ok);
-        fi += 1.0;
-    }
-    float tyn = lerp(floor(bc_hash(float2(q2, 3.7)) * 4.99), 0.0, heat);
+    float3 s0 = lerp(board, float3(0.70, 0.76, 0.64), kk.y);
+    s0 = lerp(s0, s0 * 0.62, kkS.x * (1.0 - kk.x));
+    s0 = lerp(s0, float3(0.42, 0.72, 0.30) * (0.94 + 0.10 * tex2D(sampler_noise_hq, c * 3.0).x), kk.x);
+""" + kk_magnets() + """    float tyn = lerp(floor(bc_hash(float2(q2, 3.7)) * 4.99), 0.0, heat);
     float4 bigm = bc_wx((c - float2(0.25, -0.10)) / (0.085 * (1.0 + 0.10 * q1)), tyn, q11);
     s0 = lerp(s0, bigm.xyz, bigm.w);
     float4 bt = bc_temp((c - float2(0.25, 0.07)) / 0.058, 9.0 + floor(q22 * 6.0) + 8.0 * heat, float3(0.92, 0.25, 0.10));
@@ -501,18 +554,10 @@ def p117():
     tc = lerp(tc, float3(1.00, 0.85, 0.15), saturate(tv * 3.0 - 1.6));
     tc = lerp(tc, float3(1.00, 0.30, 0.10), saturate(tv * 3.0 - 2.3));
     float iso = smoothstep(0.08, 0.03, abs(frac(tv * 10.0 + 0.5) - 0.5));
-    float3 s2 = lerp(float3(0.08, 0.13, 0.26), tc * (1.0 - 0.30 * iso), land);
-    s2 = lerp(s2, float3(0.08, 0.13, 0.26) * 1.4, landS * (1.0 - land) * 0.5);
-    float fj = 0.0;
-    for (int i2 = 0; i2 < 5; i2++)
-    {
-        float2 tp = float2(-0.36 + 0.36 * (0.35 + 0.30 * bc_hash(float2(fj, 5.1))), -0.265 + 0.53 * (0.18 + 0.15 * fj));
-        float tt = 0.42 + 0.22 * sin(tp.x * 6.0 + q31 * 0.6) * cos(tp.y * 7.0 - q31 * 0.4) + 0.25 * (q22 - 0.5) - 0.45 * tp.y + 0.35 * heat;
-        float4 tr = bc_temp((c - tp) / 0.032, clamp(floor(4.0 + tt * 22.0), 0.0, 99.0), lerp(float3(0.15, 0.30, 0.85), float3(0.92, 0.25, 0.10), saturate(tt * 1.6 - 0.3)));
-        s2 = lerp(s2, tr.xyz, tr.w);
-        fj += 1.0;
-    }
-    float4 bs = bc_wx((c - float2(0.25, -0.06)) / 0.09, lerp(4.0, 0.0, heat), q11);
+    float3 s2 = lerp(float3(0.08, 0.13, 0.26), tc * 0.30, kk.y);
+    s2 = lerp(s2, s2 * 0.55, kkS.x * (1.0 - kk.x));
+    s2 = lerp(s2, tc * (1.0 - 0.30 * iso), kk.x);
+""" + kk_temps() + """    float4 bs = bc_wx((c - float2(0.25, -0.06)) / 0.09, lerp(4.0, 0.0, heat), q11);
     s2 = lerp(s2, bs.xyz, bs.w);
     s2 = lerp(s2, float3(1.0, 0.95, 0.85), bc_slogans((c - float2(0.25, 0.12)) / float2(0.42, 0.105), """ + slogan("FIERCE MILD") + """));
     // ---- 3: the town forecasts

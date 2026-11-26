@@ -176,6 +176,9 @@ Ireland from space (the Errortext weather     Public domain  File:Ireland (MODIS
   maps' coastline, cut to teletext blocks)
 aneroid barometer (Jet Stream; the maker's    Public domain  File:Negus Aneroid barometer.png
   name painted out)
+County Kilkenny and its neighbours (Weather Board's map, textures/bc_tvkk.png): the county boundaries from Natural
+Earth's admin-1 states and provinces, 1:10m (public domain, naturalearthdata.com), filled by "photo tools/kk_map_fill.swift".
+The towns are placed at their coordinates on Wikipedia.
 The ninety-nine and the ceili props (textures/bc_99.png: the 99 composed from three photographs, the Flake pushed in
 under the swirl, the cone's hidden tip continued from its own wafer; textures/bc_ceili.png. Ninety-Nine, Neo-Rave Ceili)
 the wafer cone                               Public domain  File:Ice cream in cornet with chocolate chip sprinkling, from Joe's Ice Cream Parlour, St Helen's Road, Swansea, Wales.jpg

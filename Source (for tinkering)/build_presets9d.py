@@ -557,30 +557,13 @@ float bc_aranrel(float2 kid)
 # knitting a Fair Isle panel whose motif is one of the traced Celtic designs (a new one every eight flashes), the new
 # rows warm behind the carriage; and a six-fold kaleidoscope of cables. The warmth is kept frame to frame in the warp
 # shader (it flows down the sleeve, swirls round the cuff, rises with the knitting) and the comp shader knits.
-# kick: a warm ring enters the sleeve (a warm spot at the carriage). snare: a handprint. hats: sparks. rolls: the
+# kick: a warm ring enters the sleeve (a warm spot at the carriage). snare: a warm streak spirals along the knit
+# (it was a handprint until the 26 Nov evening review: "weird" in the sleeve). hats: sparks. rolls: the
 # whole tube warms in bands. drop: everything flushes hot in a new pair of colours.
 @preset("115 Hypercolour Sleeve", nmodes=4, every=12, init=["kn=0;"],
         frame=["sv=0.035+0.05*energy+0.20*flash+0.4*drop; kn=kn+sv*dt; q31=kn; q32=sv*dt;"])
 def p115():
-    warp = H_HASH + H_ROT + """float bc_hand(float2 p)
-{
-    float d = length((p - float2(0.0, 0.16)) * float2(1.0, 0.85)) - 0.30;
-    float fi = 0.0;
-    for (int i = 0; i < 4; i++)
-    {
-        float a = -0.26 + 0.17 * fi;
-        float2 b = float2(-0.23 + 0.155 * fi, -0.05);
-        float2 dir = float2(sin(a), -cos(a));
-        float t = clamp(dot(p - b, dir), 0.0, 0.36 + 0.07 * (1.0 - abs(fi - 1.5) / 1.5));
-        d = min(d, length(p - b - dir * t) - 0.068);
-        fi += 1.0;
-    }
-    float2 tb = float2(0.24, 0.12);
-    float2 td = float2(0.80, -0.60);
-    d = min(d, length(p - tb - td * clamp(dot(p - tb, td), 0.0, 0.30)) - 0.075);
-    return smoothstep(0.02, -0.02, d);
-}
-shader_body
+    warp = H_HASH + H_ROT + """shader_body
 {
 """ + C0 + MODEW(4) + """    float2 sc = c * lerp(1.0, 0.972, m0) + float2(0.0, q32 * 0.82 * 1.0) * m2;
     sc = bc_rot(sc, 0.025 * m1);
@@ -594,9 +577,10 @@ shader_body
     float kick = lerp(smoothstep(0.035, 0.0, abs(r - 0.42)), smoothstep(0.07, 0.02, length(c - float2(cx, 0.20))), m2);
     kick = lerp(kick, smoothstep(0.08, 0.02, r), m3);
     heat = max(heat, kick * q1 * 0.85);
-    float2 hc = float2((bc_hash(float2(q20, 1.0)) - 0.5) * 0.8, (bc_hash(float2(q20, 2.0)) - 0.5) * 0.36);
-    float2 hq = bc_rot(c - hc, (bc_hash(float2(q20, 3.0)) - 0.5) * 1.2) / 0.18;
-    heat = max(heat, bc_hand(hq) * step(0.55, q19) * 0.95);
+    float sdir = lerp(1.0, -1.0, step(0.5, bc_hash(float2(q20, 5.0))));
+    float spir = frac(atan2(c.y, c.x) * 0.4774648 * sdir + log(r + 0.05) * 1.6 - q11 * 0.6 + bc_hash(float2(q20, 1.0)));
+    float lane = lerp(step(0.86, spir), smoothstep(0.03, 0.0, abs(c.y - 0.20 + (bc_hash(float2(q20, 2.0)) - 0.5) * 0.3)), m2);
+    heat = max(heat, lane * step(0.55, q19) * 0.85);
     heat = max(heat, step(0.9975, bc_hash(floor(c * 62.0) + float2(q28, 0.0))) * step(0.5, q21) * 0.9);
     heat = max(heat, smoothstep(0.02, 0.0, abs(c.y - 0.20)) * smoothstep(0.10, 0.0, abs(c.x - cx)) * 0.75 * m2);
     heat = max(heat, step(0.6, frac(r * 9.0 - q11 * 2.0)) * saturate(q25 - 0.4) * 0.7 * (1.0 - m2));

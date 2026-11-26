@@ -9,7 +9,10 @@ The slogan presets (Slogan Stack, Slogan Towers, Slogan Wormhole, Hazard Halo, S
 Canyon, Hex Marquee, Pixel Riot, Murmuration Wordmarks, Ogham Matrix, Errortext P303, Neo-Rave Ceili's
 placards, Salmon of Knowledge, the bar along the bottom of Silage Bale Monogram, the three Causeway presets and
 the slogan presets added in the evening review) take their lines ONLY from the APPROVED
-SLOGANS list below, in that order. To change them:
+SLOGANS list below. Since the evening review they show ONE slogan at a time: each preset picks a line when it
+comes on and keeps it until a drop (every slot of a stack or marquee says the same line). Errortext P303, Weather
+Board, Newsroom and The Count still go through the list. Presets where the picture is the point (Heel Storm, Pixel
+Riot, Liquid Mosh, the Causeway animals, the Gabba mutations, Runway at Newgrange) have no slogans. To change them:
   1. Edit the list: one slogan per line, up to 48. Lines starting with # are ignored.
      To pick the lettering for one line, end it with @ and a Mac font name, e.g.  LET'S GO  @Didot-Bold
   2. In Terminal, from the "Source (for tinkering)" folder, run

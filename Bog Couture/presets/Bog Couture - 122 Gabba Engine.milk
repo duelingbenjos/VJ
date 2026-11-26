@@ -116,163 +116,159 @@ per_frame_37=q1=flash; q2=bcount; q3=sbass; q4=travel; q5=rnd; q6=treb_att; q7=i
 per_frame_38=msw=min(1,isstrobe*above(scount-mdc,9.5)+isdrop); mdp=if(msw,md,mdp);
 per_frame_39=md=if(msw,md+1+int(rand(2)),md); md=md-3*floor(md/3); mdc=if(msw,scount,mdc); mdt=if(msw,time,mdt);
 per_frame_40=mdx=min(1,(time-mdt)/0.9); q14=md; q15=mdp; q16=mdx*mdx*(3-2*mdx);
-warp_1=`sampler sampler_fw_bc_slogans;
-warp_2=`float bc_slogans(float2 p, float idx)
+warp_1=`sampler sampler_fw_bc_celtic;
+warp_2=`float bc_celtic(float2 p, float idx)
 warp_3=`{
 warp_4=`    float2 q = p + float2(0.5, 0.5);
 warp_5=`    float inb = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
 warp_6=`    q = clamp(q, float2(0.004, 0.004), float2(0.996, 0.996));
-warp_7=`    float row = floor(idx / 2.0 + 0.001);
-warp_8=`    float col = idx - row * 2.0;
-warp_9=`    return tex2D(sampler_fw_bc_slogans, float2((col + q.x) / 2.0, (row + q.y) / 24.0)).x * inb;
+warp_7=`    float row = floor(idx / 4.0 + 0.001);
+warp_8=`    float col = idx - row * 4.0;
+warp_9=`    return tex2D(sampler_fw_bc_celtic, float2((col + q.x) / 4.0, (row + q.y) / 2.0)).x * inb;
 warp_10=`}
-warp_11=`sampler sampler_fw_bc_celtic;
-warp_12=`float bc_celtic(float2 p, float idx)
-warp_13=`{
-warp_14=`    float2 q = p + float2(0.5, 0.5);
-warp_15=`    float inb = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
-warp_16=`    q = clamp(q, float2(0.004, 0.004), float2(0.996, 0.996));
-warp_17=`    float row = floor(idx / 4.0 + 0.001);
-warp_18=`    float col = idx - row * 4.0;
-warp_19=`    return tex2D(sampler_fw_bc_celtic, float2((col + q.x) / 4.0, (row + q.y) / 2.0)).x * inb;
-warp_20=`}
-warp_21=`float2 bc_rot(float2 p, float a)
-warp_22=`{
-warp_23=`    float c = cos(a);
-warp_24=`    float s = sin(a);
-warp_25=`    return float2(c*p.x - s*p.y, s*p.x + c*p.y);
+warp_11=`float bc_slogans(float2 p, float idx)
+warp_12=`{
+warp_13=`    float k = idx - 7.0 * floor(idx / 7.0);
+warp_14=`    float2 q = float2(frac(p.x * 4.0 + 0.5) - 0.5, p.y) * 1.15;
+warp_15=`    return bc_celtic(q, k) * step(abs(p.x), 0.5) * step(abs(p.y), 0.5);
+warp_16=`}
+warp_17=`float2 bc_rot(float2 p, float a)
+warp_18=`{
+warp_19=`    float c = cos(a);
+warp_20=`    float s = sin(a);
+warp_21=`    return float2(c*p.x - s*p.y, s*p.x + c*p.y);
+warp_22=`}
+warp_23=`float bc_hash(float2 p)
+warp_24=`{
+warp_25=`    return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
 warp_26=`}
-warp_27=`float bc_hash(float2 p)
+warp_27=`float bc_hazs(float2 c, float sc, float sp)
 warp_28=`{
-warp_29=`    return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);
+warp_29=`    return step(0.5, frac((c.x + c.y) * sc + sp));
 warp_30=`}
-warp_31=`float bc_hazs(float2 c, float sc, float sp)
+warp_31=`float bc_sl(float2 c, float2 pos, float w, float idx)
 warp_32=`{
-warp_33=`    return step(0.5, frac((c.x + c.y) * sc + sp));
+warp_33=`    return bc_slogans((c - pos) / float2(w, w * 0.25), idx);
 warp_34=`}
-warp_35=`float bc_sl(float2 c, float2 pos, float w, float idx)
+warp_35=`float bc_tri(float2 c, float2 pos, float sz, float ta)
 warp_36=`{
-warp_37=`    return bc_slogans((c - pos) / float2(w, w * 0.25), idx);
+warp_37=`    return bc_celtic(bc_rot(c - pos, ta) / sz, 0.0);
 warp_38=`}
-warp_39=`float bc_tri(float2 c, float2 pos, float sz, float ta)
+warp_39=`float bc_gear(float2 p, float gr, float teeth, float ga)
 warp_40=`{
-warp_41=`    return bc_celtic(bc_rot(c - pos, ta) / sz, 0.0);
-warp_42=`}
-warp_43=`float bc_gear(float2 p, float gr, float teeth, float ga)
-warp_44=`{
-warp_45=`    float r = length(p);
-warp_46=`    float a = atan2(p.y, p.x) + ga;
-warp_47=`    float R = gr * (1.0 + 0.11 * smoothstep(-0.25, 0.25, cos(a * teeth)));
-warp_48=`    return smoothstep(R + 0.002, R - 0.002, r) * smoothstep(gr * 0.16 - 0.002, gr * 0.16 + 0.002, r);
-warp_49=`}
-warp_50=`float4 bc_gearface(float2 p, float gr, float ga, float3 ink, float3 gY, float3 gK)
-warp_51=`{
-warp_52=`    float2 q = bc_rot(p, ga);
-warp_53=`    float r = length(q);
-warp_54=`    float an = atan2(q.y, q.x);
-warp_55=`    float3 col = ink * (0.70 + 0.35 * smoothstep(gr, -gr, q.y));
-warp_56=`    float hz = step(0.5, frac(an * 3.8197186));
-warp_57=`    col = lerp(col, lerp(gK, gY, hz), step(gr * 0.74, r) * step(r, gr * 0.88));
-warp_58=`    float spoke = step(abs(frac(an * 0.7957747) - 0.5), 0.17);
-warp_59=`    float hole = (1.0 - spoke) * step(gr * 0.30, r) * step(r, gr * 0.66);
-warp_60=`    float ln = smoothstep(0.005, 0.0, abs(r - gr * 0.74)) + smoothstep(0.005, 0.0, abs(r - gr * 0.88)) + smoothstep(0.005, 0.0, abs(r - gr * 0.30));
-warp_61=`    col = lerp(col, gK, saturate(ln));
-warp_62=`    return float4(col, 1.0 - hole);
-warp_63=`}
-warp_64=`shader_body
-warp_65=`{
-warp_66=`    float bcmark_w = 0.0;
-warp_67=`    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-warp_68=`    float m0 = lerp(step(abs(q15 - 0.0), 0.5), step(abs(q14 - 0.0), 0.5), q16);
-warp_69=`    float m1 = lerp(step(abs(q15 - 1.0), 0.5), step(abs(q14 - 1.0), 0.5), q16);
-warp_70=`    float m2 = lerp(step(abs(q15 - 2.0), 0.5), step(abs(q14 - 2.0), 0.5), q16);
-warp_71=`    float drp = step(q30, 3.5);
-warp_72=`    float3 gR = lerp(float3(0.82, 0.02, 0.03), float3(1.0, 0.82, 0.0), drp);
-warp_73=`    float3 gY = lerp(float3(1.0, 0.84, 0.0), float3(0.82, 0.02, 0.03), drp);
-warp_74=`    float3 gW = float3(1.0, 0.97, 0.92);
-warp_75=`    float3 gK = float3(0.02, 0.015, 0.015);
-warp_76=`    float tang = 2.0943951 * (q2 - q1);
-warp_77=`    float wi = q10 + floor(q12 * 41.0);
-warp_78=`    wi = wi - 41.0 * floor(wi / 41.0);
-warp_79=`    float punch = 1.0 + 0.30 * q9;
-warp_80=`    float r = length(c);
-warp_81=`    float gang = 0.3926991 * (q2 - q1) + 0.15 * q19;
-warp_82=`    float3 s0 = lerp(gK, gR * 0.22, smoothstep(0.45, 0.0, length(c - float2(0.0, 0.03))));
-warp_83=`    s0 += gY * step(0.996, bc_hash(floor(c * 160.0) + float2(q20, 0.0))) * q19;
-warp_84=`    float2 pc = c - float2(0.0, 0.055);
-warp_85=`    float gC = bc_gear(pc, 0.185, 16.0, gang);
-warp_86=`    float2 pl = c - float2(-0.305, 0.115);
-warp_87=`    float gL = bc_gear(pl, 0.115, 10.0, -gang * 1.6 + 0.3141593);
-warp_88=`    float2 pr = c - float2(0.305, 0.115);
-warp_89=`    float gRt = bc_gear(pr, 0.115, 10.0, -gang * 1.6 + 0.3141593);
-warp_90=`    float4 fL = bc_gearface(pl, 0.115, -gang * 1.6 + 0.3141593, gR, gY, gK);
-warp_91=`    float4 fR = bc_gearface(pr, 0.115, -gang * 1.6 + 0.3141593, gR, gY, gK);
-warp_92=`    float4 fC = bc_gearface(pc, 0.185, gang, lerp(gY, gW, 0.35), gR, gK);
-warp_93=`    s0 = lerp(s0, fL.xyz, gL * fL.w);
-warp_94=`    s0 = lerp(s0, fR.xyz, gRt * fR.w);
-warp_95=`    s0 = lerp(s0, fC.xyz, gC * fC.w);
-warp_96=`    s0 = lerp(s0, lerp(gR, gW, q21), bc_tri(c, float2(0.0, 0.055), 0.13 + 0.015 * q1, gang));
-warp_97=`    float plate0 = step(abs(c.x), 0.47) * step(abs(c.y + 0.215), 0.055);
-warp_98=`    s0 = lerp(s0, lerp(float3(0.30, 0.31, 0.34), float3(0.55, 0.56, 0.60), smoothstep(-0.27, -0.16, c.y)), plate0);
-warp_99=`    s0 = lerp(s0, gK, plate0 * bc_sl(c, float2(0.003, -0.212), 0.80 * punch, wi));
-warp_100=`    s0 = lerp(s0, gY, plate0 * bc_sl(c, float2(0.0, -0.215), 0.80 * punch, wi));
-warp_101=`    s0 += gW * step(length(frac(float2(c.x * 21.0, (c.y + 0.215) * 21.0)) - float2(0.5, 0.5)), 0.12) * plate0 * step(0.42, abs(c.x)) * (0.3 + 0.7 * q21);
-warp_102=`    float px = (c.x + 0.5) * 8.0;
-warp_103=`    float pcol = floor(px);
-warp_104=`    float pf = frac(px) - 0.5;
-warp_105=`    float lv = q1;
-warp_106=`    lv = lerp(lv, saturate((q3 - 0.7) * 1.5), step(0.5, pcol));
-warp_107=`    lv = lerp(lv, saturate((q26 - 0.7) * 1.5), step(1.5, pcol));
-warp_108=`    lv = lerp(lv, q19, step(2.5, pcol));
-warp_109=`    lv = lerp(lv, saturate((q6 - 0.7) * 1.5), step(3.5, pcol));
-warp_110=`    lv = lerp(lv, q21, step(4.5, pcol));
-warp_111=`    lv = lerp(lv, saturate((q29 - 0.7) * 1.5), step(5.5, pcol));
-warp_112=`    lv = lerp(lv, saturate(q23 + 0.5 * q9), step(6.5, pcol));
-warp_113=`    lv = saturate(lv);
-warp_114=`    float head = -0.06 + 0.22 * lv;
-warp_115=`    float3 s1 = lerp(float3(0.07, 0.07, 0.08), float3(0.13, 0.12, 0.13), step(0.5, frac(c.x * 8.0 + 0.5))) + gR * 0.30 * smoothstep(-0.05, 0.28, c.y);
-warp_116=`    float3 chrome = lerp(float3(0.30, 0.31, 0.35), float3(0.95, 0.95, 0.98), pow(saturate(1.0 - abs(pf + 0.12) * 2.2), 2.0));
-warp_117=`    float house = step(abs(pf), 0.36) * step(-0.20, c.y) * step(c.y, -0.11);
-warp_118=`    s1 = lerp(s1, lerp(chrome * 0.55, lerp(gK, gY, bc_hazs(c, 14.0, 0.0)), step(-0.135, c.y)), house);
-warp_119=`    float rod = step(abs(pf), 0.13) * step(-0.11, c.y) * step(c.y, head - 0.05);
-warp_120=`    s1 = lerp(s1, chrome, rod);
-warp_121=`    float hd = step(abs(pf), 0.42) * step(head - 0.05, c.y) * step(c.y, head);
-warp_122=`    s1 = lerp(s1, lerp(chrome * (0.85 + 0.3 * lv), lerp(gK, gY, bc_hazs(c, 16.0, 0.0)), step(head - 0.014, c.y)), hd);
-warp_123=`    float anvil = step(abs(pf), 0.46) * step(0.17, c.y) * step(c.y, 0.215);
-warp_124=`    float hit = smoothstep(0.75, 1.0, lv);
-warp_125=`    s1 = lerp(s1, lerp(float3(0.20, 0.20, 0.22), lerp(gR, gW, hit * 0.5) * (0.6 + 0.8 * hit), saturate(hit + 0.1)), anvil);
-warp_126=`    s1 += lerp(gY, gW, 0.5) * hit * smoothstep(0.06, 0.0, abs(c.y - 0.17)) * step(abs(pf), 0.5) * 0.6;
-warp_127=`    s1 = lerp(s1, lerp(gK, gY, bc_hazs(c, 7.0, q11)), step(0.215, c.y));
-warp_128=`    float beam = step(c.y, -0.20);
-warp_129=`    s1 = lerp(s1, float3(0.22, 0.22, 0.25), beam);
-warp_130=`    float bx = c.x / 0.48 + q11 * 0.35;
-warp_131=`    float bw = bc_slogans(float2(frac(bx) - 0.5, (c.y + 0.24) / 0.12), floor(bc_hash(float2(floor(bx), q12)) * 41.0));
-warp_132=`    s1 = lerp(s1, gY, bw * beam);
-warp_133=`    float slam = q1 * q1;
-warp_134=`    float hy = lerp(-0.25, -0.035, slam);
-warp_135=`    float3 s2 = lerp(gK, float3(0.12, 0.10, 0.10), smoothstep(0.4, 0.0, abs(c.x)));
-warp_136=`    s2 = lerp(s2, lerp(gK, gY, bc_hazs(c, 10.0, 0.0)), step(0.40, abs(c.x)));
-warp_137=`    float body = step(abs(c.x), 0.30) * step(c.y, hy);
-warp_138=`    s2 = lerp(s2, lerp(float3(0.30, 0.31, 0.35), float3(0.62, 0.63, 0.68), smoothstep(-0.3, 0.3, c.x)), body);
-warp_139=`    s2 = lerp(s2, lerp(gK, gY, bc_hazs(c, 12.0, 0.0)), body * step(hy - 0.035, c.y));
-warp_140=`    float pl2 = step(abs(c.x), 0.40) * step(-0.035, c.y) * step(c.y, 0.11);
-warp_141=`    float hot = saturate(q1 * 1.2 + q9 * 0.5);
-warp_142=`    float3 steel = lerp(float3(0.28, 0.29, 0.32), float3(0.50, 0.51, 0.55), smoothstep(0.11, -0.035, c.y));
-warp_143=`    float ws2 = bc_sl(c, float2(0.0, 0.040), 0.74, wi);
-warp_144=`    float wsh2 = bc_sl(c, float2(-0.004, 0.036), 0.74, wi);
-warp_145=`    steel = lerp(steel, steel * 0.45, wsh2);
-warp_146=`    steel = lerp(steel, lerp(float3(0.70, 0.71, 0.76), lerp(gR, float3(1.0, 0.75, 0.35), hot * 0.6) * (0.8 + 1.2 * hot), saturate(hot + 0.25)), ws2);
-warp_147=`    s2 = lerp(s2, steel, pl2);
-warp_148=`    s2 = lerp(s2, float3(0.08, 0.08, 0.09), step(0.11, c.y) * step(abs(c.x), 0.46));
-warp_149=`    float2 sp = c - float2(0.0, 0.0);
-warp_150=`    float sa = atan2(sp.y, sp.x);
-warp_151=`    float sr = length(sp);
-warp_152=`    float sk = floor(sa * 5.0);
-warp_153=`    float sparks = step(abs(frac(sa * 5.0) - 0.5), 0.06) * step(abs(sr - (1.0 - q19) * 0.45 - 0.05), 0.012) * step(0.4, bc_hash(float2(sk, q20)));
-warp_154=`    s2 += float3(1.0, 0.80, 0.30) * sparks * q19 * 1.5;
-warp_155=`    float3 col = s0 * m0 + s1 * m1 + s2 * m2;
-warp_156=`    ret = col;
-warp_157=`}
+warp_41=`    float r = length(p);
+warp_42=`    float a = atan2(p.y, p.x) + ga;
+warp_43=`    float R = gr * (1.0 + 0.11 * smoothstep(-0.25, 0.25, cos(a * teeth)));
+warp_44=`    return smoothstep(R + 0.002, R - 0.002, r) * smoothstep(gr * 0.16 - 0.002, gr * 0.16 + 0.002, r);
+warp_45=`}
+warp_46=`float4 bc_gearface(float2 p, float gr, float ga, float3 ink, float3 gY, float3 gK)
+warp_47=`{
+warp_48=`    float2 q = bc_rot(p, ga);
+warp_49=`    float r = length(q);
+warp_50=`    float an = atan2(q.y, q.x);
+warp_51=`    float3 col = ink * (0.70 + 0.35 * smoothstep(gr, -gr, q.y));
+warp_52=`    float hz = step(0.5, frac(an * 3.8197186));
+warp_53=`    col = lerp(col, lerp(gK, gY, hz), step(gr * 0.74, r) * step(r, gr * 0.88));
+warp_54=`    float spoke = step(abs(frac(an * 0.7957747) - 0.5), 0.17);
+warp_55=`    float hole = (1.0 - spoke) * step(gr * 0.30, r) * step(r, gr * 0.66);
+warp_56=`    float ln = smoothstep(0.005, 0.0, abs(r - gr * 0.74)) + smoothstep(0.005, 0.0, abs(r - gr * 0.88)) + smoothstep(0.005, 0.0, abs(r - gr * 0.30));
+warp_57=`    col = lerp(col, gK, saturate(ln));
+warp_58=`    return float4(col, 1.0 - hole);
+warp_59=`}
+warp_60=`shader_body
+warp_61=`{
+warp_62=`    float bcmark_w = 0.0;
+warp_63=`    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
+warp_64=`    float m0 = lerp(step(abs(q15 - 0.0), 0.5), step(abs(q14 - 0.0), 0.5), q16);
+warp_65=`    float m1 = lerp(step(abs(q15 - 1.0), 0.5), step(abs(q14 - 1.0), 0.5), q16);
+warp_66=`    float m2 = lerp(step(abs(q15 - 2.0), 0.5), step(abs(q14 - 2.0), 0.5), q16);
+warp_67=`    float drp = step(q30, 3.5);
+warp_68=`    float3 gR = lerp(float3(0.82, 0.02, 0.03), float3(1.0, 0.82, 0.0), drp);
+warp_69=`    float3 gY = lerp(float3(1.0, 0.84, 0.0), float3(0.82, 0.02, 0.03), drp);
+warp_70=`    float3 gW = float3(1.0, 0.97, 0.92);
+warp_71=`    float3 gK = float3(0.02, 0.015, 0.015);
+warp_72=`    float tang = 2.0943951 * (q2 - q1);
+warp_73=`    float wi = q10 + floor(q12 * 41.0);
+warp_74=`    wi = wi - 41.0 * floor(wi / 41.0);
+warp_75=`    float punch = 1.0 + 0.30 * q9;
+warp_76=`    float r = length(c);
+warp_77=`    float gang = 0.3926991 * (q2 - q1) + 0.15 * q19;
+warp_78=`    float3 s0 = lerp(gK, gR * 0.22, smoothstep(0.45, 0.0, length(c - float2(0.0, 0.03))));
+warp_79=`    s0 += gY * step(0.996, bc_hash(floor(c * 160.0) + float2(q20, 0.0))) * q19;
+warp_80=`    float2 pc = c - float2(0.0, 0.055);
+warp_81=`    float gC = bc_gear(pc, 0.185, 16.0, gang);
+warp_82=`    float2 pl = c - float2(-0.305, 0.115);
+warp_83=`    float gL = bc_gear(pl, 0.115, 10.0, -gang * 1.6 + 0.3141593);
+warp_84=`    float2 pr = c - float2(0.305, 0.115);
+warp_85=`    float gRt = bc_gear(pr, 0.115, 10.0, -gang * 1.6 + 0.3141593);
+warp_86=`    float4 fL = bc_gearface(pl, 0.115, -gang * 1.6 + 0.3141593, gR, gY, gK);
+warp_87=`    float4 fR = bc_gearface(pr, 0.115, -gang * 1.6 + 0.3141593, gR, gY, gK);
+warp_88=`    float4 fC = bc_gearface(pc, 0.185, gang, lerp(gY, gW, 0.35), gR, gK);
+warp_89=`    s0 = lerp(s0, fL.xyz, gL * fL.w);
+warp_90=`    s0 = lerp(s0, fR.xyz, gRt * fR.w);
+warp_91=`    s0 = lerp(s0, fC.xyz, gC * fC.w);
+warp_92=`    s0 = lerp(s0, lerp(gR, gW, q21), bc_tri(c, float2(0.0, 0.055), 0.13 + 0.015 * q1, gang));
+warp_93=`    float plate0 = step(abs(c.x), 0.47) * step(abs(c.y + 0.215), 0.055);
+warp_94=`    s0 = lerp(s0, lerp(float3(0.30, 0.31, 0.34), float3(0.55, 0.56, 0.60), smoothstep(-0.27, -0.16, c.y)), plate0);
+warp_95=`    s0 = lerp(s0, gK, plate0 * bc_sl(c, float2(0.003, -0.212), 0.80 * punch, wi));
+warp_96=`    s0 = lerp(s0, gY, plate0 * bc_sl(c, float2(0.0, -0.215), 0.80 * punch, wi));
+warp_97=`    s0 += gW * step(length(frac(float2(c.x * 21.0, (c.y + 0.215) * 21.0)) - float2(0.5, 0.5)), 0.12) * plate0 * step(0.42, abs(c.x)) * (0.3 + 0.7 * q21);
+warp_98=`    float px = (c.x + 0.5) * 8.0;
+warp_99=`    float pcol = floor(px);
+warp_100=`    float pf = frac(px) - 0.5;
+warp_101=`    float lv = q1;
+warp_102=`    lv = lerp(lv, saturate((q3 - 0.7) * 1.5), step(0.5, pcol));
+warp_103=`    lv = lerp(lv, saturate((q26 - 0.7) * 1.5), step(1.5, pcol));
+warp_104=`    lv = lerp(lv, q19, step(2.5, pcol));
+warp_105=`    lv = lerp(lv, saturate((q6 - 0.7) * 1.5), step(3.5, pcol));
+warp_106=`    lv = lerp(lv, q21, step(4.5, pcol));
+warp_107=`    lv = lerp(lv, saturate((q29 - 0.7) * 1.5), step(5.5, pcol));
+warp_108=`    lv = lerp(lv, saturate(q23 + 0.5 * q9), step(6.5, pcol));
+warp_109=`    lv = saturate(lv);
+warp_110=`    float head = -0.06 + 0.22 * lv;
+warp_111=`    float3 s1 = lerp(float3(0.07, 0.07, 0.08), float3(0.13, 0.12, 0.13), step(0.5, frac(c.x * 8.0 + 0.5))) + gR * 0.30 * smoothstep(-0.05, 0.28, c.y);
+warp_112=`    float3 chrome = lerp(float3(0.30, 0.31, 0.35), float3(0.95, 0.95, 0.98), pow(saturate(1.0 - abs(pf + 0.12) * 2.2), 2.0));
+warp_113=`    float house = step(abs(pf), 0.36) * step(-0.20, c.y) * step(c.y, -0.11);
+warp_114=`    s1 = lerp(s1, lerp(chrome * 0.55, lerp(gK, gY, bc_hazs(c, 14.0, 0.0)), step(-0.135, c.y)), house);
+warp_115=`    float rod = step(abs(pf), 0.13) * step(-0.11, c.y) * step(c.y, head - 0.05);
+warp_116=`    s1 = lerp(s1, chrome, rod);
+warp_117=`    float hd = step(abs(pf), 0.42) * step(head - 0.05, c.y) * step(c.y, head);
+warp_118=`    s1 = lerp(s1, lerp(chrome * (0.85 + 0.3 * lv), lerp(gK, gY, bc_hazs(c, 16.0, 0.0)), step(head - 0.014, c.y)), hd);
+warp_119=`    float anvil = step(abs(pf), 0.46) * step(0.17, c.y) * step(c.y, 0.215);
+warp_120=`    float hit = smoothstep(0.75, 1.0, lv);
+warp_121=`    s1 = lerp(s1, lerp(float3(0.20, 0.20, 0.22), lerp(gR, gW, hit * 0.5) * (0.6 + 0.8 * hit), saturate(hit + 0.1)), anvil);
+warp_122=`    s1 += lerp(gY, gW, 0.5) * hit * smoothstep(0.06, 0.0, abs(c.y - 0.17)) * step(abs(pf), 0.5) * 0.6;
+warp_123=`    s1 = lerp(s1, lerp(gK, gY, bc_hazs(c, 7.0, q11)), step(0.215, c.y));
+warp_124=`    float beam = step(c.y, -0.20);
+warp_125=`    s1 = lerp(s1, float3(0.22, 0.22, 0.25), beam);
+warp_126=`    float bx = c.x / 0.48 + q11 * 0.35;
+warp_127=`    float bw = bc_slogans(float2(frac(bx) - 0.5, (c.y + 0.24) / 0.12), floor(bc_hash(float2(floor(bx), q12)) * 41.0));
+warp_128=`    s1 = lerp(s1, gY, bw * beam);
+warp_129=`    float slam = q1 * q1;
+warp_130=`    float hy = lerp(-0.25, -0.035, slam);
+warp_131=`    float3 s2 = lerp(gK, float3(0.12, 0.10, 0.10), smoothstep(0.4, 0.0, abs(c.x)));
+warp_132=`    s2 = lerp(s2, lerp(gK, gY, bc_hazs(c, 10.0, 0.0)), step(0.40, abs(c.x)));
+warp_133=`    float body = step(abs(c.x), 0.30) * step(c.y, hy);
+warp_134=`    s2 = lerp(s2, lerp(float3(0.30, 0.31, 0.35), float3(0.62, 0.63, 0.68), smoothstep(-0.3, 0.3, c.x)), body);
+warp_135=`    s2 = lerp(s2, lerp(gK, gY, bc_hazs(c, 12.0, 0.0)), body * step(hy - 0.035, c.y));
+warp_136=`    float pl2 = step(abs(c.x), 0.40) * step(-0.035, c.y) * step(c.y, 0.11);
+warp_137=`    float hot = saturate(q1 * 1.2 + q9 * 0.5);
+warp_138=`    float3 steel = lerp(float3(0.28, 0.29, 0.32), float3(0.50, 0.51, 0.55), smoothstep(0.11, -0.035, c.y));
+warp_139=`    float ws2 = bc_sl(c, float2(0.0, 0.040), 0.74, wi);
+warp_140=`    float wsh2 = bc_sl(c, float2(-0.004, 0.036), 0.74, wi);
+warp_141=`    steel = lerp(steel, steel * 0.45, wsh2);
+warp_142=`    steel = lerp(steel, lerp(float3(0.70, 0.71, 0.76), lerp(gR, float3(1.0, 0.75, 0.35), hot * 0.6) * (0.8 + 1.2 * hot), saturate(hot + 0.25)), ws2);
+warp_143=`    s2 = lerp(s2, steel, pl2);
+warp_144=`    s2 = lerp(s2, float3(0.08, 0.08, 0.09), step(0.11, c.y) * step(abs(c.x), 0.46));
+warp_145=`    float2 sp = c - float2(0.0, 0.0);
+warp_146=`    float sa = atan2(sp.y, sp.x);
+warp_147=`    float sr = length(sp);
+warp_148=`    float sk = floor(sa * 5.0);
+warp_149=`    float sparks = step(abs(frac(sa * 5.0) - 0.5), 0.06) * step(abs(sr - (1.0 - q19) * 0.45 - 0.05), 0.012) * step(0.4, bc_hash(float2(sk, q20)));
+warp_150=`    s2 += float3(1.0, 0.80, 0.30) * sparks * q19 * 1.5;
+warp_151=`    float3 col = s0 * m0 + s1 * m1 + s2 * m2;
+warp_152=`    ret = col;
+warp_153=`}
 comp_1=`float bc_hash(float2 p)
 comp_2=`{
 comp_3=`    return frac(sin(dot(p, float2(127.1, 311.7))) * 43758.5453);

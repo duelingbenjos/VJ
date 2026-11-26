@@ -4,7 +4,7 @@ and built from the start on the multi-band signals (snare q19, hats q21, energy 
 Screen units: c = (uv - 0.5) * aspect.xy runs -0.5..0.5 across and about -0.28..0.28 down on a 16:9 screen.
 Rules that carry over: whole-screen changes only from q9/q10 or the drop (q23, q24, q30); snare, hat and rush
 reactions stay local. No mirror modes on presets with lettering."""
-from build_presets import H_ROT, H_HASH, H_HSV, H_CELTIC, H_KNOT, H_WORDS, H_SLOGANS, COMP_POST, atlas_fn, write_preset
+from build_presets import H_ROT, H_HASH, H_HSV, H_CELTIC, H_KNOT, H_WORDS, H_SLOGANS, H_SLOGAN_LIST, COMP_POST, atlas_fn, write_preset
 from build_presets3 import sdf_fn, morph
 from photo_tiles import H_PH_HOME, H_PH_TECH, H_PH_HOME_SDF, H_PH_TECH_SDF, H_PH_INK
 from photo_beasts import H_BEAST, beast_morph
@@ -601,7 +601,7 @@ float bc_seg7(float2 p, float d)
     return saturate(s) * inb;
 }
 """
-    warp = H_SLOGANS + H_HASH + seg + """shader_body
+    warp = H_SLOGAN_LIST + H_HASH + seg + """shader_body
 {
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float2 g = float2(c.x + 0.5, c.y + 0.28125) * 80.0;

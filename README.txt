@@ -65,6 +65,11 @@ Audio: projectM listens to an audio INPUT, not the Mac's own output.
 
 THE PRESETS
 -----------
+Slogans: only from the approved list in SLOGANS.txt, and one at a time. Each slogan preset picks one line when it
+comes on and keeps it until a drop; where a preset shows several at once (stacks, towers, marquees) they all say
+that line. Errortext P303, Weather Board, Newsroom and The Count are the exceptions: there the list is the joke.
+Presets where the picture is the point carry no slogans at all.
+
 Vol. 1: Bog Couture
 01 Knotwork Wormhole        - two-colour tunnel of Celtic interlace that spins with the kick; mirror phrases
 02 Flower of Life Pressure  - sacred-geometry linework with trails, colour walks round the wheel
@@ -76,11 +81,10 @@ Vol. 1: Bog Couture
 05 Triskele Heel Vortex     - a triskele that turns into a pink stiletto, kick-stamped ghosts, spiral ground
 06 Runway at Newgrange      - catwalk models from 1960s fashion-show photographs strutting on the beat, Newgrange
                               itself on the horizon with the solstice sun rising behind it, real standing stones
-                              beside the runway, paparazzi sparkles; NEWGRANGE FASHION WEEK and the approved slogans
+                              beside the runway, paparazzi sparkles; NEWGRANGE FASHION WEEK
 07 Heel Storm               - three layers of falling heels, handbags, cars, lipsticks, perfume and sunglasses (the
                               photo cut-outs), small and dim far off, big with drop shadows up close; snare flips a
-                              few to negative, hats glint, a drop twists the storm into a vortex. One approved
-                              slogan, low down, three beats in sixteen
+                              few to negative, hats glint, a drop twists the storm into a vortex. No slogans
 08 Maison du Bog            - fashion-ad cards changing colour and item, glitch on treble
 09 Handbag Kaleidoscope     - two-ring kaleidoscope of fashion items and triquetras on a mandala; every eighth flash
                               the deck deals in: the inner ring turns into real court cards printed in the preset's
@@ -134,11 +138,11 @@ Vol. 4: Neo-Rave Bog (UV haze, lasers and screen visuals)
                               (Patrick, Brigid, Brigid by Michael Healy, Columba by Karl Parsons) in full colour;
                               every five seconds the window breaks into big leaded glass pixels and builds back up
                               as the next saint, and a snare knocks it into pixels for a moment
-29 Pixel Riot               - rainbow pixel blocks making pictures: a slogan, an animal, a Celtic symbol, three
-                              slogans stacked, a piece of Y2K tech, a Kilkenny dolmen (the animals, tech and dolmens
-                              cut from photographs). Each picture holds for ten flashes; the next arrives over two
-                              seconds, block by block: turning over like cards in a wave from the corner or from the
-                              middle, flying in as the old one flies out, or turning at random
+29 Pixel Riot               - rainbow pixel blocks making pictures: an animal, a Celtic symbol, a piece of Y2K tech,
+                              a Kilkenny dolmen (the animals, tech and dolmens cut from photographs). Each picture
+                              holds for ten flashes; the next arrives over two seconds, block by block: turning over
+                              like cards in a wave from the corner or from the middle, flying in as the old one
+                              flies out, or turning at random
 30 HUD Ceili                - neon square tunnel, sliding brackets, dashed rings, LED chase and
                               Celtic key boxes; the whole palette rotates on the beat
 31 Mirror Beasts            - two neon beasts face to face like a heraldic pair, cut out of photographs (sixteen
@@ -155,8 +159,8 @@ Vol. 4: Neo-Rave Bog (UV haze, lasers and screen visuals)
                               rim, a big suit turning over on the snare); overdrive, six ways in every colour.
                               Scenes change through an iris, a clock hand or ring by ring
 35 Liquid Mosh              - a liquid glitch collage where everything melts: red and cyan with the fashion
-                              photographs; acid rainbow swirl with the slogans, folded six ways; datamosh blocks in
-                              neon green and magenta with the puca's animals; a gold and purple drip, four ways
+                              photographs; acid rainbow swirl with Celtic symbols, folded six ways; datamosh blocks
+                              in neon green and magenta with the puca's animals; a gold and purple drip, four ways
 
 Vol. 5: Cross-Pollination (the strongest ideas bred with each other)
 36 Slogan Wormhole          - a tunnel whose rings alternate between slogans and knotwork, spinning against each
@@ -352,15 +356,14 @@ Four scenes each, like Vols. 7 and 8)
 More from the Causeway
 12 Causeway Stampede        - the herd pouring out of the causeway tunnel at you, rings of five animals cut out of
                               photographs growing as they come; the herd galloping along the causeway in three lanes
-                              under the approved slogans in big LEDs; flying low over the columns at sunset with a
-                              raven, a swan, an owl and an eagle crossing the sun; six animals running round a
-                              pumping speaker, changing column by column every fourth snare
+                              under a band of LED chevrons racing the way they run; flying low over the columns at
+                              sunset with a raven, a swan, an owl and an eagle crossing the sun; six animals running
+                              round a pumping speaker, changing column by column every fourth snare
 14 Causeway Chase           - the animals after each other on the LED wall, a new pair every fourth snare (the
                               wolfhound after the hare, the fox after the cockerel, the eagle after the salmon, the
                               cat after the raven): the chase across the causeway, the hunted one jinking on the
-                              snare; a duel face to face with an approved slogan in big LEDs between them; one
-                              animal huge, its outline running out across the wall in rings of light; the chase
-                              round the mouth of the causeway tunnel
+                              snare; a duel face to face; one animal huge, its outline running out across the wall
+                              in rings of light; the chase round the mouth of the causeway tunnel
 
 Marquees (Hex Marquee's family)
 21 Suit Marquee             - Hex Marquee dealt from a deck: the LED wall's pixels are spades, hearts, diamonds and
@@ -397,8 +400,9 @@ Celtic geometry, again (designs traced from J. Romilly Allen's 1904 drawings)
                               spiral; a neon grid floor with the Kells roundel as a striped setting sun; one design
                               in six layers of colour that spread on the kick; shattered into hex shards
 115 Hypercolour Sleeve      - the hypercolour Aran knitting as a tunnel: down the sleeve with warm rings flowing
-                              away; the ribbed cuff end-on; a knitting machine knitting one of the Celtic designs
-                              into a Fair Isle panel; a kaleidoscope of cables
+                              away and a warm streak spiralling along the knit on the snare; the ribbed cuff end-on;
+                              a knitting machine knitting one of the Celtic designs into a Fair Isle panel; a
+                              kaleidoscope of cables
 
 Errortext, a page each (the new page paints in over the old one from the top, the way a real set did it; the
 header's page number and clock are live)
@@ -442,9 +446,12 @@ Telly, again
 116 Pick a Card             - the Saturday night magic show, taped off the telly: the fan (PICK A CARD), the cascade
                               from hand to hand, IS THIS YOUR CARD? on a card the size of the screen, the ribbon
                               spread turning over. A drop rewinds the trick
-117 Weather Board           - the forecast on the old magnetic board, every town in County Kilkenny: symbols slapped
-                              on with the kicks (FIERCE MILD), the wind round a low (I'M SURE THE WIND HAD CUT THE
-                              BOLLOCKS OFF YOU), the temperatures, the town forecasts (RAIN WITH A CHANCE OF TEA). A
+117 Weather Board           - the forecast on the old magnetic board: County Kilkenny in its real outline with the
+                              neighbouring counties pale round it, a symbol slapped on with each kick at eight
+                              towns, each where it really is (Castlecomer, Urlingford, Kilkenny, Callan,
+                              Graiguenamanagh, Thomastown, the Brown Mountain, Mooncoin), FIERCE MILD; the wind
+                              round a low over Ireland (I'M SURE THE WIND HAD CUT THE BOLLOCKS OFF YOU); the
+                              temperatures across the county; the town forecasts (RAIN WITH A CHANCE OF TEA). A
                               heatwave on the drop
 118 Jet Stream              - the jet stream racing in the forecasters' colours; down the eye of the storm in
                               satellite infrared; the lightning map, a strike per snare; the barometer in the hall
@@ -462,13 +469,13 @@ Telly, again
 Gabba Gaeilge, mutated
 122 Gabba Engine            - Gabba Gaeilge as a machine: hazard-striped gears turning a tooth per kick round a
                               triskele hub; eight pistons, each slamming to its own part of the music; the press
-                              stamping a slogan into a plate, red-hot, sparks on the snare
-123 Gabba Cubes             - Gabba Gaeilge in 3D: cubes whose faces are its panels (triskele, hazard tape, a
-                              slogan): one big cube tumbling; eight turning in a wave; inside the cube, the room
-                              turning round you
+                              stamping a row of Celtic symbols into a plate, red-hot, sparks on the snare
+123 Gabba Cubes             - Gabba Gaeilge in 3D: cubes whose faces are its panels (triskele, hazard tape, a row of
+                              Celtic symbols): one big cube tumbling; eight turning in a wave; inside the cube, the
+                              room turning round you
 124 Gabba Kaleidoscope      - Gabba Gaeilge through a kaleidoscope: folded six ways and stomping round; three ways
-                              and twisted into a spiral pouring outward; mirrored into a wallpaper. A plate in the
-                              middle keeps the slogan readable
+                              and twisted into a spiral pouring outward; mirrored into a wallpaper. A plate of
+                              Celtic symbols in the middle
 
 The deck of cards (the party's theme). Also dealt into Handbag Kaleidoscope, Causeway Slogans, Turbine Mandala,
 Turbine Beasts, Suit Marquee, Knotwork Deck, Pick a Card and Errortext P400, with 52 pickup on the drop in Slogan

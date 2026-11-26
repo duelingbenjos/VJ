@@ -34,13 +34,13 @@ LEDOVER = """float3 bc_ledover(float3 under, float4 h, float3 led, float hal)
 
 # ================================================================= 12 Causeway Stampede
 # 109 Causeway Puca x 41 Puca Stampede. Scenes: the herd pouring out of the causeway tunnel at you, rings of five
-# animals growing as they come; the herd galloping along the causeway in three lanes under a marquee of the approved
-# slogans in big LEDs; flying low over the columns at sunset with birds crossing the sun (raven, swan, owl, eagle);
+# animals growing as they come; the herd galloping along the causeway in three lanes under a band of LED chevrons
+# racing the way they run (no slogans since the 26 Nov evening review); flying low over the columns at sunset with birds crossing the sun (raven, swan, owl, eagle);
 # and six animals running round a pumping speaker, the ring changing column by column every fourth snare.
 # kick: the cones pump, a white ring runs out, the herd lurches. snare: the near columns. hats: the far ones. drop: rainbow.
 @preset("12 Causeway Stampede", nmodes=4, every=12, init=["cw=0; lan=0; at=0;"], frame=FRAME_PUCA)
 def p12():
-    warp = H_SLOGANS + H_BEAST + H_HASH + H_HSV + H_ROT + CAUSE + cpuca() + LEDOVER + """shader_body
+    warp = H_BEAST + H_HASH + H_HSV + H_ROT + CAUSE + cpuca() + LEDOVER + """shader_body
 {
 """ + C0 + MODEW(4) + INKS + KS + """    float rr = length(c) + 0.0001;
     float th = atan2(c.y, c.x);
@@ -95,8 +95,7 @@ def p12():
         ln -= 1.0;
     }
     float u1 = (kc1.x + q31 * 0.11) / 0.76;
-    float iw = floor(q10 * 0.25) + floor(q12 * 30.0) + floor(u1);
-    float sl1 = step(0.45, bc_slogans(float2(frac(u1) - 0.5, (kc1.y + 0.178) / 0.19), iw - NSLOG * floor(iw / NSLOG))) * step(kc1.y, -0.08);
+    float sl1 = step(0.5, frac((kc1.x - abs(kc1.y + 0.175) * 0.8) * 7.0 + q31 * 0.9)) * step(abs(kc1.y + 0.175), 0.065) * (0.55 + 0.45 * step(0.5, frac(u1 * 2.0 - q11 * 0.5)));
     led1 = lerp(led1, lerp(nC, float3(1.0, 1.0, 1.0), 0.35), sl1);
     float3 s1 = bc_cwall(c, h1, led1, max(hal1, step(kc1.y, -0.08) * smoothstep(-0.29, -0.27, kc1.y) * 0.85), nA, nB, 7.0);
     float hz = -0.04;
@@ -165,7 +164,7 @@ def p12():
 # 109 Causeway Puca, the animals after each other. Every fourth snare a new pair: the wolfhound after the hare,
 # the fox after the cockerel, the eagle after the salmon, the cat after the raven. Scenes: the chase across the
 # causeway, the hunted one jinking on the snare; a duel, two animals face to face changing in turn on the snare
-# with an approved slogan in big LEDs between them; one animal huge, its outline running out across the wall in
+# (no slogan between them since the 26 Nov evening review); one animal huge, its outline running out across the wall in
 # rings of light on the kick; and the chase going round and round the mouth of the causeway tunnel.
 # kick: the cones pump, a white ring runs out, the rings of light. snare: the jink, the duel. drop: rainbow.
 PAIR = """    float pr = q13 + floor(q12 * 4.0);
@@ -178,7 +177,7 @@ PAIR = """    float pr = q13 + floor(q12 * 4.0);
 @preset("14 Causeway Chase", nmodes=4, every=12, init=["cw=0; lan=0; at=0; jk=0;"],
         frame=FRAME_PUCA + ["jk=max(jk-dt*2.2,0); jk=if(above(q19,0.6),1,jk); q17=jk;"])
 def p14():
-    warp = H_SLOGANS + H_BEAST + H_HASH + H_HSV + H_ROT + CAUSE + cpuca() + LEDOVER + """shader_body
+    warp = H_BEAST + H_HASH + H_HSV + H_ROT + CAUSE + cpuca() + LEDOVER + """shader_body
 {
 """ + C0 + MODEW(4) + INKS + KS + PAIR + """    float jump = sin(3.14159 * q17) * 0.07;
     float4 h0 = bc_hexc(c * 96.0);
@@ -208,11 +207,6 @@ def p14():
     float3 led1 = bc_cbeast(e1, dk, lerp(nA, nC, side), nC, nB);
     led1 = lerp(led1, lerp(led1, float3(1.0, 1.0, 1.0), 0.6), fresh * step(0.02, max(led1.x, max(led1.y, led1.z))));
     float hal1 = bc_chalo(e1, dk);
-    float iw = floor(q10 * 0.25) + floor(q12 * 30.0);
-    iw = iw - NSLOG * floor(iw / NSLOG);
-    float sl1 = step(0.45, bc_slogans((k1p - float2(0.0, 0.205)) / float2(0.80, 0.20), iw));
-    led1 = lerp(led1, lerp(nB, float3(1.0, 1.0, 1.0), 0.30), sl1);
-    hal1 = max(hal1, step(0.115, k1p.y) * 0.85);
     float3 s1 = bc_cwall(c, h1, led1, hal1, nA, nB, 7.0);
     float4 h2 = bc_hexc(c * 96.0);
     float2 e2 = (h2.zw / 96.0) / 0.52;

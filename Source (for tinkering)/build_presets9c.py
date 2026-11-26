@@ -389,10 +389,10 @@ shader_body
 
 
 # ================================================================= 29 Pixel Riot
-# Rainbow pixel blocks making pictures: a slogan, one of sixteen animals in its own tones (cut from photographs,
+# Rainbow pixel blocks making pictures: one of sixteen animals in its own tones (cut from photographs,
 # photo_beasts.py), a Celtic symbol (triskele, triquetra, high cross, tree of life, Brigid's cross),
-# three slogans stacked, a piece of Y2K tech and a Kilkenny dolmen (Kilmogue or Brownshill), both cut from
-# photographs (photo_tiles.py, photo_beasts.py); lettering in fine blocks, the rest chunkier. Benji: "the transitions suck, they feel rushed and not
+# a piece of Y2K tech and a Kilkenny dolmen (Kilmogue or Brownshill), both cut from photographs (photo_tiles.py,
+# photo_beasts.py). The slogans came out in the 26 Nov evening review (slogans only where they are the point). Benji: "the transitions suck, they feel rushed and not
 # integrated". Now a picture holds for ten capped flashes (or until a drop) and the next one arrives over two
 # seconds, block by block,
 # in one of four ways: the blocks turn over like cards in a wave from the corner, or out from the middle, or the old
@@ -402,30 +402,28 @@ shader_body
 @preset("29 Pixel Riot", nmodes=1, init=["pn=0; lpn=0; pat=-100;"],
         frame=["pn=floor(scount/10)+dcount*3; pat=if(equal(pn,lpn),pat,time); lpn=pn; q13=pn; q32=time-pat;"])
 def p29():
-    warp = H_SLOGANS + H_HASH + H_HSV + H_BEAST + H_PH_TECH + sdf_fn("celtic") + """float2 bc_pic(float2 p, float n)
+    warp = H_HASH + H_HSV + H_BEAST + H_PH_TECH + sdf_fn("celtic") + """// the picture types in turn (26 Nov evening: no slogans in Pixel Riot): 1 animal, 2 Celtic symbol, 4 Y2K tech,
+// 5 dolmen, 1 animal, 4 tech
+float bc_kind(float n)
 {
-    float kind = n - 6.0 * floor(n / 6.0);
+    float k = n - 6.0 * floor(n / 6.0);
+    return step(k, 0.5) + 2.0 * step(0.5, k) * step(k, 1.5) + 4.0 * step(1.5, k) * step(k, 2.5) + 5.0 * step(2.5, k) * step(k, 3.5) + step(3.5, k) * step(k, 4.5) + 4.0 * step(4.5, k);
+}
+float2 bc_pic(float2 p, float n)
+{
+    float kind = bc_kind(n);
     float h = bc_hash(float2(n, 2.0));
-    float w = n * 5.0 + floor(q12 * 40.0);
-    float wa = w - NSLOG * floor(w / NSLOG);
-    float s0 = step(0.42, bc_slogans(p / float2(0.98, 0.245), wa));
     float v = bc_btone(p / 0.54, floor(h * 15.999));
     float dv = bc_bthing(p / float2(0.62, 0.62), 1.0 + step(0.5, h));
     float tv = bc_ph_tech(p / 0.56, floor(h * 7.999));
     float ci = floor(h * 4.999);
     float s2 = smoothstep(0.46, 0.54, bc_celtic(p / 0.54, ci + step(2.5, ci)));
-    float ry = floor((p.y + 0.255) / 0.17);
-    float wb = w + ry * 7.0;
-    wb = wb - NSLOG * floor(wb / NSLOG);
-    float s3 = step(0.42, bc_slogans(float2(p.x / 0.98, (p.y - (ry - 1.0) * 0.17) / 0.245), wb)) * step(abs(ry - 1.0), 1.0);
-    float k0 = step(kind, 0.5);
     float k1 = step(0.5, kind) * step(kind, 1.5);
     float k2 = step(1.5, kind) * step(kind, 2.5);
-    float k3 = step(2.5, kind) * step(kind, 3.5);
     float k4 = step(3.5, kind) * step(kind, 4.5);
     float k5 = step(4.5, kind);
     float pv = v * k1 + tv * k4 + dv * k5;
-    float lit = s0 * k0 + s2 * k2 + s3 * k3 + step(0.15, pv) * (k1 + k4 + k5);
+    float lit = s2 * k2 + step(0.15, pv) * (k1 + k4 + k5);
     float tone = lerp(1.0, floor(saturate((pv - 0.25) / 0.75) * 3.99) / 3.0, k1 + k4 + k5);
     return float2(lit, tone);
 }
@@ -433,7 +431,7 @@ def p29():
 // through the change to picture q13: isn = 1 for the new picture, 0 for the old one. Returns colour and coverage.
 float4 bc_layer(float2 c, float n, float isn)
 {
-    float kind = n - 6.0 * floor(n / 6.0);
+    float kind = bc_kind(n);
     float G = lerp(lerp(54.0, 72.0, step(1.5, kind) * step(kind, 2.5)), 92.0, step(kind, 0.5) + step(2.5, kind) * step(kind, 3.5));
     float2 id = floor(c * G);
     float2 bfr = frac(c * G) - float2(0.5, 0.5);
@@ -756,13 +754,13 @@ shader_body
 # treatment" as Turbine Mandala (more scenes, crazier, more colours, more transitions). Each scene is its own
 # flow, palette, things printed in and symmetry, and the melt itself carries one into the next: the original
 # (cyan sky, pink blobs, red cut-outs of the fashion photographs, glitch panels); acid, rainbow bands swirling
-# round and inward, the slogans melting through, folded six ways; datamosh, the picture dragged in blocks that
+# round and inward, Celtic symbols melting through (the slogans came out in the 26 Nov evening review), folded six ways; datamosh, the picture dragged in blocks that
 # change direction on every flash, neon green and magenta, the puca's animals; and the drip, gold, purple and teal
 # running down, folded four ways. kick: figures print crisp, the picture punches. snare: blocks of the picture
 # refresh. hats: flecks. drop: a new scene.
 @preset("35 Liquid Mosh", nmodes=4, every=12)
 def p35():
-    warp = H_HASH + H_HSV + H_ROT + H_SLOGANS + H_PUCA + H_FASHION + """shader_body
+    warp = H_HASH + H_HSV + H_ROT + H_CELTIC + H_PUCA + H_FASHION + """shader_body
 {
 """ + C0 + MODEW(4) + """    float2 fn = tex2D(sampler_noise_hq, uv * 0.45 + float2(q11 * 0.012, -q11 * 0.008)).xy - float2(0.5, 0.5);
     float2 bl = floor(uv * float2(12.0, 8.0));
@@ -787,9 +785,9 @@ def p35():
     float fsh = pick - 6.0 * floor(pick / 6.0);
     float vfa = bc_fashion(sp * 1.05, fsh + 2.0 * step(2.5, fsh));
     float van = bc_puca(sp, pick - 8.0 * floor(pick / 8.0));
-    float wi = pick * 3.0 + floor(q12 * 40.0);
-    wi = wi - NSLOG * floor(wi / NSLOG);
-    float vsl = step(0.45, bc_slogans(c / float2(0.95, 0.24), wi));
+    float ci = pick * 3.0 + floor(q12 * 40.0);
+    ci = ci - 7.0 * floor(ci / 7.0);
+    float vsl = step(0.45, bc_celtic(c / 0.34, ci));
     float alt = step(0.5, frac(q10 * 0.25));
     float fm0 = step(0.15, lerp(vfa, van, alt));
     float ft0 = saturate((lerp(vfa, van, alt) - 0.25) / 0.75);

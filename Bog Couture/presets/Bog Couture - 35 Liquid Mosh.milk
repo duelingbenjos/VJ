@@ -131,15 +131,15 @@ warp_12=`    float c = cos(a);
 warp_13=`    float s = sin(a);
 warp_14=`    return float2(c*p.x - s*p.y, s*p.x + c*p.y);
 warp_15=`}
-warp_16=`sampler sampler_fw_bc_slogans;
-warp_17=`float bc_slogans(float2 p, float idx)
+warp_16=`sampler sampler_fw_bc_celtic;
+warp_17=`float bc_celtic(float2 p, float idx)
 warp_18=`{
 warp_19=`    float2 q = p + float2(0.5, 0.5);
 warp_20=`    float inb = step(0.0, q.x) * step(q.x, 1.0) * step(0.0, q.y) * step(q.y, 1.0);
 warp_21=`    q = clamp(q, float2(0.004, 0.004), float2(0.996, 0.996));
-warp_22=`    float row = floor(idx / 2.0 + 0.001);
-warp_23=`    float col = idx - row * 2.0;
-warp_24=`    return tex2D(sampler_fw_bc_slogans, float2((col + q.x) / 2.0, (row + q.y) / 24.0)).x * inb;
+warp_22=`    float row = floor(idx / 4.0 + 0.001);
+warp_23=`    float col = idx - row * 4.0;
+warp_24=`    return tex2D(sampler_fw_bc_celtic, float2((col + q.x) / 4.0, (row + q.y) / 2.0)).x * inb;
 warp_25=`}
 warp_26=`sampler sampler_fw_bc_puca;
 warp_27=`float bc_puca(float2 p, float idx)
@@ -192,9 +192,9 @@ warp_73=`    float2 sp = c / 0.42;
 warp_74=`    float fsh = pick - 6.0 * floor(pick / 6.0);
 warp_75=`    float vfa = bc_fashion(sp * 1.05, fsh + 2.0 * step(2.5, fsh));
 warp_76=`    float van = bc_puca(sp, pick - 8.0 * floor(pick / 8.0));
-warp_77=`    float wi = pick * 3.0 + floor(q12 * 40.0);
-warp_78=`    wi = wi - 41.0 * floor(wi / 41.0);
-warp_79=`    float vsl = step(0.45, bc_slogans(c / float2(0.95, 0.24), wi));
+warp_77=`    float ci = pick * 3.0 + floor(q12 * 40.0);
+warp_78=`    ci = ci - 7.0 * floor(ci / 7.0);
+warp_79=`    float vsl = step(0.45, bc_celtic(c / 0.34, ci));
 warp_80=`    float alt = step(0.5, frac(q10 * 0.25));
 warp_81=`    float fm0 = step(0.15, lerp(vfa, van, alt));
 warp_82=`    float ft0 = saturate((lerp(vfa, van, alt) - 0.25) / 0.75);

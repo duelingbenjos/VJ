@@ -187,6 +187,16 @@ shader_body
 # kick, like a stomp; hazard tape; the approved slogans slammed in big, a new one on every capped flash; chromatic
 # split on the kick, glitch bands on the highs and a negative flash on every other (or every fourth) capped flash
 # (comp). The first four capped flashes after a drop swap the red and the yellow.
+# The mutations (122-124) carry no slogans (26 Nov evening: slogans only where they are the point). In their shaders
+# bc_slogans() is this stand-in: every slogan slot (a 4:1 strip) shows a row of four Celtic symbols instead, the
+# symbol changing with the slot's line number (never cell 7, the drawn stone circle). It must come after H_CELTIC.
+H_GSYM = """float bc_slogans(float2 p, float idx)
+{
+    float k = idx - 7.0 * floor(idx / 7.0);
+    float2 q = float2(frac(p.x * 4.0 + 0.5) - 0.5, p.y) * 1.15;
+    return bc_celtic(q, k) * step(abs(p.x), 0.5) * step(abs(p.y), 0.5);
+}
+"""
 GABBA = """float bc_hazs(float2 c, float sc, float sp)
 {
     return step(0.5, frac((c.x + c.y) * sc + sp));
@@ -297,7 +307,7 @@ def p20():
 # capped flash: a new slogan, every other one the negative. drop: red and yellow swap for four flashes.
 @preset("122 Gabba Engine", finish="full", nmodes=3, every=10)
 def p122():
-    warp = H_SLOGANS + H_CELTIC + H_ROT + H_HASH + GABBA + """float bc_gear(float2 p, float gr, float teeth, float ga)
+    warp = H_CELTIC + H_GSYM + H_ROT + H_HASH + GABBA + """float bc_gear(float2 p, float gr, float teeth, float ga)
 {
     float r = length(p);
     float a = atan2(p.y, p.x) + ga;
@@ -432,7 +442,7 @@ float3 bc_cubecol(float3 p, float3 nrm, float b, float3 L, float idx, float3 gR,
 """
 @preset("123 Gabba Cubes", finish="full", nmodes=3, every=10)
 def p123():
-    warp = H_SLOGANS + H_CELTIC + H_ROT + H_HASH + GABBA + GCUBE + """shader_body
+    warp = H_CELTIC + H_GSYM + H_ROT + H_HASH + GABBA + GCUBE + """shader_body
 {
 """ + C0 + MODEW(3) + GINK + """    float3 Lw = normalize(float3(-0.5, -0.7, -0.6));
     float yaw0 = q11 * 0.35 + 0.7853982 * (q20 - q19);
@@ -504,7 +514,7 @@ def p123():
 # capped flash: a new slogan, slammed in; every other one the negative. drop: red and yellow swap for four flashes.
 @preset("124 Gabba Kaleidoscope", finish="full", nmodes=3, every=10)
 def p124():
-    warp = H_SLOGANS + H_CELTIC + H_ROT + H_HASH + GABBA + """float3 bc_gpanel(float2 p, float3 gR, float3 gY, float3 gW, float3 gK, float tang, float idx)
+    warp = H_CELTIC + H_GSYM + H_ROT + H_HASH + GABBA + """float3 bc_gpanel(float2 p, float3 gR, float3 gY, float3 gW, float3 gK, float tang, float idx)
 {
     float3 col = lerp(gK, gR * 0.60, step(0.5, frac(length(p) * 6.0 - q11 * 0.8)));
     float band = step(abs(p.y - 0.12 - 0.05 * sin(q11 * 0.7)), 0.06);

@@ -222,7 +222,20 @@ H_WORDS = atlas_fn("words", 2, 8)
 # The approved slogans: SLOGANS.txt at the pack root lists them, make_words.swift draws them into bc_slogans.png
 # (2 x 24 cells, the same 1024 x 256 cell as the other lettering sheets). Every slogan preset cycles through the
 # first NSLOG cells: write NSLOG in a shader and write_preset puts in the count, so the list can grow to 48.
-H_SLOGANS = atlas_fn("slogans", 2, 24)
+H_SLOGAN_LIST = atlas_fn("slogans", 2, 24)
+# Benji, 26 Nov evening: "too many displayed ... one slogan at a time and stick to it for a good while". So
+# bc_slogans() ignores the line a preset asks for and shows one slogan per visit: picked by the preset's random seed
+# when it comes on (q12) and moved on only by a drop (q24). Every slot of a multi-slogan preset (stacks, towers,
+# marquees) shows that same line. Presets where the list is the point (Errortext P303, Weather Board, Newsroom,
+# The Count) use H_SLOGAN_LIST, which shows the line asked for.
+H_SLOGANS = H_SLOGAN_LIST.replace("""float bc_slogans(float2 p, float idx)
+{
+""", """float bc_slogans(float2 p, float idx)
+{
+    idx = floor(q12 * 9973.0) + 7.0 * q24;
+    idx = idx - NSLOG * floor(idx / NSLOG);
+""")
+assert H_SLOGANS != H_SLOGAN_LIST
 
 
 def slogan_count():
@@ -788,15 +801,15 @@ shader_body
     ret = col;
 }
 """
-    # the caption alternates NEWGRANGE FASHION WEEK with an approved slogan (it used to pick any line of the old
-    # fashion-house sheet, which has places outside Kilkenny on it)
-    comp = H_WORDS + H_SLOGANS + """shader_body
+    # the caption is NEWGRANGE FASHION WEEK (it used to pick any line of the old fashion-house sheet, which has places
+    # outside Kilkenny on it; the approved slogans came out of the picture-led presets in the 26 Nov evening review)
+    comp = H_WORDS + """shader_body
 {
 """ + kpost(0.7, punch=0.04) + """    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float ph = q2 - 8.0 * floor(q2 / 8.0);
     float show = step(5.5, ph);
     float2 wq = (c - float2(0.0, -0.215)) / float2(0.80, 0.20);
-    float w = lerp(bc_words(wq, 10.0), bc_slogans(wq, floor(q5 * (NSLOG - 0.01))), step(0.5, frac(q2 / 16.0)));
+    float w = bc_words(wq, 10.0);
     col = lerp(col, float3(0.02, 0.0, 0.04), step(abs(c.y + 0.215), 0.034) * show * 0.7);
     col = lerp(col, float3(1.0, 1.0, 1.0), w * show);
     col *= 1.0 - 0.45 * dot(c, c);
@@ -813,7 +826,7 @@ def p07():
     # dim items far off, big ones close, each layer falling at its own speed, with drop shadows under the near
     # ones). kick: the near layer swells. snare: a scatter of near items flips to a hot negative for the hit.
     # hats: glints on the near items. drop: the storm twists into a vortex that unwinds over six flashes.
-    # One approved slogan now, low down, for the last three beats of every sixteen (it was half the time).
+    # No slogans (Benji, later the same evening: slogans only where they are the point).
     warp = H_FASHION + H_KNOT + H_HASH + H_ROT + H_HSV + """shader_body
 {
     float2 c = bc_rot((uv - float2(0.5, 0.5)) * aspect.xy, 0.22 * sin(q18 * 0.6));
@@ -861,18 +874,9 @@ def p07():
     ret = col;
 }
 """
-    comp = H_SLOGANS + """shader_body
+    comp = """shader_body
 {
 """ + kpost(0.45, punch=0.05) + """    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
-    float wi = floor(q2 / 16.0);
-    wi = wi - NSLOG * floor(wi / NSLOG);
-    float ph = q2 - 16.0 * floor(q2 / 16.0);
-    float on = step(12.5, ph);
-    float2 wc = c - float2(0.0, 0.195);
-    float bar = step(abs(wc.y), 0.036) * on;
-    col = lerp(col, float3(0.0, 0.0, 0.0), bar * 0.80);
-    float w = bc_slogans(wc / float2(0.56, 0.14), wi);
-    col = lerp(col, float3(1.0, 1.0, 1.0), w * on);
     col *= 1.0 - 0.45 * dot(c, c);
     ret = col;
 }
