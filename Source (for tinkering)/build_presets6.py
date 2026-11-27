@@ -14,6 +14,7 @@ from build_presets import H_ROT, H_HASH, H_HSV, H_KNOT, H_WORDS, COMP_POST, atla
 from build_presets3 import sdf_fn
 from build_presets5 import H_SIGNS, H_TTX
 from photo_beasts import H_BEAST
+from tape_drop import H_TAPE, TAPE_UV, TAPE_POST, NIGHT_GRADE
 
 H_HEADS = atlas_fn("heads", 4, 2)
 H_TRACE = atlas_fn("trace", 4, 2)
@@ -74,6 +75,22 @@ def comp_k(glow=0.5, vig=0.5, punch=0.04):
 
 
 C0 = "    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;\n"
+
+
+def comp_tape(glow=0.4, vig=0.5, punch=0.04, grain=0.05):
+    """comp_k on a worn tape, after the Denon test: the shared tape tear on the drop (tape_drop.py), tracking
+    noise on the snare, grain, and the night grade that crushes the blacks."""
+    return H_TAPE + """shader_body
+{
+    uv = (uv - float2(0.5, 0.5)) / (1.0 + %.3f * q1) + float2(0.5, 0.5);
+""" % punch + TAPE_UV + "    uv = tuv;\n" + COMP_POST.replace("GLOW", "%.2f" % glow) + TAPE_POST + NIGHT_GRADE + """    float gn = bc_thash(uv * 917.0 + float2(frac(q11 * 7.31) * 53.0, frac(q11 * 3.17) * 71.0)) - 0.5;
+    col = col * (1.0 + gn * 0.35) + gn * %.3f;
+    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
+    col *= 1.0 - %.2f * dot(c, c);
+    col = max(col, 0.0);
+    ret = col;
+}
+""" % (grain, vig)
 
 
 # ================================================================= 55 The Joyce Tenner
@@ -751,6 +768,8 @@ def p65():
 shader_body
 {
 """ + C0 + MODEW(4) + """    float rev = lerp(1.0, -1.0, step(0.5, frac(q24 * 0.5)));
+    float3 prev = tex2D(sampler_main, (bc_rot(c, 0.006 * sin(q11 * 0.4)) * (0.988 - 0.018 * q1) + float2(0.005 * rev, -0.003)) / aspect.xy + float2(0.5, 0.5)).xyz;
+    c += float2(sin(c.y * 31.0 + q11 * 6.0), cos(c.x * 23.0 - q11 * 5.0)) * (0.004 + 0.012 * q1) * q22;
     float flap = cos(q2 * 3.14159) * (1.0 - q1) + 0.4 * sin(q11 * 10.0);
     float3 col = float3(0.01, 0.01, 0.03) + bc_hsv(0.62 + q24 * 0.3, 0.6, 0.22) * q9 + float3(0.5, 0.5, 0.6) * step(0.9988, bc_hash(floor(c * 200.0))) * (0.5 + q21);
     float2 fc = bc_rot(float2(c.x * rev, c.y), -0.50);
@@ -781,18 +800,19 @@ shader_body
         float wg = bc_wing(float2(-p.x * 1.6 - 0.05, p.y * 1.6 + 0.35), flap) * show;
         float3 body = lerp(lerp(float3(0.20, 0.08, 0.03), float3(0.95, 0.80, 0.62), tone), lerp(float3(0.25, 0.25, 0.3), float3(1.0, 1.0, 1.0), tone), step(2.5, kind));
         body = lerp(body, bc_hsv(frac(fi * 0.17 + q24 * 0.31), 0.75, 0.35 + 0.65 * tone), step(0.5, q24) * 0.8);
-        col = lerp(col, float3(0.92, 0.92, 1.0) * (0.75 + 0.25 * step(0.0, p.y + 0.3)), wg * (1.0 - step(0.12, v)));
-        col = lerp(col, body * (1.0 + 0.5 * q9), step(0.12, v) * show);
+        col = lerp(col, float3(0.55, 0.58, 0.70) * (0.75 + 0.25 * step(0.0, p.y + 0.3)), wg * (1.0 - step(0.12, v)));
+        col = lerp(col, body * (0.75 + 0.4 * q9), step(0.12, v) * show);
         col += float3(1.0, 1.0, 1.0) * step(0.985, bc_hash(floor((p + float2(0.9, 0.2)) * 14.0) + float2(q28, fi))) * q21 * show * step(length(p + float2(-0.75, 0.25)), 0.35);
         fi += 1.0;
     }
     float2 pb = c / (0.42 * (1.0 + 0.05 * q1));
     float vb = bc_trace(pb, 2.0);
-    col = lerp(col, lerp(float3(0.20, 0.08, 0.03), float3(0.95, 0.80, 0.62), saturate((vb - 0.25) / 0.75)), step(0.12, vb) * m3);
+    col = lerp(col, lerp(float3(0.20, 0.08, 0.03), float3(0.95, 0.80, 0.62), saturate((vb - 0.25) / 0.75)) * 0.8, step(0.12, vb) * m3);
+    col = max(col, prev * float3(0.80, 0.68, 0.92) * (0.84 + 0.08 * q22));
     ret = col;
 }
 """
-    return warp, comp_k(0.5, 0.4, 0.04)
+    return warp, comp_tape(0.5, 0.5, 0.04)
 
 
 # ================================================================= 66 Stamp Album
@@ -804,7 +824,8 @@ shader_body
 def p66():
     warp = H_HEADS + H_W9 + H_W7 + H_HASH + H_HSV + H_ROT + """shader_body
 {
-""" + C0 + MODEW(4) + """    float3 page = float3(0.80, 0.78, 0.70) * (0.9 + 0.1 * tex2D(sampler_noise_hq, c * 2.0).x);
+""" + C0 + MODEW(4) + """    c += float2(sin(c.y * 19.0 + q11 * 3.0), cos(c.x * 13.0 - q11 * 2.0)) * 0.007 * q1;
+    float3 page = float3(0.035, 0.034, 0.04) * (0.7 + 0.6 * tex2D(sampler_noise_hq, c * 2.0).x) + float3(0.05, 0.05, 0.06) * smoothstep(0.004, 0.0, abs(frac(c.y * 3.6 + 0.5) - 0.5) - 0.002);
     float2 n = m0 * float2(4.0, 2.0) + m1 * float2(1.0, 1.0) + m2 * float2(3.0, 1.0) + m3 * float2(1.0, 1.0);
     float2 sz = m0 * float2(0.20, 0.25) + m1 * float2(0.40, 0.50) + m2 * float2(0.30, 0.375) + m3 * float2(0.16, 0.20);
     float2 org = m3 * float2(0.30, -0.13);
@@ -818,7 +839,7 @@ def p66():
     float neg = hit * (m0 + m3);
     float hue = frac(who * 0.137 + 0.05 + 0.45 * hit * (m1 + m2));
     float3 ink = bc_hsv(hue, 0.80, 0.42);
-    float3 gum = float3(0.97, 0.96, 0.90);
+    float3 gum = float3(0.62, 0.59, 0.50);
     float e = max(abs(f.x), abs(f.y));
     float hole = step(length(frac(float2(f.x, f.y) * 9.0 + float2(0.5, 0.5)) - float2(0.5, 0.5)), 0.30) * step(0.46, e);
     float body = step(e, 0.5) * (1.0 - hole) * ingrid;
@@ -831,12 +852,12 @@ def p66():
     st = lerp(st, gum, bc_words9((f - float2(-0.22, -0.345)) / float2(0.32, 0.08), 0.0) * inner);
     st = lerp(st, gum, bc_words9((f - float2(0.25, 0.345)) / float2(0.24, 0.06), 1.0) * inner);
     st = lerp(st, float3(1.0, 1.0, 1.0) - st, neg);
-    float3 env = float3(0.93, 0.91, 0.84);
+    float3 env = float3(0.20, 0.15, 0.10) * (0.8 + 0.4 * tex2D(sampler_noise_hq, c * 3.0).y);
     float3 col = lerp(page, env, m3 * step(abs(c.x), 0.46) * step(abs(c.y), 0.25));
-    col = lerp(col, float3(0.10, 0.12, 0.30), m3 * saturate(bc_words7((c - float2(-0.12, -0.02)) / float2(0.52, 0.13), 0.0) + bc_words7((c - float2(-0.08, 0.10)) / float2(0.60, 0.15), 2.0)));
+    col = lerp(col, float3(0.72, 0.68, 0.56), m3 * saturate(bc_words7((c - float2(-0.12, -0.02)) / float2(0.52, 0.13), 0.0) + bc_words7((c - float2(-0.08, 0.10)) / float2(0.60, 0.15), 2.0)));
     float2 lb = bc_rot(c - float2(-0.30, -0.17), -0.08);
     float lab = step(abs(lb.x), 0.11) * step(abs(lb.y), 0.032);
-    col = lerp(col, lerp(float3(0.10, 0.25, 0.70), float3(1.0, 1.0, 1.0), bc_words9(lb / float2(0.20, 0.05), 3.0)), lab * m3);
+    col = lerp(col, lerp(float3(0.06, 0.14, 0.42), float3(0.70, 0.70, 0.72), bc_words9(lb / float2(0.20, 0.05), 3.0)), lab * m3);
     col = lerp(col, float3(0.0, 0.0, 0.0), 0.35 * step(max(abs(f.x + 0.012), abs(f.y - 0.012)), 0.5) * ingrid * (1.0 - body));
     col = lerp(col, st, body);
     float2 pmc = (float2(bc_hash(float2(q2, 1.0)), bc_hash(float2(q2, 2.0))) - float2(0.5, 0.5)) * float2(0.7, 0.36) * (1.0 - m1 - m3) + m3 * float2(0.22, -0.11);
@@ -844,11 +865,13 @@ def p66():
     float pr = length(pm);
     float mark = smoothstep(0.006, 0.002, abs(pr - 0.085)) + smoothstep(0.004, 0.001, abs(pr - 0.060));
     mark += smoothstep(0.005, 0.002, abs(frac((pm.y + 0.008 * sin(pm.x * 60.0)) * 40.0) - 0.5) * 0.025) * step(0.09, pm.x) * step(pm.x, 0.30) * step(abs(pm.y), 0.06);
-    col = lerp(col, float3(0.05, 0.05, 0.08), saturate(mark) * (0.55 + 0.45 * q1) * saturate(0.4 + q1 + step(q30, 3.5)));
+    col = lerp(col, float3(0.50, 0.04, 0.06), saturate(mark) * (0.55 + 0.45 * q1) * saturate(0.4 + q1 + step(q30, 3.5)));
+    float2 tpos = float2(0.30 * sin(q11 * 0.23) + 0.06 * sin(q11 * 1.7), 0.12 * sin(q11 * 0.31 + 1.0));
+    col *= 0.30 + 0.95 * smoothstep(0.62, 0.05, length((c - tpos) * float2(0.8, 1.2)));
     ret = col;
 }
 """
-    return warp, comp_k(0.3, 0.4, 0.03)
+    return warp, comp_tape(0.3, 0.5, 0.03)
 
 
 # ================================================================= 67 Bogtext 888
@@ -1426,7 +1449,9 @@ def p76():
 def p77():
     warp = H_HASH + H_HSV + H_ROT + """shader_body
 {
-""" + C0 + MODEW(4) + """    float zoom = (m0 + m1 + m2) * 5.0 + m3 * 13.0;
+""" + C0 + MODEW(4) + """    float3 prev = tex2D(sampler_main, c * (0.975 - 0.03 * q1) / aspect.xy + float2(0.5, 0.5)).xyz;
+    c += float2(sin(c.y * 17.0 + q11 * 2.5), cos(c.x * 11.0 + q11 * 1.9)) * (0.003 + 0.010 * q1);
+    float zoom = (m0 + m1 + m2) * 5.0 + m3 * 13.0;
     float2 p = bc_rot(c, 0.25 * sin(q31 * 0.7)) * zoom * (1.0 - 0.04 * q1 - 0.25 * q23) + float2(q31 * 2.0, q31 * 1.3);
     float2 ip = floor(p);
     float f1 = 9.0;
@@ -1451,25 +1476,29 @@ def p77():
     float edge = smoothstep(0.06, 0.02, f2 - f1);
     float2 rp = bc_rot(p, h2 * 3.14);
     float crop = 0.85 + 0.15 * step(0.5, frac(rp.x * (10.0 + 10.0 * h))) * step(0.5, h2);
-    float3 green = bc_hsv(0.23 + 0.13 * h, 0.55 + 0.35 * h2, 0.30 + 0.50 * frac(h * 7.0)) * crop;
+    float3 green = bc_hsv(0.23 + 0.13 * h + 0.08, 0.45 + 0.30 * h2, 0.22 + 0.30 * frac(h * 7.0)) * crop;
     float band = lerp(lerp(q3, q26, step(0.34, h)), q6, step(0.67, h));
-    float3 neon = bc_hsv(h * 3.0 + q24 * 0.19, 0.9, 0.55 + 0.20 * saturate(band - 0.55) + 0.25 * q9) * crop;
+    float3 neon = bc_hsv(h * 3.0 + q24 * 0.19, 0.9, 0.20 + 0.45 * saturate(band - 0.45) + 0.25 * q9) * crop;
     float cont = smoothstep(0.06, 0.0, abs(frac(tex2D(sampler_noise_hq, p * 0.03).x * 14.0) - 0.5));
-    float3 mapc = lerp(float3(0.93, 0.90, 0.78), lerp(float3(0.75, 0.88, 0.65), float3(0.98, 0.85, 0.55), step(0.6, h)), 0.7) - float3(0.45, 0.30, 0.15) * cont * 0.7;
-    mapc = lerp(mapc, float3(0.35, 0.60, 0.85), smoothstep(0.03, 0.0, abs(frac(p.x * 0.5) - 0.5) * 2.0) * 0.5 + smoothstep(0.03, 0.0, abs(frac(p.y * 0.5) - 0.5) * 2.0) * 0.5);
+    float3 mapc = lerp(float3(0.03, 0.05, 0.09), float3(0.05, 0.09, 0.08), step(0.6, h)) + float3(0.20, 0.75, 0.70) * cont * (0.5 + 0.5 * q3);
+    mapc = lerp(mapc, float3(0.30, 0.30, 0.55), smoothstep(0.03, 0.0, abs(frac(p.x * 0.5) - 0.5) * 2.0) * 0.4 + smoothstep(0.03, 0.0, abs(frac(p.y * 0.5) - 0.5) * 2.0) * 0.4);
     float3 col = green * (m0 + m3) + neon * m1 + mapc * m2;
-    float3 wallc = lerp(float3(0.13, 0.14, 0.11), float3(0.25, 0.20, 0.15), m2) + float3(1.0, 1.0, 0.9) * q21 * 0.5 * step(0.7, bc_hash(cid + float2(q28, 0.0)));
+    float3 wallc = lerp(float3(0.015, 0.02, 0.02), float3(0.10, 0.25, 0.25), m2) + float3(0.7, 0.8, 1.0) * q21 * 0.5 * step(0.7, bc_hash(cid + float2(q28, 0.0)));
     col = lerp(col, wallc, edge);
     float2 sg = p * 9.0 + (float2(bc_hash(floor(p * 9.0) + float2(q20, 0.0)), bc_hash(floor(p * 9.0) + float2(0.0, q20))) - float2(0.5, 0.5)) * 0.6 * q19;
     float sheep = smoothstep(0.16, 0.08, length(frac(sg) - float2(0.5, 0.5) - (float2(bc_hash(floor(sg)), bc_hash(floor(sg) + float2(5.0, 1.0))) - float2(0.5, 0.5)) * 0.6)) * step(0.80, bc_hash(floor(sg) + float2(9.0, 9.0))) * step(0.55, h2) * (1.0 - edge);
-    col = lerp(col, float3(0.96, 0.95, 0.90), sheep * (m0 + m1 * 0.6));
+    col = lerp(col, float3(0.55, 0.57, 0.62), sheep * (m0 + m1 * 0.6));
+    float2 hf = floor(p * 4.0);
+    float lamp = smoothstep(0.16, 0.0, length(frac(p * 4.0) - float2(0.5, 0.5))) * step(0.93, bc_hash(hf + float2(4.0, 7.0))) * (1.0 - edge);
+    col += float3(1.0, 0.62, 0.22) * lamp * (0.6 + 0.4 * sin(q11 * 3.0 + hf.x)) * (m0 + m3);
     float cloud = smoothstep(0.50, 0.75, tex2D(sampler_noise_hq, p * 0.05 + float2(q11 * 0.006, 0.0)).x);
-    col *= 1.0 - 0.38 * cloud * (m0 + m3);
-    col = lerp(col, float3(0.97, 0.97, 1.0), smoothstep(0.62, 0.9, tex2D(sampler_noise_hq, p * 0.02 - float2(q11 * 0.01, 0.3)).y) * 0.8 * m3);
+    col *= 1.0 - 0.45 * cloud * (m0 + m3);
+    col = lerp(col, float3(0.16, 0.17, 0.22), smoothstep(0.62, 0.9, tex2D(sampler_noise_hq, p * 0.02 - float2(q11 * 0.01, 0.3)).y) * 0.7 * m3);
+    col = max(col, prev * (0.55 + 0.33 * q1));
     ret = col;
 }
 """
-    return warp, comp_k(0.35, 0.4, 0.02)
+    return warp, comp_tape(0.4, 0.5, 0.03)
 
 
 # ================================================================= 78 Greetings from the Bog
@@ -1486,8 +1515,8 @@ def p78():
     float3 b = lerp(float3(0.05, 0.35, 0.65), float3(0.75, 0.95, 1.0), step(0.5, frac(p.y * 9.0 + 0.3 * sin(p.x * 14.0 + q11 * 2.0 + p.y * 30.0))));
     float3 d = bc_hsv(0.25 + 0.12 * step(0.5, frac(p.x * 5.0 + p.y * 3.0)), 0.7, 0.45 + 0.4 * step(0.5, frac(p.x * 3.0 - p.y * 6.0 + q11 * 0.1)));
     float3 e = bc_hsv(length(p - float2(0.0, 0.35)) * 3.0 - q11 * 0.15, 0.85, 1.0);
-    float3 f = float3(0.03, 0.02, 0.12) + float3(1.0, 1.0, 0.9) * step(0.985, bc_hash(floor(p * 60.0) + float2(floor(q11 * 3.0), 0.0))) + float3(1.0, 0.95, 0.8) * smoothstep(0.07, 0.06, length(p - float2(0.05, -0.08)));
-    float3 g = float3(0.02, 0.02, 0.08) + bc_hsv(q2 * 0.13, 0.7, 1.0) * smoothstep(0.45, 0.1, abs(frac(atan2(p.y, p.x) * 3.82) - 0.5)) * smoothstep(0.03, 0.0, abs(length(p) - 0.30 * (1.0 - q1))) * 2.0;
+    float3 f = float3(0.12, 0.08, 0.30) + float3(1.0, 1.0, 0.9) * step(0.985, bc_hash(floor(p * 60.0) + float2(floor(q11 * 3.0), 0.0))) + float3(1.0, 0.95, 0.8) * smoothstep(0.07, 0.06, length(p - float2(0.05, -0.08)));
+    float3 g = float3(0.10, 0.05, 0.22) + bc_hsv(q2 * 0.13, 0.7, 1.0) * smoothstep(0.45, 0.1, abs(frac(atan2(p.y, p.x) * 3.82) - 0.5)) * smoothstep(0.03, 0.0, abs(length(p) - 0.30 * (1.0 - q1))) * 2.0;
     float3 h = lerp(float3(1.0, 0.9, 0.1), float3(0.05, 0.05, 0.15), abs(step(0.5, frac(atan2(p.y, p.x) * 1.9 + q11 * 0.1)) - step(0.5, frac(length(p) * 9.0 - q4 * 0.5))));
     float kk = k - 7.0 * floor(k / 7.0);
     float3 col = lerp(a, b, step(0.5, kk));
@@ -1500,35 +1529,38 @@ def p78():
 shader_body
 {
 """ + C0 + MODEW(4) + """    float hb = frac(0.55 + q24 * 0.17);
+    float3 prev = tex2D(sampler_main, c * (0.985 - 0.02 * q1) / aspect.xy + float2(0.5, 0.5)).xyz;
+    c += float2(sin(c.y * 21.0 + q11 * 4.0), 0.0) * (0.002 + 0.012 * q1);
     float zoom = lerp(1.0, 0.36, m1);
     float2 zc = c * zoom + m1 * float2(0.36 * sin(q11 * 0.25), 0.02);
     float2 lp = (zc - float2(0.0, 0.045)) / (float2(1.56, 0.39) * (1.0 + 0.04 * q1));
     float lm = bc_words9(lp, 14.0);
     float3 scn = bc_scene(float2(frac((lp.x + 0.5) * 12.0) - 0.5, lp.y * 3.0) * 0.7, lerp(floor((lp.x + 0.5) * 12.0) + q20, 3.0, step(q30, 3.5)));
-    float3 sky = lerp(bc_hsv(hb, 0.55, 0.95), bc_hsv(hb + 0.08, 0.35, 1.0), step(0.5, frac(atan2(zc.y + 0.5, zc.x) * 2.2)));
-    float3 col = lerp(sky, scn, lm);
-    float3 inv = lerp(bc_scene(zc * 1.2, floor(q20 * 0.5)), float3(0.04, 0.03, 0.08), lm);
+    float3 sky = lerp(bc_hsv(hb, 0.75, 0.16), bc_hsv(hb + 0.08, 0.65, 0.07), step(0.5, frac(atan2(zc.y + 0.5, zc.x) * 2.2)));
+    float3 col = lerp(sky, scn * 0.85, lm);
+    float3 inv = lerp(bc_scene(zc * 1.2, floor(q20 * 0.5)) * 0.45, float3(0.04, 0.03, 0.08), lm);
     col = lerp(col, inv, m2);
     col = lerp(col, float3(0.02, 0.02, 0.05), smoothstep(0.5, 0.0, lm) * smoothstep(0.0, 0.5, bc_words9(lp + float2(0.006, -0.02), 14.0)) * 0.7 * (1.0 - m2));
     float gr = bc_words9((zc - float2(-0.16, -0.165)) / float2(0.50, 0.125), 13.0);
     col = lerp(col, float3(0.85, 0.08, 0.12), gr * (1.0 - m2));
     float2 e = abs(c) - float2(0.47, 0.255);
-    col = lerp(col, float3(0.97, 0.96, 0.92), step(-0.012, max(e.x, e.y)) * (1.0 - m1));
-    float3 back = float3(0.94, 0.92, 0.84) * (0.92 + 0.08 * tex2D(sampler_noise_hq, c * 2.0).x);
-    back = lerp(back, float3(0.35, 0.35, 0.4), step(abs(c.x - 0.02), 0.0015) * step(abs(c.y), 0.21) + step(0.06, c.x) * step(c.x, 0.42) * step(abs(frac(c.y * 14.0 + 0.2) - 0.5), 0.02) * step(-0.02, c.y) * step(c.y, 0.18));
+    col = lerp(col, float3(0.05, 0.045, 0.04), step(-0.012, max(e.x, e.y)) * (1.0 - m1));
+    float3 back = float3(0.11, 0.10, 0.09) * (0.75 + 0.5 * tex2D(sampler_noise_hq, c * 2.0).x);
+    back = lerp(back, float3(0.25, 0.25, 0.3), step(abs(c.x - 0.02), 0.0015) * step(abs(c.y), 0.21) + step(0.06, c.x) * step(c.x, 0.42) * step(abs(frac(c.y * 14.0 + 0.2) - 0.5), 0.02) * step(-0.02, c.y) * step(c.y, 0.18));
     float wr = bc_words7((c - float2(-0.23, -0.14)) / float2(0.40, 0.10), 0.0) + bc_words7((c - float2(-0.23, -0.03)) / float2(0.42, 0.105), 7.0) + bc_words7((c - float2(-0.23, 0.08)) / float2(0.42, 0.105), 14.0) + bc_words7((c - float2(-0.23, 0.18)) / float2(0.36, 0.09), 12.0);
-    back = lerp(back, float3(0.08, 0.10, 0.40), saturate(wr));
+    back = lerp(back, float3(0.50, 0.62, 0.95), saturate(wr));
     float2 sp = (c - float2(0.36, -0.16)) / 0.15;
     float sv = bc_heads(sp, floor(q10 * 0.125) - 8.0 * floor(q10 / 64.0));
     float sbox = step(max(abs(sp.x), abs(sp.y)), 0.5);
     back = lerp(back, lerp(bc_hsv(hb + 0.3, 0.6, 0.85), bc_hsv(hb + 0.3, 0.8, 0.25), 1.0 - saturate((sv - 0.25) / 0.75) * step(0.12, sv)), sbox * (0.25 + 0.75 * step(0.12, sv)));
     float2 pm = bc_rot(c - float2(0.27, -0.12), 0.3);
-    back = lerp(back, float3(0.08, 0.08, 0.12), saturate(smoothstep(0.005, 0.002, abs(length(pm) - 0.07)) + smoothstep(0.004, 0.001, abs(length(pm) - 0.05))) * (0.5 + 0.5 * q1));
+    back = lerp(back, float3(0.55, 0.55, 0.6), saturate(smoothstep(0.005, 0.002, abs(length(pm) - 0.07)) + smoothstep(0.004, 0.001, abs(length(pm) - 0.05))) * (0.5 + 0.5 * q1));
     col = lerp(col, back, m3);
+    col = max(col, prev * float3(0.62, 0.55, 0.75) * (0.7 + 0.25 * q1));
     ret = col;
 }
 """
-    return warp, comp_k(0.35, 0.3, 0.03)
+    return warp, comp_tape(0.4, 0.5, 0.03)
 
 
 # ================================================================= 79 Book of Kells Rave

@@ -8,6 +8,11 @@ pins scene k."""
 import build_presets6 as V7
 from build_presets6 import *          # preset, MODEW, comp_k, C0, the H_ helpers and the atlases
 
+V7.PRESETS.clear()
+
+# ---- the rough-up after the Denon test: same helpers as build_presets7a.py (C0R, rough_tail, comp_tape)
+from build_presets7a import C0R, rough_tail, comp_tape  # noqa: E402
+from tape_drop import H_TAPE, TAPE_UV, TAPE_POST, NIGHT_GRADE  # noqa: E402
 V7.PRESETS.clear()                    # this file builds only its own presets
 
 
@@ -534,7 +539,7 @@ shader_body
         fi += 1.0;
     }
     float wipe = saturate(step(q13, 20.5) + step(abs(q30 - 2.0), 0.5));
-    col = lerp(col, float3(1.0, 1.0, 1.0), wipe);
+    col = lerp(col, float3(0.0, 0.0, 0.0), wipe);
     float2 tgt = float2(floor(bc_hash(float2(q2, 1.0)) * 5.0), floor(bc_hash(float2(q2, 2.0)) * 3.0));
     col = lerp(col, bc_paint(q2 * 0.21 + 0.05), step(length(cid - tgt), 0.5) * saturate(q7));
     float sd = length((uv - float2(q31, q32)) * aspect.xy);
@@ -546,32 +551,32 @@ shader_body
     col = lerp(col, bc_paint(q20 * 0.37), smoothstep(0.10, 0.05, el) * step(0.7, q19));
     float2 sp = (uv - float2(0.1 + 0.8 * bc_hash(float2(q2, 7.0)), 0.15 + 0.7 * bc_hash(float2(q2, 8.0)))) * aspect.xy / 0.11;
     float stamp = step(0.5, bc_glyphs(sp, 57.0 + q2 - 3.0 * floor(q2 / 3.0))) * saturate(q7) * step(frac(q2 * 0.25), 0.1);
-    col = lerp(col, float3(0.05, 0.05, 0.12), stamp);
+    col = lerp(col, float3(0.90, 0.92, 1.0), stamp);
     col = lerp(col, float3(0.0, 0.0, 0.0), smoothstep(0.035, 0.015, f2 - f1));
     ret = col;
 }
 """
-    comp = H_W11 + H_GLYPH + H_HASH + H_HSV + H_ROT + """float4 bc_win(float2 c)
+    comp = H_TAPE + H_W11 + H_GLYPH + H_HASH + H_HSV + H_ROT + """float4 bc_win(float2 c)
 {
     float inw = step(abs(c.x), 0.47) * step(abs(c.y), 0.265);
-    float3 col = float3(0.75, 0.75, 0.75);
+    float3 col = float3(0.13, 0.13, 0.15);
     float tb = step(c.y, -0.235);
     col = lerp(col, lerp(float3(0.0, 0.0, 0.5), float3(0.06, 0.52, 0.82), saturate(c.x + 0.5)), tb);
     col = lerp(col, float3(1.0, 1.0, 1.0), bc_words11((c - float2(-0.325, -0.250)) / float2(0.26, 0.065), 4.0) * tb);
     float2 xb = abs(c - float2(0.452, -0.250)) - float2(0.010, 0.010);
-    col = lerp(col, float3(0.75, 0.75, 0.75), step(max(xb.x, xb.y), 0.0));
-    col = lerp(col, float3(0.0, 0.0, 0.0), step(0.5, bc_glyphs((c - float2(0.452, -0.250)) / 0.022, 33.0)));
+    col = lerp(col, float3(0.13, 0.13, 0.15), step(max(xb.x, xb.y), 0.0));
+    col = lerp(col, float3(0.8, 0.8, 0.8), step(0.5, bc_glyphs((c - float2(0.452, -0.250)) / 0.022, 33.0)));
     float mb = step(-0.235, c.y) * step(c.y, -0.213);
-    col = lerp(col, float3(0.1, 0.1, 0.1), mb * step(abs(c.y + 0.224), 0.0035) * step(frac((c.x + 0.47) / 0.055), 0.55) * step(c.x, -0.14));
+    col = lerp(col, float3(0.6, 0.6, 0.6), mb * step(abs(c.y + 0.224), 0.0035) * step(frac((c.x + 0.47) / 0.055), 0.55) * step(c.x, -0.14));
     float2 tg = float2((c.x + 0.468) / 0.034, (c.y + 0.208) / 0.0525);
     float intool = step(0.0, tg.x) * step(tg.x, 2.0) * step(0.0, tg.y) * step(tg.y, 8.0);
     float2 tid = floor(tg);
     float2 tf = frac(tg) - float2(0.5, 0.5);
     float sel = step(abs(tid.x), 0.5) * step(abs(tid.y - 3.0), 0.5);
     float bev = step(0.42, max(abs(tf.x), abs(tf.y)));
-    float3 btn = lerp(float3(0.75, 0.75, 0.75), lerp(float3(1.0, 1.0, 1.0), float3(0.35, 0.35, 0.35), step(0.0, tf.x + tf.y)), bev);
-    btn = lerp(btn, float3(0.92, 0.92, 0.92) - 0.12 * step(0.5, frac((tg.x + tg.y) * 8.0)), sel * (1.0 - bev));
-    btn = lerp(btn, float3(0.05, 0.05, 0.25), step(0.5, bc_glyphs(tf * float2(1.0, 1.5) / 0.75, 39.0 + tid.x + tid.y * 2.0)) * (1.0 - bev));
+    float3 btn = lerp(float3(0.13, 0.13, 0.15), lerp(float3(0.40, 0.40, 0.42), float3(0.03, 0.03, 0.04), step(0.0, tf.x + tf.y)), bev);
+    btn = lerp(btn, float3(0.30, 0.30, 0.34) - 0.12 * step(0.5, frac((tg.x + tg.y) * 8.0)), sel * (1.0 - bev));
+    btn = lerp(btn, float3(0.70, 0.85, 1.0), step(0.5, bc_glyphs(tf * float2(1.0, 1.5) / 0.75, 39.0 + tid.x + tid.y * 2.0)) * (1.0 - bev));
     col = lerp(col, btn, intool);
     float2 pg = float2((c.x + 0.385) / 0.030, (c.y - 0.219) / 0.021);
     float inpal = step(0.0, pg.x) * step(pg.x, 14.0) * step(0.0, pg.y) * step(pg.y, 2.0);
@@ -584,55 +589,66 @@ shader_body
     col = lerp(col, saturate(cc * (0.42 / dot(cc, float3(0.30, 0.55, 0.15)))), step(max(cb.x, cb.y), 0.0));
     float2 cu = float2((c.x + 0.39) / 0.76, (c.y + 0.213) / 0.428);
     float incan = step(0.0, cu.x) * step(cu.x, 1.0) * step(0.0, cu.y) * step(cu.y, 1.0);
-    col = lerp(col, float3(0.45, 0.45, 0.45), step(-0.006, cu.x) * step(cu.x, 1.006) * step(-0.010, cu.y) * step(cu.y, 1.010));
+    col = lerp(col, float3(0.25, 0.25, 0.28), step(-0.006, cu.x) * step(cu.x, 1.006) * step(-0.010, cu.y) * step(cu.y, 1.010));
     col = lerp(col, tex2D(sampler_main, cu).xyz, incan);
     float2 cd = c - float2(-0.39 + 0.76 * q31, -0.213 + 0.428 * q32) - float2(0.012, 0.016);
     float can = saturate(step(abs(cd.x), 0.006) * step(abs(cd.y), 0.011) + step(abs(cd.x + 0.002), 0.003) * step(abs(cd.y + 0.014), 0.003));
-    col = lerp(col, float3(0.10, 0.10, 0.12), can * incan);
+    col = lerp(col, float3(0.85, 0.85, 0.90), can * incan);
     return float4(col, inw);
 }
 shader_body
 {
+    float2 uv0 = uv;
+""" + TAPE_UV + """    uv = tuv + float2(sin(uv.y * 31.0 + q11 * 4.0), cos(uv.x * 27.0 - q11 * 3.0)) * (0.0015 + 0.006 * q1 + 0.006 * q19);
     float3 col = tex2D(sampler_main, uv).xyz;
     float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
 """ + MODEW(4) + """    float2 cur = float2(q31, q32);
     float2 cd = c - (cur - float2(0.5, 0.5)) * aspect.xy - float2(0.014, 0.019);
     float can = saturate(step(abs(cd.x), 0.007) * step(abs(cd.y), 0.013) + step(abs(cd.x + 0.002), 0.0035) * step(abs(cd.y + 0.0165), 0.0035));
-    float3 whole = lerp(col, float3(0.10, 0.10, 0.12), can);
-    float3 desk = float3(0.0, 0.50, 0.50);
-    float4 w0 = bc_win(c);
+    float3 whole = lerp(col, float3(0.85, 0.85, 0.90), can);
+    float3 desk = float3(0.0, 0.07, 0.09);
+    float4 w0 = float4(0.0, 0.0, 0.0, 0.0);
+    if (m0 > 0.001) w0 = bc_win(c);
     float3 prog = lerp(desk, w0.xyz, w0.w);
     float2 zc = (float2(q17, q18) + (uv - float2(0.5, 0.5)) / 4.0) * float2(240.0, 135.0);
     float3 zm = tex2D(sampler_main, (floor(zc) + float2(0.5, 0.5)) / float2(240.0, 135.0)).xyz;
-    zm = lerp(zm, float3(0.55, 0.55, 0.55), step(0.93, max(frac(zc.x), frac(zc.y))));
+    zm = lerp(zm, float3(0.12, 0.12, 0.14), step(0.93, max(frac(zc.x), frac(zc.y))));
     float2 tu = float2((c.x + 0.475) / 0.24, (c.y + 0.262) / 0.135);
     float inth = step(0.0, tu.x) * step(tu.x, 1.0) * step(0.0, tu.y) * step(tu.y, 1.0);
     zm = lerp(zm, float3(0.2, 0.2, 0.2), step(-0.02, tu.x) * step(tu.x, 1.02) * step(-0.035, tu.y) * step(tu.y, 1.035));
     zm = lerp(zm, tex2D(sampler_main, tu).xyz, inth);
-    float4 wa = bc_win((c - float2(-0.11, -0.07)) / 0.74);
-    float4 wb = bc_win(c / 0.74);
-    float4 wd = bc_win((c - float2(0.11, 0.07)) / 0.74);
+    float4 wa = float4(0.0, 0.0, 0.0, 0.0);
+    float4 wb = wa;
+    float4 wd = wa;
+    if (m3 > 0.001)
+    {
+        wa = bc_win((c - float2(-0.11, -0.07)) / 0.74);
+        wb = bc_win(c / 0.74);
+        wd = bc_win((c - float2(0.11, 0.07)) / 0.74);
+    }
     float3 casc = lerp(lerp(lerp(desk, wa.xyz, wa.w), wb.xyz, wb.w), wd.xyz, wd.w);
     col = prog * m0 + whole * m1 + zm * m2 + casc * m3;
     float dlg = step(q30, 1.5);
     float2 dq = abs(c) - float2(0.23, 0.085);
     float ind = step(max(dq.x, dq.y), 0.0) * dlg;
     col = lerp(col, float3(0.0, 0.0, 0.0), 0.4 * step(max(abs(c.x - 0.012) - 0.23, abs(c.y - 0.014) - 0.085), 0.0) * dlg);
-    float3 dc = float3(0.75, 0.75, 0.75);
+    float3 dc = float3(0.13, 0.13, 0.15);
     dc = lerp(dc, float3(0.0, 0.0, 0.5), step(c.y, -0.058));
-    dc = lerp(dc, float3(0.0, 0.0, 0.0), bc_words11((c - float2(0.0, -0.012)) / float2(0.40, 0.10), 5.0) * step(-0.058, c.y));
+    dc = lerp(dc, float3(0.85, 0.85, 0.85), bc_words11((c - float2(0.0, -0.012)) / float2(0.40, 0.10), 5.0) * step(-0.058, c.y));
     float bside = step(0.0, c.x);
     float2 bl = c - float2(lerp(-0.075, 0.075, bside), 0.052);
     float2 bq = abs(bl) - float2(0.050, 0.018);
     float inbt = step(max(bq.x, bq.y), 0.0);
-    dc = lerp(dc, lerp(float3(1.0, 1.0, 1.0), float3(0.3, 0.3, 0.3), step(0.0, bl.x * 0.4 + bl.y)), inbt * step(-0.004, max(bq.x, bq.y)));
+    dc = lerp(dc, lerp(float3(0.40, 0.40, 0.42), float3(0.03, 0.03, 0.04), step(0.0, bl.x * 0.4 + bl.y)), inbt * step(-0.004, max(bq.x, bq.y)));
     float lx = (bl.x + lerp(0.033, 0.022, bside)) / 0.022;
     float li = floor(lx);
     float gi = lerp(lerp(lerp(34.0, 14.0, step(0.5, li)), 28.0, step(1.5, li)), lerp(23.0, 24.0, step(0.5, li)), bside);
     float lv = step(0.0, li) * step(li, lerp(2.5, 1.5, bside));
-    dc = lerp(dc, float3(0.0, 0.0, 0.0), step(0.5, bc_glyphs(float2(frac(lx) - 0.5, bl.y / 0.022), gi)) * lv * inbt);
+    dc = lerp(dc, float3(0.85, 0.85, 0.85), step(0.5, bc_glyphs(float2(frac(lx) - 0.5, bl.y / 0.022), gi)) * lv * inbt);
     col = lerp(col, dc, ind);
-    col *= 1.0 - 0.25 * dot(c, c);
+    float rgr = frac(sin(dot(floor(uv0 * texsize.xy) + float2(floor(q11 * 61.0), 0.0), float2(12.9898, 78.233))) * 43758.5453);
+    col *= 0.86 + 0.14 * rgr;
+""" + TAPE_POST.split("\n", 1)[1] + NIGHT_GRADE + """    col *= 1.0 - 0.5 * dot(c, c);
     ret = col;
 }
 """
@@ -983,12 +999,12 @@ float bc_sumglyph(float s, float a, float b)
 }
 float3 bc_lines(float2 c, float P)
 {
-    float3 col = float3(0.97, 0.96, 0.90) * (0.94 + 0.06 * tex2D(sampler_noise_hq, c * 2.0).x);
+    float3 col = float3(0.06, 0.06, 0.09) * (0.80 + 0.40 * tex2D(sampler_noise_hq, c * 2.0).x);
     float j = floor((c.y + 0.262) / 0.052);
     float base = -0.262 + 0.052 * (j + 1.0);
-    col = lerp(col, float3(0.55, 0.70, 0.90), step(abs(c.y - base), 0.0010));
-    col = lerp(col, float3(0.90, 0.35, 0.35), step(abs(c.x + 0.345), 0.0012));
-    float3 biro = float3(0.10, 0.15, 0.55);
+    col = lerp(col, float3(0.10, 0.30, 0.55), step(abs(c.y - base), 0.0012));
+    col = lerp(col, float3(0.70, 0.10, 0.12), step(abs(c.x + 0.345), 0.0014));
+    float3 biro = float3(0.35, 0.55, 1.0);
     float lpr = saturate(P - j) * step(j, 7.5);
     float2 tl = float2(c.x, c.y - base + 0.016) / float2(0.64, 0.16);
     float tm = lerp(bc_words11(tl, 10.0), bc_words14(tl, 5.0), step(0.25, frac(j * 0.5))) * step(base - 0.047, c.y) * step(c.y, base + 0.008);
@@ -1031,11 +1047,11 @@ float3 bc_lines(float2 c, float P)
 }
 shader_body
 {
-""" + C0 + MODEW(4) + """    float P = frac(q31 / 9.5) * 9.5;
+""" + C0R + MODEW(4) + """    float P = frac(q31 / 9.5) * 9.5;
     float2 cz = lerp(c, c / 2.3 + float2(-0.325, 0.0), m1);
     float3 lines = bc_lines(cz, P);
-    float3 sums = float3(0.97, 0.96, 0.90) * (0.94 + 0.06 * tex2D(sampler_noise_hq, c * 2.0).x);
-    sums = lerp(sums, float3(0.62, 0.78, 0.92), saturate(step(abs(frac(c.x / 0.026) - 0.5), 0.02) + step(abs(frac(c.y / 0.026) - 0.5), 0.02)) * 0.8);
+    float3 sums = float3(0.06, 0.06, 0.09) * (0.80 + 0.40 * tex2D(sampler_noise_hq, c * 2.0).x);
+    sums = lerp(sums, float3(0.10, 0.22, 0.34), saturate(step(abs(frac(c.x / 0.026) - 0.5), 0.02) + step(abs(frac(c.y / 0.026) - 0.5), 0.02)) * 0.8);
     float rj = floor((c.y + 0.235) / 0.078);
     float ry = -0.235 + 0.078 * (rj + 0.5);
     float pg = floor(q31 / 9.5);
@@ -1045,7 +1061,7 @@ shader_body
     float solved = step(rj + 1.0, P * 0.6);
     float show = step(-0.5, sg) * step(0.0, rj) * step(rj, 4.5) * lerp(1.0, solved, step(11.5, floor(sx)));
     float gm = step(0.5, bc_glyphs(float2(frac(sx) - 0.5, (c.y - ry) / 0.046), max(sg, 0.0))) * show;
-    sums = lerp(sums, float3(0.10, 0.15, 0.55), gm);
+    sums = lerp(sums, float3(0.35, 0.55, 1.0), gm);
     float newest = step(abs(rj - floor(P * 0.6) + 1.0), 0.5);
     sums = lerp(sums, float3(0.85, 0.08, 0.08), bc_tick((c - float2(0.275, ry - 0.004)) / (1.3 * (1.0 + 0.5 * q1 * newest))) * solved * step(0.0, rj) * step(rj, 4.5));
     float2 tn = bc_rot(c - float2(0.385, -0.215), -0.15) / 0.034;
@@ -1055,7 +1071,7 @@ shader_body
     sums = lerp(sums, float3(0.85, 0.08, 0.08), ten);
     sums = lerp(sums, float3(0.85, 0.08, 0.08), bc_words11(bc_rot(c - float2(0.33, 0.215), -0.10) / float2(0.30, 0.075), 7.0) * step(3.0, P));
     float hb = frac(0.02 + q24 * 0.23);
-    float3 cover = bc_hsv(hb, 0.65, 0.70) * (0.88 + 0.12 * tex2D(sampler_noise_hq, c * 2.5).x);
+    float3 cover = bc_hsv(hb, 0.75, 0.22) * (0.70 + 0.30 * tex2D(sampler_noise_hq, c * 2.5).x);
     float2 tg = float2((c.x + 0.40) / 0.0615, (c.y + 0.25) / 0.0385);
     float2 ti = floor(tg);
     float inpan = step(0.0, tg.x) * step(tg.x, 13.0) * step(0.0, tg.y) * step(tg.y, 13.0);
@@ -1064,14 +1080,14 @@ shader_body
     float dg = floor(prod / pow(10.0, 2.0 - clamp(slot, 0.0, 2.0)) + 0.001);
     float hi = 1.0 + q2 - 12.0 * floor(q2 / 12.0);
     float hj = 1.0 + floor(q2 / 12.0) - 12.0 * floor(floor(q2 / 12.0) / 12.0);
-    float3 pan = float3(0.97, 0.96, 0.90);
-    pan = lerp(pan, bc_hsv(hb + 0.5, 0.25, 0.95), saturate(step(abs(ti.x - hi), 0.5) + step(abs(ti.y - hj), 0.5)));
+    float3 pan = float3(0.05, 0.05, 0.07);
+    pan = lerp(pan, bc_hsv(hb + 0.5, 0.60, 0.30), saturate(step(abs(ti.x - hi), 0.5) + step(abs(ti.y - hj), 0.5)));
     pan = lerp(pan, float3(1.0, 0.92, 0.20), step(abs(ti.x - hi), 0.5) * step(abs(ti.y - hj), 0.5));
-    pan = lerp(pan, bc_hsv(hb, 0.5, 0.85), saturate(step(ti.x, 0.5) + step(ti.y, 0.5)));
-    pan = lerp(pan, float3(0.55, 0.55, 0.60), saturate(step(frac(tg.x), 0.03) + step(frac(tg.y), 0.05)));
+    pan = lerp(pan, bc_hsv(hb, 0.7, 0.32), saturate(step(ti.x, 0.5) + step(ti.y, 0.5)));
+    pan = lerp(pan, float3(0.20, 0.20, 0.24), saturate(step(frac(tg.x), 0.03) + step(frac(tg.y), 0.05)));
     float dgm = step(0.5, bc_glyphs(float2(frac(frac(tg.x) * 3.6 - 0.3) - 0.5, (frac(tg.y) - 0.5) * 1.05), dg - 10.0 * floor(dg / 10.0)));
     float dshow = step(0.0, slot) * step(slot, 2.5) * step(pow(10.0, 2.0 - clamp(slot, 0.0, 2.0)) - 0.5, prod) * (1.0 - step(ti.x + ti.y, 0.5));
-    pan = lerp(pan, float3(0.08, 0.08, 0.20), dgm * dshow);
+    pan = lerp(pan, float3(0.80, 0.85, 1.0), dgm * dshow);
     cover = lerp(cover, pan, inpan);
     float3 col = lines * saturate(m0 + m1) + sums * m2 + cover * m3;
     float star = step(q30, 3.5);
@@ -1080,10 +1096,10 @@ shader_body
     col = lerp(col, float3(0.55, 0.38, 0.05), smoothstep(0.30, 0.45, sg2) * star);
     col = lerp(col, float3(1.0, 0.82, 0.15) * (0.85 + 0.25 * sin(sq.x * 9.0 - sq.y * 7.0 + q11 * 4.0)), smoothstep(0.50, 0.56, sg2) * star);
     col = lerp(col, float3(0.85, 0.08, 0.08), bc_words11(bc_rot(c - float2(0.24, 0.17), -0.08) / float2(0.34, 0.085), 9.0) * star);
-    ret = col;
+""" + rough_tail("0.80") + """    ret = col;
 }
 """
-    return warp, comp_k(0.15, 0.3, 0.02)
+    return warp, comp_tape(0.40, 0.55, 0.02)
 
 
 if __name__ == "__main__":

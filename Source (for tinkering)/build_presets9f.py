@@ -27,6 +27,7 @@ from build_presets6 import *          # preset, MODEW, comp_k, C0, the H_ helper
 from build_presets import H_SLOGAN_LIST as H_SLOGANS, COMP_POST   # Weather Board, Newsroom and The Count show their lists
 from build_presets3 import sdf_fn
 from build_presets7a import H_NUM, H_STR, H_EIRE
+from tape_drop import H_TAPE, TAPE_UV, TAPE_POST, NIGHT_GRADE   # the shared drop (Rewind's tear) and the night grade
 
 V7.PRESETS.clear()                    # this file builds only its own presets
 
@@ -49,6 +50,38 @@ def slogan(text, fallback=0):
 
 
 # ---------------------------------------------------------------- shared bits
+# After the Denon test (dark, distorted worked; clean and bright didn't): the roughed-up finish for the presets that
+# had comp_k. The picture wobbles with the bass, the colour channels slip apart on the kick, the shared tape tear on
+# the drop, tape noise on the snare, film grain, then the night grade (crushed blacks, brights pulled down).
+WOBBLE = "    c += float2(sin(c.y * 31.0 + q11 * 7.0), cos(c.x * 23.0 - q11 * 5.0)) * (0.0015 + 0.008 * q1);\n"
+
+
+def trails(keep="0.50 + 0.25 * q22", drift="float2(0.0015, -0.0010)"):
+    """Feedback trails for a warp that draws its picture fresh each frame: what was there drifts a little and fades."""
+    return """    float3 tprev = tex2D(sampler_main, uv + %s * (1.0 + 2.0 * q1)).xyz;
+    ret = max(ret, tprev * (%s) - 0.01);
+""" % (drift, keep)
+
+
+def rough_comp(glow=0.3, vig=0.55, punch=0.04, grain=0.06):
+    return H_TAPE + """shader_body
+{
+""" + TAPE_UV + """    float2 rwv = float2(sin(uv.y * 23.0 + q11 * 3.1), cos(uv.x * 17.0 - q11 * 2.3)) * (0.0015 + 0.006 * q1 + 0.004 * q22);
+    float2 su = (tuv + rwv - float2(0.5, 0.5)) / (1.0 + %(p).3f * q1) + float2(0.5, 0.5);
+    float3 col;
+    col.x = tex2D(sampler_main, su + float2(0.002 + 0.007 * q1, 0.0)).x;
+    col.y = tex2D(sampler_main, su).y;
+    col.z = tex2D(sampler_main, su - float2(0.002 + 0.007 * q1, 0.0)).z;
+    col += GetBlur2(su) * %(g).2f;
+""" % {"p": punch, "g": glow} + TAPE_POST + """    float gn = bc_thash(floor(uv * float2(640.0, 360.0)) + float2(floor(q11 * 24.0) * 7.0, 0.0));
+    col += (gn - 0.5) * %(gr).3f;
+""" % {"gr": grain} + NIGHT_GRADE + """    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
+    col *= 1.0 - %(v).2f * dot(c, c) * 2.0;
+    ret = col;
+}
+""" % {"v": vig}
+
+
 H_DIG = """float bc_dig(float2 gp, float d)
 {
     return step(0.5, tex2D(sampler_pc_bc_ttx, float2(0.75 + (d + clamp(gp.x, 0.02, 0.98)) / 160.0, 0.33333 + clamp(gp.y, 0.02, 0.98) / 75.0)).x);
@@ -122,8 +155,8 @@ def kk_magnets():
         float4 mg = bc_wx((c - mpos) / sc, ty, q11);
         s0 = lerp(s0, mg.xyz, mg.w * ok);
         float2 lq = (c - mpos - float2(%(dx).3f, %(dy).3f)) / float2(0.14, 0.034);
-        s0 = lerp(s0, float3(0.96, 0.96, 0.92), step(abs(lq.x), 0.52) * step(abs(lq.y), 0.62) * ok * 0.85);
-        s0 = lerp(s0, float3(0.05, 0.08, 0.15), bc_tvtowns(lq, %(cell)d.0) * ok);
+        s0 = lerp(s0, float3(0.01, 0.015, 0.03), step(abs(lq.x), 0.52) * step(abs(lq.y), 0.62) * ok * 0.85);
+        s0 = lerp(s0, float3(0.85, 0.95, 1.0), bc_tvtowns(lq, %(cell)d.0) * ok);
     }
 """ % {"i": i, "n": n, "x": x, "y": y, "dx": dx, "dy": dy, "cell": cell})
     return "".join(out)
@@ -168,10 +201,10 @@ def vhs_comp(transport, counter):
     For four flashes after a drop the tape rewinds: bars rolling up, the picture tearing, REWIND blinking."""
     mw = MODEW(4) if transport else "    float m0 = 1.0;\n    float m1 = 0.0;\n    float m2 = 0.0;\n    float m3 = 0.0;\n"
     kind = "q14" if transport else "0.0"
-    return H_W5 + H_TVW + H_HASH + H_TTXS + H_DIG + H_OSD + """shader_body
+    return H_TAPE + H_W5 + H_TVW + H_HASH + H_TTXS + H_DIG + H_OSD + """shader_body
 {
     float rw = step(q30, 3.5);
-""" + mw + """    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
+""" + TAPE_UV + mw + """    float2 c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float jud = (step(0.5, frac(q11 * 12.5)) - 0.5) * 0.005 * m2 * (1.0 - rw);
     float2 uu = (float2(uv.x, uv.y + jud) - float2(0.5, 0.5)) / (1.0 + 0.035 * q1) + float2(0.5, 0.5);
     float vline = floor(uu.y * 135.0);
@@ -181,7 +214,7 @@ def vhs_comp(transport, counter):
     float bar = saturate(bdn * m1 * (1.0 - rw) + bpk * m2 * (1.0 - rw) + bup * rw);
     float trk = step(0.86, bc_hash(float2(floor(uu.y * 16.0 + q11 * 2.0), q20))) * q19;
     float skew = (bc_hash(float2(vline, floor(q11 * 30.0))) - 0.5) * (0.06 * trk + 0.05 * bar) + 0.02 * rw * sin(uu.y * 9.0 + q11 * 40.0) + 0.010 * m1 * sin(uu.y * 3.0 + q11 * 5.0) + 0.003 * q1 * sin(uu.y * 40.0);
-    float2 su = float2(uu.x + skew, uu.y);
+    float2 su = float2(uu.x + skew + tskew, frac(uu.y - tdr * frac(q11 * 1.7) * 0.5));
     float3 col;
     col.x = tex2D(sampler_main, su + float2(0.0045 + 0.006 * trk, 0.0)).x;
     col.y = tex2D(sampler_main, su).y;
@@ -195,6 +228,8 @@ def vhs_comp(transport, counter):
     col = lerp(col * (1.0 - 0.35 * bar), float3(nz, nz, nz) * 0.85, saturate(bar * 0.85 + trk * 0.6) * step(0.42, nz));
     col = lerp(col, float3(1.0, 1.0, 1.0), step(0.993 - 0.012 * q21, bc_hash(float2(floor(uu.x * 30.0 + q11 * 9.0), vline))) * 0.6);
     col = lerp(col, float3(nz, nz, nz) * 0.8, step(0.958, uu.y) * step(0.35, nz));
+""" + TAPE_POST + """    col += (bc_hash(floor(uv * float2(640.0, 360.0)) + float2(floor(q11 * 24.0) * 7.0, 0.0)) - 0.5) * 0.07;
+""" + NIGHT_GRADE + """    col *= 1.0 - 0.9 * dot(c, c);
     float kind = lerp(""" + kind + """, 4.0, rw);
     float2 op = (c - float2(-0.345, -0.225)) / float2(0.20, 0.05);
     float word = lerp(lerp(lerp(lerp(bc_words5(op, 13.0), bc_tvwords(op, 1.0), step(0.5, kind)), bc_tvwords(op, 0.0), step(1.5, kind)), bc_tvwords(op, 2.0), step(2.5, kind)), bc_words5(op, 14.0), step(3.5, kind));
@@ -225,7 +260,7 @@ def vhs_comp(transport, counter):
 def p103():
     warp = H_PUCA + H_TVW + H_HASH + H_HSV + H_ROT + """shader_body
 {
-""" + C0 + MODEW(4) + """    float rw = step(q30, 3.5);
+""" + C0 + WOBBLE + MODEW(4) + """    float rw = step(q30, 3.5);
     float ft = q31;
     float shot = floor(ft / 4.0);
     float sp = frac(ft / 4.0);
@@ -234,18 +269,19 @@ def p103():
     float face = 1.0 - 2.0 * step(abs(an - 3.0), 0.5);
     float px = c.x + ft * 0.07;
     float tod = 0.5 + 0.5 * sin(ft * 0.04 + q12 * 6.0);
-    float3 skyT = lerp(float3(0.22, 0.36, 0.70), float3(0.42, 0.24, 0.50), tod);
-    float3 skyH = lerp(float3(0.88, 0.82, 0.70), float3(1.0, 0.60, 0.32), tod);
+    float3 skyT = lerp(float3(0.005, 0.010, 0.035), float3(0.025, 0.008, 0.045), tod);
+    float3 skyH = lerp(float3(0.08, 0.07, 0.16), float3(0.34, 0.10, 0.05), tod);
     float hz = 0.085 + 0.012 * sin(px * 3.0);
     float3 col = lerp(skyT, skyH, saturate((c.y + 0.28) / (hz + 0.30)));
     float2 sunp = float2(0.24 - 0.10 * tod, -0.12 + 0.14 * tod);
-    col = lerp(col, float3(1.0, 0.93, 0.78), smoothstep(0.048, 0.042, length(c - sunp)));
+    col = lerp(col, float3(0.80, 0.84, 0.92) * (0.75 + 0.25 * tex2D(sampler_noise_hq, (c - sunp) * 6.0).x), smoothstep(0.040, 0.034, length(c - sunp)));
+    col += float3(0.10, 0.11, 0.16) * smoothstep(0.16, 0.03, length(c - sunp));
     float cl = tex2D(sampler_noise_hq, float2(px * 0.30, c.y * 1.1 + 0.3)).x;
-    col = lerp(col, lerp(float3(1.0, 0.97, 0.94), skyH, 0.4), smoothstep(0.55, 0.80, cl) * smoothstep(hz - 0.02, hz - 0.12, c.y) * 0.55);
+    col = lerp(col, lerp(float3(0.10, 0.10, 0.14), skyH, 0.4), smoothstep(0.55, 0.80, cl) * smoothstep(hz - 0.02, hz - 0.12, c.y) * 0.65);
     float rid = hz - 0.03 - 0.07 * tex2D(sampler_noise_hq, float2(px * 0.22, 0.37)).x;
-    col = lerp(col, lerp(float3(0.14, 0.18, 0.24), skyH * 0.5, 0.35), step(rid, c.y));
+    col = lerp(col, lerp(float3(0.015, 0.02, 0.03), skyH * 0.3, 0.35), step(rid, c.y));
     float gn = tex2D(sampler_noise_hq, float2(px * 2.2, c.y * 9.0)).x;
-    float3 grass = lerp(float3(0.10, 0.17, 0.05), float3(0.38, 0.44, 0.14), gn) * (0.70 + 0.6 * saturate((c.y - hz) * 4.0));
+    float3 grass = lerp(float3(0.01, 0.025, 0.01), float3(0.06, 0.09, 0.04), gn) * (0.70 + 0.6 * saturate((c.y - hz) * 4.0));
     col = lerp(col, grass, step(hz, c.y));
     float sz = lerp(0.40, 0.30, fly) * (0.92 + 0.14 * sp + 0.16 * bc_hash(float2(shot, 2.0)));
     float bob = sin(ft * 12.0) * 0.008 * (1.0 - fly);
@@ -255,7 +291,9 @@ def p103():
     float dark = step(abs(an - 2.0), 0.5) + step(abs(an - 6.0), 0.5);
     float3 fur = lerp(lerp(float3(0.22, 0.14, 0.08), float3(1.0, 0.88, 0.70), tone), lerp(float3(0.04, 0.04, 0.07), float3(0.62, 0.66, 0.80), tone), dark);
     fur = lerp(fur, lerp(float3(0.40, 0.42, 0.46), float3(1.0, 1.0, 0.98), tone), step(abs(an - 3.0), 0.5));
-    col = lerp(col, fur * (0.85 + 0.25 * skyH), step(0.12, v));
+    float lamp = 1.05 + 0.35 * smoothstep(0.30, 0.0, length(c - pos)) + 0.45 * q1;
+    col = lerp(col, fur * float3(0.90, 0.95, 1.10) * lamp, step(0.12, v));
+    col += float3(0.10, 0.14, 0.30) * smoothstep(0.13, 0.11, v) * step(0.11, v) * (1.0 + q1);
     float tt = step(frac(shot * 0.25), 0.1) * smoothstep(0.0, 0.08, sp) * smoothstep(0.55, 0.42, sp);
     col = lerp(col, float3(1.0, 0.97, 0.88), bc_tvwords((c - float2(-0.19, 0.185)) / float2(0.42, 0.105), 3.0) * tt);
     float3 prev = tex2D(sampler_main, uv).xyz;
@@ -348,10 +386,10 @@ float4 bc_card(float2 p, float rank, float suit, float flip, float3 inkc)
 def p116():
     warp = H_GLYPH + H_CARD + H_TVW + H_HASH + H_HSV + H_ROT + """shader_body
 {
-""" + C0 + MODEW(4) + """    float dk = floor(q10 / 8.0) + floor(q12 * 40.0);
+""" + C0 + WOBBLE + MODEW(4) + """    float dk = floor(q10 / 8.0) + floor(q12 * 40.0);
     float3 inkA = lerp(float3(0.75, 0.08, 0.12), float3(0.08, 0.14, 0.45), step(0.5, frac(dk * 0.5)));
     float fn = tex2D(sampler_noise_hq, c * 4.0).x;
-    float3 felt = float3(0.02, 0.21, 0.10) * (0.80 + 0.35 * fn) * (1.25 - 1.5 * dot(c, c)) + float3(0.06, 0.05, 0.02) * smoothstep(0.35, 0.0, length(c - float2(0.0, -0.05)));
+    float3 felt = float3(0.01, 0.10, 0.05) * (0.80 + 0.35 * fn) * saturate(1.15 - 3.5 * dot(c, c)) + float3(0.05, 0.04, 0.015) * smoothstep(0.35, 0.0, length(c - float2(0.0, -0.05)));
     float3 gold = float3(1.0, 0.82, 0.35);
     float3 s0 = felt;
     float3 s1 = felt;
@@ -395,8 +433,11 @@ def p116():
             float t = frac(tph);
             float2 ctr = lerp(float2(lerp(0.30, -0.30, t), 0.13 - (0.26 + 0.05 * q3) * sin(t * 3.1416)), float2(lerp(-0.33, 0.33, fi), 0.15), stk);
             float2 d = bc_rot(c - ctr, (t - 0.5) * 1.4 * (1.0 - stk));
-            float4 cd = bc_card(d / 0.15, floor(bc_hash(float2(fi, floor(tph))) * 12.99), floor(bc_hash(float2(fi + 9.0, floor(tph))) * 3.99), lerp(t * 9.4248, 3.1416, stk), inkA);
-            cas = lerp(cas, float4(cd.xyz, 1.0), cd.w);
+            if (dot(d, d) < 0.0095)
+            {
+                float4 cd = bc_card(d / 0.15, floor(bc_hash(float2(fi, floor(tph))) * 12.99), floor(bc_hash(float2(fi + 9.0, floor(tph))) * 3.99), lerp(t * 9.4248, 3.1416, stk), inkA);
+                cas = lerp(cas, float4(cd.xyz, 1.0), cd.w);
+            }
             fi += 1.0;
         }
         s1 = lerp(felt, felt * 0.4, smoothstep(0.10, 0.0, abs(c.x) - 0.36) * smoothstep(0.03, 0.0, abs(c.y - 0.235)));
@@ -441,8 +482,8 @@ def p116():
         }
         s3 = lerp(felt, rib.xyz, rib.w);
     }
-    ret = s0 * m0 + s1 * m1 + s2 * m2 + s3 * m3;
-}
+    ret = (s0 * m0 + s1 * m1 + s2 * m2 + s3 * m3) * (0.30 + 0.75 * smoothstep(0.62, 0.05, length(c - float2(0.0, -0.03))) + 0.15 * q1);
+""" + trails("0.45 + 0.30 * q22", "float2(0.0, 0.0016)") + """}
 """
     return warp, vhs_comp(False, "q31 * 3.0")
 
@@ -504,27 +545,36 @@ float4 bc_temp(float2 p, float v, float3 c0)
 def p117():
     warp = H_EIRS + H_KK + H_TOWNS + H_SLOGANS + H_GLYPH + H_NUM + H_WX + H_TVW + H_HASH + H_HSV + """shader_body
 {
-""" + C0 + MODEW(4) + """    float heat = step(q30, 3.5);
+""" + C0 + WOBBLE + MODEW(4) + """    float heat = step(q30, 3.5);
     float2 mp = (c - float2(-0.36, -0.265)) / float2(0.36, 0.53);
-    float land = bc_eirs(mp);
-    float landS = bc_eirs(mp - float2(0.030, 0.016));
-    // ---- 0: the magnetic board, County Kilkenny
     float2 kk = bc_kk(c);
     float2 kkS = bc_kk(c - float2(0.010, 0.007));
-    float3 board = float3(0.62, 0.78, 0.90) * (0.92 + 0.08 * tex2D(sampler_noise_hq, c * 2.0).x);
-    board *= 1.0 - 0.06 * step(0.96, max(frac(c.x * 10.0), frac(c.y * 10.0)));
-    float3 s0 = lerp(board, float3(0.70, 0.76, 0.64), kk.y);
-    s0 = lerp(s0, s0 * 0.62, kkS.x * (1.0 - kk.x));
-    s0 = lerp(s0, float3(0.42, 0.72, 0.30) * (0.94 + 0.10 * tex2D(sampler_noise_hq, c * 3.0).x), kk.x);
+    float3 s0 = float3(0.0, 0.0, 0.0);
+    float3 s1 = s0;
+    float3 s2 = s0;
+    float3 s3 = s0;
+    // ---- 0: the magnetic board, County Kilkenny
+    if (m0 > 0.001)
+    {
+    float3 board = float3(0.020, 0.035, 0.07) * (0.80 + 0.40 * tex2D(sampler_noise_hq, c * 2.0).x);
+    board += float3(0.02, 0.07, 0.10) * step(0.97, max(frac(c.x * 10.0), frac(c.y * 10.0)));
+    s0 = lerp(board, float3(0.07, 0.09, 0.11), kk.y);
+    s0 = lerp(s0, s0 * 0.40, kkS.x * (1.0 - kk.x));
+    s0 = lerp(s0, float3(0.08, 0.30, 0.10) * (0.85 + 0.30 * tex2D(sampler_noise_hq, c * 3.0).x) * (1.0 + 0.5 * q1), kk.x);
+    s0 += float3(0.20, 0.85, 0.30) * smoothstep(0.30, 0.0, abs(kk.x - 0.5) - 0.2) * step(0.05, kk.x) * step(kk.x, 0.95) * (0.6 + 0.6 * q19);
 """ + kk_magnets() + """    float tyn = lerp(floor(bc_hash(float2(q2, 3.7)) * 4.99), 0.0, heat);
     float4 bigm = bc_wx((c - float2(0.25, -0.10)) / (0.085 * (1.0 + 0.10 * q1)), tyn, q11);
     s0 = lerp(s0, bigm.xyz, bigm.w);
     float4 bt = bc_temp((c - float2(0.25, 0.07)) / 0.058, 9.0 + floor(q22 * 6.0) + 8.0 * heat, float3(0.92, 0.25, 0.10));
     s0 = lerp(s0, bt.xyz, bt.w);
-    s0 = lerp(s0, float3(0.05, 0.08, 0.20), bc_slogans((c - float2(0.25, 0.20)) / float2(0.40, 0.10), """ + slogan("FIERCE MILD") + """));
+    s0 = lerp(s0, float3(1.0, 0.82, 0.30), bc_slogans((c - float2(0.25, 0.20)) / float2(0.40, 0.10), """ + slogan("FIERCE MILD") + """));
+    }
     // ---- 1: the wind
+    if (m1 > 0.001)
+    {
+    float land = bc_eirs(mp);
     float storm = heat;
-    float3 s1 = lerp(float3(0.04, 0.08, 0.17), float3(0.09, 0.22, 0.13), land);
+    s1 = lerp(float3(0.04, 0.08, 0.17), float3(0.09, 0.22, 0.13), land);
     float2 L = float2(-0.20 + 0.12 * sin(q31 * 0.35), -0.03 + 0.08 * cos(q31 * 0.27));
     float2 gp = c * 10.0;
     float2 gid = floor(gp);
@@ -547,21 +597,27 @@ def p117():
     s1 = lerp(s1, w2.xyz, w2.w);
     s1 = lerp(s1, s1 * 0.25, step(0.165, c.y));
     s1 = lerp(s1, float3(1.0, 1.0, 1.0), bc_slogans((c - float2(0.0, 0.223)) / float2(0.80, 0.115), """ + slogan("I'M SURE THE WIND HAD CUT THE BOLLOCKS OFF YOU") + """));
+    }
     // ---- 2: the temperatures
+    if (m2 > 0.001)
+    {
     float tv = 0.42 + 0.22 * sin(c.x * 6.0 + q31 * 0.6) * cos(c.y * 7.0 - q31 * 0.4) + 0.25 * (q22 - 0.5) + 0.10 * q1 - 0.45 * c.y + 0.35 * heat;
-    float3 tc = lerp(float3(0.15, 0.35, 0.95), float3(0.20, 0.85, 0.85), saturate(tv * 3.0));
+    float3 tc = 0.8 * lerp(float3(0.15, 0.35, 0.95), float3(0.20, 0.85, 0.85), saturate(tv * 3.0));
     tc = lerp(tc, float3(0.35, 0.90, 0.30), saturate(tv * 3.0 - 1.0));
     tc = lerp(tc, float3(1.00, 0.85, 0.15), saturate(tv * 3.0 - 1.6));
     tc = lerp(tc, float3(1.00, 0.30, 0.10), saturate(tv * 3.0 - 2.3));
     float iso = smoothstep(0.08, 0.03, abs(frac(tv * 10.0 + 0.5) - 0.5));
-    float3 s2 = lerp(float3(0.08, 0.13, 0.26), tc * 0.30, kk.y);
+    s2 = lerp(float3(0.02, 0.03, 0.07), tc * 0.18, kk.y);
     s2 = lerp(s2, s2 * 0.55, kkS.x * (1.0 - kk.x));
-    s2 = lerp(s2, tc * (1.0 - 0.30 * iso), kk.x);
+    s2 = lerp(s2, tc * (0.55 - 0.25 * iso), kk.x);
 """ + kk_temps() + """    float4 bs = bc_wx((c - float2(0.25, -0.06)) / 0.09, lerp(4.0, 0.0, heat), q11);
     s2 = lerp(s2, bs.xyz, bs.w);
     s2 = lerp(s2, float3(1.0, 0.95, 0.85), bc_slogans((c - float2(0.25, 0.12)) / float2(0.42, 0.105), """ + slogan("FIERCE MILD") + """));
+    }
     // ---- 3: the town forecasts
-    float3 s3 = lerp(float3(0.04, 0.10, 0.30), float3(0.02, 0.05, 0.16), saturate(c.y * 2.0 + 0.5));
+    if (m3 > 0.001)
+    {
+    s3 = lerp(float3(0.04, 0.10, 0.30), float3(0.02, 0.05, 0.16), saturate(c.y * 2.0 + 0.5));
     float hdr = step(c.y, -0.195);
     s3 = lerp(s3, float3(0.10, 0.32, 0.75), hdr);
     s3 = lerp(s3, float3(1.0, 1.0, 1.0), bc_tvwords((c - float2(0.0, -0.238)) / float2(0.44, 0.11), 6.0));
@@ -588,12 +644,13 @@ def p117():
     float wsel = step(0.5, frac(q10 / 24.0));
     float2 wbp = (c - float2(0.0, 0.232)) / float2(0.80, 0.10);
     s3 = lerp(s3, float3(1.0, 0.90, 0.40), lerp(bc_slogans(wbp, """ + slogan("RAIN WITH A CHANCE OF TEA") + """), bc_slogans(wbp, """ + slogan("TEA WITH A CHANCE OF RAIN") + """), wsel));
+    }
     float3 col = s0 * m0 + s1 * m1 + s2 * m2 + s3 * m3;
     col = lerp(col, col * float3(1.15, 0.92, 0.70) + float3(0.06, 0.02, 0.0), heat * 0.6);
     ret = col;
-}
+""" + trails() + """}
 """
-    return warp, comp_k(0.3, 0.30, 0.03)
+    return warp, rough_comp(0.3, 0.5, 0.03)
 
 
 # ================================================================= 118 Jet Stream
@@ -924,16 +981,22 @@ def p120():
 }
 shader_body
 {
-""" + C0 + MODEW(4) + """    float el = step(q30, 3.5);
+""" + C0 + WOBBLE + MODEW(4) + """    float el = step(q30, 3.5);
     float seed = floor(q24 * 3.0 + q12 * 30.0);
     float3 studio = lerp(float3(0.03, 0.03, 0.10), float3(0.10, 0.06, 0.22), saturate(0.5 - c.y * 1.5));
     float3 title = float3(1.0, 1.0, 1.0) * bc_tvwords((c - float2(0.0, -0.235)) / float2(0.40, 0.10), 14.0);
+    float3 s0 = float3(0.0, 0.0, 0.0);
+    float3 s1 = s0;
+    float3 s2 = s0;
+    float3 s3 = s0;
     // ---- 0: the swingometer
+    if (m0 > 0.001)
+    {
     float2 g = c - float2(0.0, 0.17);
     float gr = length(g);
     float ga = atan2(g.x, -g.y);
     float th = clamp(0.9 * sin(q31 * 0.7) + (q3 - 1.0) * 0.45 + 0.20 * q1 * sin(q2 * 2.1), -1.45, 1.45);
-    float3 s0 = studio + float3(0.25, 0.20, 0.45) * smoothstep(0.40, 0.0, abs(c.x)) * smoothstep(0.0, 0.25, c.y) * 0.3;
+    s0 = studio + float3(0.25, 0.20, 0.45) * smoothstep(0.40, 0.0, abs(c.x)) * smoothstep(0.0, 0.25, c.y) * 0.3;
     float face = step(gr, 0.34) * step(g.y, 0.0);
     float3 halfc = lerp(float3(1.0, 0.20, 0.55), float3(0.15, 0.85, 1.0), step(0.0, ga));
     s0 = lerp(s0, halfc * (0.35 + 0.25 * step(0.5, frac(gr * 18.0))) * (1.0 + 0.6 * smoothstep(0.08, 0.0, abs(ga - th))), face);
@@ -947,8 +1010,11 @@ shader_body
     s0 = lerp(s0, float3(0.9, 0.9, 1.0), step(gr, 0.022));
     s0 = lerp(s0, float3(1.0, 1.0, 1.0), bc_num(float2((c.x + 0.04) / (0.66 * 0.07), (c.y - 0.235) / 0.07), floor(abs(th) * 6.8), 2.0) + bc_glyphs((c - float2(0.085, 0.235)) / 0.07, 42.0));
     s0 += title;
+    }
     // ---- 1: the race to the quota
-    float3 s1 = studio;
+    if (m1 > 0.001)
+    {
+    s1 = studio;
     float rr = floor((c.y + 0.205) / 0.07);
     float inr = step(-0.5, rr) * step(rr, 5.5);
     float ry = -0.17 + rr * 0.07;
@@ -966,7 +1032,10 @@ shader_body
     float2 sq = bc_rot(c - float2(-0.10 + votes * 0.52 - 0.06, ry), 0.18);
     s1 = lerp(s1, float3(0.95, 0.10, 0.15), bc_tvwords(sq / float2(0.20, 0.05), 10.0) * won * inr);
     s1 = lerp(s1, float3(1.0, 1.0, 1.0), bc_tvwords((c - float2(-0.40, -0.235)) / float2(0.14, 0.035), 12.0) + bc_num(float2((c.x + 0.32) / (0.66 * 0.035), (c.y + 0.235) / 0.035), 1.0 + floor(q32 / 2.5), 1.0));
+    }
     // ---- 2: the map in hexagons
+    if (m2 > 0.001)
+    {
     float2 mp = (c - float2(-0.19, -0.265)) / float2(0.36, 0.53);
     float4 hx = bc_hexc(c * 30.0);
     float2 hc = hx.zw / 30.0;
@@ -976,7 +1045,7 @@ shader_body
     float wave = floor(q2 * 0.5 - length(hc - float2(-0.05, 0.0)) * 9.0);
     float pk = floor(bc_hash(hx.zw + float2(wave, seed)) * 5.99);
     float3 hcol = bc_party(pk) * (0.55 + 0.35 * hface);
-    float3 s2 = studio + float3(0.05, 0.06, 0.12) * smoothstep(0.47, 0.42, hd);
+    s2 = studio + float3(0.05, 0.06, 0.12) * smoothstep(0.47, 0.42, hd);
     s2 = lerp(s2, hcol * (1.0 + 0.6 * q1 * smoothstep(0.06, 0.0, abs(frac(q2 * 0.5 - length(hc - float2(-0.05, 0.0)) * 9.0) - 0.05))), hface * step(0.5, inl));
     s2 = lerp(s2, float3(1.0, 1.0, 1.0), smoothstep(0.03, 0.0, abs(hd - 0.47)) * step(0.5, inl) * 0.25);
     s2 += float3(1.0, 1.0, 1.0) * bc_tvwords((c - float2(0.30, -0.215)) / float2(0.32, 0.08), 14.0);
@@ -989,15 +1058,18 @@ shader_body
         s2 = lerp(s2, float3(1.0, 1.0, 1.0), bc_slogans((lq - float2(0.03, 0.0)) / float2(0.22, 0.055), floor(bc_hash(float2(fi + 11.0, seed)) * NSLOG)));
         lg += 1.0;
     }
+    }
     // ---- 3: the tally sheet
-    float3 s3 = float3(0.93, 0.90, 0.80) * (0.92 + 0.08 * tex2D(sampler_noise_hq, c * 3.0).x);
-    s3 = lerp(s3, float3(0.45, 0.60, 0.85), step(abs(frac((c.y + 0.5) / 0.07) - 0.5), 0.02) * 0.7);
-    s3 = lerp(s3, float3(0.85, 0.25, 0.25), step(abs(c.x + 0.215), 0.0015));
+    if (m3 > 0.001)
+    {
+    s3 = float3(0.035, 0.035, 0.05) * (0.80 + 0.40 * tex2D(sampler_noise_hq, c * 3.0).x);
+    s3 = lerp(s3, float3(0.10, 0.18, 0.40), step(abs(frac((c.y + 0.5) / 0.07) - 0.5), 0.02) * 0.7);
+    s3 = lerp(s3, float3(0.70, 0.12, 0.18), step(abs(c.x + 0.215), 0.0015));
     float tr = floor((c.y + 0.205) / 0.07);
     float tin = step(-0.5, tr) * step(tr, 5.5);
     float ty = -0.17 + tr * 0.07;
     float tc = floor(bc_hash(float2(tr + 11.0, seed)) * NSLOG);
-    s3 = lerp(s3, float3(0.10, 0.10, 0.25), bc_slogans((c - float2(-0.355, ty)) / float2(0.27, 0.0675), tc) * tin);
+    s3 = lerp(s3, float3(0.85, 0.85, 0.95), bc_slogans((c - float2(-0.355, ty)) / float2(0.27, 0.0675), tc) * tin);
     float nmk = floor(q2 * (0.35 + 0.30 * bc_hash(float2(tr, seed + 3.0))) + tr * 2.0);
     nmk = nmk - 40.0 * floor(nmk / 40.0);
     float xx = c.x + 0.19;
@@ -1009,11 +1081,14 @@ shader_body
     float2 dg = float2(gx - 0.032, c.y - ty);
     float diag = step(abs(dg.y + dg.x * 0.55), 0.0022) * step(abs(dg.x), 0.030) * step(grp * 5.0 + 4.5, nmk);
     float mrk = saturate(vert + diag) * step(abs(c.y - ty), 0.024) * tin * step(0.0, xx) * step(grp, 7.5);
-    s3 = lerp(s3, float3(0.08, 0.12, 0.45), mrk);
+    s3 = lerp(s3, float3(0.80, 0.88, 1.0), mrk);
     float fresh = step(abs(grp * 5.0 + mkk + 1.0 - nmk), 0.5) * q1;
     s3 = lerp(s3, float3(0.9, 0.1, 0.2), mrk * fresh);
+    }
     float3 col = s0 * m0 + s1 * m1 + s2 * m2 + s3 * m3;
     // ---- the drop: elected
+    if (el > 0.5)
+    {
     float2 cf = c * float2(16.0, 16.0) + float2(0.0, q11 * 3.0);
     float2 cid = floor(cf);
     float ch = bc_hash(cid + float2(floor(q24), 3.0));
@@ -1025,11 +1100,12 @@ shader_body
     ecol = lerp(ecol, float3(0.05, 0.05, 0.12), wbx * 0.85);
     ecol = lerp(ecol, float3(1.0, 1.0, 1.0), bc_slogans((c - float2(0.0, -0.03)) / float2(0.90, 0.225), win));
     ecol = lerp(ecol, float3(0.95, 0.10, 0.15), bc_tvwords(bc_rot(c - float2(0.15, 0.14), -0.18) / float2(0.40, 0.10), 10.0));
-    col = lerp(col, ecol, el);
+    col = ecol;
+    }
     ret = col;
-}
+""" + trails() + """}
 """
-    return warp, comp_k(0.35, 0.30, 0.03)
+    return warp, rough_comp(0.35, 0.5, 0.03)
 
 
 # ================================================================= 121 Flash of Genius

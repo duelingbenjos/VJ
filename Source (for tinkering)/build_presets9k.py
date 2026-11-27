@@ -9,6 +9,7 @@ import build_presets6 as V7
 from build_presets6 import *          # preset, MODEW, comp_k, C0, the H_ helpers and the atlases
 from build_presets import COMP_POST
 from cards import H_CARDS, H_CARDINK
+from tape_drop import H_TAPE, TAPE_UV, TAPE_POST, NIGHT_GRADE   # the shared drop and the night grade
 
 V7.PRESETS.clear()                    # this file builds only its own presets
 
@@ -107,20 +108,22 @@ def p125():
     ret = col;
 }
 """
-    comp = """shader_body
+    comp = H_TAPE + """shader_body
 {
+""" + TAPE_UV + """    uv = tuv + float2(sin(uv.y * 23.0 + q11 * 3.1), cos(uv.x * 17.0 - q11 * 2.3)) * (0.001 + 0.005 * q1);
 """ + C0 + MODEW(4) + COMP_POST.replace("GLOW", "0.35") + """    float mx = max(col.x, max(col.y, col.z));
     float cov = saturate((mx - 0.035) * 14.0);
     float vg = 1.0 - 0.9 * dot(c, c);
     float gr = tex2D(sampler_noise_hq, uv * 3.0).x;
-    float3 felt = float3(0.03, 0.27, 0.12) * (0.80 + 0.25 * gr) * (vg + 0.06 * q1);
+    float3 felt = float3(0.01, 0.10, 0.045) * (0.80 + 0.25 * gr) * (vg + 0.06 * q1);
     float3 neon = float3(0.010, 0.008, 0.030) + float3(0.05, 0.02, 0.10) * smoothstep(0.02, 0.0, abs(frac(c.y * 14.0 + q11 * 0.3) - 0.5) - 0.47) * 0.6;
-    float3 casino = float3(0.30, 0.03, 0.06) * (0.75 + 0.30 * gr) * vg;
+    float3 casino = float3(0.13, 0.01, 0.03) * (0.75 + 0.30 * gr) * vg;
     float3 tun = lerp(float3(0.02, 0.01, 0.06), float3(0.10, 0.03, 0.16), smoothstep(0.5, 0.0, length(c)));
     float3 bg = felt * m0 + neon * m1 + casino * m2 + tun * m3;
-    col = lerp(bg, col, cov);
+    col = lerp(bg, col * (0.55 + 0.30 * q1), cov);
     col += float3(1.0, 0.95, 0.85) * step(0.9965, bc_hash(floor(uv * float2(320.0, 180.0)) + float2(q28, 0.0))) * q21 * cov * 0.8;
-    col *= 1.0 - 0.35 * dot(c, c);
+""" + TAPE_POST + """    col += (bc_thash(floor(uv * float2(640.0, 360.0)) + float2(floor(q11 * 24.0) * 7.0, 0.0)) - 0.5) * 0.06;
+""" + NIGHT_GRADE + """    col *= 1.0 - 0.9 * dot(c, c);
     ret = col;
 }
 """
