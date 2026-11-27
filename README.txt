@@ -1,4 +1,4 @@
-BOG COUTURE: projectM / MilkDrop preset pack (113 presets)
+BOG COUTURE: projectM / MilkDrop preset pack (95 presets)
 ===========================================================
 Celtic and pagan imagery, bog finds, landmarks, Irish weather, the Good Room, Y2K tech and
 industrial hardcore, crashed into fashion-house glamour and neo-rave silliness (UV haze,
@@ -34,7 +34,7 @@ the copy is rebuilt.
 
 SETTINGS FOR A 7-HOUR NIGHT (projectMSDL.properties)
 ----------------------------------------------------
-   projectM.displayDuration = 30        (seconds per preset; 113 presets = ~57 min loop)
+   projectM.displayDuration = 30        (seconds per preset; 95 presets = ~48 min loop)
    projectM.transitionDuration = 2
    projectM.hardCutsEnabled = true      (jumps to a new preset on a big drop)
    projectM.hardCutDuration = 15
@@ -196,7 +196,6 @@ Vol. 6: New Concepts
                               Kilkenny) and Brownshill; it darts somewhere new on a drop
 48 No Mink                  - the NO MINK sign on its pole, lanes of mink running past behind it, a red X
                               landing on them with the kick; the sign spins on a drop
-49 Spud Slots               - three-reel slot machine of real Good Room objects; a drop pays out three spuds
 50 Stained Glass Ceili      - a rose window of jewel panes in black leading round a gold Celtic medallion
 51 Bodhran Chladni          - the patterns sand makes on a vibrating drum skin; each snare retunes the drum
 52 Screensaver at Newgrange - the bouncing-logo screensaver: the real Newgrange entrance stone (a photograph) over
@@ -218,13 +217,6 @@ Each of these is several scenes in one. It moves to another scene every dozen fl
 drop, with a one-second dissolve, and each has its own surprise on the drop.
 
 The greats (likenesses traced from public-domain portraits)
-55 The Joyce Tenner         - a banknote: guilloche rosettes, Joyce engraved in the oval, CENTRAL BANK OF THE BROWN
-                              MOUNTAIN, TWO HUNDRED BPM. Also the rosette close up, a wall of notes with all eight heads, and
-                              the note held to the light. Negative inks on a drop
-56 Wilde Pop                - pop-art screenprints of Wilde in clashing inks: four panels, one huge, a wall of
-                              twelve, sliding strips, a quip along the bottom. On a drop every panel is a different great
-57 Yeats' Gyres             - his two interlocking cones and the 28 phases of the moon; side-on, down the gyre,
-                              across his portrait, and the wheel of moons. The cones swap ends on a drop
 59 Hamilton's Bridge        - the quaternion formula glowing in the stone of Broom Bridge, a wire globe changing
                               axis on every kick, Hamilton in chalk on a slate, four globes nested; a tesseract (a
                               four-dimensional cube) turning, its edges in the colours of i, j and k; a quaternion
@@ -235,38 +227,25 @@ The greats (likenesses traced from public-domain portraits)
 Celtic mist
 60 Rave Away                - a moonlit lake and layered mist; a choir of moons; under the surface, shafts of
                               moonlight; the northern lights. No words. The mist parts into dawn on a drop
-62 Harp Strings             - twenty-six strings, low ones on the kick band, middle on the mids, top on the highs;
-                              the harp and harpist, a wall of strings, a wheel, a weave. A glissando on a drop
 
 Early-90s telly
 67 Errortext 888            - subtitles for the tune ([SNARE ROLL. BRACE.]) under a wholesome programme about a
                               puffin, a mink, a harpist and two teapots
-68 Douze Points             - the song-contest scoreboard on teletext, voted on by the lads in the chipper. Twelve more
-                              points for Ireland on every drop
 80 Closedown                - the test card with colour bars that are the tune's spectrum; the station clock,
                               one tick per kick; WE APOLOGISE FOR THE BASS; and the vertical hold gone under
                               NORMAL SERVICE WILL NOT RESUME. A drop switches the set off and on again
-83 Ident Ceili              - a station ident for KILKENNY ONE: a gold St Brigid's cross quarter-turning over clouds on each kick,
-                              a wall of little crosses, the cross taken apart. Its arms fly out on a drop
 84 Rewind                   - taped off the telly: video feedback under tracking bands, dropouts, PLAY and the
                               counter; one scene taped over the Errortext weather. REWIND on a drop
 
 90s home, toys and machines
-63 Fairy Lights             - the eight functions on the Christmas-lights box, one after another (eight scenes)
-64 Spirograph               - three biros in a toothed wheel, really drawing; new wheel every eighth snare; black
-                              paper and neon inks on a drop
 65 Flying Teapots           - the flying-toasters screensaver with two real teapots on wings: diagonal flight, a
                               migrating V, straight at you, a wheel round one enormous teapot
-69 Snake                    - the phone game playing itself; two snakes; the snake as a Celtic band; the phone
-70 Defrag                   - the disk defragmenter tidying blocks in time; a drop scatters the disk again
 
 Parish, party and place
 72 Rain on the Window       - the town's lights behind wet glass; a message written in the mist with a finger;
                               the street inside one huge drop; a windscreen with the wiper keeping time
 73 Fireworks over the Bog   - a shell on every kick, doubled in the bog pools; under one gold willow; KEEP 'ER LIT
                               as a set piece; the finale
-76 Parish Hall Disco        - a real mirror ball throwing dots round the hall, bunting, the tea urn, and the box of
-                              four lamps: red on the kick, yellow on the snare, green and blue on the hats
 77 Forty Shades             - the patchwork of fields from the air, with sheep and cloud shadows; the same fields
                               in colours they never were; as a map; from much higher up
 78 Greetings from the Bog   - the big-letter postcard (GREETINGS FROM KILKENNY), a different moving scene in every letter; inside the
@@ -300,12 +279,6 @@ Home, toys and machines
                               tumbling in the wash. Five dye pairs, a new one on every drop
 
 Parish, place and nature
-105 Lighthouse              - a real striped lighthouse at night, beams through the rain; inside the lamp room;
-                              from a boat in the swell; the radar, MALIN HEAD: GALE 8
-107 Jellyfish               - Galway Bay: real jellyfish, one, a bloom of nine, six from below against the
-                              surface, the long-tentacled one. Neon on the drop
-110 Neon Chipper            - CHIPPER and OPEN LATE (one letter failing) in the rain, a gull waiting; the tubes
-                              close up; the menu priced in BPM; the sign in a puddle
 
 
 The Causeway crosses (26 November 2026)
@@ -417,25 +390,12 @@ Telly, again
 103 Fast Forward            - Rewind's worn tape with the remote in someone's hand: a nature programme, Wild
                               Kilkenny (the puca's animals, from photographs), in PLAY, FF with the search bars,
                               PAUSE juddering a frame on per kick, and SLOW. REWIND spirals it back on a drop
-116 Pick a Card             - the Saturday night magic show, taped off the telly: the fan (PICK A CARD), the cascade
-                              from hand to hand, IS THIS YOUR CARD? on a card the size of the screen, the ribbon
-                              spread turning over. A drop rewinds the trick
-117 Weather Board           - the forecast on the old magnetic board: County Kilkenny in its real outline with the
-                              neighbouring counties pale round it, a symbol slapped on with each kick at eight
-                              towns, each where it really is (Castlecomer, Urlingford, Kilkenny, Callan,
-                              Graiguenamanagh, Thomastown, the Brown Mountain, Mooncoin), FIERCE MILD; the wind
-                              round a low over Ireland (I'M SURE THE WIND HAD CUT THE BOLLOCKS OFF YOU); the
-                              temperatures across the county; the town forecasts (RAIN WITH A CHANCE OF TEA). A
-                              heatwave on the drop
 118 Jet Stream              - the jet stream racing in the forecasters' colours; down the eye of the storm in
                               satellite infrared; the lightning map, a strike per snare; the barometer in the hall
                               (a real one, from a photograph) swinging to STORMY with the bass. STATUS RED on a drop
 119 Newsroom                - the video wall (twelve stories, then one picture across all of them); the markets, a
                               live chart of the bass, mids and tops; BREAKING BEAT in chrome slamming in; four of
                               the animals interviewed down the line from four towns
-120 The Count               - the count centre with the approved slogans standing: the swingometer, the race to the
-                              quota (ELECTED), the map in hexagons with declarations sweeping it, the tally sheet. A
-                              drop elects one, with confetti
 121 Flash of Genius         - more Hamilton: the Hopf torus with its rainbow circles flowing, the gimbal (its middle
                               ring swings flat on the drop), a grid of cubes all turning in a wave on each flash,
                               his portrait as a field of turning arrows
@@ -465,9 +425,12 @@ Bogbag, 86 Bingo Night, 87 The Sunday Pitch, 95 Lava Lamp, 96 Plasma Ball, 97 Ma
 Dot-Matrix Banner, 100 Slide Night and 103 Biscuit Tin. After the test on the Denon: 126 House of Cards (too heavy to
 render smoothly). After the second test, the clean, bright, illustrated ones (dark and distorted worked, these
 didn't): 85 Lotto Drum, 91 Dial-Up, 94 Calculator Words, 101 Bog Paint, 104 The Copybook, 106 Wild Atlantic, 108
-Constellations, 111 Fingerpost, 112 The Merries, 113 Ninety-Nine, 114 Rainbow Road and 125 Solitaire Win. To use one,
-copy it into Bog Couture/presets. (Some numbers are now taken by new presets, so a copied one may share its number
-with another.)
+Constellations, 111 Fingerpost, 112 The Merries, 113 Ninety-Nine, 114 Rainbow Road and 125 Solitaire Win. Then the
+vicious pass (keep the winners and work on those): 49 Spud Slots, 55 The Joyce Tenner, 56 Wilde Pop, 57 Yeats' Gyres,
+62 Harp Strings, 63 Fairy Lights, 64 Spirograph, 68 Douze Points, 69 Snake, 70 Defrag, 76 Parish Hall Disco, 83 Ident
+Ceili, 105 Lighthouse, 107 Jellyfish, 110 Neon Chipper, 116 Pick a Card, 117 Weather Board and 120 The Count. To use
+one, copy it into Bog Couture/presets. (Some numbers are now taken by new presets, so a copied one may share its
+number with another.)
 
 
 HOW IT LISTENS

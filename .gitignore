@@ -9,4 +9,3 @@ Source (for tinkering)/launcher/*.dylib
 Source (for tinkering)/launcher/build/
 __pycache__/
 *.pyc
-Review - new presets only/

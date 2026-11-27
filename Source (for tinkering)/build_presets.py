@@ -260,7 +260,11 @@ NOT_IN_SET = {"11 Crann Bethadh Breakdown", "15 Hiace Haute Couture", "109 Count
               "126 House of Cards",
               # cut 27 Nov: the clean, bright, illustrated ones that didn't work on the night
               "85 Lotto Drum", "91 Dial-Up", "94 Calculator Words", "101 Bog Paint", "104 The Copybook", "106 Wild Atlantic",
-              "108 Constellations", "111 Fingerpost", "112 The Merries", "113 Ninety-Nine", "114 Rainbow Road", "125 Solitaire Win"}
+              "108 Constellations", "111 Fingerpost", "112 The Merries", "113 Ninety-Nine", "114 Rainbow Road", "125 Solitaire Win",
+              # cut 27 Nov, the vicious pass: keep the winners and work on those
+              "55 The Joyce Tenner", "56 Wilde Pop", "57 Yeats' Gyres", "62 Harp Strings", "63 Fairy Lights", "64 Spirograph",
+              "68 Douze Points", "69 Snake", "70 Defrag", "76 Parish Hall Disco", "83 Ident Ceili", "105 Lighthouse",
+              "107 Jellyfish", "110 Neon Chipper", "116 Pick a Card", "117 Weather Board", "120 The Count", "49 Spud Slots"}
 BENCH = os.path.join(_ROOT, "Not in this set")
 H_KNOT = "sampler sampler_fw_bc_knot;\n"
 
