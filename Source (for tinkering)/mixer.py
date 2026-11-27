@@ -108,13 +108,14 @@ def _u(code):
 
 # ---------------------------------------------------------------- GEOMS (comp): change u, the place the look reads from
 GEOMS = {
-    # folded six ways round the middle, the folds turning on the kick
+    # folded six ways, the folds turning on the kick and drifting slowly across the picture (so a picture in the
+    # middle fills the screen rather than shrinking to a rosette)
     "kaleido": dict(needs=[], code="""    float2 kc = (u - float2(0.5, 0.5)) * aspect.xy;
     float kr = length(kc);
     float ka = atan2(kc.y, kc.x) + q11 * 0.1 + q1 * 0.15;
     float kseg = 1.0471976;
     ka = abs(ka - kseg * floor(ka / kseg) - kseg * 0.5);
-    u = float2(cos(ka), sin(ka)) * kr / aspect.xy + float2(0.5, 0.5);
+    u = (float2(cos(ka), sin(ka)) * kr * 0.42 + float2(0.16 * sin(q11 * 0.21), 0.09 * cos(q11 * 0.27))) / aspect.xy + float2(0.5, 0.5);
 """),
     # left half mirrored onto the right
     "mirror": dict(needs=[], code="    u.x = 0.5 - abs(u.x - 0.5);\n"),
