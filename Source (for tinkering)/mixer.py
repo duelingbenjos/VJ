@@ -226,6 +226,11 @@ for _s in SOURCES:
         _page = GRID[_a:_a + 6]
         mix("Mix Grid - %s %d" % (_s, _a // 6 + 1), [scene(_s, m, g, lk, po) for lk, m, g, po in _page])
 
+# The tester: one preset per source holding every treatment in GRID as a scene, changing every six flashes (about
+# every 3-6 s) and on every drop. "Try the Mixer.command" at the pack root builds these into "Mixer test" and opens them.
+for _s in SOURCES:
+    mix("Mix Test - %s" % _s, [scene(_s, m, g, lk, po) for lk, m, g, po in GRID], every=6)
+
 PRESETS = []     # the shape the mactest tools expect: (name, fn, finish, nmodes, every, init, frame)
 for _name, _scenes, _every in MIXES:
     PRESETS.append((_name, (lambda sc=_scenes: build(sc)), "light", len(_scenes), _every, [], []))
@@ -236,7 +241,7 @@ def main(only=None):
     for name, fn, finish, nmodes, every, init, frame in PRESETS:
         if only and not any(o in name for o in only):
             continue
-        if not only and name.startswith("Mix Grid"):
+        if not only and name.startswith(("Mix Grid", "Mix Test")):
             continue
         warp, comp = fn()
         mi, mf = modes(nmodes, every) if nmodes > 1 else ([], [])
