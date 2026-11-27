@@ -5,6 +5,7 @@ PACK="$ROOT/Bog Couture"
 PRESETS="${BOG_PRESETS:-$PACK/presets}"                 # BOG_PRESETS=<folder> tests presets from somewhere else
 T="${BOG_TEST_DIR:-$HOME/Library/Caches/BogCoutureTest}"  # private projectM copy, built tools, test audio
 APP="$T/projectM.app/Contents/MacOS/projectM"
+[ -x "$APP" ] || APP="$T/projectM.app/Contents/MacOS/Bog Couture"     # our own build (setup.sh with PROJECTM_APP=~/Applications/Bog Couture.app)
 TRACK_WAV="$T/track.wav"
 [ -x "$APP" ] || { echo "Run setup.sh first (nothing built in $T)"; exit 1; }
 # One rig, many callers: each tool holds this lock for its whole run, so several sessions can queue for the rig

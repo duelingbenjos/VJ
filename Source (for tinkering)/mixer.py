@@ -120,7 +120,7 @@ GEOMS = {
     # left half mirrored onto the right
     "mirror": dict(needs=[], code="    u.x = 0.5 - abs(u.x - 0.5);\n"),
     # Rewind's worn tape: tracking noise on the snare, the tear on the drop (tape_drop.py). Pair with the "tape" post.
-    "tape": dict(needs=["tape"], code=_u(TAPE_UV) + "    u = tuv;\n"),
+    "tape": dict(needs=["tape"], code=_u(TAPE_UV) + "    u = tuv;\n", lab=(_u(TAPE_UV), "    u = tuv;\n")),
 }
 
 # ---------------------------------------------------------------- LOOKS (comp): set float3 col from the buffer at u
@@ -249,7 +249,91 @@ def main(only=None):
     return paths
 
 
+# ---------------------------------------------------------------- the Mixer Lab (Bog Couture.app, "Source (for tinkering)/app")
+# One preset holding every part, each in its own `if`, with the choice made by the app through the patched libprojectM's
+# external inputs bcx1..bcx8 (per-frame variables): bcx2 source, bcx3 motion, bcx4 look (indices in --list order),
+# bcx5 geoms and bcx6 posts (bit k = the k-th in --list order), bcx7 = 1 for a frame fires the drop. Nothing reloads
+# when a slot changes, so changes are instant and the motion's trails carry over. bcx1 is 1 while the lab is on.
+LAB_FRAME = ["q31=bcx2; q32=bcx3; q13=bcx4; q17=bcx5; q18=bcx6; dpend=max(dpend,above(bcx7,0.5));"]
+
+
+def _bit(q, k):
+    return "frac(floor(%s / %d.0 + 0.001) * 0.5) > 0.25" % (q, 2 ** k)
+
+
+def _chain(q, names, table, pre=""):
+    out = ""
+    for k, n in enumerate(names):
+        code = "\n".join("        " + l.strip() if l.strip() else l for l in table[n]["code"].rstrip("\n").split("\n"))
+        out += "    %sif (abs(%s - %d.0) < 0.5)\n    {\n%s\n    }\n" % ("" if k == 0 else "else ", q, k, code)
+    return out
+
+
+def build_lab(punch=0.05, vig=0.5):
+    S, M, G, L, P = list(SOURCES), list(MOTIONS), list(GEOMS), list(LOOKS), list(POSTS)
+    warp = _needs([SOURCES[n] for n in S] + [MOTIONS[n] for n in M]) + "shader_body\n{\n" + C0 + \
+        "    float3 s = float3(0.0, 0.0, 0.0);\n" + _chain("q31", S, SOURCES) + \
+        "    float3 col = s;\n" + _chain("q32", M, MOTIONS) + "    ret = col;\n}\n"
+    comp = _needs([GEOMS[n] for n in G] + [LOOKS[n] for n in L] + [POSTS[n] for n in P]) + "shader_body\n{\n" + \
+        "    float2 u = (uv - float2(0.5, 0.5)) / (1.0 + %.3f * q1) + float2(0.5, 0.5);\n" % punch
+    for k, g in enumerate(G):
+        pre, on = GEOMS[g].get("lab", ("", GEOMS[g]["code"]))
+        comp += pre + "    if (%s)\n    {\n%s    }\n" % (_bit("q17", k), on)
+    comp += "    float3 col = float3(0.0, 0.0, 0.0);\n" + _chain("q13", L, LOOKS)
+    for k, q in enumerate(P):
+        comp += "    if (%s)\n    {\n%s    }\n" % (_bit("q18", k), POSTS[q]["code"])
+    comp += """    float2 vc = (uv - float2(0.5, 0.5)) * aspect.xy;
+    col *= 1.0 - %.2f * dot(vc, vc);
+    ret = col;
+}
+""" % vig
+    return warp, comp
+
+
+def _text(name, warp, comp, frame=(), init=()):
+    """The .milk text of a preset, without touching the pack."""
+    import tempfile, build_presets
+    with tempfile.TemporaryDirectory() as d:
+        old = build_presets.OUT
+        build_presets.OUT = d
+        try:
+            path = write_preset(name, warp, comp, frame_extra=list(frame), init_extra=list(init), finish="light")
+        finally:
+            build_presets.OUT = old
+        return open(path, newline="").read()
+
+
+def parse_combo(args):
+    """source=puca motion=tunnel geoms=kaleido,tape look=hexled posts=tape  ->  scene()"""
+    kv = dict(a.split("=", 1) for a in args if "=" in a)
+    sp = lambda v: [x for x in (v or "").split(",") if x]
+    return scene(kv.get("source", list(SOURCES)[0]), kv.get("motion", "none"), sp(kv.get("geoms")), kv.get("look", "clean"), sp(kv.get("posts")))
+
+
+SAVED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "saved_mixes.txt")
+
+
 if __name__ == "__main__":
     import sys
-    for p in main(sys.argv[1:] or None):
-        print(p)
+    a = sys.argv[1:]
+    if a[:1] == ["--list"]:            # the parts, one line per slot, in the order the lab's indices use
+        for slot, table in (("sources", SOURCES), ("motions", MOTIONS), ("geoms", GEOMS), ("looks", LOOKS), ("posts", POSTS)):
+            print(slot, " ".join(table))
+    elif a[:1] == ["--emit"]:          # one combination as a preset, printed
+        sc = parse_combo(a[1:])
+        w, c = build([sc])
+        sys.stdout.write(_text("Mix - %s %s %s" % (sc["source"], sc["motion"], sc["look"]), w, c))
+    elif a[:1] == ["--lab"]:           # the lab preset, printed
+        w, c = build_lab()
+        sys.stdout.write(_text("Mixer Lab", w, c, frame=LAB_FRAME))
+    elif a[:1] == ["--saved"]:         # the mixes saved in the lab (saved_mixes.txt) as presets, into BOG_OUT or "Mixer saved"
+        import build_presets
+        out = os.environ.get("BOG_OUT") or os.path.join(os.path.dirname(SAVED), "..", "Mixer saved")
+        build_presets.OUT = out
+        for i, line in enumerate(l for l in open(SAVED) if l.strip() and not l.startswith("#")):
+            sc = parse_combo(line.split())
+            w, c = build([sc])
+            print(write_preset("Mix %02d - %s %s %s" % (i + 1, sc["source"], sc["motion"], sc["look"]), w, c, finish="light"))
+    else:
+        for p in main(a or None):
+            print(p)

@@ -1,0 +1,173 @@
+diff --git a/src/libprojectM/MilkdropPreset/PerFrameContext.cpp b/src/libprojectM/MilkdropPreset/PerFrameContext.cpp
+index a408e63..4e22e30 100644
+--- a/src/libprojectM/MilkdropPreset/PerFrameContext.cpp
++++ b/src/libprojectM/MilkdropPreset/PerFrameContext.cpp
+@@ -6,6 +6,17 @@
+ #include <iostream>
+ #endif
+ 
++// Bog Couture: eight values the app can set from outside (projectm_bc_set_external), read by preset per-frame
++// code as bcx1..bcx8 (the Mixer Lab's slot choices and its "fire the drop" key).
++static double g_bcExternal[8] = {0, 0, 0, 0, 0, 0, 0, 0};
++extern "C" void projectm_bc_set_external(int index, double value)
++{
++    if (index >= 0 && index < 8)
++    {
++        g_bcExternal[index] = value;
++    }
++}
++
+ #define REG_VAR(var) \
+     var = projectm_eval_context_register_variable(perFrameCodeContext, #var);
+ 
+@@ -53,6 +64,10 @@ void PerFrameContext::RegisterBuiltinVariables()
+     REG_VAR(mid_att);
+     REG_VAR(treb_att);
+     REG_VAR(frame);
++    for (int i = 0; i < 8; i++)
++    {
++        bcx[i] = projectm_eval_context_register_variable(perFrameCodeContext, ("bcx" + std::to_string(i + 1)).c_str());
++    }
+     REG_VAR(decay);
+     REG_VAR(wave_a);
+     REG_VAR(wave_r);
+@@ -169,6 +184,10 @@ void PerFrameContext::LoadStateVariables(PresetState& state)
+     *mid_att = static_cast<PRJM_EVAL_F>(state.audioData.midAtt);
+     *treb_att = static_cast<PRJM_EVAL_F>(state.audioData.trebAtt);
+     *frame = static_cast<PRJM_EVAL_F>(state.renderContext.frame);
++    for (int i = 0; i < 8; i++)
++    {
++        *bcx[i] = static_cast<PRJM_EVAL_F>(g_bcExternal[i]);
++    }
+     for (int q = 0; q < QVarCount; q++)
+     {
+         *q_vars[q] = q_values_after_init_code[q];
+diff --git a/src/libprojectM/MilkdropPreset/PerFrameContext.hpp b/src/libprojectM/MilkdropPreset/PerFrameContext.hpp
+index aca786b..7864ebe 100644
+--- a/src/libprojectM/MilkdropPreset/PerFrameContext.hpp
++++ b/src/libprojectM/MilkdropPreset/PerFrameContext.hpp
+@@ -95,6 +95,7 @@ public:
+     PRJM_EVAL_F* decay{};
+     PRJM_EVAL_F* frame{};
+     PRJM_EVAL_F* q_vars[QVarCount]{};
++    PRJM_EVAL_F* bcx[8]{}; //!< Bog Couture: bcx1..bcx8, set by the app (projectm_bc_set_external).
+     PRJM_EVAL_F* progress{};
+     PRJM_EVAL_F* ob_size{};
+     PRJM_EVAL_F* ob_r{};
+diff --git a/src/libprojectM/ProjectM.cpp b/src/libprojectM/ProjectM.cpp
+index 88fa014..2f557c1 100644
+--- a/src/libprojectM/ProjectM.cpp
++++ b/src/libprojectM/ProjectM.cpp
+@@ -85,6 +85,14 @@ void ProjectM::SetTexturePaths(std::vector<std::string> texturePaths)
+     m_textureManager = std::make_unique<Renderer::TextureManager>(m_textureSearchPaths);
+ }
+ 
++void ProjectM::BcPreloadTextures()
++{
++    if (m_textureManager)
++    {
++        m_textureManager->PreloadAll();
++    }
++}
++
+ void ProjectM::ResetTextures()
+ {
+     m_textureManager = std::make_unique<Renderer::TextureManager>(m_textureSearchPaths);
+diff --git a/src/libprojectM/ProjectM.hpp b/src/libprojectM/ProjectM.hpp
+index b84e293..8fb7093 100644
+--- a/src/libprojectM/ProjectM.hpp
++++ b/src/libprojectM/ProjectM.hpp
+@@ -101,6 +101,8 @@ public:
+ 
+     void ResetTextures();
+ 
++    void BcPreloadTextures(); //!< Bog Couture: load every texture now (see TextureManager::PreloadAll).
++
+     void RenderFrame();
+ 
+     void SetBeatSensitivity(float sensitivity);
+diff --git a/src/libprojectM/ProjectMCWrapper.cpp b/src/libprojectM/ProjectMCWrapper.cpp
+index d58f123..e73b500 100644
+--- a/src/libprojectM/ProjectMCWrapper.cpp
++++ b/src/libprojectM/ProjectMCWrapper.cpp
+@@ -133,6 +133,12 @@ void projectm_reset_textures(projectm_handle instance)
+     projectMInstance->ResetTextures();
+ }
+ 
++// Bog Couture: load every texture in the search paths now (call after projectm_set_texture_search_paths).
++extern "C" void projectm_bc_preload_textures(projectm_handle instance)
++{
++    handle_to_instance(instance)->BcPreloadTextures();
++}
++
+ void projectm_get_version_components(int* major, int* minor, int* patch)
+ {
+     if (major != nullptr)
+diff --git a/src/libprojectM/Renderer/TextureManager.cpp b/src/libprojectM/Renderer/TextureManager.cpp
+index 9def56c..fa9d7b6 100644
+--- a/src/libprojectM/Renderer/TextureManager.cpp
++++ b/src/libprojectM/Renderer/TextureManager.cpp
+@@ -111,6 +111,18 @@ void TextureManager::PurgeTextures()
+         }
+     }
+ 
++    // Bog Couture: keep loaded textures (the pack's come to about 580 MB) instead of evicting one on every preset
++    // change and decoding its PNG again the next time it is used; only purge once they pass 1.5 GB.
++    uint64_t totalBytes = 0;
++    for (const auto& stat : m_textureStats)
++    {
++        totalBytes += stat.second.sizeBytes;
++    }
++    if (totalBytes < 1536ull * 1024ull * 1024ull)
++    {
++        return;
++    }
++
+     // Clear file cache
+     m_scannedTextureFiles.clear();
+     m_filesScanned = false;
+@@ -201,6 +213,15 @@ auto TextureManager::TryLoadingTexture(const std::string& name) -> TextureSample
+     return {m_placeholderTexture, m_samplers.at({wrapMode, filterMode}), name, unqualifiedName};
+ }
+ 
++void TextureManager::PreloadAll()
++{
++    ScanTextures();
++    for (const auto& file : m_scannedTextureFiles)
++    {
++        LoadTexture(file);
++    }
++}
++
+ auto TextureManager::LoadTexture(const ScannedFile& file) -> std::shared_ptr<Texture>
+ {
+     std::string unqualifiedName;
+diff --git a/src/libprojectM/Renderer/TextureManager.hpp b/src/libprojectM/Renderer/TextureManager.hpp
+index 388f722..c3238e9 100644
+--- a/src/libprojectM/Renderer/TextureManager.hpp
++++ b/src/libprojectM/Renderer/TextureManager.hpp
+@@ -58,6 +58,11 @@ public:
+      */
+     void PurgeTextures();
+ 
++    /**
++     * @brief Bog Couture: loads every texture in the search paths now, so preset changes never decode a PNG.
++     */
++    void PreloadAll();
++
+ private:
+     /**
+      * Texture usage statistics. Used to determine when to purge a texture.
+diff --git a/vendor/hlslparser/src/Engine.cpp b/vendor/hlslparser/src/Engine.cpp
+index 2253f95..4efb829 100644
+--- a/vendor/hlslparser/src/Engine.cpp
++++ b/vendor/hlslparser/src/Engine.cpp
+@@ -43,7 +43,7 @@ int String_Printf(char * buffer, int size, const char * format, ...) {
+ 
+ int String_FormatFloat(char * buffer, int size, float value) {
+     std::ostringstream oss;
+-    oss.imbue(std::locale("C"));
++    oss.imbue(std::locale::classic()); // Bog Couture: locale("C") per number cost tens of microseconds on macOS
+     oss << value;
+ 
+     return String_Printf(buffer, size, "float(%s)", oss.str().c_str());
