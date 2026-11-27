@@ -311,7 +311,7 @@ index e3b0e66..d0095c1 100644
  
  } // namespace Renderer
 diff --git a/src/libprojectM/Renderer/TextureManager.cpp b/src/libprojectM/Renderer/TextureManager.cpp
-index 9def56c..fa9d7b6 100644
+index 9def56c..9e59f94 100644
 --- a/src/libprojectM/Renderer/TextureManager.cpp
 +++ b/src/libprojectM/Renderer/TextureManager.cpp
 @@ -111,6 +111,18 @@ void TextureManager::PurgeTextures()
@@ -349,6 +349,21 @@ index 9def56c..fa9d7b6 100644
  auto TextureManager::LoadTexture(const ScannedFile& file) -> std::shared_ptr<Texture>
  {
      std::string unqualifiedName;
+@@ -213,11 +234,13 @@ auto TextureManager::LoadTexture(const ScannedFile& file) -> std::shared_ptr<Tex
+     int width{};
+     int height{};
+ 
++    // Bog Couture: no SOIL_FLAG_MULTIPLY_ALPHA. MilkDrop and projectM's master branch (the Steam build) load the
++    // colours as they are in the file; premultiplying darkened the half-transparent edges (bc_cards, bc_signs).
+     unsigned int const tex = SOIL_load_OGL_texture(
+         file.filePath.c_str(),
+         SOIL_LOAD_RGBA,
+         SOIL_CREATE_NEW_ID,
+-        SOIL_FLAG_MULTIPLY_ALPHA, &width, &height);
++        0, &width, &height);
+ 
+     if (tex == 0)
+     {
 diff --git a/src/libprojectM/Renderer/TextureManager.hpp b/src/libprojectM/Renderer/TextureManager.hpp
 index 388f722..c3238e9 100644
 --- a/src/libprojectM/Renderer/TextureManager.hpp
@@ -365,6 +380,42 @@ index 388f722..c3238e9 100644
  private:
      /**
       * Texture usage statistics. Used to determine when to purge a texture.
+diff --git a/src/libprojectM/Renderer/TransitionShaders/TransitionShaderBuiltInPlasmaGlsl330.frag b/src/libprojectM/Renderer/TransitionShaders/TransitionShaderBuiltInPlasmaGlsl330.frag
+index be2181a..2a4d4f6 100644
+--- a/src/libprojectM/Renderer/TransitionShaders/TransitionShaderBuiltInPlasmaGlsl330.frag
++++ b/src/libprojectM/Renderer/TransitionShaders/TransitionShaderBuiltInPlasmaGlsl330.frag
+@@ -3,7 +3,8 @@
+ 
+ float sinNoise(vec2 uv)
+ {
+-    return fract(abs(sin(uv.x * 180.0 + uv.y * 3077.0) * (float(iRandStatic.x) * .001)));
++    // Bog Couture: projectM master 0227b7a (issue 872, in the Steam build): the old factors overflowed
++    return fract(abs(sin(uv.x * 0.018 + uv.y * 0.3077) * (float(iRandStatic.x) * .001)));
+ }
+ 
+ float valueNoise(vec2 uv, float scale)
+diff --git a/vendor/SOIL2/SOIL2.c b/vendor/SOIL2/SOIL2.c
+index 390d3d3..e65ddd3 100644
+--- a/vendor/SOIL2/SOIL2.c
++++ b/vendor/SOIL2/SOIL2.c
+@@ -2743,6 +2743,17 @@ int query_NPOT_capability( void )
+ 	if( has_NPOT_capability == SOIL_CAPABILITY_UNKNOWN )
+ 	{
+ 		/*	we haven't yet checked for the capability, do so	*/
++#if defined( SOIL_X11_PLATFORM ) || defined( SOIL_PLATFORM_WIN32 ) || defined( SOIL_PLATFORM_OSX )
++		/*	Bog Couture: OpenGL 3 and up always has non-power-of-two textures (core since 2.0), but a core profile
++			need not list GL_ARB_texture_non_power_of_two, and macOS's does not. Without this, every NPOT picture
++			was resized to a power of two as it loaded, which blurred it (bc_ttx: 960 x 750 became 1024 x 1024).
++			SOIL2 1.31, in projectM's master branch, does the same. */
++		if( isAtLeastGL3() )
++		{
++			has_NPOT_capability = SOIL_CAPABILITY_PRESENT;
++			return has_NPOT_capability;
++		}
++#endif
+ 		if(
+ 			(0 == SOIL_GL_ExtensionSupported(
+ 				"GL_ARB_texture_non_power_of_two" ) )
 diff --git a/vendor/hlslparser/src/Engine.cpp b/vendor/hlslparser/src/Engine.cpp
 index 2253f95..4efb829 100644
 --- a/vendor/hlslparser/src/Engine.cpp

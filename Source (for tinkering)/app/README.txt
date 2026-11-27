@@ -217,6 +217,22 @@ OUR PATCH TO LIBPROJECTM (patches/libprojectm-bcx.patch)
     During a soft transition it is the preset being faded in. It reads a copy projectM keeps in the preset, so it is
     safe at any time on the render thread, also during loads (0 if there is no preset). The playlists use q24.
   - The shader translator built a "C" locale for every number it wrote out (slow on macOS); it uses the built-in one.
+  - Pictures whose sides are not powers of two (bc_ttx, bc_ttx2, bc_slogans, bc_trace2) load at their own size
+    (27 Nov). libprojectM 4.1.8's picture loader (SOIL2, vendor/SOIL2/SOIL2.c) asks the graphics driver whether it can
+    show such pictures; macOS does not list the extension it looks for, so it stretched every one to a power of two
+    as it loaded it (bc_ttx: 960 x 750 became 1024 x 1024). That smeared their pixels: the Errortext pages broke into
+    fragments on the FLASH beat (their test, "dimmer than 0.9 = flashing text", caught the smeared edges of all the
+    text), and slogans and traced lines went soft. The Steam build never did this.
+  - Pictures keep the colours in the file, as in MilkDrop and the Steam build (4.1.8 darkened half-transparent edges:
+    bc_cards, bc_signs).
+  - The plasma transition between presets has projectM's later fix (its noise overflowed), as the Steam build has.
+
+THE STEAM BUILD'S ENGINE
+It says libprojectM 4.1.0, but it is a snapshot of projectM's development branch from spring 2026 (it has the GL
+loader from February and the shader-comment fix from March, not the sprite variables from May). So it already had
+most of what changed between 4.1.0 and 4.1.8 (no half-pixel drift in the warp, blur made from the previous frame,
+full-scale bass/mid/treb in shaders, no decay cap), and it loads pictures with stb_image instead of SOIL2. To find
+why something looks different in Steam, compare with projectM's master branch of that time, not the 4.1.0 tag.
 
 THREE UPSTREAM BUGS FIXED (they are in the Steam build too)
   - Playback > "Play Next Preset" went back one preset instead. It goes to the next one now.
