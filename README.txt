@@ -461,8 +461,8 @@ Not in this set The folder "Not in this set" at the pack root holds presets take
 review: 11 Crann Bethadh Breakdown and 15 Hiace Haute Couture (cut), and 109 Counting Sheep (kept for another night).
 In the evening review: 12 Morrigan Fashion Week, 14 Ladies Day at Newgrange, 21 Iron Age Hair Gel, 23 Bog Finds, 58
 Children of the Night, 61 The Hooded Raver, 71 Mixtape, 74 Showband Tinsel, 75 Ceili Formations, 81 The Bog Den, 82
-Bogbag, 86 Bingo Night, 87 The Sunday Pitch, 95 Lava Lamp, 96 Plasma Ball, 97 Magic Eye, 98 Pocket Sheep, 99 Dot-
-Matrix Banner, 100 Slide Night and 103 Biscuit Tin. After the test on the Denon: 126 House of Cards (too heavy to
+Bogbag, 86 Bingo Night, 87 The Sunday Pitch, 95 Lava Lamp, 96 Plasma Ball, 97 Magic Eye, 98 Pocket Sheep, 99
+Dot-Matrix Banner, 100 Slide Night and 103 Biscuit Tin. After the test on the Denon: 126 House of Cards (too heavy to
 render smoothly). After the second test, the clean, bright, illustrated ones (dark and distorted worked, these
 didn't): 85 Lotto Drum, 91 Dial-Up, 94 Calculator Words, 101 Bog Paint, 104 The Copybook, 106 Wild Atlantic, 108
 Constellations, 111 Fingerpost, 112 The Merries, 113 Ninety-Nine, 114 Rainbow Road and 125 Solitaire Win. To use one,
