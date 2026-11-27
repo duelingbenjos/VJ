@@ -257,7 +257,10 @@ NOT_IN_SET = {"11 Crann Bethadh Breakdown", "15 Hiace Haute Couture", "109 Count
               "95 Lava Lamp", "96 Plasma Ball", "97 Magic Eye", "98 Pocket Sheep", "99 Dot-Matrix Banner",
               "100 Slide Night", "103 Biscuit Tin",
               # cut after the Denon test (too heavy to render)
-              "126 House of Cards"}
+              "126 House of Cards",
+              # cut 27 Nov: the clean, bright, illustrated ones that didn't work on the night
+              "85 Lotto Drum", "91 Dial-Up", "94 Calculator Words", "101 Bog Paint", "104 The Copybook", "106 Wild Atlantic",
+              "108 Constellations", "111 Fingerpost", "112 The Merries", "113 Ninety-Nine", "114 Rainbow Road", "125 Solitaire Win"}
 BENCH = os.path.join(_ROOT, "Not in this set")
 H_KNOT = "sampler sampler_fw_bc_knot;\n"
 

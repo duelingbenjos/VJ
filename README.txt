@@ -1,4 +1,4 @@
-BOG COUTURE: projectM / MilkDrop preset pack (125 presets)
+BOG COUTURE: projectM / MilkDrop preset pack (113 presets)
 ===========================================================
 Celtic and pagan imagery, bog finds, landmarks, Irish weather, the Good Room, Y2K tech and
 industrial hardcore, crashed into fashion-house glamour and neo-rave silliness (UV haze,
@@ -34,7 +34,7 @@ the copy is rebuilt.
 
 SETTINGS FOR A 7-HOUR NIGHT (projectMSDL.properties)
 ----------------------------------------------------
-   projectM.displayDuration = 30        (seconds per preset; 125 presets = ~63 min loop)
+   projectM.displayDuration = 30        (seconds per preset; 113 presets = ~57 min loop)
    projectM.transitionDuration = 2
    projectM.hardCutsEnabled = true      (jumps to a new preset on a big drop)
    projectM.hardCutDuration = 15
@@ -282,56 +282,30 @@ Vol. 8: Thirty More (thirty more from the bench in "CONCEPTS.txt", same build as
 a new scene every dozen flashes or so and on every drop, and a surprise on the drop)
 
 Screens and telly
-85 Lotto Drum               - balls tumbling in the drum, one out per kick; the line of drawn balls; one ball
-                              close up; IT COULD BE YOU and TAKE THE GAMBLE
 88 Weather Chart            - isobars and fronts swirling in; the satellite swirl; the rainfall radar (RAIN.
                               THEN MORE RAIN.); the five-day forecast, which is rain (RAIN WITH A CHANCE OF TEA)
 89 Breaking Beat            - news titles: the wire globe, the strap and ticker (LIVE FROM THE BROWN MOUNTAIN,
                               MORE TO FOLLOW AT 174), the countdown clock, a wall of BREAKING BEAT
 90 Owl Cam                  - barn cam in night vision, real barn owls (from photographs): perched, close up,
                               in flight in thermal, and the four-camera split
-91 Dial-Up                  - the modem handshake as a waterfall; CONNECTING AT 200 BPM; a page loading under
-                              UNDER CONSTRUCTION; YOU'VE GOT POST
 92 Bogamp                   - the skinned MP3 player, SPINAMP: the player, its bars full screen, the equaliser,
                               and the playlist of DJ Yer Man's four: Roll the Bass, Rolls Ahead, Oops I Dropped
                               the Bass, and Quit Playing Games With My Donk
 93 Wake.exe                 - Wake.exe is not responding (and leaving copies of itself everywhere); the blue
                               screen; It is now safe to stick the heating on; the EIREOS start-up screen
-94 Calculator Words         - the calculator typing a digit per kick, then turned upside down: 0.7734 reads hELLO.
-                              The display close up, a wall of calculators, the keys
 
 Home, toys and machines
-101 Bog Paint               - the 90s paint program: the window, the canvas, zoomed in, three windows. The fill
-                              bucket on the kick; Save changes to the afters? on the drop
 102 Aran Hypercolour        - a real Aran jumper (from a photograph) in heat-sensitive dye, warm where the music
                               touches it; cables crossing over and under; the Fair Isle sheep; the label; the jumper
                               tumbling in the wash. Five dye pairs, a new one on every drop
-104 The Copybook            - I must not rave in class and I must not drink tea in class, writing themselves; doodles in the margin; sums that all come
-                              to 200; the times tables on the back. A gold star on the drop
 
 Parish, place and nature
 105 Lighthouse              - a real striped lighthouse at night, beams through the rain; inside the lamp room;
                               from a boat in the swell; the radar, MALIN HEAD: GALE 8
-106 Wild Atlantic           - rollers with a rainbow in the spray; inside the tube; foam lace on the sand; sunset,
-                              the sun glowing with slow rays and its path burning on the water
 107 Jellyfish               - Galway Bay: real jellyfish, one, a bloom of nine, six from below against the
                               surface, the long-tentacled one. Neon on the drop
-108 Constellations          - THE TEAPOT, THE MINK, THE HARP joined up in the stars; the turning sky; the star
-                              atlas; a sky full of them
 110 Neon Chipper            - CHIPPER and OPEN LATE (one letter failing) in the rain, a gull waiting; the tubes
                               close up; the menu priced in BPM; the sign in a puddle
-111 Fingerpost              - the crossroads sign with too many arms (BALLYGOBACKWARDS 7, THE RAVE 200, AN LÁR);
-                              one arm; a wood of signposts; the map. The arms spin free on the drop
-112 The Merries             - the big wheel and its bulbs, the waltzer from above, the gallopers (two 1930s carousel
-                              horses, the stag and the hare), ADMIT ONE
-113 Ninety-Nine             - a real ninety-nine (cut from photographs, the Flake pushed in properly): the swirl
-                              piped up the cone and the Flake going in; a conveyor of 99s, every Flake jumping on
-                              the snare; the van (MIND THAT CHILD) with a 99 held out of the hatch; a gull face to
-                              face with one; a kaleidoscope of 99s
-114 Rainbow Road            - every band has its own part of the music and flares when it hits (red the kick, green
-                              the snare, blue the hats...): a double rainbow; a tunnel of rainbow rings; the bands
-                              as strings; END OF THE RAINBOW and the pot of gold; the bow as a level meter; a
-                              rainbow mandala stomping round on the kick
 
 
 The Causeway crosses (26 November 2026)
@@ -481,22 +455,19 @@ The deck of cards (the party's theme). Also dealt into Handbag Kaleidoscope, Cau
 Turbine Beasts, Suit Marquee, Knotwork Deck, Pick a Card and Errortext P400, with 52 pickup on the drop in Slogan
 Stack, Slogan Wormhole and Murmuration Wordmarks. The cards are cut from an 1860s hand-coloured deck in the British
 Museum
-125 Solitaire Win           - the end of a game of patience on a 90s PC: real cards leave the four piles of kings on
-                              the kick and bounce down the screen in the old jerky steps, each leaving a trail of
-                              copies of itself; green baize, neon, four cascades mirrored, and the trails pouring
-                              into a turning tunnel. Snare: every card in the air flips over. Drop: cards leave
-                              twice as fast, trails go rainbow
 
 
-Not in this set
-The folder "Not in this set" at the pack root holds presets taken out of the pack. In the 26 November review:
-11 Crann Bethadh Breakdown and 15 Hiace Haute Couture (cut), and 109 Counting Sheep (kept for another night).
-In the evening review: 12 Morrigan Fashion Week, 14 Ladies Day at Newgrange, 21 Iron Age Hair Gel, 23 Bog Finds,
-58 Children of the Night, 61 The Hooded Raver, 71 Mixtape, 74 Showband Tinsel, 75 Ceili Formations, 81 The Bog
-Den, 82 Bogbag, 86 Bingo Night, 87 The Sunday Pitch, 95 Lava Lamp, 96 Plasma Ball, 97 Magic Eye, 98 Pocket
-Sheep, 99 Dot-Matrix Banner, 100 Slide Night and 103 Biscuit Tin. After the test on the Denon: 126 House of Cards
-(too heavy to render smoothly). To use one, copy it into Bog Couture/presets.
-(Some numbers are now taken by new presets, so a copied one may share its number with another.)
+Not in this set The folder "Not in this set" at the pack root holds presets taken out of the pack. In the 26 November
+review: 11 Crann Bethadh Breakdown and 15 Hiace Haute Couture (cut), and 109 Counting Sheep (kept for another night).
+In the evening review: 12 Morrigan Fashion Week, 14 Ladies Day at Newgrange, 21 Iron Age Hair Gel, 23 Bog Finds, 58
+Children of the Night, 61 The Hooded Raver, 71 Mixtape, 74 Showband Tinsel, 75 Ceili Formations, 81 The Bog Den, 82
+Bogbag, 86 Bingo Night, 87 The Sunday Pitch, 95 Lava Lamp, 96 Plasma Ball, 97 Magic Eye, 98 Pocket Sheep, 99 Dot-
+Matrix Banner, 100 Slide Night and 103 Biscuit Tin. After the test on the Denon: 126 House of Cards (too heavy to
+render smoothly). After the second test, the clean, bright, illustrated ones (dark and distorted worked, these
+didn't): 85 Lotto Drum, 91 Dial-Up, 94 Calculator Words, 101 Bog Paint, 104 The Copybook, 106 Wild Atlantic, 108
+Constellations, 111 Fingerpost, 112 The Merries, 113 Ninety-Nine, 114 Rainbow Road and 125 Solitaire Win. To use one,
+copy it into Bog Couture/presets. (Some numbers are now taken by new presets, so a copied one may share its number
+with another.)
 
 
 HOW IT LISTENS
