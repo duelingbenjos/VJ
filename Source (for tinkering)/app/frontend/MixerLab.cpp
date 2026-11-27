@@ -367,7 +367,22 @@ std::string Pretty(const std::string& keys)
 
 std::string BogCouture::SupportDir()
 {
+    // BOG_SETTINGS_DIR=<folder> (the test rig): everything the app keeps (settings, keys.txt, UI.ini, the log, the
+    // lab presets) goes there instead, so a test run never reads or writes the real settings.
+    if (SettingsDirOverridden())
+    {
+        Poco::Path dir(ExpandPath(getenv("BOG_SETTINGS_DIR")));
+        dir.makeDirectory();
+        dir.makeAbsolute();
+        return dir.toString();
+    }
     return Poco::Path::home() + "Library/Application Support/Bog Couture/";
+}
+
+bool BogCouture::SettingsDirOverridden()
+{
+    const char* dir = getenv("BOG_SETTINGS_DIR");
+    return dir && *dir;
 }
 
 std::string BogCouture::PackRoot()
@@ -524,7 +539,8 @@ void MixerLab::initialize(Poco::Util::Application& app)
 
     _python = _config->getString("python", "/usr/bin/python3");
     _mixer = BogCouture::ExpandPath(_config->getString("mixer", "PACK/Source (for tinkering)/mixer.py"));
-    _labDir = BogCouture::ExpandPath(_config->getString("labDir", "~/Library/Caches/Bog Couture/Mixer Lab"));
+    _labDir = BogCouture::SettingsDirOverridden() ? BogCouture::SupportDir() + "Mixer Lab"     // BOG_SETTINGS_DIR: its own lab
+                                                  : BogCouture::ExpandPath(_config->getString("labDir", "~/Library/Caches/Bog Couture/Mixer Lab"));
     std::string here = _mixer.substr(0, _mixer.find_last_of('/'));
     _groupsFile = here + "/mixer_groups.txt";
     _setsFile = here + "/mixer_sets.txt";

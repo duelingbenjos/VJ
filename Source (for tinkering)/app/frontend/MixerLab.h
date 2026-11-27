@@ -41,8 +41,12 @@ struct ImFont;
 
 namespace BogCouture {
 
-/// The folder holding the app's settings: ~/Library/Application Support/Bog Couture/
+/// The folder holding the app's settings: ~/Library/Application Support/Bog Couture/, or BOG_SETTINGS_DIR
 std::string SupportDir();
+
+/// True when BOG_SETTINGS_DIR=<folder> is set (the test rig): the settings, keys.txt, UI.ini, the log and the Mixer
+/// Lab's presets all live in that folder instead, so test runs never touch the real ones.
+bool SettingsDirOverridden();
 
 /// The pack this app was built from (compiled in by build_app.sh).
 std::string PackRoot();

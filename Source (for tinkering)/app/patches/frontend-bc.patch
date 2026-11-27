@@ -51,7 +51,7 @@ index 2e814e7..732f89c 100644
          SDL2::SDL2main
          OpenGL::$<IF:$<BOOL:${ENABLE_GLES}>,GLES3,GL>
 diff --git a/src/ProjectMSDLApplication.cpp b/src/ProjectMSDLApplication.cpp
-index 3d12e58..a110954 100644
+index 3d12e58..d6327d3 100644
 --- a/src/ProjectMSDLApplication.cpp
 +++ b/src/ProjectMSDLApplication.cpp
 @@ -5,6 +5,7 @@
@@ -70,7 +70,7 @@ index 3d12e58..a110954 100644
  }
  
  const char* ProjectMSDLApplication::name() const
-@@ -55,8 +57,9 @@ void ProjectMSDLApplication::initialize(Poco::Util::Application& self)
+@@ -55,8 +57,15 @@ void ProjectMSDLApplication::initialize(Poco::Util::Application& self)
      config().add(_commandLineOverrides, PRIO_APPLICATION + 10);
  
      std::string configFileName = config().getString("application.baseName") + ".properties";
@@ -79,10 +79,16 @@ index 3d12e58..a110954 100644
 +    // Bog Couture: our own settings folder, so the Steam projectM's settings (~/Library/Preferences/projectM) are never touched.
 +    Poco::Path userConfigurationDir(BogCouture::SupportDir());
 +    userConfigurationDir.makeDirectory();
++    // Bog Couture: with BOG_SETTINGS_DIR (the test rig) the log goes in that folder too, next to the settings.
++    if (BogCouture::SettingsDirOverridden())
++    {
++        _commandLineOverrides->setString("logging.channels.file.path",
++                                         BogCouture::SupportDir() + config().getString("application.baseName") + ".log");
++    }
  
      try
      {
-@@ -90,6 +93,8 @@ void ProjectMSDLApplication::initialize(Poco::Util::Application& self)
+@@ -90,6 +99,8 @@ void ProjectMSDLApplication::initialize(Poco::Util::Application& self)
      userConfigurationFile.setFileName(configFileName);
      try
      {
@@ -91,7 +97,7 @@ index 3d12e58..a110954 100644
          if (!Poco::File(userConfigurationFile).exists())
          {
              Poco::File(userConfigurationDir).createDirectories();
-@@ -233,6 +238,31 @@ void ProjectMSDLApplication::defineOptions(Poco::Util::OptionSet& options)
+@@ -233,6 +244,31 @@ void ProjectMSDLApplication::defineOptions(Poco::Util::OptionSet& options)
      options.addOption(Option("beatSensitivity", "", "Beat sensitivity. Between 0.0 and 2.0. Default 1.0.",
                               false, "<number>", true)
                            .binding("projectM.beatSensitivity", _commandLineOverrides));

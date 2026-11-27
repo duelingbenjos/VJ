@@ -33,6 +33,8 @@ SETTINGS
     ~/Library/Logs/Bog Couture.log                                      the log (the (player) app writes here too)
     ~/Library/Application Support/Bog Couture/Bog Couture.UI.ini        where the menu's windows were left
 The Steam projectM's settings are never touched.
+BOG_SETTINGS_DIR=<folder> (the test rig sets it) moves all of these, and the lab presets (below), into that folder,
+made from the defaults if it is empty: the settings, keys.txt, UI.ini, the log, and <folder>/Mixer Lab.
 The first start made Bog Couture.properties from the old player's settings.txt: this pack, the X1800, 30 s per
 preset, 2 s transitions, hard cuts on after 15 s, shuffle on, 60 fps, fullscreen, mesh 48x32.
 Change settings in the app: Esc, File > Settings..., then "Save Settings". Or edit the file. Delete it to start again.
@@ -243,10 +245,10 @@ The same, within the noise: both use the same engine. What is left is the graphi
 shaders, which has to happen on the main thread.
 
 TESTING WITH THE MAC TEST RIG (Source (for tinkering)/mactest)
-Give our build its own rig folder, then run any tool with the same BOG_TEST_DIR:
-    BOG_TEST_DIR=~/Library/Caches/BogCoutureTestOwn PROJECTM_APP=~/Applications/"Bog Couture.app" ./setup.sh
-    BOG_TEST_DIR=~/Library/Caches/BogCoutureTestOwn ./compilecheck.sh build_presets6.py
-Run setup.sh again after each rebuild. Without BOG_TEST_DIR the rig still uses its old copy of the Steam app.
+The rig tests this app by default (its copy is in ~/Library/Caches/BogCoutureTestOwn). After each rebuild:
+    "Source (for tinkering)/mactest/setup.sh"
+then any tool, e.g. mactest/compilecheck.sh build_presets6.py (mactest/README.txt has the rest). Rig runs never take
+the keyboard focus and keep their own settings (BOG_SETTINGS_DIR=~/Library/Caches/BogCoutureTestOwn/settings).
 Testing the lab without taking the keyboard from whoever is at the Mac: start the app with BOG_CONTROL=<a file> and
 append lines to that file: "key W", "key 1 shift", "keyup H", "action random", "mouse 300 140", "click 300 140"
 (points, inside the window). The app does them as if pressed or clicked. Nothing reads the file without BOG_CONTROL.
