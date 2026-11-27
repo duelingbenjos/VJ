@@ -419,7 +419,7 @@ index 925c843..91087bd 100644
      {
          if (!_toast->Draw(secondsSinceLastFrame))
 diff --git a/src/gui/SettingsWindow.cpp b/src/gui/SettingsWindow.cpp
-index fa3844d..ca61d4d 100644
+index fa3844d..b282474 100644
 --- a/src/gui/SettingsWindow.cpp
 +++ b/src/gui/SettingsWindow.cpp
 @@ -53,6 +53,7 @@ void SettingsWindow::Draw()
@@ -439,7 +439,7 @@ index fa3844d..ca61d4d 100644
  
              ImGui::TableNextRow();
              LabelWithTooltip("  Exclusive Mode Resolution",
-@@ -320,6 +321,120 @@ void SettingsWindow::DrawHelpTab() const
+@@ -320,6 +321,128 @@ void SettingsWindow::DrawHelpTab() const
      }
  }
  
@@ -531,12 +531,20 @@ index fa3844d..ca61d4d 100644
 +            DoubleSetting("bogCouture.toastOpacity", 0.85, 0.0, 1.0);
 +
 +            ImGui::TableNextRow();
++            LabelWithTooltip("  Toast Time (s)", "How long a toast stays, its fade included.");
++            DoubleSetting("bogCouture.toastSeconds", 1.6, 0.6, 10.0);
++
++            ImGui::TableNextRow();
 +            LabelWithTooltip("Start in the Mixer Lab", "If enabled, the app opens in the Mixer Lab (Tab) instead of the playlist.");
 +            BooleanSetting("bogCouture.labOnStart", false);
 +
 +            ImGui::TableNextRow();
 +            LabelWithTooltip("  Auto-Cycle Every (s)", "How often auto-cycle (C, in the Mixer Lab) picks a new combination.\nA named set with its own auto= time uses that instead.");
 +            DoubleSetting("bogCouture.autoSeconds", 8.0, 1.0, 120.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Auto-Cycle On Drops", "0: auto-cycle picks every few seconds (the setting above).\n1: it picks on every drop, 2: every second drop, and so on.\nShift+C in the lab goes round 0, 1, 2 and 4. A named set with auto=drop or auto=2drops uses that instead.");
++            IntegerSetting("bogCouture.autoDrops", 0, 0, 16);
 +
 +            ImGui::TableNextRow();
 +            LabelWithTooltip("  Auto-Cycle Uses the Set", "When groups are on (the set), auto-cycle picks only from them.\nOff: auto-cycle picks from everything (R still uses the set).");
@@ -552,7 +560,7 @@ index fa3844d..ca61d4d 100644
 +
 +            ImGui::EndTable();
 +        }
-+        ImGui::TextWrapped("The Mixer Lab's keys are in keys.txt, next to the settings file (Help > Quick Help has the key card). mixer.py's path is the setting bogCouture.mixer; the lab presets are made into bogCouture.labDir (~/Library/Caches/Bog Couture/Mixer Lab). Groups: mixer_groups.txt, named sets: mixer_sets.txt, both next to mixer.py.");
++        ImGui::TextWrapped("The Mixer Lab's keys are in keys.txt, next to the settings file (Help > Quick Help has the key card). mixer.py's path is the setting bogCouture.mixer; the lab presets are made into bogCouture.labDir (~/Library/Caches/Bog Couture/Mixer Lab). Groups: mixer_groups.txt, named sets: mixer_sets.txt, playlists: mixer_playlists.txt, all next to mixer.py.");
 +        ImGui::EndTabItem();
 +    }
 +}

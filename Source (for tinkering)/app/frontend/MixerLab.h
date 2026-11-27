@@ -8,6 +8,11 @@
 // with lab.json saying which parts each holds). Each holds a run of sources and every treatment; the keys pick parts
 // through bcx1..bcx8 (projectm_bc_set_external, our libprojectM patch), so a treatment changes instantly and a source in
 // another lab preset costs one preset load.
+//
+// Playlists (mixer_playlists.txt, read through mixer.py --playlists-json): named sets, groups and pack presets played
+// one after another, each moving on after a time, after a number of drops, or only by the keys. Drops are counted
+// from q24 (the drop count of the shared FRAME engine in build_presets.py), read after every frame through
+// projectm_bc_get_q (our libprojectM patch); auto-cycle can pick on the drop the same way.
 
 #include <projectM-4/projectM.h>
 #include <projectM-4/playlist.h>
@@ -30,6 +35,7 @@
 
 extern "C" void projectm_bc_set_external(int index, double value);    // our libprojectM patch (bcx1..bcx8)
 extern "C" void projectm_bc_preload_textures(projectm_handle instance); // our libprojectM patch: load every texture now
+extern "C" double projectm_bc_get_q(projectm_handle instance, int n);   // our libprojectM patch: q1..q32 after the last frame
 
 struct ImFont;
 
@@ -144,6 +150,34 @@ private:
         std::vector<std::string> groups;
         bool hasAuto{false};
         double autoSeconds{0};
+        int autoDrops{0};       //!< auto=drop: 1, auto=2drops: 2 (0: seconds, or off)
+    };
+    /// One entry of a playlist (mixer.py --playlists-json).
+    struct PlEntry
+    {
+        int line{0};
+        std::string text, body, what, kind, label, set, ruleText, problem; //!< kind: set, groups, preset or unknown
+        std::vector<std::string> groups, presets, presetNames;
+        double seconds{0};      //!< moves on after this long (0: not by time)
+        int drops{0};           //!< moves on after this many drops (0: not by drops)
+        bool ownRule{false};    //!< the rule is on the entry's line (else the playlist's)
+        int ruleCol{-1};        //!< where the rule starts on the line
+        bool hasAuto{false};    //!< the auto-cycle it brings (its own auto= or its named set's)
+        double autoSeconds{0};
+        int autoDrops{0};
+    };
+    struct Playlist
+    {
+        std::string name, text, ruleText, thenKind, thenName, indent;
+        int line{0}, endLine{0};
+        std::vector<PlEntry> entries;
+    };
+    struct LineOp
+    {
+        int line{0};            //!< 1-based; for an insert, the line it goes after (0: at the top, past the end: at the end)
+        std::string oldText;    //!< what the line must still say (checked first: the file may have changed)
+        int op{0};              //!< 0 replace, 1 delete, 2 insert after
+        std::string newText;
     };
     struct Combo
     {
@@ -175,6 +209,10 @@ private:
     bool EnsureParts();
     void StartGroupsReload();
     void ApplyGroupsJson(const std::string& json);
+    void StartPlaylistsReload();
+    void ApplyPlaylistsJson(const std::string& json);
+    std::string PlaylistsStamp() const;
+    bool EditFile(const std::string& file, std::vector<LineOp> ops);
     void CheckFiles();
     bool RewriteLine(const std::string& file, int line, const std::string& oldText, const std::string& newText);
     bool AppendLine(const std::string& file, const std::string& text);
@@ -191,7 +229,7 @@ private:
 
     // picking
     Combo PickOnce(const std::vector<int>& active, int& from);
-    void Pick(bool forAuto);
+    void Pick(bool forAuto, bool quiet = false);
     void RequiresFix(Combo& c, int slot, int index, bool turnedOn) const;
     std::vector<char> Allowed(int slot) const;
     std::vector<int> ActiveGroups() const;
@@ -200,14 +238,36 @@ private:
     void TogglePart(int slot, int index);
     void MoveCursor(int dir);
     double AutoPeriod() const;
+    std::string AutoText() const;
+    void CycleAutoMode();
     int NamedSetNow() const;
+
+    // drops and playlists
+    void ReadDrops();
+    void PlaylistAction(const std::string& action);
+    bool PlaylistsReady() const;
+    void PlStart(int index, int dir, const std::string& why);
+    bool PlPlay(const PlEntry& e, int index, const std::string& why);
+    void PlAdvance(int dir, const std::string& why);
+    void PlStop(const std::string& why);
+    bool PlTick();
+    void PlPick(int dir);
+    void PlPickIndex(int list);
+    void PlAddCurrent();
+    void PlRemove();
+    void PlMove(int dir);
+    void PlCycleRule();
+    int PlSel() const;
+    std::string PlLeft() const;
+    std::string PlTag(int index) const;
+    bool PlCurrentIs(int index) const;
 
     // groups and sets
     void ToggleGroup(int g);
     void SoloGroup(int dir);
     void ClearSet();
     void RecallSet(int dir);
-    void SaveSetAsNamed();
+    std::string SaveSetAsNamed();
     void SaveComboAsGroup();
     void AddPartToGroup();
     void BeginEdit(int group);
@@ -226,6 +286,7 @@ private:
     void Toast(const std::string& label, const std::string& value, bool force = false);
     void Note(const std::string& message);
     bool ToastsOn();
+    double ToastLife() const;
     std::string Combo2Text() const;
     std::string Label(int slot, int index) const;
     double Now() const;
@@ -235,6 +296,7 @@ private:
     void DrawToast(ImFont* font, float hudSize);
     void DrawColumn(int slot, float width, float height, int subColumns, float rowHeight);
     void DrawGroupsColumn(float width, float height, float rowHeight);
+    void DrawPlaylistColumn(float width, float height, float rowHeight);
     void DrawSwatch(int index, float x, float y, float w, float h) const;
     void WarmUp();
     void PartTooltip(int slot, int index) const;
@@ -250,6 +312,7 @@ private:
     std::string _labDir;
     std::string _groupsFile;
     std::string _setsFile;
+    std::string _playlistsFile;
 
     std::vector<Part> _parts[kSlots];
     std::vector<Lab> _labs;
@@ -276,6 +339,37 @@ private:
     int _shownGroup{-1};      //!< the group whose parts the panel highlights
     int _targetGroup{-1};     //!< the group Shift+G adds to
     int _recalledSet{-1};     //!< the named set last recalled (V / B)
+    bool _groupsLoaded{false};
+
+    // playlists
+    std::future<std::pair<int, std::string>> _plJob;
+    bool _plReloadAgain{false};
+    std::string _plStamp;        //!< what the files were when last read ("" = never)
+    bool _plLoaded{false};
+    std::vector<Playlist> _playlists;
+    std::vector<std::string> _plProblems;
+    int _plList{0};              //!< the playlist picked (Shift , / Shift .)
+    int _plIndex{0};             //!< the entry playing (or, before the first, the one / starts with)
+    bool _plOn{false};
+    bool _plStarted{false};      //!< an entry of this playlist has been played
+    bool _plGap{false};          //!< the entry playing was taken out: _plIndex is the one that came after it
+    bool _plAnnounce{false};     //!< the next entry's toast also names the playlist
+    PlEntry _plCur;              //!< the entry playing (a copy, so it survives the file changing)
+    double _plStartAt{0};
+    long _plDropsAt{0};
+    bool _plLockedByUs{false};   //!< a pack-preset entry locked the preset
+    bool _plSwitching{false};    //!< we are changing the preset (PresetSwitched is ours)
+    int _plSel{-1};              //!< the entry the edit keys act on (-1: the one playing)
+    std::string _plPending;      //!< a playlist key pressed before the files were read: done when they are
+    int _plDepth{0};             //!< playlists chained by "then" while skipping (stops a loop of empty ones)
+
+    // drops (q24 of the shared engine) and auto-cycle on them
+    double _lastQ24{0};
+    long _drops{0};
+    bool _dropNow{false};
+    int _autoDrops{0};           //!< auto-cycle: 0 every few seconds, N every N drops
+    int _autoDropCount{0};
+    int _autoDropsCfgSeen{-1};
 
     bool _on{false};
     bool _hudOn{false};
@@ -291,6 +385,7 @@ private:
     bool _scrollTo[kSlots]{};
 
     std::string _currentPreset{"-"};
+    std::string _currentPresetPath;
     std::string _toastLabel, _toastValue;
     double _toastAt{-100};
     bool _toastsOn{true};

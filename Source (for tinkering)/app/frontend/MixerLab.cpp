@@ -46,16 +46,17 @@
 namespace {
 
 const char* V2_MARK = "# keys version 2";
+const char* V3_MARK = "# keys version 3";
 
 const char* DEFAULT_KEYS = R"(# Bog Couture keys. One "action = key" per line. Key names as SDL writes them (A-Z, 0-9, Space, Return, Tab,
 # Left, Right, Up, Down, Backspace, [ ] , . / and so on). Shift+X means X with Shift held. Several keys for one action:
 # put spaces between them. Nothing after "=" means no key. Anything after " #" is a comment.
-# Delete this file to get the defaults back. (If an older keys.txt was replaced, it was kept as keys.txt.v1.)
+# Delete this file to get the defaults back. (If an older keys.txt was replaced, it was kept as keys.txt.v1 or .v2.)
 #
 # projectM's own keys always keep their meaning outside the Mixer Lab: Esc (the menu), A, N, P, R, Y, Space,
 # Backspace, Up, Down, and every Cmd key (Cmd+F, Cmd+I, Cmd+M, Cmd+Q...). In the lab, the lab's keys win over A, R
 # and Space. None of these keys work while you are typing in a box.
-# keys version 2
+# keys version 3
 
 # ---- everywhere
 hud = H                   # tap: the panel on/off. Hold: peek (it shows while held)
@@ -101,6 +102,7 @@ switch_prev = Shift+E
 switch_flip = 0
 random = R                # a new combination (from the set, when groups are on)
 auto = C                  # auto-cycle on/off
+auto_mode = Shift+C       # auto-cycle: every few seconds, every drop, every 2 drops, every 4 drops
 drop = Space              # fire the drop (still at most 2 flashes a second)
 save = Return             # this combination into saved_mixes.txt
 
@@ -124,12 +126,26 @@ set_prev = V
 set_next = B
 set_save = Shift+B        # the groups that are on, as a new named set
 
-# ---- the queue (coming soon: for now these only say so)
-queue = /
-queue_prev = ,
-queue_next = .
-queue_restart = M
+# ---- playlists (mixer_playlists.txt): named sets, groups and pack presets, one after another. These work everywhere,
+# in the lab or not, and always, whatever an entry's own rule (a time, a number of drops, or until next).
+playlist = /              # the playlist on / off
+playlist_prev = ,         # the entry before / after
+playlist_next = .
+playlist_restart = M      # this entry again from its start
+playlist_pick_prev = Shift+,  # which playlist: the one before / after
+playlist_pick_next = Shift+.
+playlist_add = Shift+/    # add the set on screen to the end (saved as a named set first if it is not one), or the preset
+playlist_rule = Shift+M   # this entry's rule, round: until next, 1, 2, 4, 8 drops, 30 s, 1, 2, 4 min
+playlist_up = ;           # move this entry earlier / later
+playlist_down = '
+playlist_remove = Shift+; # take this entry out (it keeps playing; Shift+/ adds what is on screen back)
 )";
+
+// The actions version 3 added, and the version 2 names they replace (a changed keys.txt keeps its own keys for them)
+const char* V3_NEW[] = {"auto_mode", "playlist", "playlist_prev", "playlist_next", "playlist_restart", "playlist_pick_prev",
+                        "playlist_pick_next", "playlist_add", "playlist_rule", "playlist_up", "playlist_down", "playlist_remove"};
+const char* V2_RENAMED[][3] = {{"queue", "playlist", "/"}, {"queue_prev", "playlist_prev", ","}, {"queue_next", "playlist_next", "."},
+                               {"queue_restart", "playlist_restart", "M"}};   // old name, new name, version 2's key
 
 // keys.txt as the app wrote it before version 2 (replaced by version 2 if it was never changed)
 const char* V1_KEYS[][2] = {{"hud", "H"}, {"lab", "Tab"}, {"fullscreen", "F"}, {"lock", "L"}, {"next_preset", "Right"},
@@ -139,8 +155,9 @@ const char* V1_KEYS[][2] = {{"hud", "H"}, {"lab", "Tab"}, {"fullscreen", "F"}, {
                             {"geom_6", "6"}, {"post_1", "7"}, {"post_2", "8"}, {"post_3", "9"}, {"random", "R"},
                             {"auto", "C"}, {"save", "Return"}, {"drop", "Space"}};
 
-const std::vector<std::string> GLOBAL_ACTIONS = {"hud", "peek", "lab", "toasts", "audio_next", "queue", "queue_prev",
-                                                 "queue_next", "queue_restart"};
+const std::vector<std::string> GLOBAL_ACTIONS = {"hud", "peek", "lab", "toasts", "audio_next", "playlist", "playlist_prev",
+                                                 "playlist_next", "playlist_restart", "playlist_pick_prev", "playlist_pick_next",
+                                                 "playlist_add", "playlist_rule", "playlist_up", "playlist_down", "playlist_remove"};
 const std::vector<std::string> PLAYLIST_ACTIONS = {"lock", "next_preset", "prev_preset", "fullscreen"};
 std::vector<std::string> LabActions()
 {
@@ -148,7 +165,7 @@ std::vector<std::string> LabActions()
                                   "motion_next", "motion_jump_prev", "motion_jump_next", "look_prev", "look_next",
                                   "look_jump_prev", "look_jump_next", "palette_prev", "palette_next", "palette_jump_prev",
                                   "palette_jump_next", "switch_next", "switch_prev", "switch_flip",
-                                  "random", "auto", "drop", "save", "set_clear", "group_solo_prev", "group_solo_next",
+                                  "random", "auto", "auto_mode", "drop", "save", "set_clear", "group_solo_prev", "group_solo_next",
                                   "group_save", "group_add", "set_prev", "set_next", "set_save"};
     for (int i = 1; i <= 6; i++) a.push_back("geom_" + std::to_string(i));
     for (int i = 1; i <= 3; i++) a.push_back("post_" + std::to_string(i));
@@ -314,6 +331,22 @@ std::string Fmt(double v)
     char b[32];
     snprintf(b, sizeof(b), "%g", v);
     return b;
+}
+
+/// Seconds as the playlist shows them: 0:45, 3:20, 1:02:00.
+std::string Clock(double seconds)
+{
+    long s = std::max(0L, static_cast<long>(std::ceil(seconds - 0.05)));
+    char b[32];
+    if (s >= 3600) snprintf(b, sizeof(b), "%ld:%02ld:%02ld", s / 3600, s / 60 % 60, s % 60);
+    else snprintf(b, sizeof(b), "%ld:%02ld", s / 60, s % 60);
+    return b;
+}
+
+std::string BaseName(const std::string& path)
+{
+    auto slash = path.find_last_of('/');
+    return slash == std::string::npos ? path : path.substr(slash + 1);
 }
 
 /// The key as the panel and the key card show it: "Shift+W" -> "Shift W", "Return" stays.
@@ -495,6 +528,11 @@ void MixerLab::initialize(Poco::Util::Application& app)
     std::string here = _mixer.substr(0, _mixer.find_last_of('/'));
     _groupsFile = here + "/mixer_groups.txt";
     _setsFile = here + "/mixer_sets.txt";
+    _playlistsFile = here + "/mixer_playlists.txt";
+    // other files (for tests; mixer.py reads the same variables, and inherits them)
+    if (const char* f = getenv("BOG_GROUPS_FILE")) _groupsFile = f;
+    if (const char* f = getenv("BOG_SETS_FILE")) _setsFile = f;
+    if (const char* f = getenv("BOG_PLAYLISTS_FILE")) _playlistsFile = f;
     _hudOn = _config->getBool("hudOnStart", false);
     if (const char* control = getenv("BOG_CONTROL")) _controlFile = control;
 
@@ -516,6 +554,7 @@ void MixerLab::uninitialize()
 {
     if (_labJob.valid()) _labJob.wait();
     if (_groupsJob.valid()) _groupsJob.wait();
+    if (_plJob.valid()) _plJob.wait();
     _projectM = nullptr;
     _playlist = nullptr;
 }
@@ -526,10 +565,38 @@ void MixerLab::LoadKeys()
 {
     std::string keysPath = BogCouture::SupportDir() + "keys.txt";
     Poco::File(BogCouture::SupportDir()).createDirectories();
+    std::map<std::string, std::string> fileKv; // what keys.txt itself says (for the version 2 names)
     if (Poco::File(keysPath).exists())
     {
         std::string text = ReadFile(keysPath);
-        if (text.find(V2_MARK) == std::string::npos)
+        if (text.find(V2_MARK) != std::string::npos && text.find(V3_MARK) == std::string::npos)
+        {
+            // Version 2. If it is exactly what the app wrote then, replace it; if it has changes, keep it (the new
+            // keys get their defaults, and its queue keys become the playlist keys).
+            std::map<std::string, std::string> kv, v2;
+            std::istringstream in(text), d(DEFAULT_KEYS);
+            ReadKV(in, kv);
+            ReadKV(d, v2);
+            for (auto* n : V3_NEW) v2.erase(n);
+            for (auto& r : V2_RENAMED)
+            {
+                v2.erase(r[1]);
+                v2[r[0]] = r[2];
+            }
+            bool unchanged = kv.size() == v2.size();
+            for (auto& p : v2) unchanged = unchanged && kv.count(p.first) && Lower(kv[p.first]) == Lower(p.second);
+            if (unchanged)
+            {
+                Poco::File(keysPath).renameTo(keysPath + ".v2");
+                poco_information(_logger, "keys.txt: replaced the version 2 default keys with version 3 (the old file is keys.txt.v2)");
+            }
+            else
+            {
+                poco_warning(_logger, "keys.txt has your own changes from version 2: kept. The new keys (playlists, auto-cycle mode) "
+                                      "get their defaults. Delete it to get the whole new map.");
+            }
+        }
+        else if (text.find(V2_MARK) == std::string::npos && text.find(V3_MARK) == std::string::npos)
         {
             // An older keys.txt. If it is exactly what the app wrote, replace it; if it has changes, keep it (the
             // keys it does not name get the new defaults) and say so.
@@ -544,7 +611,7 @@ void MixerLab::LoadKeys()
             if (unchanged)
             {
                 Poco::File(keysPath).renameTo(keysPath + ".v1");
-                poco_information(_logger, "keys.txt: replaced the old default keys with version 2 (the old file is keys.txt.v1)");
+                poco_information(_logger, "keys.txt: replaced the old default keys with this version's map (the old file is keys.txt.v1)");
             }
             else
             {
@@ -563,7 +630,13 @@ void MixerLab::LoadKeys()
         std::istringstream d(DEFAULT_KEYS);
         ReadKV(d, kv);
         std::ifstream f(keysPath);
-        ReadKV(f, kv);
+        ReadKV(f, fileKv);
+        for (auto& p : fileKv) kv[p.first] = p.second;
+        for (auto& r : V2_RENAMED)
+        {
+            if (fileKv.count(r[0]) && !fileKv.count(r[1])) kv[r[1]] = fileKv[r[0]];
+            kv.erase(r[0]);
+        }
     }
     _keys.clear();
     _keyText = kv;
@@ -772,7 +845,7 @@ void MixerLab::DoAction(const std::string& action, bool shift)
         Toast("AUDIO", audio.AudioDeviceName());
         return;
     }
-    if (action.rfind("queue", 0) == 0) { Toast("QUEUE", "coming soon"); return; }
+    if (action.rfind("playlist", 0) == 0) { PlaylistAction(action); return; }
     if (action == "lock") { notifications.postNotification(new PlaybackControlNotification(Action::TogglePresetLocked)); return; }
     if (action == "next_preset") { notifications.postNotification(new PlaybackControlNotification(Action::NextPreset, shift)); return; }
     if (action == "prev_preset") { notifications.postNotification(new PlaybackControlNotification(Action::PreviousPreset, shift)); return; }
@@ -824,9 +897,11 @@ void MixerLab::DoAction(const std::string& action, bool shift)
     {
         _autoCycle = !_autoCycle;
         _lastAuto = Now();
-        Toast("AUTO", _autoCycle ? "on, every " + Fmt(AutoPeriod()) + " s" + (ActiveGroups().empty() ? "" : "  " + SetText()) : "off");
+        _autoDropCount = 0;
+        Toast("AUTO", _autoCycle ? "on, " + AutoText() + (ActiveGroups().empty() ? "" : "  " + SetText()) : "off");
         return;
     }
+    if (action == "auto_mode") { CycleAutoMode(); return; }
     if (action == "drop") { _dropPulse = true; return; }
     if (action == "save")
     {
@@ -1148,6 +1223,11 @@ void MixerLab::ApplyGroupsJson(const std::string& json)
                 ns.hasAuto = true;
                 ns.autoSeconds = o->getValue<double>("auto");
             }
+            if (o->has("auto_drops") && !o->isNull("auto_drops"))
+            {
+                ns.hasAuto = true;
+                ns.autoDrops = o->getValue<int>("auto_drops");
+            }
             sets.push_back(ns);
         }
         std::vector<std::string> problems;
@@ -1170,6 +1250,7 @@ void MixerLab::ApplyGroupsJson(const std::string& json)
             for (auto& p : problems) poco_warning_f1(_logger, "groups: %s", p);
         }
         _groupProblems = problems;
+        _groupsLoaded = true;
         poco_information(_logger, Poco::format("groups: %z groups, %z named sets", _groups.size(), _sets.size()));
     }
     catch (const std::exception& e)
@@ -1190,6 +1271,10 @@ void MixerLab::CheckFiles()
     if ((_on || !_groupsStamp.empty()) && stamp != _groupsStamp)
     {
         StartGroupsReload();
+    }
+    if ((_plLoaded || _plOn) && !_plJob.valid() && PlaylistsStamp() != _plStamp)
+    {
+        StartPlaylistsReload(); // mixer_playlists.txt (or the sets, groups or presets it names) changed
     }
     // while in the lab: pick up new parts (a rebuild in the background, then one preset load)
     if (_on && !_labJob.valid() && static_cast<int>(now) % 3 == 0)
@@ -1356,6 +1441,7 @@ void MixerLab::EnterLab()
         return;
     }
     if (_groupsStamp.empty()) StartGroupsReload();
+    if (_plStamp.empty() && !_plJob.valid()) StartPlaylistsReload();
     _on = true;
     FitToLab(-1, -1);
     Push();
@@ -1501,10 +1587,10 @@ MixerLab::Combo MixerLab::PickOnce(const std::vector<int>& active, int& from)
     return c;
 }
 
-void MixerLab::Pick(bool forAuto)
+void MixerLab::Pick(bool forAuto, bool quiet)
 {
     std::vector<int> active = ActiveGroups();
-    if (forAuto && !_config->getBool("autoUsesSet", true)) active.clear();
+    if (forAuto && !quiet && !_config->getBool("autoUsesSet", true)) active.clear();
     Combo best = _c;
     int from = -1, bestFrom = -1;
     for (int tries = 0; tries < 30; tries++) // never the same combination twice in a row, and one a lab preset holds
@@ -1522,7 +1608,8 @@ void MixerLab::Pick(bool forAuto)
     std::string tag = bestFrom >= 0 ? "  (" + GroupTag(bestFrom) + ")" : "";
     std::string what = Label(kSource, _c.sel[kSource]) + " / " + Label(kMotion, _c.sel[kMotion]) + " / " + Label(kLook, _c.sel[kLook]) +
                        (_c.sel[kPalette] > 0 ? " / " + Label(kPalette, _c.sel[kPalette]) : "") + tag;
-    if (forAuto) poco_information_f1(_logger, "auto: %s", what); // auto-cycle is not a key press: no toast
+    if (quiet) poco_information_f1(_logger, "playlist pick: %s", what);
+    else if (forAuto) poco_information_f1(_logger, "auto: %s", what); // auto-cycle is not a key press: no toast
     else Toast("PICK", what);
 }
 
@@ -1709,20 +1796,22 @@ void MixerLab::RecallSet(int dir)
     std::string autoText;
     if (ns.hasAuto)
     {
-        _autoCycle = ns.autoSeconds > 0;
+        _autoCycle = ns.autoSeconds > 0 || ns.autoDrops > 0;
+        _autoDrops = ns.autoDrops;
         _lastAuto = Now();
-        autoText = _autoCycle ? "   auto " + Fmt(ns.autoSeconds) + " s" : "   auto off";
+        _autoDropCount = 0;
+        autoText = _autoCycle ? "   auto " + AutoText() : "   auto off";
     }
     Toast("SET", ns.name + ":  " + SetText() + autoText);
 }
 
-void MixerLab::SaveSetAsNamed()
+std::string MixerLab::SaveSetAsNamed()
 {
     auto a = ActiveGroups();
     if (a.empty())
     {
         Toast("SETS", "turn some groups on first (Shift 1-9)");
-        return;
+        return "";
     }
     std::vector<std::string> names;
     for (int g : a) names.push_back(_groups[g].name);
@@ -1734,16 +1823,26 @@ void MixerLab::SaveSetAsNamed()
         for (auto& s : _sets) taken = taken || Lower(s.name) == Lower(name);
         if (!taken) break;
     }
-    std::string line = name + ": " + Join(names, " + ") + "  auto=" + (_autoCycle ? Fmt(AutoPeriod()) : std::string("off"));
+    std::string autoValue = !_autoCycle ? std::string("off") : _autoDrops == 1 ? std::string("drop")
+                          : _autoDrops > 1 ? std::to_string(_autoDrops) + "drops" : Fmt(AutoPeriod());
+    std::string line = name + ": " + Join(names, " + ") + "  auto=" + autoValue;
     if (AppendLine(_setsFile, line))
     {
         Toast("SET SAVED", name + " = " + Join(names, " + "));
+        // the app's own list knows it at once (the file is read again in the background)
+        NamedSet ns;
+        ns.name = name;
+        ns.groups = names;
+        ns.hasAuto = true;
+        ns.autoSeconds = _autoCycle && _autoDrops == 0 ? AutoPeriod() : 0.0;
+        ns.autoDrops = _autoCycle ? _autoDrops : 0;
+        _sets.push_back(ns);
+        _recalledSet = static_cast<int>(_sets.size()) - 1;
         StartGroupsReload();
+        return name;
     }
-    else
-    {
-        Note("Could not write " + _setsFile);
-    }
+    Note("Could not write " + _setsFile);
+    return "";
 }
 
 void MixerLab::SaveComboAsGroup()
@@ -1931,19 +2030,66 @@ void MixerLab::BeforeRender()
     {
         auto r = _groupsJob.get();
         if (r.first == 0) ApplyGroupsJson(r.second);
-        else poco_error_f1(_logger, "mixer.py --groups-json failed:\n%s", r.second);
+        else
+        {
+            poco_error_f1(_logger, "mixer.py --groups-json failed:\n%s", r.second);
+            if (!_plPending.empty()) Toast("PLAYLIST", "mixer.py could not read the groups (see the log)", true);
+            _plPending.clear();
+        }
         if (_groupsReloadAgain)
         {
             _groupsReloadAgain = false;
             StartGroupsReload();
         }
     }
+    if (_plJob.valid() && _plJob.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+    {
+        auto r = _plJob.get();
+        if (r.first == 0) ApplyPlaylistsJson(r.second);
+        else
+        {
+            poco_error_f1(_logger, "mixer.py --playlists-json failed:\n%s", r.second);
+            Toast("PLAYLIST", "mixer.py could not read the playlists (see the log)", true);
+            _plPending.clear();
+        }
+        if (_plReloadAgain)
+        {
+            _plReloadAgain = false;
+            StartPlaylistsReload();
+        }
+    }
+    int autoDropsCfg = std::max(0, _config->getInt("autoDrops", 0)); // a change in the settings window wins over Shift+C
+    if (autoDropsCfg != _autoDropsCfgSeen)
+    {
+        _autoDropsCfgSeen = autoDropsCfg;
+        _autoDrops = autoDropsCfg;
+    }
     CheckFiles();
     PollControl();
+    if (!_plPending.empty() && PlaylistsReady())
+    {
+        std::string a = _plPending;
+        _plPending.clear();
+        PlaylistAction(a);
+    }
+
+    // a drop on the last frame (ReadDrops): the playlist moves on first; auto-cycle counts it if it did not
+    bool drop = _dropNow;
+    _dropNow = false;
+    bool plMoved = PlTick();
 
     if (_on && _ready)
     {
-        if (_autoCycle && now - _lastAuto > AutoPeriod())
+        if (_autoCycle && _autoDrops > 0)
+        {
+            if (drop && !plMoved && ++_autoDropCount >= _autoDrops)
+            {
+                Pick(true);
+                _autoDropCount = 0;
+                _lastAuto = now;
+            }
+        }
+        else if (_autoCycle && now - _lastAuto > AutoPeriod())
         {
             Pick(true);
             _lastAuto = now;
@@ -1974,6 +2120,7 @@ void MixerLab::BeforeRender()
 
 void MixerLab::AfterRender()
 {
+    ReadDrops();
     if (_framesToTime > 0)
     {
         double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - _renderStart).count();
@@ -1995,10 +2142,779 @@ void MixerLab::PresetSwitched(const std::string& presetPath)
     if (s.size() > 5 && s.substr(s.size() - 5) == ".milk") s = s.substr(0, s.size() - 5);
     if (s.rfind("Bog Couture - ", 0) == 0) s = s.substr(14);
     _currentPreset = s;
+    _currentPresetPath = presetPath;
     if (_on)
     {
         LeaveLab(false); // N, P, Backspace, the menu, the mouse wheel... all leave the lab for the playlist
     }
+    if (_plOn && !_plSwitching)
+    {
+        // N, P and the rest work during a playlist too: what they pick plays until this entry's time is up
+        poco_information_f1(_logger, "playlist: the preset was changed by hand (%s); the entry carries on", s);
+    }
+}
+
+// ------------------------------------------------------------------------------------------ drops and playlists
+
+void MixerLab::ReadDrops()
+{
+    // q24 is the drop count of the shared engine (FRAME in build_presets.py, in every pack and lab preset): it steps up
+    // by one on the frame of each drop. A new preset starts it again from 0, so only a step of exactly one counts.
+    double q = projectm_bc_get_q(_projectM, 24);
+    if (std::fabs(q - _lastQ24 - 1.0) < 0.01)
+    {
+        _drops++;
+        _dropNow = true;
+        double unix = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
+        std::string where = _on && _loadedLab >= 0 && _loadedLab < static_cast<int>(_labs.size()) ? "lab " + _labs[_loadedLab].file : _currentPreset;
+        char b[512];
+        snprintf(b, sizeof(b), "drop %ld at %.3f s (unix %.3f), in %s", _drops, Now(), unix, where.c_str());
+        poco_information(_logger, b);
+    }
+    _lastQ24 = q;
+}
+
+std::string MixerLab::AutoText() const
+{
+    if (_autoDrops == 1) return "every drop";
+    if (_autoDrops > 1) return "every " + std::to_string(_autoDrops) + " drops";
+    return "every " + Fmt(AutoPeriod()) + " s";
+}
+
+void MixerLab::CycleAutoMode()
+{
+    // every few seconds -> every drop -> every 2 drops -> every 4 drops -> every few seconds; it also turns auto-cycle on
+    _autoDrops = _autoDrops == 0 ? 1 : _autoDrops == 1 ? 2 : _autoDrops == 2 ? 4 : 0;
+    _autoCycle = true;
+    _autoDropCount = 0;
+    _lastAuto = Now();
+    Toast("AUTO", "on, " + AutoText() + "   (" + KeyName("auto_mode") + " changes it)");
+}
+
+std::string MixerLab::PlaylistsStamp() const
+{
+    std::string presets = Poco::Util::Application::instance().config().getString("projectM.presetPath", "");
+    return MTime(_playlistsFile) + "/" + MTime(_groupsFile) + "/" + MTime(_setsFile) + "/" + MTime(presets);
+}
+
+void MixerLab::StartPlaylistsReload()
+{
+    if (_plJob.valid())
+    {
+        _plReloadAgain = true;
+        return;
+    }
+    _plStamp = PlaylistsStamp();
+    std::string presets = Poco::Util::Application::instance().config().getString("projectM.presetPath", "");
+    std::string cmd = Shell(_python) + " " + Shell(_mixer) + " --playlists-json" + (presets.empty() ? "" : " --presets " + Shell(presets));
+    _plJob = std::async(std::launch::async, [cmd]() { return Run(cmd); });
+}
+
+void MixerLab::ApplyPlaylistsJson(const std::string& json)
+{
+    std::string listName = _plList < static_cast<int>(_playlists.size()) ? _playlists[_plList].name : "";
+    try
+    {
+        auto str = [](const Poco::JSON::Object::Ptr& o, const char* k) {
+            return o->has(k) && !o->isNull(k) ? o->getValue<std::string>(k) : std::string();
+        };
+        auto num = [](const Poco::JSON::Object::Ptr& o, const char* k) {
+            return o && o->has(k) && !o->isNull(k) ? o->getValue<double>(k) : 0.0;
+        };
+        auto strings = [](const Poco::JSON::Object::Ptr& o, const char* k) {
+            std::vector<std::string> v;
+            auto a = o->getArray(k);
+            for (size_t i = 0; a && i < a->size(); i++) v.push_back(a->getElement<std::string>(static_cast<unsigned>(i)));
+            return v;
+        };
+        Poco::JSON::Parser parser;
+        auto root = parser.parse(json).extract<Poco::JSON::Object::Ptr>();
+        std::vector<Playlist> lists;
+        auto pa = root->getArray("playlists");
+        for (size_t i = 0; i < pa->size(); i++)
+        {
+            auto o = pa->getObject(static_cast<unsigned>(i));
+            Playlist pl;
+            pl.name = str(o, "name");
+            pl.text = str(o, "text");
+            pl.line = o->getValue<int>("line");
+            pl.endLine = o->getValue<int>("end_line");
+            pl.indent = str(o, "indent");
+            pl.ruleText = str(o, "rule_text");
+            auto then = o->getObject("then");
+            pl.thenKind = str(then, "kind");
+            pl.thenName = str(then, "name");
+            auto ea = o->getArray("entries");
+            for (size_t j = 0; j < ea->size(); j++)
+            {
+                auto x = ea->getObject(static_cast<unsigned>(j));
+                PlEntry e;
+                e.line = x->getValue<int>("line");
+                e.text = str(x, "text");
+                e.body = str(x, "body");
+                e.what = str(x, "what");
+                e.kind = str(x, "kind");
+                e.label = str(x, "label");
+                e.set = str(x, "set");
+                e.ruleText = str(x, "rule_text");
+                e.problem = str(x, "problem");
+                e.ownRule = x->optValue<bool>("own_rule", false);
+                e.ruleCol = x->optValue<int>("rule_col", -1);
+                auto rule = x->getObject("rule");
+                e.seconds = num(rule, "seconds");
+                e.drops = static_cast<int>(num(rule, "drops"));
+                e.hasAuto = x->optValue<bool>("has_auto", false);
+                e.autoSeconds = num(x, "auto");
+                e.autoDrops = static_cast<int>(num(x, "auto_drops"));
+                e.groups = strings(x, "groups");
+                e.presets = strings(x, "presets");
+                e.presetNames = strings(x, "preset_names");
+                pl.entries.push_back(e);
+            }
+            lists.push_back(pl);
+        }
+        std::vector<std::string> problems = strings(root, "problems");
+        _playlists = lists;
+
+        // the same playlist (by name) and, in it, the entry playing (by what it says, nearest where it was)
+        int li = -1;
+        for (size_t i = 0; i < _playlists.size(); i++)
+            if (Lower(_playlists[i].name) == Lower(listName)) li = static_cast<int>(i);
+        if (li < 0)
+        {
+            li = _playlists.empty() ? 0 : std::min(_plList, static_cast<int>(_playlists.size()) - 1);
+            if (!listName.empty() && _plStarted) _plGap = true; // its playlist was renamed or taken out
+        }
+        _plList = std::max(0, li);
+        int n = _playlists.empty() ? 0 : static_cast<int>(_playlists[_plList].entries.size());
+        if (_plStarted && !_plGap && n > 0)
+        {
+            auto& es = _playlists[_plList].entries;
+            int at = -1;
+            if (_plIndex < n && es[_plIndex].what == _plCur.what) at = _plIndex;
+            for (int d = 1; at < 0 && d < n + _plIndex; d++)
+            {
+                if (_plIndex - d >= 0 && _plIndex - d < n && es[_plIndex - d].what == _plCur.what) at = _plIndex - d;
+                else if (_plIndex + d < n && es[_plIndex + d].what == _plCur.what) at = _plIndex + d;
+            }
+            if (at >= 0)
+            {
+                // its rule may have changed (Shift+M, or by hand): keep counting from when it started
+                const PlEntry& e = es[at];
+                _plIndex = at;
+                _plCur.line = e.line;
+                _plCur.text = e.text;
+                _plCur.body = e.body;
+                _plCur.ruleCol = e.ruleCol;
+                _plCur.ownRule = e.ownRule;
+                _plCur.seconds = e.seconds;
+                _plCur.drops = e.drops;
+                _plCur.ruleText = e.ruleText;
+            }
+            else
+            {
+                _plGap = true;
+            }
+        }
+        _plIndex = std::max(0, std::min(_plIndex, _plStarted ? n : std::max(0, n - 1)));
+        if (_plSel >= n) _plSel = -1;
+        // the same problems again (only their line numbers moved, after an edit above them) are not said again
+        auto unnumbered = [](const std::vector<std::string>& v) {
+            std::vector<std::string> out;
+            for (auto s : v)
+            {
+                for (size_t at = s.find("line "); at != std::string::npos; at = s.find("line ", at + 5))
+                {
+                    size_t e = at + 5;
+                    while (e < s.size() && isdigit(static_cast<unsigned char>(s[e]))) e++;
+                    s.erase(at + 5, e - at - 5);
+                }
+                out.push_back(s);
+            }
+            return out;
+        };
+        if (unnumbered(problems) != unnumbered(_plProblems))
+        {
+            for (auto& p : problems) poco_warning_f1(_logger, "playlists: %s", p);
+            if (!problems.empty())
+            {
+                Toast("PLAYLIST", problems[0] + (problems.size() > 1 ? "   (+" + std::to_string(problems.size() - 1) + " more: the panel and the log)" : ""), true);
+            }
+        }
+        _plProblems = problems;
+        _plLoaded = true;
+        std::vector<std::string> names;
+        for (auto& pl : _playlists) names.push_back(pl.name + " (" + std::to_string(pl.entries.size()) + ")");
+        poco_information_f1(_logger, "playlists: %s", names.empty() ? std::string("none") : Join(names, ", "));
+    }
+    catch (const std::exception& e)
+    {
+        poco_error_f1(_logger, "mixer.py --playlists-json: %s", std::string(e.what()));
+        Toast("PLAYLIST", "could not read what mixer.py said about the playlists (see the log)", true);
+        _plPending.clear();
+    }
+}
+
+bool MixerLab::EditFile(const std::string& file, std::vector<LineOp> ops)
+{
+    // Several line edits at once, each checked against what the line said when it was read (a file edited by hand in
+    // the meantime is left alone), written whole and renamed into place.
+    std::vector<std::string> lines;
+    {
+        std::istringstream in(ReadFile(file));
+        std::string l;
+        while (std::getline(in, l)) lines.push_back(l);
+    }
+    for (auto& op : ops)
+    {
+        if (op.op == 2 && (op.line == 0 || op.line > static_cast<int>(lines.size()))) continue;
+        if (op.line < 1 || op.line > static_cast<int>(lines.size())) return false;
+        std::string was = lines[op.line - 1];
+        if (!was.empty() && was.back() == '\r') was.pop_back();
+        if (was != op.oldText) return false;
+    }
+    std::sort(ops.begin(), ops.end(), [](const LineOp& a, const LineOp& b) { return a.line > b.line; });
+    for (auto& op : ops)
+    {
+        int at = std::min(op.line, static_cast<int>(lines.size()));
+        if (op.op == 0) lines[op.line - 1] = op.newText;
+        else if (op.op == 1) lines.erase(lines.begin() + (op.line - 1));
+        else lines.insert(lines.begin() + at, op.newText);
+    }
+    std::string tmp = file + ".tmp";
+    {
+        std::ofstream f(tmp);
+        for (auto& x : lines) f << x << "\n";
+        if (!f) return false;
+    }
+    return rename(tmp.c_str(), file.c_str()) == 0;
+}
+
+bool MixerLab::PlaylistsReady() const
+{
+    return _plLoaded && _groupsLoaded;
+}
+
+std::string MixerLab::PlTag(int index) const
+{
+    int n = _playlists.empty() ? 0 : static_cast<int>(_playlists[_plList].entries.size());
+    return std::to_string(index + 1) + "/" + std::to_string(n);
+}
+
+bool MixerLab::PlCurrentIs(int index) const
+{
+    return _plStarted && !_plGap && index == _plIndex;
+}
+
+int MixerLab::PlSel() const
+{
+    int n = _playlists.empty() ? 0 : static_cast<int>(_playlists[_plList].entries.size());
+    if (_plSel >= 0 && _plSel < n) return _plSel;
+    if (_plGap || _plIndex >= n) return -1;
+    return _plIndex;
+}
+
+std::string MixerLab::PlLeft() const
+{
+    if (!_plStarted) return "";
+    std::string s;
+    if (_plCur.drops > 0)
+    {
+        long left = std::max(0L, _plCur.drops - (_drops - _plDropsAt));
+        s = std::to_string(left) + (left == 1 ? " drop left" : " drops left");
+    }
+    if (_plCur.seconds > 0)
+    {
+        s += (s.empty() ? "" : " or ") + Clock(_plCur.seconds - (Now() - _plStartAt)) + " left";
+    }
+    return s.empty() ? "until next" : s;
+}
+
+void MixerLab::PlaylistAction(const std::string& action)
+{
+    if (!PlaylistsReady())
+    {
+        // the files are read in the background (mixer.py, a fraction of a second): the key is done when they are
+        _plPending = action;
+        if (!_plLoaded && !_plJob.valid()) StartPlaylistsReload();
+        if (!_groupsLoaded && !_groupsJob.valid()) StartGroupsReload();
+        Toast("PLAYLIST", "reading the playlists ...");
+        return;
+    }
+    int n = _playlists.empty() ? 0 : static_cast<int>(_playlists[_plList].entries.size());
+    if (action == "playlist")
+    {
+        if (_plOn) PlStop("off");
+        else
+        {
+            _plAnnounce = true;
+            PlStart(_plIndex, +1, "on");
+        }
+    }
+    else if (action == "playlist_next" || action == "playlist_prev")
+    {
+        int dir = action == "playlist_next" ? +1 : -1;
+        if (!_plOn) _plAnnounce = true; // they turn it on
+        if (!_plStarted) PlStart(dir > 0 ? 0 : n - 1, dir, "key");
+        else PlAdvance(dir, "key");
+    }
+    else if (action == "playlist_restart")
+    {
+        if (!_plOn) _plAnnounce = true;
+        if (_plGap && _plStarted)
+        {
+            PlEntry e = _plCur; // taken out of the list: it plays again, and stays out
+            if (PlPlay(e, _plIndex, "restart")) _plGap = true;
+        }
+        else PlStart(_plIndex, +1, "restart");
+    }
+    else if (action == "playlist_pick_prev") PlPick(-1);
+    else if (action == "playlist_pick_next") PlPick(+1);
+    else if (action == "playlist_add") PlAddCurrent();
+    else if (action == "playlist_rule") PlCycleRule();
+    else if (action == "playlist_up") PlMove(-1);
+    else if (action == "playlist_down") PlMove(+1);
+    else if (action == "playlist_remove") PlRemove();
+}
+
+void MixerLab::PlStart(int index, int dir, const std::string& why)
+{
+    if (_playlists.empty())
+    {
+        Toast("PLAYLIST", "none yet: write one in mixer_playlists.txt, or " + KeyName("playlist_add") + " starts one with the set on screen", true);
+        PlStop("");
+        return;
+    }
+    const Playlist& pl = _playlists[_plList];
+    int n = static_cast<int>(pl.entries.size());
+    if (n == 0)
+    {
+        Toast("PLAYLIST", pl.name + " has no entries yet (" + KeyName("playlist_add") + " adds the set on screen)", true);
+        PlStop("");
+        return;
+    }
+    std::vector<std::string> skipped;
+    for (int k = 0; k < n; k++)
+    {
+        int raw = index + (dir < 0 ? -k : k);
+        if (k > 0 && raw == n && dir > 0 && pl.thenKind != "loop")
+        {
+            // skipped past the last entry: the playlist's end rule, as if the last one had finished (a chain of
+            // playlists with nothing to play in any of them stops)
+            if (++_plDepth > static_cast<int>(_playlists.size()) + 1)
+            {
+                _plDepth = 0;
+                Toast("PLAYLIST", "nothing in these playlists can play (the panel and the log say why)", true);
+                PlStop("");
+                return;
+            }
+            _plIndex = n - 1;
+            _plGap = false;
+            _plStarted = true;
+            PlAdvance(+1, why + ", skipped " + Join(skipped, ", "));
+            _plDepth = 0;
+            return;
+        }
+        int i = Wrap(raw, n);
+        PlEntry e = _playlists[_plList].entries[i]; // a copy: playing it may read files
+        if (PlPlay(e, i, why))
+        {
+            if (!skipped.empty()) _toastValue += "   (skipped " + Join(skipped, ", ") + ")";
+            return;
+        }
+        skipped.push_back(e.label);
+    }
+    Toast("PLAYLIST", "nothing in " + pl.name + " can play (the panel and the log say why)", true);
+    PlStop("");
+}
+
+bool MixerLab::PlPlay(const PlEntry& e, int index, const std::string& why)
+{
+    const Playlist& pl = _playlists[_plList];
+    std::string tag = std::to_string(index + 1) + "/" + std::to_string(pl.entries.size());
+    auto skip = [&](const std::string& reason) {
+        poco_warning(_logger, "playlist: " + pl.name + " " + tag + " " + e.label + ": skipped (" + reason + ")");
+        return false;
+    };
+    if (e.kind == "unknown") return skip(e.problem.empty() ? "no set or preset of that name" : e.problem);
+    std::string label, name;
+    if (e.kind == "set" || e.kind == "groups")
+    {
+        if (!EnsureParts()) return skip("the Mixer Lab is not ready (see the log)");
+        std::vector<char> on(_groups.size(), 0);
+        std::vector<std::string> missing;
+        for (auto& g : e.groups)
+        {
+            bool found = false;
+            for (size_t k = 0; k < _groups.size(); k++)
+                if (Lower(_groups[k].name) == Lower(g)) on[k] = 1, found = true;
+            if (!found) missing.push_back(g);
+        }
+        if (std::find(on.begin(), on.end(), 1) == on.end()) return skip("none of its groups are in mixer_groups.txt");
+        if (!missing.empty()) poco_warning(_logger, "playlist: " + e.label + ": no group " + Join(missing, ", "));
+        _groupOn = on;
+        _recalledSet = -1;
+        for (size_t k = 0; k < _sets.size() && e.kind == "set"; k++)
+            if (Lower(_sets[k].name) == Lower(e.set)) _recalledSet = static_cast<int>(k);
+        if (e.hasAuto)
+        {
+            _autoCycle = e.autoSeconds > 0 || e.autoDrops > 0;
+            _autoDrops = e.autoDrops;
+        }
+        _lastAuto = Now();
+        _autoDropCount = 0;
+        _plLockedByUs = false;
+        Pick(true, true); // a combination from the set, now
+        if (!_on) EnterLab(); // from a preset: one load, with the app's transition
+        else Push();          // in the lab: at once (a source in another lab preset loads it with the next frame)
+        if (!_on) return skip("the Mixer Lab did not start");
+        label = "SET " + tag;
+        name = e.label;
+    }
+    else if (e.kind == "preset")
+    {
+        if (e.presets.empty()) return skip("no preset of that name");
+        size_t pick = _rng() % e.presets.size();
+        std::string file = e.presets[pick];
+        name = pick < e.presetNames.size() ? e.presetNames[pick] : file;
+        int at = -1;
+        uint32_t size = projectm_playlist_size(_playlist);
+        std::string want = "/" + file;
+        for (uint32_t i = 0; i < size && at < 0; i++)
+        {
+            char* item = projectm_playlist_item(_playlist, i);
+            std::string s = item ? item : "";
+            projectm_playlist_free_string(item);
+            if ((s.size() >= want.size() && s.compare(s.size() - want.size(), want.size(), want) == 0) || BaseName(s) == BaseName(file))
+                at = static_cast<int>(i);
+        }
+        if (at < 0) return skip(file + " is not in projectM's playlist (projectM.presetPath)");
+        if (_on) LeaveLab(false);
+        _plSwitching = true;
+        projectm_playlist_set_position(_playlist, static_cast<uint32_t>(at), false); // with the app's own transition
+        _plSwitching = false;
+        projectm_set_preset_locked(_projectM, true); // the timer, shuffle and hard cuts leave it alone while it plays
+        _plLockedByUs = true;
+        label = "PRESET " + tag;
+    }
+    else return skip("unknown kind " + e.kind);
+
+    _plCur = e;
+    _plCur.label = name;
+    _plIndex = index;
+    _plGap = false;
+    _plStarted = true;
+    _plOn = true;
+    _plSel = -1;
+    _plStartAt = Now();
+    _plDropsAt = _drops;
+    std::string value = name + "  \xC2\xB7 " + (e.ruleText.empty() ? std::string("until next") : e.ruleText);
+    if (_plAnnounce) value += "   " + pl.name;
+    _plAnnounce = false;
+    Toast(label, value);
+    char b[64];
+    snprintf(b, sizeof(b), " at %.3f s", Now());
+    poco_information(_logger, "playlist: " + pl.name + " " + tag + " " + e.kind + " " + name + " (" + e.ruleText + "), " + why + b);
+    return true;
+}
+
+void MixerLab::PlAdvance(int dir, const std::string& why)
+{
+    int n = _playlists.empty() ? 0 : static_cast<int>(_playlists[_plList].entries.size());
+    if (n == 0 || !_plStarted)
+    {
+        PlStart(dir > 0 ? 0 : std::max(0, n - 1), dir, why);
+        return;
+    }
+    const Playlist& pl = _playlists[_plList];
+    int next = _plGap ? (dir > 0 ? _plIndex : _plIndex - 1) : _plIndex + dir;
+    if (next >= n)
+    {
+        if (pl.thenKind == "stop")
+        {
+            PlStop("the end of " + pl.name);
+            return;
+        }
+        if (pl.thenKind == "playlist")
+        {
+            for (size_t i = 0; i < _playlists.size(); i++)
+            {
+                if (Lower(_playlists[i].name) != Lower(pl.thenName)) continue;
+                _plList = static_cast<int>(i);
+                _plStarted = false;
+                _plGap = false;
+                _plAnnounce = true;
+                PlStart(0, +1, why + ", then " + _playlists[i].name);
+                return;
+            }
+        }
+        next = 0; // then loop: from the top
+    }
+    if (next < 0) next = n - 1;
+    PlStart(next, dir, why);
+}
+
+void MixerLab::PlStop(const std::string& why)
+{
+    _plOn = false;
+    if (_plLockedByUs && !_on)
+    {
+        projectm_set_preset_locked(_projectM, Poco::Util::Application::instance().config().getBool("projectM.presetLocked", false));
+    }
+    _plLockedByUs = false;
+    if (!why.empty())
+    {
+        Toast("PLAYLIST", why == "off" ? "off   (what is on screen stays)" : "stopped: " + why);
+        poco_information(_logger, "playlist: " + why);
+    }
+}
+
+bool MixerLab::PlTick()
+{
+    if (!_plOn || !_plStarted) return false;
+    long d = _drops - _plDropsAt;
+    double t = Now() - _plStartAt;
+    std::string why;
+    if (_plCur.drops > 0 && d >= _plCur.drops) why = "after " + std::to_string(d) + (d == 1 ? " drop" : " drops");
+    else if (_plCur.seconds > 0 && t >= _plCur.seconds) why = "after " + Clock(t);
+    if (why.empty()) return false;
+    char b[96];
+    snprintf(b, sizeof(b), "playlist: moving on %s, at %.3f s", why.c_str(), Now());
+    poco_information(_logger, b);
+    PlAdvance(+1, why);
+    return true;
+}
+
+void MixerLab::PlPick(int dir)
+{
+    if (_playlists.empty())
+    {
+        Toast("PLAYLIST", "none yet: write one in mixer_playlists.txt, or " + KeyName("playlist_add") + " starts one", true);
+        return;
+    }
+    PlPickIndex(Wrap(_plList + dir, _playlists.size()));
+}
+
+void MixerLab::PlPickIndex(int list)
+{
+    if (list < 0 || list >= static_cast<int>(_playlists.size())) return;
+    _plList = list;
+    _plStarted = false;
+    _plGap = false;
+    _plIndex = 0;
+    _plSel = -1;
+    const Playlist& pl = _playlists[_plList];
+    if (_plOn)
+    {
+        _plAnnounce = true;
+        PlStart(0, +1, "picked");
+    }
+    else
+    {
+        Toast("PLAYLIST", pl.name + "   " + std::to_string(pl.entries.size()) + (pl.entries.size() == 1 ? " entry" : " entries") +
+                              "   (" + KeyName("playlist") + " plays it)");
+    }
+}
+
+void MixerLab::PlAddCurrent()
+{
+    std::string what;
+    if (_on)
+    {
+        if (ActiveGroups().empty())
+        {
+            Toast("PLAYLIST", "turn some groups on first (Shift 1-9), or pick a named set (" + KeyName("set_prev") + " " + KeyName("set_next") + ")");
+            return;
+        }
+        int ns = NamedSetNow();
+        what = ns >= 0 ? _sets[ns].name : SaveSetAsNamed(); // not a named set yet: saved as one first
+        if (what.empty()) return;
+    }
+    else
+    {
+        if (_currentPreset.empty() || _currentPreset == "-")
+        {
+            Toast("PLAYLIST", "nothing to add: no preset or set on screen");
+            return;
+        }
+        what = _currentPreset;
+    }
+    if (_playlists.empty())
+    {
+        if (!AppendLine(_playlistsFile, "\nPlaylist 1:\n    " + what))
+        {
+            Note("Could not write " + _playlistsFile);
+            return;
+        }
+        Toast("PLAYLIST", "+ " + what + "   (a new playlist, Playlist 1: rename it in mixer_playlists.txt)");
+        StartPlaylistsReload();
+        return;
+    }
+    Playlist& pl = _playlists[_plList];
+    std::string anchor = pl.entries.empty() ? pl.text : pl.entries.back().text;
+    std::string line = pl.indent + what;
+    if (!EditFile(_playlistsFile, {{pl.endLine, anchor, 2, line}}))
+    {
+        Toast("PLAYLIST", "mixer_playlists.txt changed; try again", true);
+        StartPlaylistsReload();
+        return;
+    }
+    // the app's own copy follows at once (the file is read again in the background)
+    int at = pl.endLine + 1;
+    for (auto& p : _playlists)
+    {
+        if (p.line >= at) p.line++;
+        if (p.endLine >= at) p.endLine++;
+        for (auto& x : p.entries) if (x.line >= at) x.line++;
+    }
+    PlEntry e;
+    e.line = at;
+    e.text = line;
+    e.body = line;
+    e.what = e.label = what;
+    e.kind = _on ? "set" : "preset";
+    e.set = _on ? what : "";
+    if (_on)
+        for (int g : ActiveGroups()) e.groups.push_back(_groups[g].name);
+    else
+    {
+        e.presets.push_back(BaseName(_currentPresetPath));
+        e.presetNames.push_back(what);
+    }
+    e.ruleText = pl.ruleText;
+    pl.entries.push_back(e);
+    pl.endLine = at;
+    Toast("PLAYLIST", "+ " + what + "   " + pl.name + " " + PlTag(static_cast<int>(pl.entries.size()) - 1));
+    StartPlaylistsReload();
+}
+
+void MixerLab::PlRemove()
+{
+    int i = PlSel();
+    if (_playlists.empty() || i < 0)
+    {
+        Toast("PLAYLIST", "nothing to take out (click an entry in the panel)");
+        return;
+    }
+    Playlist& pl = _playlists[_plList];
+    PlEntry e = pl.entries[i];
+    if (!EditFile(_playlistsFile, {{e.line, e.text, 1, ""}}))
+    {
+        Toast("PLAYLIST", "mixer_playlists.txt changed; try again", true);
+        StartPlaylistsReload();
+        return;
+    }
+    bool current = PlCurrentIs(i);
+    pl.entries.erase(pl.entries.begin() + i);
+    for (auto& p : _playlists)
+    {
+        if (p.line > e.line) p.line--;
+        if (p.endLine >= e.line) p.endLine = std::max(p.line, p.endLine - 1);
+        for (auto& x : p.entries) if (x.line > e.line) x.line--;
+    }
+    if (current) _plGap = true;                    // it keeps playing; _plIndex is now the entry that came after it
+    else if (_plStarted && i < _plIndex) _plIndex--;
+    _plSel = -1;
+    Toast("PLAYLIST", "- " + e.label + "   (out of " + pl.name + (current ? "; it plays on, " + KeyName("playlist_add") + " puts it back)" : ")"));
+    StartPlaylistsReload();
+}
+
+void MixerLab::PlMove(int dir)
+{
+    int i = PlSel();
+    if (_playlists.empty() || i < 0)
+    {
+        Toast("PLAYLIST", "nothing to move (click an entry in the panel)");
+        return;
+    }
+    Playlist& pl = _playlists[_plList];
+    int j = i + dir, n = static_cast<int>(pl.entries.size());
+    if (j < 0 || j >= n)
+    {
+        Toast("PLAYLIST", pl.entries[i].label + " is " + (dir < 0 ? "first" : "last") + " already");
+        return;
+    }
+    PlEntry& a = pl.entries[i];
+    PlEntry& b = pl.entries[j];
+    if (!EditFile(_playlistsFile, {{a.line, a.text, 0, b.text}, {b.line, b.text, 0, a.text}}))
+    {
+        Toast("PLAYLIST", "mixer_playlists.txt changed; try again", true);
+        StartPlaylistsReload();
+        return;
+    }
+    std::swap(a, b);
+    std::swap(a.line, b.line);
+    if (_plStarted && !_plGap)
+    {
+        if (_plIndex == i) _plIndex = j;
+        else if (_plIndex == j) _plIndex = i;
+    }
+    if (_plSel >= 0) _plSel = j;
+    Toast("PLAYLIST", "moved " + pl.entries[j].label + " to " + PlTag(j));
+    StartPlaylistsReload();
+}
+
+void MixerLab::PlCycleRule()
+{
+    int i = PlSel();
+    if (_playlists.empty() || i < 0)
+    {
+        Toast("PLAYLIST", "no entry to set the rule of (click one in the panel)");
+        return;
+    }
+    struct R
+    {
+        const char* text;
+        double seconds;
+        int drops;
+    };
+    static const R rules[] = {{"until next", 0, 0}, {"1 drop", 0, 1}, {"2 drops", 0, 2}, {"4 drops", 0, 4}, {"8 drops", 0, 8},
+                              {"30 s", 30, 0},      {"1 min", 60, 0}, {"2 min", 120, 0}, {"4 min", 240, 0}};
+    const int count = sizeof(rules) / sizeof(rules[0]);
+    Playlist& pl = _playlists[_plList];
+    PlEntry& e = pl.entries[i];
+    int at = -1;
+    for (int k = 0; k < count && e.ownRule; k++)
+        if (Lower(e.ruleText) == rules[k].text) at = k;
+    const R& r = rules[(at + 1) % count];
+    // the line again with the new rule, lined up with the other entries' rules
+    size_t col = 0;
+    for (auto& x : pl.entries)
+        if (x.ownRule && x.ruleCol > 0) col = std::max(col, static_cast<size_t>(x.ruleCol));
+    std::string body = e.body;
+    while (!body.empty() && (body.back() == ' ' || body.back() == '\t')) body.pop_back();
+    if (col < body.size() + 3) col = body.size() + 4;
+    std::string comment;
+    auto hash = e.text.find('#');
+    if (hash != std::string::npos) comment = "   " + e.text.substr(hash);
+    std::string line = body + std::string(col - body.size(), ' ') + r.text + comment;
+    if (!EditFile(_playlistsFile, {{e.line, e.text, 0, line}}))
+    {
+        Toast("PLAYLIST", "mixer_playlists.txt changed; try again", true);
+        StartPlaylistsReload();
+        return;
+    }
+    e.text = line;
+    e.ruleText = r.text;
+    e.ownRule = true;
+    e.ruleCol = static_cast<int>(col);
+    e.seconds = r.seconds;
+    e.drops = r.drops;
+    bool current = PlCurrentIs(i);
+    if (current)
+    {
+        // counted from now, so going round the rules never moves on by surprise
+        _plCur.text = line;
+        _plCur.ruleText = r.text;
+        _plCur.ownRule = true;
+        _plCur.ruleCol = e.ruleCol;
+        _plCur.seconds = r.seconds;
+        _plCur.drops = r.drops;
+        _plStartAt = Now();
+        _plDropsAt = _drops;
+    }
+    Toast("RULE", e.label + "  \xC2\xB7 " + r.text + (current ? "   (from now)" : ""));
+    StartPlaylistsReload();
 }
 
 // ------------------------------------------------------------------------------------------ text
@@ -2036,6 +2952,11 @@ void MixerLab::Toast(const std::string& label, const std::string& value, bool fo
     _toastAt = Now();
 }
 
+double MixerLab::ToastLife() const
+{
+    return std::min(30.0, std::max(0.6, _config->getDouble("toastSeconds", 1.6))); // how long a toast stays, fade included
+}
+
 bool MixerLab::ToastsOn()
 {
     int cfg = _config->getBool("toasts", true) ? 1 : 0; // a change in the settings window wins over the T key
@@ -2056,7 +2977,7 @@ bool MixerLab::PanelShown() const
 
 bool MixerLab::HudWanted() const
 {
-    return _hudOn || Now() - _toastAt < 1.7 || Now() < _drawnUntil;
+    return _hudOn || Now() - _toastAt < ToastLife() + 0.1 || Now() < _drawnUntil;
 }
 
 void MixerLab::DrawHud(ImFont* font)
@@ -2096,7 +3017,7 @@ void MixerLab::DrawHud(ImFont* font)
         bool show = now - _lastMouseMove < 3.0 || (_panelHovered && PanelShown()) || _edit.active;
         ImGui::SetMouseCursor(show ? ImGuiMouseCursor_Arrow : ImGuiMouseCursor_None);
     }
-    if (_hudOn || now - _toastAt < 1.7) _drawnUntil = now + 3.5; // keep drawing (nothing) until the pointer is hidden
+    if (_hudOn || now - _toastAt < ToastLife() + 0.1) _drawnUntil = now + 3.5; // keep drawing (nothing) until the pointer is hidden
 }
 
 void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
@@ -2111,6 +3032,11 @@ void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
             t += (_c.on[s] >> i & 1ull ? "[" + _parts[s][i].label + "] " : "");
         return t.empty() ? std::string("-") : t;
     };
+    if (_plOn && !_playlists.empty())
+    {
+        lines.push_back(">PLAYLIST " + _playlists[_plList].name + "  " + (_plGap ? std::string("-") : PlTag(_plIndex)) + "  " + _plCur.label +
+                        "  \xC2\xB7 " + PlLeft());
+    }
     while (items >> item)
     {
         if (item == "preset") lines.push_back(_on ? ">MIXER LAB   " + SetText() : "PRESET  " + _currentPreset);
@@ -2158,7 +3084,7 @@ void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
 void MixerLab::DrawToast(ImFont* font, float hudSize)
 {
     double t = Now() - _toastAt;
-    const double life = 1.6;
+    const double life = ToastLife();
     if (t < 0 || t > life || (_toastLabel.empty() && _toastValue.empty())) return;
     ImGuiIO& io = ImGui::GetIO();
     float a = static_cast<float>(t < 0.08 ? t / 0.08 : (t > life - 0.45 ? (life - t) / 0.45 : 1.0));
@@ -2494,7 +3420,10 @@ void MixerLab::DrawGroupsColumn(float width, float height, float rowHeight)
     {
         ImGui::PushID(1000 + static_cast<int>(i));
         bool cur = ns == static_cast<int>(i);
-        std::string text = _sets[i].name + (_sets[i].hasAuto ? (_sets[i].autoSeconds > 0 ? "  " + Fmt(_sets[i].autoSeconds) + "s" : "  off") : "");
+        const NamedSet& st = _sets[i];
+        std::string text = st.name + (!st.hasAuto ? std::string() : st.autoDrops == 1 ? std::string("  drop")
+                                      : st.autoDrops > 1 ? "  " + std::to_string(st.autoDrops) + " drops"
+                                      : st.autoSeconds > 0 ? "  " + Fmt(st.autoSeconds) + "s" : std::string("  off"));
         ImGui::PushStyleColor(ImGuiCol_Text, cur ? DARK : INK);
         ImGui::PushStyleColor(ImGuiCol_Header, ACCENT);
         if (ImGui::Selectable(text.c_str(), cur, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0, rowHeight - fs * 0.3f)))
@@ -2518,6 +3447,153 @@ void MixerLab::DrawGroupsColumn(float width, float height, float rowHeight)
     ImGui::EndChild();
 }
 
+void MixerLab::DrawPlaylistColumn(float width, float height, float rowHeight)
+{
+    ImGui::BeginChild("playlist", ImVec2(width, height), ImGuiChildFlags_None, ImGuiWindowFlags_NoNav);
+    float fs = ImGui::GetFontSize();
+    auto tip = [&](const std::string& text) {
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) ImGui::SetTooltip("%s", text.c_str());
+    };
+    auto small = [&](const std::string& text, const std::string& tipText, bool lit = false) {
+        ImGui::PushStyleColor(ImGuiCol_Button, lit ? Alpha(ACCENT, 0.85f) : ImVec4(1, 1, 1, 0.08f));
+        ImGui::PushStyleColor(ImGuiCol_Text, lit ? DARK : INK);
+        bool hit = ImGui::SmallButton(text.c_str());
+        ImGui::PopStyleColor(2);
+        tip(tipText);
+        return hit;
+    };
+    if (!_plLoaded)
+    {
+        ImGui::TextColored(DIM, _plJob.valid() ? "reading ..." : "not read yet");
+        if (!_plJob.valid() && small("read mixer_playlists.txt", "")) StartPlaylistsReload();
+        ImGui::EndChild();
+        return;
+    }
+    if (_playlists.empty())
+    {
+        ImGui::TextColored(DIM, "none yet");
+        ImGui::TextColored(DIM, "mixer_playlists.txt,");
+        ImGui::TextColored(DIM, "next to mixer.py");
+        if (small("+ this set  " + KeyName("playlist_add"), "start a playlist with the set on screen")) DoAction("playlist_add", false);
+        ImGui::EndChild();
+        return;
+    }
+    const Playlist& pl = _playlists[_plList];
+    int n = static_cast<int>(pl.entries.size());
+
+    // which playlist, and on / off
+    if (small(_plOn ? "ON" : "off", std::string(_plOn ? "playing: " : "stopped: ") + KeyName("playlist") + " on / off", _plOn)) DoAction("playlist", false);
+    ImGui::SameLine(0, fs * 0.4f);
+    if (small("<", "the playlist before (" + KeyName("playlist_pick_prev") + ")")) DoAction("playlist_pick_prev", false);
+    ImGui::SameLine(0, fs * 0.2f);
+    ImGui::TextColored(_plOn ? ACCENT : INK, "%s", pl.name.c_str());
+    tip(pl.text + (_playlists.size() > 1 ? "\n" + std::to_string(_plList + 1) + " of " + std::to_string(_playlists.size()) + " playlists" : ""));
+    ImGui::SameLine(0, fs * 0.2f);
+    if (small(">", "the playlist after (" + KeyName("playlist_pick_next") + ")")) DoAction("playlist_pick_next", false);
+
+    // what plays and what is left of it
+    if (_plStarted)
+    {
+        std::string now = (_plGap ? std::string("(taken out) ") : PlTag(_plIndex) + "  ") + _plCur.label;
+        ImGui::TextColored(_plOn ? INK : DIM, "%s", now.c_str());
+        ImGui::TextColored(_plOn ? ACCENT : DIM, "%s", (_plOn ? PlLeft() : "stopped").c_str());
+    }
+    else
+    {
+        ImGui::TextColored(DIM, "%s", (KeyName("playlist") + " plays it from 1").c_str());
+        ImGui::TextUnformatted("");
+    }
+
+    // the entries
+    int sel = PlSel();
+    auto* dl = ImGui::GetWindowDrawList();
+    for (int i = 0; i < n; i++)
+    {
+        const PlEntry& e = pl.entries[i];
+        if (_plGap && _plStarted && i == _plIndex)
+        {
+            ImVec2 c = ImGui::GetCursorScreenPos();
+            dl->AddLine(ImVec2(c.x, c.y), ImVec2(c.x + width * 0.8f, c.y), ImGui::GetColorU32(Alpha(ACCENT, 0.7f)), std::max(1.0f, fs * 0.08f));
+        }
+        ImGui::PushID(2000 + i);
+        bool cur = PlCurrentIs(i);
+        bool bad = e.kind == "unknown";
+        std::string text = std::to_string(i + 1) + " " + (bad ? "? " : "") + e.label;
+        ImGui::PushStyleColor(ImGuiCol_Text, cur ? DARK : (bad ? ImVec4(1.0f, 0.45f, 0.4f, 1.0f) : INK));
+        ImGui::PushStyleColor(ImGuiCol_Header, ACCENT);
+        ImGui::PushStyleColor(ImGuiCol_HeaderHovered, cur ? ImVec4(1.0f, 0.9f, 0.5f, 1.0f) : ImVec4(1, 1, 1, 0.14f));
+        if (ImGui::Selectable(text.c_str(), cur, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(width - fs * 0.6f, rowHeight - fs * 0.3f)))
+        {
+            if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+            {
+                _plAnnounce = !_plOn;
+                PlStart(i, +1, "picked in the panel");
+            }
+            else _plSel = i;
+        }
+        ImGui::PopStyleColor(3);
+        ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+        std::string rule = e.ruleText + (e.ownRule ? "" : "*");
+        float rw = ImGui::CalcTextSize(rule.c_str()).x;
+        dl->AddText(ImVec2(b.x - rw - fs * 0.3f, a.y + (b.y - a.y - fs) * 0.5f), ImGui::GetColorU32(cur ? Alpha(DARK, 0.65f) : DIM), rule.c_str());
+        if (cur && _plOn) // how far through it is
+        {
+            double f = 0;
+            if (_plCur.drops > 0) f = static_cast<double>(_drops - _plDropsAt) / _plCur.drops;
+            if (_plCur.seconds > 0) f = std::max(f, (Now() - _plStartAt) / _plCur.seconds);
+            f = std::min(1.0, std::max(0.0, f));
+            dl->AddRectFilled(ImVec2(a.x, b.y - fs * 0.14f), ImVec2(a.x + static_cast<float>((b.x - a.x) * f), b.y), ImGui::GetColorU32(Alpha(DARK, 0.55f)));
+        }
+        if (i == sel) dl->AddRect(a, b, ImGui::GetColorU32(TEAL), fs * 0.15f, 0, std::max(1.0f, fs * 0.08f));
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
+        {
+            ImGui::BeginTooltip();
+            ImGui::TextColored(ACCENT, "%s", e.label.c_str());
+            std::string kind = e.kind == "set" ? "named set: " + Join(e.groups, " + ") : e.kind == "groups" ? "groups: " + Join(e.groups, " + ")
+                             : e.kind == "preset" ? (e.presetNames.size() > 1 ? "one of " + std::to_string(e.presetNames.size()) + " presets, at random"
+                                                                                  : std::string("pack preset"))
+                                                  : std::string("not found");
+            ImGui::TextUnformatted(kind.c_str());
+            ImGui::TextColored(DIM, "moves on: %s%s", e.ruleText.c_str(), e.ownRule ? "" : " (the playlist's rule)");
+            if (e.hasAuto)
+            {
+                std::string a = e.autoDrops == 1 ? std::string("every drop") : e.autoDrops > 1 ? "every " + std::to_string(e.autoDrops) + " drops"
+                              : e.autoSeconds > 0 ? "every " + Fmt(e.autoSeconds) + " s" : std::string("off");
+                ImGui::TextColored(DIM, "auto-cycle: %s", a.c_str());
+            }
+            if (!e.problem.empty()) ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.4f, 1.0f), "%s", e.problem.c_str());
+            ImGui::TextColored(DIM, "click: pick it for the buttons.  double click: play it");
+            ImGui::EndTooltip();
+        }
+        ImGui::PopID();
+    }
+    if (_plGap && _plStarted && _plIndex >= n)
+    {
+        ImVec2 c = ImGui::GetCursorScreenPos();
+        dl->AddLine(ImVec2(c.x, c.y), ImVec2(c.x + width * 0.8f, c.y), ImGui::GetColorU32(Alpha(ACCENT, 0.7f)), std::max(1.0f, fs * 0.08f));
+    }
+    if (n == 0) ImGui::TextColored(DIM, "no entries yet");
+    std::string then = pl.thenKind == "stop" ? "then stop" : pl.thenKind == "playlist" ? "then " + pl.thenName : "then from the top";
+    ImGui::TextColored(DIM, "%s", then.c_str());
+
+    // editing: each button has its key
+    ImGui::Dummy(ImVec2(1, fs * 0.15f));
+    if (small("+ this set", "add the set on screen to the end (" + KeyName("playlist_add") + ")\nnot a named set yet: saved as one first.  Outside the lab: the preset")) DoAction("playlist_add", false);
+    ImGui::SameLine(0, fs * 0.25f);
+    if (small("rule", "the picked entry's rule, round (" + KeyName("playlist_rule") + ")\nuntil next, 1 2 4 8 drops, 30 s, 1 2 4 min")) DoAction("playlist_rule", false);
+    if (small("up", "move the picked entry earlier (" + KeyName("playlist_up") + ")")) DoAction("playlist_up", false);
+    ImGui::SameLine(0, fs * 0.25f);
+    if (small("down", "move it later (" + KeyName("playlist_down") + ")")) DoAction("playlist_down", false);
+    ImGui::SameLine(0, fs * 0.25f);
+    if (small("out", "take it out of the playlist (" + KeyName("playlist_remove") + ")\nthe one playing plays on")) DoAction("playlist_remove", false);
+    if (!_plProblems.empty())
+    {
+        ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.4f, 1.0f), "%zu problem%s", _plProblems.size(), _plProblems.size() == 1 ? "" : "s");
+        tip(Join(_plProblems, "\n"));
+    }
+    ImGui::EndChild();
+}
+
 void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
 {
     ImGuiIO& io = ImGui::GetIO();
@@ -2526,12 +3602,12 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
     // Column widths from the labels, with sub-columns where a list is longer than the panel is tall. If the columns do
     // not fit across, the longest lists scroll instead of wrapping, then the text gets smaller (to 72%), and only then
     // are the columns narrowed.
-    float pad, gap, rowH, headerH, colHeadH, stripH, maxW, maxH, gw;
+    float pad, gap, rowH, headerH, colHeadH, stripH, maxW, maxH, gw, pw;
     float width[kSlots];
     int sub[kSlots];
     int rows = 4;
     auto total = [&]() {
-        float t = gw + pad * 2;
+        float t = gw + pw + gap + pad * 2;
         for (int s = 0; s < kSlots; s++) t += width[s] * static_cast<float>(sub[s]) + gap;
         return t;
     };
@@ -2556,6 +3632,14 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
         for (auto& g : _groups) gw = std::max(gw, ImGui::CalcTextSize(g.name.c_str()).x + size * 4.0f);
         for (auto& st : _sets) gw = std::max(gw, ImGui::CalcTextSize(st.name.c_str()).x + size * 3.0f);
         gw = std::min(gw, size * 16.0f);
+        pw = size * 11.0f; // the playlist: its entries, with their rules
+        for (auto& pl : _playlists)
+        {
+            pw = std::max(pw, ImGui::CalcTextSize(pl.name.c_str()).x + size * 6.0f);
+            for (auto& e : pl.entries)
+                pw = std::max(pw, ImGui::CalcTextSize((e.label + "  " + e.ruleText).c_str()).x + size * 3.0f);
+        }
+        pw = std::min(pw, size * 19.0f);
         while (total() > maxW)
         {
             int big = -1;
@@ -2571,7 +3655,7 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
         ImGui::PopFont();
         size = std::max(base * 0.72f, size * maxW / total() * 0.98f);
     }
-    float shrink = total() > maxW ? (maxW - gw - pad * 2 - gap * kSlots) / (total() - gw - pad * 2 - gap * kSlots) : 1.0f;
+    float shrink = total() > maxW ? (maxW - gw - pw - pad * 2 - gap * (kSlots + 1)) / (total() - gw - pw - pad * 2 - gap * (kSlots + 1)) : 1.0f;
     int tallest = 4;
     for (int s = 0; s < kSlots; s++)
     {
@@ -2579,6 +3663,7 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
         tallest = std::max(tallest, (static_cast<int>(_parts[s].size()) + sub[s] - 1) / sub[s]);
     }
     tallest = std::max(tallest, static_cast<int>(_groups.size() + _sets.size()) + 4);
+    tallest = std::max(tallest, (_playlists.empty() ? 0 : static_cast<int>(_playlists[_plList].entries.size())) + 6);
     float listH = static_cast<float>(std::min(rows, tallest)) * rowH;
     float panelW = std::min(maxW, total()), panelH = pad * 2 + headerH + colHeadH + listH + stripH;
 
@@ -2669,6 +3754,15 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
         ImGui::SetCursorPosY(pad + headerH + colHeadH);
         DrawGroupsColumn(gw, listH, rowH);
         ImGui::EndGroup();
+        ImGui::SameLine(0, gap);
+        ImGui::BeginGroup();
+        ImGui::TextColored(ACCENT, "PLAYLIST");
+        ImGui::SameLine();
+        ImGui::TextColored(DIM, "%s %s %s %s", KeyName("playlist").c_str(), KeyName("playlist_prev").c_str(), KeyName("playlist_next").c_str(),
+                           KeyName("playlist_restart").c_str());
+        ImGui::SetCursorPosY(pad + headerH + colHeadH);
+        DrawPlaylistColumn(pw, listH, rowH);
+        ImGui::EndGroup();
 
         // the strip (or, while editing a group, the edit bar)
         ImGui::SetCursorPosY(pad + headerH + colHeadH + listH + size * 0.35f);
@@ -2699,8 +3793,10 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
                 if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) ImGui::SetTooltip("%s", tip.c_str());
                 ImGui::SameLine();
             };
-            button(_autoCycle ? "AUTO " + Fmt(AutoPeriod()) + "s  " + KeyName("auto") : "AUTO off  " + KeyName("auto"),
-                   "auto-cycle: a new pick every few seconds (from the set when groups are on)", _autoCycle, "auto");
+            button(_autoCycle ? "AUTO " + AutoText() + "  " + KeyName("auto") : "AUTO off  " + KeyName("auto"),
+                   "auto-cycle: a new pick every few seconds, or on the drop (from the set when groups are on)\n" + KeyName("auto") +
+                       " on / off,  " + KeyName("auto_mode") + " every few seconds / every drop / every 2 / every 4 drops",
+                   _autoCycle, "auto");
             button("RANDOM  " + KeyName("random"), "a new combination (from the set when groups are on)", false, "random");
             button("SAVE  " + KeyName("save"), "this combination into saved_mixes.txt", false, "save");
             button("DROP  " + KeyName("drop"), "fire the drop", false, "drop");
@@ -2783,8 +3879,39 @@ void MixerLab::DrawMenu()
         }
         ImGui::EndMenu();
     }
+    if (ImGui::BeginMenu("Playlist"))
+    {
+        if (!_plLoaded && !_plJob.valid()) StartPlaylistsReload();
+        if (ImGui::MenuItem("Play the Playlist", KeyName("playlist").c_str(), _plOn)) DoAction("playlist", false);
+        if (ImGui::MenuItem("Next Entry", KeyName("playlist_next").c_str())) DoAction("playlist_next", false);
+        if (ImGui::MenuItem("Previous Entry", KeyName("playlist_prev").c_str())) DoAction("playlist_prev", false);
+        if (ImGui::MenuItem("Restart This Entry", KeyName("playlist_restart").c_str())) DoAction("playlist_restart", false);
+        if (ImGui::MenuItem("Add the Set on Screen", KeyName("playlist_add").c_str())) DoAction("playlist_add", false);
+        ImGui::Separator();
+        for (size_t i = 0; i < _playlists.size(); i++)
+        {
+            if (ImGui::MenuItem(_playlists[i].name.c_str(), "", static_cast<int>(i) == _plList)) PlPickIndex(static_cast<int>(i));
+        }
+        if (_playlists.empty()) ImGui::MenuItem(_plLoaded ? "(none in mixer_playlists.txt)" : "(reading ...)", "", false, false);
+        if (!_playlists.empty() && !_playlists[_plList].entries.empty() && ImGui::BeginMenu("Play an Entry"))
+        {
+            const auto& es = _playlists[_plList].entries;
+            for (size_t i = 0; i < es.size(); i++)
+            {
+                std::string text = std::to_string(i + 1) + "  " + es[i].label;
+                if (ImGui::MenuItem(text.c_str(), es[i].ruleText.c_str(), PlCurrentIs(static_cast<int>(i)), es[i].kind != "unknown"))
+                {
+                    _plAnnounce = !_plOn;
+                    PlStart(static_cast<int>(i), +1, "picked in the menu");
+                }
+            }
+            ImGui::EndMenu();
+        }
+        ImGui::EndMenu();
+    }
     if (ImGui::MenuItem("Random Combination", KeyName("random").c_str())) DoAction("random", false);
     if (ImGui::MenuItem("Auto-Cycle", KeyName("auto").c_str(), _autoCycle)) DoAction("auto", false);
+    if (ImGui::MenuItem("Auto-Cycle: Seconds / Every Drop / 2 / 4 Drops", KeyName("auto_mode").c_str())) DoAction("auto_mode", false);
     if (ImGui::MenuItem("Save This Combination", KeyName("save").c_str(), false, _on)) DoAction("save", false);
     if (ImGui::MenuItem("Save as a Group", KeyName("group_save").c_str(), false, _on)) DoAction("group_save", false);
     if (ImGui::MenuItem("Fire the Drop", KeyName("drop").c_str(), false, _on)) DoAction("drop", false);
@@ -2818,6 +3945,7 @@ void MixerLab::DrawKeyCard()
     std::vector<std::pair<std::string, std::vector<Row>>> right = {
         {"PLAYING", {{k("random"), "random pick (from the set)"},
                      {k("auto"), "auto-cycle on / off"},
+                     {k("auto_mode"), "auto-cycle: seconds / every drop / 2 / 4 drops"},
                      {k("drop"), "fire the drop"},
                      {k("save"), "save combination (saved_mixes.txt)"}}},
         {"GROUPS AND SETS", {{"Shift 1 - 9", "group 1-9 in / out of the set"},
@@ -2827,9 +3955,14 @@ void MixerLab::DrawKeyCard()
                              {k("group_add"), "add last-changed part to the group"},
                              {k("set_prev") + "  " + k("set_next"), "named set back / on"},
                              {k("set_save"), "save the set as a named set"}}},
-        {"QUEUE (COMING SOON)", {{k("queue"), "queue on / off"},
-                                 {k("queue_prev") + "  " + k("queue_next"), "previous / next set in the queue"},
-                                 {k("queue_restart"), "restart this entry"}}},
+        {"PLAYLIST (mixer_playlists.txt)", {{k("playlist"), "playlist on / off"},
+                                            {k("playlist_prev") + "  " + k("playlist_next"), "previous / next entry (always)"},
+                                            {k("playlist_restart"), "restart this entry"},
+                                            {k("playlist_pick_prev") + "  " + k("playlist_pick_next"), "previous / next playlist"},
+                                            {k("playlist_add"), "add the set on screen to the end"},
+                                            {k("playlist_rule"), "this entry's rule: drops / time / until next"},
+                                            {k("playlist_up") + "  " + k("playlist_down"), "move this entry earlier / later"},
+                                            {k("playlist_remove"), "take this entry out (it plays on)"}}},
     };
     auto column = [&](const std::vector<std::pair<std::string, std::vector<Row>>>& sections) {
         for (auto& sec : sections)
@@ -2860,7 +3993,9 @@ void MixerLab::DrawKeyCard()
         ImGui::EndTable();
     }
     ImGui::TextColored(DIM, "With groups on (the set), the slot keys step only through what the set allows. Mouse: click parts in the panel;\n"
-                            "hover for what each is. Keys are in keys.txt next to the settings file.");
+                            "hover for what each is. A playlist entry is a named set, groups (A + B) or a pack preset, and moves on after a\n"
+                            "time (4 min), a number of drops (8 drops) or only by the keys (until next). Keys are in keys.txt next to the\n"
+                            "settings file.");
 }
 
 std::vector<std::pair<std::string, std::string>> MixerLab::ShortcutHelp() const
@@ -2880,9 +4015,13 @@ std::vector<std::pair<std::string, std::string>> MixerLab::ShortcutHelp() const
         {"Mixer Lab: Folds 1-6 / Posts 1-3", k("geom_1") + "-" + k("geom_6") + " / " + k("post_1") + "-" + k("post_3")},
         {"Mixer Lab: Switch Cursor / Flip", k("switch_next") + " (" + k("switch_prev") + ") / " + k("switch_flip")},
         {"Mixer Lab: Random / Auto-Cycle / Drop / Save", k("random") + " / " + k("auto") + " / " + k("drop") + " / " + k("save")},
+        {"Mixer Lab: Auto-Cycle Every Few Seconds / Every Drop / Every 2 / 4 Drops", k("auto_mode")},
         {"Mixer Lab: Group 1-9 In/Out of the Set, Clear", "Shift 1-9, " + k("set_clear")},
         {"Mixer Lab: Solo Previous / Next Group", k("group_solo_prev") + " / " + k("group_solo_next")},
         {"Mixer Lab: Save as Group / Add Part to Group", k("group_save") + " / " + k("group_add")},
         {"Mixer Lab: Named Set Back / On / Save", k("set_prev") + " / " + k("set_next") + " / " + k("set_save")},
-        {"Queue (coming soon): On/Off, Previous / Next, Restart", k("queue") + ", " + k("queue_prev") + " / " + k("queue_next") + ", " + k("queue_restart")}};
+        {"Playlist: On/Off, Previous / Next Entry, Restart Entry", k("playlist") + ", " + k("playlist_prev") + " / " + k("playlist_next") + ", " + k("playlist_restart")},
+        {"Playlist: Previous / Next Playlist", k("playlist_pick_prev") + " / " + k("playlist_pick_next")},
+        {"Playlist: Add the Set on Screen / This Entry's Rule", k("playlist_add") + " / " + k("playlist_rule")},
+        {"Playlist: Move This Entry Earlier / Later / Take It Out", k("playlist_up") + " / " + k("playlist_down") + " / " + k("playlist_remove")}};
 }

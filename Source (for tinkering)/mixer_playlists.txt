@@ -1,0 +1,28 @@
+# Mixer playlists: named sets, groups and pack presets played one after another in Bog Couture.app.
+#   /          the playlist on / off          ,  .        the entry before / after (they always work)
+#   M          this entry again from the start Shift , .  the playlist before / after
+#   Shift /    add the set on screen to the end (it is saved as a named set first if it is not one)
+#   Shift M    this entry's rule, round        ;  '       move this entry earlier / later
+#   Shift ;    take this entry out (it plays on)
+# The keys are in keys.txt and on the key card (Help > Quick Help). The panel (H, in the lab) shows the playlist too.
+#
+# A playlist is a name line ending in ":" with its entries under it, one a line (indented, by custom):
+#     Warm-up:                            the name. After the colon may come a rule for the entries that give none,
+#                                         and "then stop" or "then <another playlist>" (the default: from the top again)
+#         Beasts at night    8 drops      a named set (mixer_sets.txt)
+#         Beasts + Night tape   4 min     groups mixed there and then (mixer_groups.txt); one group alone works too
+#         84 Rewind          2 drops      a pack preset: its name, part of its name, or a pattern like 8?*
+# How an entry moves on by itself:
+#     4 min   90 s   1:30   8 drops   1 drop   2 drops or 3 min (whichever comes first)   until next (only the keys)
+# A drop is what the presets' own drop detector calls one (the tune coming back after a break or a roll).
+# An entry may also say how auto-cycle picks while it plays: auto=8 (seconds), auto=drop, auto=2drops, auto=off.
+# A named set brings its own auto=. If a name could be two things, say which: set=..., groups=..., preset=...
+# The app reads this file again when you save it. Lines starting with # are ignored.
+#
+# An example made from what is here now (edit it, add your own playlists under it, or delete it):
+Warm-up:
+    Beasts at night                  2 drops or 3 min
+    Night tape + Dark anything       2 min    auto=drop
+    84 Rewind                        1 drop or 2 min
+    Beasts + Dark anything           4 drops or 4 min
+    17 Giants Causeway Soundsystem   2 min

@@ -1,4 +1,4 @@
-BOG COUTURE.APP: PROJECTM'S OWN APP AGAIN, BUILT FROM SOURCE, WITH THE MIXER LAB (27 Nov 2026, panel and groups added)
+BOG COUTURE.APP: PROJECTM'S OWN APP AGAIN, BUILT FROM SOURCE, WITH THE MIXER LAB (27 Nov 2026, panel, groups, playlists)
 ================================================================================================
 Bog Couture.app is projectM's own window and menu again: the same app as the Steam build (projectMSDL 2.0.0).
 Esc shows and hides the menu. The settings window, the preset controls and the keys are where they were.
@@ -39,8 +39,8 @@ Change settings in the app: Esc, File > Settings..., then "Save Settings". Or ed
 Every setting, with notes, is in Bog Couture.app/Contents/Resources/Bog Couture.properties. "Reset" in the
 settings window goes back to the value there.
 Our own settings are on the "Mixer Lab & HUD" tab: the panel (on at start, position, size, opacity; or the compact
-HUD of a few text lines instead, and which lines), the toasts (on, position, size, opacity), start in the lab,
-auto-cycle seconds, whether auto-cycle uses only the set, preload textures. Changes show at once.
+HUD of a few text lines instead, and which lines), the toasts (on, position, size, opacity, how long they stay),
+start in the lab, auto-cycle seconds or drops, whether auto-cycle uses only the set, preload textures. Changes show at once.
 Audio input: the first input with "X1800" in its name. If there is none, the Mac's default input.
 "Monitor" now counts like projectM: 0 = wherever macOS puts the window, 1 = the first screen, 2 = the second.
 Settings can also be given on the command line, as before: --presetPath= --texturePath= --width= --height=
@@ -63,14 +63,18 @@ crowd sees whatever is on it). The mouse is an extra. Help > Quick Help > "Bog C
   PLAYING                                                   fold and post;  0  flips the one under it
     R          random pick (from the set)
     C          auto-cycle on/off                GROUPS AND SETS
-    Space      fire the drop                      Shift+1..9  group 1-9 in / out of the set
-    Return     save the combination               Shift+0     clear the set (everything again)
-               (saved_mixes.txt)                  [  ]        solo the group before / after
-                                                  G           save this combination as a new group
-  QUEUE (coming soon: they say so)                Shift+G     add the part changed last to the group picked last
-    /          queue on/off                       V  B        named set back / on
-    ,  .       previous / next set                Shift+B     save the groups that are on as a named set
-    M          restart this entry
+    Shift+C    auto-cycle every few seconds,      Shift+1..9  group 1-9 in / out of the set
+               every drop, every 2 or 4 drops     Shift+0     clear the set (everything again)
+    Space      fire the drop                      [  ]        solo the group before / after
+    Return     save the combination               G           save this combination as a new group
+               (saved_mixes.txt)                  Shift+G     add the part changed last to the group picked last
+                                                  V  B        named set back / on
+                                                  Shift+B     save the groups that are on as a named set
+  PLAYLIST (everywhere, in the lab or not)
+    /          playlist on/off                    Shift+/     add the set on screen to the end of the playlist
+    ,  .       previous / next entry              Shift+M     this entry's rule: until next, 1 2 4 8 drops, 30 s, 1 2 4 min
+    M          restart this entry                 ;  '        move this entry earlier / later
+    Shift+, .  previous / next playlist           Shift+;     take this entry out (it plays on)
 
 Outside the lab: L locks the preset, Left / Right go to the previous / next preset, F is fullscreen.
 projectM's own keys are unchanged: N, P, Backspace, R, Y, Space, A, Up, Down, Cmd+F, Cmd+I, Cmd+M, Cmd+C, Cmd+Q, the
@@ -78,8 +82,9 @@ mouse wheel, right click, Shift+click, middle click. In the lab our keys win ove
 wheel and the menu's preset items leave the lab for the playlist. Esc and every Cmd key are always projectM's.
 None of our keys work while you type in a box. No F-keys (the Touch Bar has none).
 The keys live in ~/Library/Application Support/Bog Couture/keys.txt: one "action = key" a line, Shift+X for a shifted
-key, several keys separated by spaces. The app replaced the old default keys.txt with this map (the old one is kept
-as keys.txt.v1); a keys.txt you had changed is kept, and the new keys get their defaults. The log names any clash.
+key, several keys separated by spaces. The app replaces an old default keys.txt with this map (the old one is kept
+as keys.txt.v1 or keys.txt.v2); a keys.txt you had changed is kept, and the new keys get their defaults (its old
+queue keys become the playlist keys). The log names any clash.
 
 THE MIXER LAB
 Tab switches to the lab. Every part in mixer.py is in it (sources, motions, folds, looks, palettes, posts); the keys
@@ -146,18 +151,87 @@ One preset per group (up to 8 scenes drawn from it, changing like the Mix preset
 Both files are read by mixer.py (python3 mixer.py --groups-json shows what it makes of them), and the app uses that.
 
 
+PLAYLISTS
+A playlist is a list of entries played one after another. They are in "Source (for tinkering)/mixer_playlists.txt",
+which can hold several. The app reads it again when you save it. It comes with one example, "Warm-up":
+    Warm-up:
+        Beasts at night                  2 drops or 3 min
+        Night tape + Dark anything       2 min    auto=drop
+        84 Rewind                        1 drop or 2 min
+        Beasts + Dark anything           4 drops or 4 min
+        17 Giants Causeway Soundsystem   2 min
+- A name line ends in a colon and is not indented. The entries go under it, one a line.
+- An entry is a named set (mixer_sets.txt), some groups mixed there and then (A + B, or one group), or a pack preset:
+  its name, part of its name, or a pattern like 8?* (then one of the matches, at random).
+- At the end of the line, how the entry moves on by itself: 4 min, 90 s, 1:30, 8 drops, 1 drop, "2 drops or 3 min"
+  (whichever comes first), or "until next" (only the keys). The keys always work, whatever the rule.
+- The name line may give a rule for the entries that give none ("Warm-up:  2 drops"), and what happens after the last
+  entry: from the top again (the default), "then stop", or "then <another playlist>".
+- An entry may say how auto-cycle picks while it plays: auto=8, auto=drop, auto=2drops, auto=off. A named set brings
+  its own auto=. If a name could be two things, put set=, groups= or preset= in front of it.
+- mixer.py reads the file for the app: "python3 mixer.py --playlists-json" shows what it makes of it. A name it cannot
+  find is reported (a toast, the log, and in red in the panel), and the app skips that entry.
+How it plays:
+- A set entry turns the Mixer Lab on with those groups as the set and picks a combination from them at once. Its
+  auto-cycle carries on inside the entry.
+- A pack-preset entry leaves the lab and plays that preset through projectM's own playlist, with the normal
+  transition. The preset is locked while the entry plays, so the timer, shuffle and hard cuts leave it alone. The
+  next set entry goes back into the lab. N, P and the menu still change the preset by hand; the entry carries on.
+- An entry that counts drops moves on at the drop: the next set is pushed on the frame after the drop frame.
+  A set whose source is in another lab preset loads it then (0.1 s if it was used before, about 1 s if not).
+- Toasts say what starts, e.g. "SET 2/5  Night tape + Dark anything · 2 min". In the lab the panel (H) has a PLAYLIST
+  column: the playlist, its entries with their rules (* = the playlist's rule), the one playing in yellow with a bar
+  for how far through it is, and what is left ("1 drop left or 1:20 left"). Outside the lab the compact HUD shows one
+  playlist line. The Esc menu has Mixer > Playlist.
+- In the panel: ON/off, < > for the playlist, click an entry to pick it for the buttons (teal outline), double click
+  to play it. The buttons are "+ this set", "rule", "up", "down", "out"; each has its key (above).
+- The edit keys act on the entry playing (or the one picked in the panel). Shift+/ adds the set on screen: if the
+  groups that are on are not a named set yet, they are saved as one first ("Set 2" in mixer_sets.txt). Outside the
+  lab it adds the preset on screen. With no playlist yet, it starts one ("Playlist 1").
+- Shift+M changes the rule of the entry playing and counts it from then, so going round never jumps on by surprise.
+- Shift+; takes the entry out of the file. If it is the one playing, it plays on until you move on.
+Drops:
+- The presets already know when a drop happens: the shared engine (FRAME in build_presets.py, in every pack preset
+  and lab preset) counts them in q24. The app reads q24 after every frame (our libprojectM patch) and counts a drop
+  each time it goes up by one. The log has a line for each, with the time.
+- On the test track (the Taktix bootleg, drop at 1:04) it logged the drop at 1:04.3, about a third of a second after
+  it lands (that includes getting the audio in). The other drops it logged were the tune coming back after the breaks
+  at 0:12 and 2:40 (2:40.3). It does not count the short gaps at 1:27, 3:23, 3:47 and 4:10. It also calls a drop
+  when the music starts from silence, and now and then in long silence (two after the track had ended).
+- A preset that has just loaded cannot see a drop for its first 1.5 s, and the detector starts again with each
+  preset (it compares the level with the last few seconds). So a drop that lands right on a preset change can be missed.
+- Space (fire the drop) in the lab counts as a drop too.
+Auto-cycle on the drop:
+- Shift+C goes round: every few seconds, every drop, every 2 drops, every 4 drops (and turns auto-cycle on).
+- The settings tab has "Auto-Cycle On Drops" (0 = seconds). A named set may say auto=drop or auto=2drops.
+
 OUR PATCH TO LIBPROJECTM (patches/libprojectm-bcx.patch)
   - bcx1..bcx16: sixteen values the app sets from outside (projectm_bc_set_external), which preset per-frame code
     can read. The Mixer Lab uses them to switch parts instantly and to fire the drop (bcx9 and bcx10 carry folds and
     posts 25-48).
   - projectm_bc_preload_textures: loads every texture at start (about 2 s of black; about 580 MB of graphics
     memory), so changing preset never stops to decode a picture file.
+  - projectm_bc_get_q(handle, n): q1..q32 of the preset on screen, as its per-frame code left them on the last frame.
+    During a soft transition it is the preset being faded in. It reads a copy projectM keeps in the preset, so it is
+    safe at any time on the render thread, also during loads (0 if there is no preset). The playlists use q24.
   - The shader translator built a "C" locale for every number it wrote out (slow on macOS); it uses the built-in one.
 
 THREE UPSTREAM BUGS FIXED (they are in the Steam build too)
   - Playback > "Play Next Preset" went back one preset instead. It goes to the next one now.
   - The "Enable Hard Cuts" box in the settings window switched aspect correction instead of hard cuts.
   - The "Exclusive Fullscreen Mode" box saved a setting nothing read (fixed upstream later, in 14e532e).
+
+PLAYLIST TESTS (27 Nov, the test track through BlackHole, the app driven by BOG_CONTROL)
+  - Drops: whole track on one lab set, nothing loading: drops at 0:00.5 (the music starting), 0:12.4, 1:04.4,
+    2:40.3 and 4:33.8 (the end).
+  - "Beasts at night  2 drops  auto=drop": the first drop (1:04.3) made an auto-cycle pick, the second (2:40.6)
+    moved the playlist on.
+  - "84 Rewind  1 drop or 50 s" with the app set to change preset every 6 s, shuffle and hard cuts on: it stayed
+    for the whole 50 s, then the next set entry took the lab back. Played again, it moved on at a drop.
+  - 20 s and 8 s entries moved on on time; "then loop", "then stop" and "then <playlist>" did what they say; an
+    entry naming nothing was skipped with a toast.
+  - , . M, Shift , . (which playlist), Shift / (it saved "Set 4" in the sets file first), Shift M, ; ' and Shift ;
+    changed the file as they should; so did the panel's buttons and a double click on an entry.
 
 PRESET CHANGES
 Measured on the test track, a change every 4 s (worst frame each second, ms):
@@ -176,3 +250,5 @@ Run setup.sh again after each rebuild. Without BOG_TEST_DIR the rig still uses i
 Testing the lab without taking the keyboard from whoever is at the Mac: start the app with BOG_CONTROL=<a file> and
 append lines to that file: "key W", "key 1 shift", "keyup H", "action random", "mouse 300 140", "click 300 140"
 (points, inside the window). The app does them as if pressed or clicked. Nothing reads the file without BOG_CONTROL.
+SDL_MAC_BACKGROUND_APP=1 starts it without taking the keyboard focus. BOG_GROUPS_FILE, BOG_SETS_FILE and
+BOG_PLAYLISTS_FILE point the app (and the mixer.py it runs) at test copies of those files.

@@ -1,3 +1,22 @@
+diff --git a/src/libprojectM/MilkdropPreset/MilkdropPreset.hpp b/src/libprojectM/MilkdropPreset/MilkdropPreset.hpp
+index cd55339..efc365e 100644
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.hpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.hpp
+@@ -86,6 +86,14 @@ public:
+ 
+     void DrawInitialImage(const std::shared_ptr<Renderer::Texture>& image, const Renderer::RenderContext& renderContext) override;
+ 
++    /**
++     * @brief Bog Couture: q1-q32 (index 0-31) after the last frame's per-frame code.
++     */
++    auto BcQVariable(int index) const -> double override
++    {
++        return index >= 0 && index < QVarCount ? m_state.frameQVariables[index] : 0.0;
++    }
++
+ private:
+     void PerFrameUpdate();
+ 
 diff --git a/src/libprojectM/MilkdropPreset/MilkdropShader.cpp b/src/libprojectM/MilkdropPreset/MilkdropShader.cpp
 index fa769d5..b5cc8a3 100644
 --- a/src/libprojectM/MilkdropPreset/MilkdropShader.cpp
@@ -121,11 +140,31 @@ index aca786b..94c6f97 100644
      PRJM_EVAL_F* progress{};
      PRJM_EVAL_F* ob_size{};
      PRJM_EVAL_F* ob_r{};
+diff --git a/src/libprojectM/Preset.hpp b/src/libprojectM/Preset.hpp
+index ba06a14..44a3faf 100644
+--- a/src/libprojectM/Preset.hpp
++++ b/src/libprojectM/Preset.hpp
+@@ -47,6 +47,15 @@ public:
+     virtual void DrawInitialImage(const std::shared_ptr<Renderer::Texture>& image,
+                                   const Renderer::RenderContext& renderContext) = 0;
+ 
++    /**
++     * @brief Bog Couture: a q variable (index 0-31 for q1-q32) as the preset's per-frame code left it on the last
++     * frame (after its init code before the first frame). Presets without q variables return 0.
++     */
++    virtual auto BcQVariable(int /*index*/) const -> double
++    {
++        return 0.0;
++    }
++
+     inline void SetFilename(const std::string& filename)
+     {
+         m_filename = filename;
 diff --git a/src/libprojectM/ProjectM.cpp b/src/libprojectM/ProjectM.cpp
-index 88fa014..2f557c1 100644
+index 88fa014..14f9462 100644
 --- a/src/libprojectM/ProjectM.cpp
 +++ b/src/libprojectM/ProjectM.cpp
-@@ -85,6 +85,14 @@ void ProjectM::SetTexturePaths(std::vector<std::string> texturePaths)
+@@ -85,6 +85,20 @@ void ProjectM::SetTexturePaths(std::vector<std::string> texturePaths)
      m_textureManager = std::make_unique<Renderer::TextureManager>(m_textureSearchPaths);
  }
  
@@ -137,27 +176,39 @@ index 88fa014..2f557c1 100644
 +    }
 +}
 +
++auto ProjectM::BcQVariable(int index) const -> double
++{
++    const Preset* preset = m_transitioningPreset ? m_transitioningPreset.get() : m_activePreset.get();
++    return preset ? preset->BcQVariable(index) : 0.0;
++}
++
  void ProjectM::ResetTextures()
  {
      m_textureManager = std::make_unique<Renderer::TextureManager>(m_textureSearchPaths);
 diff --git a/src/libprojectM/ProjectM.hpp b/src/libprojectM/ProjectM.hpp
-index b84e293..8fb7093 100644
+index b84e293..ca8db6a 100644
 --- a/src/libprojectM/ProjectM.hpp
 +++ b/src/libprojectM/ProjectM.hpp
-@@ -101,6 +101,8 @@ public:
+@@ -101,6 +101,14 @@ public:
  
      void ResetTextures();
  
 +    void BcPreloadTextures(); //!< Bog Couture: load every texture now (see TextureManager::PreloadAll).
 +
++    /**
++     * @brief Bog Couture: q1-q32 (index 0-31) of the preset on screen, as its per-frame code left them on the last
++     * frame. During a soft transition that is the preset being faded in. 0 if there is no preset.
++     */
++    auto BcQVariable(int index) const -> double;
++
      void RenderFrame();
  
      void SetBeatSensitivity(float sensitivity);
 diff --git a/src/libprojectM/ProjectMCWrapper.cpp b/src/libprojectM/ProjectMCWrapper.cpp
-index d58f123..e73b500 100644
+index d58f123..91471ef 100644
 --- a/src/libprojectM/ProjectMCWrapper.cpp
 +++ b/src/libprojectM/ProjectMCWrapper.cpp
-@@ -133,6 +133,12 @@ void projectm_reset_textures(projectm_handle instance)
+@@ -133,6 +133,23 @@ void projectm_reset_textures(projectm_handle instance)
      projectMInstance->ResetTextures();
  }
  
@@ -165,6 +216,17 @@ index d58f123..e73b500 100644
 +extern "C" void projectm_bc_preload_textures(projectm_handle instance)
 +{
 +    handle_to_instance(instance)->BcPreloadTextures();
++}
++
++// Bog Couture: q1..q32 (n = 1..32) of the preset on screen (or the one being faded in), after the last frame's
++// per-frame code. Read it between frames, on the thread that renders. 0 if there is no such preset or variable.
++extern "C" double projectm_bc_get_q(projectm_handle instance, int n)
++{
++    if (instance == nullptr || n < 1 || n > 32)
++    {
++        return 0.0;
++    }
++    return handle_to_instance(instance)->BcQVariable(n - 1);
 +}
 +
  void projectm_get_version_components(int* major, int* minor, int* patch)

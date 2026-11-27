@@ -29,6 +29,7 @@ Run:  python3 mixer.py                 builds every preset in MIXES into the pac
       python3 mixer.py --lab-all DIR   the Mixer Lab as several presets plus lab.json (what Bog Couture.app uses)
       python3 mixer.py --lab-check     fails if a lab preset would use more texture units than the GPU has
       python3 mixer.py --groups-json   mixer_groups.txt and mixer_sets.txt, resolved against the parts
+      python3 mixer.py --playlists-json [--presets DIR]   mixer_playlists.txt, resolved against the sets and presets
       python3 mixer.py --group-presets one preset per group, into "Mixer groups" (or BOG_OUT)
 More parts go in mixer_parts/*.py (see _load_parts below and mixer_parts/_example.txt).
 """
@@ -673,11 +674,12 @@ def lab_all(d):
 # off, +name is always on, an unlisted one is always off, "folds=" is all off). A slot left out is filled from the
 # other active groups (see pick()). * is every part, glob patterns match part names (gabba*), !name or !glob leaves
 # parts out. Patterns are matched against the parts there are now, so new parts join a wildcard by themselves.
-# A NAMED SET is a name and the groups active together, with its own auto-cycle seconds:
-#     Beasts at night: Beasts + Night tape  auto=8
+# A NAMED SET is a name and the groups active together, with its own auto-cycle: seconds, off, or on the drop:
+#     Beasts at night: Beasts + Night tape  auto=8        (auto=off, auto=drop, auto=2drops)
 # The app and --group-presets both use these functions (the app through --groups-json).
-GROUPS_FILE = os.path.join(HERE, "mixer_groups.txt")
-SETS_FILE = os.path.join(HERE, "mixer_sets.txt")
+# BOG_GROUPS_FILE, BOG_SETS_FILE and BOG_PLAYLISTS_FILE point at other files (the app's tests use them).
+GROUPS_FILE = os.environ.get("BOG_GROUPS_FILE") or os.path.join(HERE, "mixer_groups.txt")
+SETS_FILE = os.environ.get("BOG_SETS_FILE") or os.path.join(HERE, "mixer_sets.txt")
 GROUP_SLOTS = {"source": "sources", "sources": "sources", "motion": "motions", "motions": "motions", "look": "looks",
                "looks": "looks", "folds": "geoms", "fold": "geoms", "geoms": "geoms", "geom": "geoms", "posts": "posts",
                "post": "posts", "palette": "palettes", "palettes": "palettes"}
@@ -752,8 +754,24 @@ def parse_groups(text):
     return groups, problems
 
 
+def parse_auto(v):
+    """An auto= value: (seconds, drops), or None if it is not one. off -> (0, None); 8 or 8s -> (8.0, None);
+    drop -> (None, 1); 2drops -> (None, 2)."""
+    v = v.strip().lower().replace(" ", "")
+    if v in ("off", "0", "no", "none"):
+        return 0.0, None
+    m = re.match(r"^(\d+(?:\.\d+)?)(?:s|sec|secs|seconds?)?$", v)
+    if m and float(m.group(1)) > 0:
+        return float(m.group(1)), None
+    m = re.match(r"^(\d*)drops?$", v)
+    if m and (not m.group(1) or int(m.group(1)) > 0):
+        return None, int(m.group(1) or 1)
+    return None
+
+
 def parse_sets(text, groups):
-    """The named sets in a mixer_sets.txt text: name, the groups (by name, + between them) and auto=<seconds>/off."""
+    """The named sets in a mixer_sets.txt text: name, the groups (by name, + between them) and
+    auto=<seconds>/off/drop/<n>drops."""
     sets, problems = [], []
     byname = {g["name"].lower(): g["name"] for g in groups}
     for ln, line in enumerate(text.split("\n"), 1):
@@ -764,13 +782,14 @@ def parse_sets(text, groups):
             problems.append("mixer_sets.txt line %d: no ':' after the set's name" % ln)
             continue
         name, rest = (x.strip() for x in body.split(":", 1))
-        auto = None
+        auto = auto_drops = None
         m = re.search(r"\bauto\s*=\s*(\S+)\s*$", rest)
         if m:
-            v = m.group(1).lower()
-            auto = 0.0 if v in ("off", "0", "no") else float(v) if re.match(r"^\d+(\.\d+)?$", v) else None
-            if auto is None:
-                problems.append("set %r (line %d): auto= wants seconds or off" % (name, ln))
+            a = parse_auto(m.group(1))
+            if a is None:
+                problems.append("set %r (line %d): auto= wants seconds, off, drop or 2drops" % (name, ln))
+            else:
+                auto, auto_drops = a
             rest = rest[:m.start()]
         names, missing = [], []
         for g in (x.strip() for x in rest.split("+")):
@@ -779,7 +798,8 @@ def parse_sets(text, groups):
             (names if g.lower() in byname else missing).append(byname.get(g.lower(), g))
         for g in missing:
             problems.append("set %r (line %d): no group called %r" % (name, ln, g))
-        sets.append(dict(name=name, line=ln, text=line.rstrip("\r"), groups=names, missing=missing, auto=auto))
+        sets.append(dict(name=name, line=ln, text=line.rstrip("\r"), groups=names, missing=missing, auto=auto,
+                         auto_drops=auto_drops))
     return sets, problems
 
 
@@ -901,6 +921,254 @@ def groups_json():
                            problems=problems), indent=1) + "\n"
 
 
+# ---------------------------------------------------------------- playlists (mixer_playlists.txt)
+# A PLAYLIST is a name and its entries, played one after another (the app's / , . M keys). A name line ends in ':'
+# and is not indented; its entries are the lines after it (indented, by custom). Each entry is
+#     a named set (mixer_sets.txt)          Beasts at night
+#     groups mixed there and then           Beasts + Night tape          (or one group alone: Beasts)
+#     a pack preset, by name or glob        84 Rewind      8? *      Rewind (part of a name)
+# then, at the end of the line, how it moves on by itself (the keys always work too):
+#     4 min   90 s   1:30   8 drops   1 drop   2 drops or 3 min (whichever comes first)   until next (keys only)
+# A name line may give the rule for entries that give none, and what happens after the last entry:
+#     Warm-up:  2 drops  then stop        (then loop is the default; then <another playlist> goes on to it)
+# An entry may carry auto=<seconds>/off/drop/2drops, the auto-cycle while it plays (a named set brings its own).
+# set=, groups= or preset= in front of an entry says which it is when a name could be either.
+PLAYLISTS_FILE = os.environ.get("BOG_PLAYLISTS_FILE") or os.path.join(HERE, "mixer_playlists.txt")
+PRESETS_DIR = os.path.join(PACK_ROOT, "Bog Couture", "presets")
+_UNITS = {"s": 1, "sec": 1, "secs": 1, "second": 1, "seconds": 1, "m": 60, "min": 60, "mins": 60, "minute": 60,
+          "minutes": 60}
+
+
+def parse_rule(text):
+    """How an entry moves on: dict(seconds=<float or None>, drops=<int or None>), both None = only by the keys.
+    None if the text is not a rule."""
+    s = re.sub(r"\s+", " ", text.strip().lower())
+    if s in ("until next", "until next one", "manual", "keys", "by hand"):
+        return dict(seconds=None, drops=None)
+    out = dict(seconds=None, drops=None)
+    for term in s.split(" or "):
+        term = term.strip()
+        m = re.match(r"^(\d+):([0-5]\d)$", term)
+        if m and out["seconds"] is None:
+            out["seconds"] = int(m.group(1)) * 60.0 + int(m.group(2))
+            continue
+        m = re.match(r"^(\d+(?:\.\d+)?) ?([a-z]+)$", term)
+        if m and m.group(2) in _UNITS and out["seconds"] is None and float(m.group(1)) > 0:
+            out["seconds"] = float(m.group(1)) * _UNITS[m.group(2)]
+            continue
+        m = re.match(r"^(?:(\d+) ?)?drops?$", term) or re.match(r"^(?:on the |next )drop$", term)
+        if m and out["drops"] is None and (not m.groups() or not m.group(1) or int(m.group(1)) > 0):
+            out["drops"] = int(m.group(1)) if m.groups() and m.group(1) else 1
+            continue
+        return None
+    return out
+
+
+def rule_text(rule):
+    """The rule as the app shows it and writes it back: '4 min', '90 s', '8 drops', '2 drops or 3 min', 'until next'."""
+    def secs(v):
+        if v >= 60 and v % 60 == 0:
+            return "%d min" % (v // 60)
+        if v > 60:
+            return "%d:%02d" % (v // 60, v % 60)
+        return ("%g s" % v)
+    parts = []
+    if rule.get("drops"):
+        parts.append("1 drop" if rule["drops"] == 1 else "%d drops" % rule["drops"])
+    if rule.get("seconds"):
+        parts.append(secs(rule["seconds"]))
+    return " or ".join(parts) or "until next"
+
+
+def _split_rule(body):
+    """'Beasts at night   8 drops' -> ('Beasts at night', rule, column of the rule); the rule is the longest run of
+    words at the end that reads as one, as long as something is left before it."""
+    words = list(re.finditer(r"\S+", body))
+    for k in range(min(len(words) - 1, 7), 0, -1):
+        start = words[-k].start()
+        r = parse_rule(body[start:])
+        if r is not None:
+            return body[:start].strip(), r, start
+    return body.strip(), None, -1
+
+
+def preset_names(presets_dir):
+    """{display name: file path relative to presets_dir} for every .milk in it (and its folders)."""
+    out = {}
+    for root, dirs, files in os.walk(presets_dir):
+        dirs.sort()
+        for f in sorted(files):
+            if f.lower().endswith(".milk"):
+                rel = os.path.relpath(os.path.join(root, f), presets_dir)
+                name = f[:-5]
+                if name.startswith("Bog Couture - "):
+                    name = name[len("Bog Couture - "):]
+                out.setdefault(name, rel)
+    return out
+
+
+def _match_presets(what, presets):
+    """The presets an entry names: the one with that name, or every one a glob matches, or every one whose name
+    starts with it, or contains it. (names, how) or ([], None)."""
+    import fnmatch
+    w = what.strip().lower()
+    if w.startswith("bog couture - "):
+        w = w[len("bog couture - "):]
+    if w.endswith(".milk"):
+        w = w[:-5]
+    names = list(presets)
+    exact = [n for n in names if n.lower() == w]
+    if exact:
+        return exact, "name"
+    if any(ch in w for ch in "*?["):
+        hit = [n for n in names if fnmatch.fnmatchcase(n.lower(), w)]
+        return hit, "glob" if hit else None
+    for how, test in (("start", lambda n: n.lower().startswith(w + " ")), ("start", lambda n: n.lower().startswith(w)),
+                      ("part", lambda n: w in n.lower())):
+        hit = [n for n in names if test(n)]
+        if hit:
+            return hit, how
+    return [], None
+
+
+def parse_playlists(text, groups, sets, presets):
+    """The playlists in a mixer_playlists.txt text, each entry resolved to a named set, groups or pack presets.
+    Returns (playlists, problems, notes). An entry that names nothing known stays in, with kind 'unknown' and its
+    problem (the app skips it and says so)."""
+    gby = {g["name"].lower(): g["name"] for g in groups}
+    sby = {s["name"].lower(): s for s in sets}
+    playlists, problems, notes = [], [], []
+    cur = None
+
+    def resolve(what, force, where):
+        """(kind, fields, problem)"""
+        w = what.strip()
+        if force in (None, "set") and w.lower() in sby:
+            s = sby[w.lower()]
+            return "set", dict(set=s["name"], groups=s["groups"], set_auto=s.get("auto"), set_auto_drops=s.get("auto_drops")), \
+                ("set %r names groups there are not: %s" % (s["name"], ", ".join(s["missing"])) if s.get("missing") else None)
+        if force in (None, "groups"):
+            parts = [x.strip() for x in w.split("+") if x.strip()]
+            known = [p for p in parts if p.lower() in gby]
+            if parts and len(known) == len(parts):
+                return "groups", dict(groups=[gby[p.lower()] for p in parts]), None
+            if force == "groups" or (len(parts) > 1 and known):
+                return "unknown", {}, "%s: no group called %s" % (where, ", ".join(repr(p) for p in parts if p.lower() not in gby))
+        if force in (None, "preset"):
+            hit, how = _match_presets(w, presets)
+            if hit:
+                if len(hit) > 1 and how != "glob":
+                    notes.append("%s: %r is part of %d preset names (%s), so it plays one of them at random; put a * in it "
+                                 "to say that is what you meant" % (where, w, len(hit), ", ".join(hit[:4]) + (", ..." if len(hit) > 4 else "")))
+                return "preset", dict(presets=[presets[n] for n in hit], preset_names=hit), None
+        if force == "set":
+            return "unknown", {}, "%s: no named set called %r (mixer_sets.txt)" % (where, w)
+        if force == "preset":
+            return "unknown", {}, "%s: no preset called %r" % (where, w)
+        return "unknown", {}, "%s: no named set, group or preset called %r" % (where, w)
+
+    for ln, raw in enumerate(text.split("\n"), 1):
+        line = raw.rstrip("\r")
+        body = line.split("#", 1)[0].rstrip()
+        if not body.strip():
+            continue
+        hm = re.match(r"^([^\s:][^:]*):(\s|$)", body)       # "Warm-up:" (a time like 1:30 has no space after the colon)
+        if hm and not re.match(r"^\s*(set|groups|preset)\s*=", body, re.I):
+            name, opts = hm.group(1).strip(), body[hm.end():].strip()
+            where = "playlist %r (line %d)" % (name, ln)
+            then = dict(kind="loop", name=None)
+            m = re.search(r"\bthen\s+(.+)$", opts, re.I)
+            if m:
+                v = m.group(1).strip()
+                then = dict(kind="loop", name=None) if v.lower() in ("loop", "again", "repeat") else \
+                    dict(kind="stop", name=None) if v.lower() in ("stop", "end") else dict(kind="playlist", name=v)
+                opts = opts[:m.start()].strip()
+            rule = parse_rule(opts) if opts else dict(seconds=None, drops=None)
+            if rule is None:
+                problems.append("%s: %r is not a rule (e.g. 4 min, 90 s, 8 drops, until next, then stop)" % (where, opts))
+                rule = dict(seconds=None, drops=None)
+            if any(p["name"].lower() == name.lower() for p in playlists):
+                problems.append("%s: there is already a playlist of that name" % where)
+            cur = dict(name=name, line=ln, text=line, end_line=ln, rule=rule, rule_text=rule_text(rule), then=then,
+                       indent="    ", entries=[])
+            playlists.append(cur)
+            continue
+        if cur is None:
+            problems.append("mixer_playlists.txt line %d: an entry before any playlist name (a line like 'Warm-up:')" % ln)
+            continue
+        where = "%s line %d" % (cur["name"], ln)
+        indent = re.match(r"^\s*", body).group(0)
+        if not cur["entries"] and indent:
+            cur["indent"] = indent
+        auto = None
+        m = re.search(r"(^|\s)auto\s*=\s*(\S+)", body, re.I)
+        stripped = body
+        if m:
+            auto = parse_auto(m.group(2))
+            if auto is None:
+                problems.append("%s: auto= wants seconds, off, drop or 2drops" % where)
+            stripped = body[:m.start()] + " " * (m.end() - m.start()) + body[m.end():]
+        force = None
+        fm = re.match(r"^\s*(set|groups|preset)\s*=\s*", stripped, re.I)
+        what, rule, col = _split_rule(stripped[fm.end():] if fm else stripped)
+        if fm:
+            force = fm.group(1).lower()
+            col = col + fm.end() if col >= 0 else -1
+        kind, fields, problem = resolve(what, force, where)
+        if kind == "unknown" and rule is not None:          # "Set 2 drops": the whole line may be the name
+            k2, f2, p2 = resolve((stripped[fm.end():] if fm else stripped).strip(), force, where)
+            if k2 != "unknown":
+                what, rule, col, kind, fields, problem = (stripped[fm.end():] if fm else stripped).strip(), None, -1, k2, f2, p2
+        own = rule is not None
+        rule = rule or cur["rule"]
+        if problem:
+            problems.append(problem)
+        # the line without its rule (and comment), for the app to put a new rule on: an auto= after the rule moves before it
+        keep = (body[:col] if own else body).rstrip()
+        if own and m and m.start() >= col:
+            keep += "  " + body[m.start():m.end()].strip()
+        e = dict(line=ln, text=line, what=what, kind=kind, label=what, rule=rule, own_rule=own, rule_text=rule_text(rule),
+                 rule_col=col if own else -1, body=keep, auto=None, auto_drops=None, has_auto=False,
+                 problem=problem, set=None, groups=[], presets=[], preset_names=[])
+        e.update(fields)
+        if kind == "set" and (fields.get("set_auto") is not None or fields.get("set_auto_drops") is not None):
+            e.update(has_auto=True, auto=fields.get("set_auto"), auto_drops=fields.get("set_auto_drops"))
+        if auto is not None:                                # the entry's own auto= wins over its set's
+            e.update(has_auto=True, auto=auto[0], auto_drops=auto[1])
+        e.pop("set_auto", None)
+        e.pop("set_auto_drops", None)
+        if kind == "preset" and len(e["preset_names"]) == 1:
+            e["label"] = e["preset_names"][0]
+        cur["entries"].append(e)
+        cur["end_line"] = ln
+    names = {p["name"].lower(): p["name"] for p in playlists}
+    for p in playlists:
+        if p["then"]["kind"] == "playlist":
+            if p["then"]["name"].lower() in names:
+                p["then"]["name"] = names[p["then"]["name"].lower()]
+            else:
+                problems.append("playlist %r: then %r: there is no playlist of that name (it loops instead)" % (p["name"], p["then"]["name"]))
+                p["then"] = dict(kind="loop", name=None)
+        if not p["entries"]:
+            notes.append("playlist %r has no entries yet" % p["name"])
+    return playlists, problems, notes
+
+
+def load_playlists(presets_dir=None):
+    """(playlists, problems, notes) from mixer_playlists.txt (a missing file = none), against the groups, the named
+    sets and the presets in presets_dir (default: the pack's)."""
+    groups, sets, _ = load_groups()
+    text = open(PLAYLISTS_FILE, encoding="utf-8").read() if os.path.exists(PLAYLISTS_FILE) else ""
+    return parse_playlists(text, groups, sets, preset_names(presets_dir or PRESETS_DIR))
+
+
+def playlists_json(presets_dir=None):
+    import json
+    playlists, problems, notes = load_playlists(presets_dir)
+    return json.dumps(dict(format=1, playlists_file=PLAYLISTS_FILE, presets_dir=os.path.abspath(presets_dir or PRESETS_DIR),
+                           playlists=playlists, problems=problems, notes=notes), indent=1) + "\n"
+
+
 if __name__ == "__main__":
     import sys
     a = sys.argv[1:]
@@ -938,6 +1206,9 @@ if __name__ == "__main__":
         print("OK: %d lab presets, at most %d (warp) and %d (comp) of %d texture units" % (len(labs), w, c, SAMPLER_BUDGET))
     elif a[:1] == ["--groups-json"]:   # mixer_groups.txt and mixer_sets.txt, resolved against the parts, as JSON
         sys.stdout.write(groups_json())
+    elif a[:1] == ["--playlists-json"]:  # mixer_playlists.txt, resolved against the sets, groups and presets, as JSON
+        d = a[a.index("--presets") + 1] if "--presets" in a[:-1] else None
+        sys.stdout.write(playlists_json(d))
     elif a[:1] == ["--group-presets"]: # one preset per group (or the named ones), into BOG_OUT or "Mixer groups"
         for p in group_presets(a[1:] or None):
             print(p)

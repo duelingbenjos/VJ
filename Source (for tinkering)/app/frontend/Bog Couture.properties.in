@@ -129,17 +129,23 @@ bogCouture.hudOpacity = 0.80
 bogCouture.hudCompact = false
 bogCouture.hudLines = preset source motion geoms look posts auto lock audio
 
-# The toasts (key T): one quiet line for each key pressed in the lab, fading after about 1.5 s. Where (0..1 across
+# The toasts (key T): one quiet line for each key pressed in the lab, fading after about 1.5 s (toastSeconds). Where (0..1 across
 # and down; past the middle across it lines up on its right end), how big, how see-through.
 bogCouture.toasts = true
 bogCouture.toastX = 0.03
 bogCouture.toastY = 0.93
 bogCouture.toastScale = 1.0
 bogCouture.toastOpacity = 0.85
+# How long a toast stays, in seconds (its fade included)
+bogCouture.toastSeconds = 1.6
 
 # The Mixer Lab (key Tab): start in it, and how often auto-cycle (key C) picks a new combination, in seconds
 bogCouture.labOnStart = false
 bogCouture.autoSeconds = 8
+
+# Auto-cycle on the drop instead: 0 = every autoSeconds, 1 = on every drop, 2 = every second drop, and so on
+# (Shift+C in the lab goes round 0, 1, 2, 4; a named set's auto=drop or auto=2drops wins while it is on)
+bogCouture.autoDrops = 0
 
 # Auto-cycle picks only from the groups that are on (the set), when any are (R always does)
 bogCouture.autoUsesSet = true
@@ -151,7 +157,8 @@ bogCouture.warmLab = false
 # Where the lab presets are made (mixer.py --lab-all, again whenever mixer.py or mixer_parts/*.py change)
 bogCouture.labDir = ~/Library/Caches/Bog Couture/Mixer Lab
 
-# Where mixer.py is, and the Python that runs it. "Return" in the lab saves to saved_mixes.txt next to mixer.py.
+# Where mixer.py is, and the Python that runs it. "Return" in the lab saves to saved_mixes.txt next to mixer.py; the
+# groups (mixer_groups.txt), named sets (mixer_sets.txt) and playlists (mixer_playlists.txt) are next to it too.
 bogCouture.mixer = @PACK@/Source (for tinkering)/mixer.py
 bogCouture.python = /usr/bin/python3
 
