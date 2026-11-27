@@ -2,14 +2,13 @@
 or torn on the way to the screen (GEOMS, called folds in the app) and finished (POSTS). All of them run in the comp
 shader, so every one works over every source and motion.
 
-Rules these parts keep (see mixer.py):
-  - only the shared q-variables: q1 kick, q2 beat count, q9 capped strobe, q10 strobe count, q11 clock, q12 seed,
-    q19/q20 snare, q21 hats, q22 energy, q23/q24 drop, q30 strobes since the drop. No per-frame code of their own.
+These keep THE PART CONTRACT at the top of mixer.py, and also:
   - at most one texture each (words5, words9, words10 or tvwords), and the noise_lq the pack's finish already uses
-  - every local starts with x + two letters + _ (the part's own), every helper with scr_, so any mix of parts can
-    share one scene block
+  - helpers start with scr_; locals keep their old prefix (x + two letters + _), no longer needed now that every part
+    has its own block, but harmless. The drop window is mixer.py's mx_dropwin(4.0) (RW below), the kick lurch mx_kicks()
   - posts never need a fold: where a post goes with a fold (TV bezels with TV wall, CRT tube with CRT curve,
-    FF bars with FF search) both work out the same geometry from the screen position, so each also works alone
+    FF bars with FF search) both work out the same geometry from the screen position (u0 for the TV wall, the scene's
+    position before any fold), so each also works alone
   - no part is only a colour remap (palettes are their own slot): the looks bring structure, the posts overlays
   - text only from existing sheets: PLAY / REWIND (words5, as in 84 Rewind), REC (words9), FF (tvwords, as in 103
     Fast Forward) and LIVE FROM THE BROWN MOUNTAIN (words10, also an approved slogan)
@@ -132,8 +131,9 @@ float scr_screen(float2 b)
 }
 NEED_DEPS = {}
 
-# The drop window shared by the tape parts: the first four capped flashes after a drop (84 Rewind's REWIND)
-RW = "step(q30, 3.5)"
+# The drop window shared by the tape parts: the first four capped flashes after a drop (84 Rewind's REWIND), from
+# mixer.py's shared mx_dropwin
+RW = "mx_dropwin(4.0)"
 
 # ---------------------------------------------------------------- GEOMS (folds): change u
 GEOMS = {
@@ -141,7 +141,7 @@ GEOMS = {
     # spirals back into itself, rolls up the screen in jumps, and tears sideways in bands, worst in three bars
     # rolling up; on every sixteenth snare a short scratch back.
     "rewind": dict(label="REWIND tear", about="the drop rewinds the tape: the picture spirals back, rolls up and tears in bands (scratch on every 16th snare)",
-                   origin="84 Rewind, 103 Fast Forward", needs=["hash", "rot"], code="""    float xrw_d = """ + RW + """;
+                   origin="84 Rewind, 103 Fast Forward", needs=["hash", "rot", "mx_dropwin"], code="""    float xrw_d = """ + RW + """;
     float xrw_k = max(xrw_d, 0.6 * step(frac(q20 / 16.0 + 0.001), 0.04) * step(0.05, q19));
     float xrw_up = smoothstep(0.05, 0.0, abs(frac(uv.y + q11 * 1.7) - 0.5)) + smoothstep(0.05, 0.0, abs(frac(uv.y + q11 * 1.7 + 0.33) - 0.5)) + smoothstep(0.04, 0.0, abs(frac(uv.y + q11 * 1.7 + 0.66) - 0.5));
     float xrw_bd = floor(uv.y * 6.0 + frac(q11 * 0.7) * 6.0);
@@ -187,11 +187,11 @@ GEOMS = {
     # mirrored out across the verges, swinging left and right, surging on with every kick; above it the picture
     # stands on the horizon like the sunset.
     "road": dict(label="N17 road", about="the night drive: the picture laid out as the road rushing at you, surging on each kick, standing on the horizon like the sun",
-                 origin="44 N17 Night Drive", needs=[], code="""    float2 xrd_c = (u - float2(0.5, 0.5)) * aspect.xy;
+                 origin="44 N17 Night Drive", needs=["mx_kicks"], code="""    float2 xrd_c = (u - float2(0.5, 0.5)) * aspect.xy;
     float xrd_bd = 0.10 * sin(q11 * 0.21) + 0.05 * sin(q11 * 0.53);
     float xrd_gy = max(xrd_c.y + 0.03, 0.006);
     float xrd_t = (xrd_c.x + xrd_bd * 0.6 * (1.0 - saturate(xrd_gy * 5.0))) / xrd_gy * 0.5 + 0.5;
-    float2 xrd_r = float2(1.0 - abs(frac(xrd_t * 0.5) * 2.0 - 1.0), frac((0.09 / xrd_gy + q11 * 0.5 + (q2 - q1) * 0.15) * 0.35));
+    float2 xrd_r = float2(1.0 - abs(frac(xrd_t * 0.5) * 2.0 - 1.0), frac((0.09 / xrd_gy + q11 * 0.5 + mx_kicks() * 0.15) * 0.35));
     float2 xrd_s = float2(0.5 + (xrd_c.x + xrd_bd * 0.6) / 0.52, 0.85 * (xrd_c.y + 0.28) / 0.25);
     u = lerp(float2(frac(xrd_s.x), xrd_s.y), xrd_r, step(-0.03, xrd_c.y));
 """),
@@ -200,7 +200,7 @@ GEOMS = {
     # same for four flashes after a drop. Alternate screens bump on the kick. Worked out from u, so a fold before it
     # (the tape's tear, say) tears the whole wall.
     "tvwall": dict(label="TV wall", about="the picture on a wall of TVs (12, 1+3 or 2+4), each its own close-up, slide or rolling hold; pair with TV bezels",
-                   origin="54 Errortext Wall, 119 Newsroom", needs=["scr_wall", "hash"], code="""    float4 xtw_w = scr_wall(u);
+                   origin="54 Errortext Wall, 119 Newsroom", needs=["scr_wall", "hash", "mx_dropwin"], code="""    float4 xtw_w = scr_wall(u);
     float2 xtw_id = xtw_w.zw;
     float xtw_v = floor(bc_hash(xtw_id + float2(floor(q10 / 8.0), 3.0)) * 3.99) * (1.0 - """ + RW + """);
     float2 xtw_q = float2(0.5 + (xtw_w.x - 0.5) * 0.75, xtw_w.y);
@@ -216,7 +216,7 @@ GEOMS = {
     # 93 Wake.exe / 92 Bogamp: a broken video file. On a drop, half the picture's blocks are dragged off along their
     # own motion, smearing, and whole rows of blocks slip; a few blocks on every snare.
     "blockshift": dict(label="block shift", about="datamosh: blocks of the picture dragged and smeared along their own motion, half of them on a drop, a few per snare",
-                       origin="93 Wake.exe, 92 Bogamp", needs=["hash"], code="""    float xbs_d = """ + RW + """;
+                       origin="93 Wake.exe, 92 Bogamp", needs=["hash", "mx_dropwin"], code="""    float xbs_d = """ + RW + """;
     float2 xbs_g = uv * float2(24.0, 14.0);
     float2 xbs_b = floor(xbs_g);
     float xbs_e = floor(q11 * 6.0);
@@ -230,17 +230,17 @@ GEOMS = {
     # picture at its own size, off the middle, and never jumps to a new slice: magnified, a bright middle filled the
     # screen, and a stepped re-deal on the eighth flash added a 30-45% swing (2 flashes/s on the puca, measured).
     "stompkal": dict(label="Gabba stomp", about="six-way kaleidoscope stomping round half a segment on every kick, the folded slice wandering slowly",
-                     origin="124 Gabba Kaleidoscope, 20 Gabba Gaeilge", needs=[], code="""    float2 xsk_c = (u - float2(0.5, 0.5)) * aspect.xy;
+                     origin="124 Gabba Kaleidoscope, 20 Gabba Gaeilge", needs=["mx_kicks"], code="""    float2 xsk_c = (u - float2(0.5, 0.5)) * aspect.xy;
     float xsk_r = length(xsk_c);
-    float xsk_a = atan2(xsk_c.y, xsk_c.x) + (q2 - q1) * 0.5235988;
+    float xsk_a = atan2(xsk_c.y, xsk_c.x) + mx_kicks() * 0.5235988;
     xsk_a = abs(xsk_a - 1.0471976 * floor(xsk_a / 1.0471976) - 0.5235988) + q11 * 0.05 + q12 * 7.0;
     u = (float2(cos(xsk_a), sin(xsk_a)) * xsk_r + float2(0.10 * sin(q11 * 0.23), 0.06 * cos(q11 * 0.19))) / aspect.xy + float2(0.5, 0.5);
 """),
     # 124 Gabba Kaleidoscope, the second scene: three ways, twisted into a spiral and pouring outward.
     "spiralkal": dict(label="Gabba spiral", about="three-way kaleidoscope twisted into a spiral, pouring outward, kicked round",
-                      origin="124 Gabba Kaleidoscope", needs=[], code="""    float2 xsl_c = (u - float2(0.5, 0.5)) * aspect.xy;
+                      origin="124 Gabba Kaleidoscope", needs=["mx_kicks"], code="""    float2 xsl_c = (u - float2(0.5, 0.5)) * aspect.xy;
     float xsl_lr = log(length(xsl_c) + 0.0001);
-    float xsl_a = atan2(xsl_c.y, xsl_c.x) + xsl_lr * 1.6 + q11 * 0.25 + (q2 - q1) * 0.35;
+    float xsl_a = atan2(xsl_c.y, xsl_c.x) + xsl_lr * 1.6 + q11 * 0.25 + mx_kicks() * 0.35;
     xsl_a = abs(xsl_a - 2.0943951 * floor(xsl_a / 2.0943951) - 1.0471976);
     float xsl_rr = abs(frac(xsl_lr * 0.55 - q11 * 0.22) * 2.0 - 1.0);
     u = (float2(cos(xsl_a), sin(xsl_a)) * (0.03 + 0.30 * xsl_rr)) / aspect.xy + float2(0.5, 0.5);
@@ -429,7 +429,7 @@ POSTS = {
     # noise along the bottom. For four flashes after a drop: REWIND blinking, the counter running back, noise bars
     # rolling up the picture.
     "osd": dict(label="tape OSD", about="the VCR display: PLAY and the counter, noise along the bottom; on the drop REWIND blinks, the counter runs back, bars roll up",
-                origin="84 Rewind, 103 Fast Forward", needs=["words5", "scr_seg", "scr_osd", "hash"], code="""    float xos_rw = """ + RW + """;
+                origin="84 Rewind, 103 Fast Forward", needs=["words5", "scr_seg", "scr_osd", "hash", "mx_dropwin"], code="""    float xos_rw = """ + RW + """;
     float2 xos_c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float xos_vl = floor(uv.y * 135.0);
     float xos_nz = bc_hash(float2(floor(uv.x * 220.0), xos_vl) + float2(floor(q11 * 60.0), 0.0));
@@ -502,7 +502,7 @@ POSTS = {
     # MOUNTAIN in gold, a red tab with the tally lit on the kick, the time; the same line ticking along the bottom.
     # For four flashes after a drop the band goes red.
     "newsstrap": dict(label="news strap", about="the news strap: LIVE FROM THE BROWN MOUNTAIN in gold on navy, a tally on the kick, the time, a ticker; red after a drop",
-                      origin="89 Breaking Beat, 119 Newsroom", needs=["words10", "scr_seg"], code="""    float2 xns_c = (uv - float2(0.5, 0.5)) * aspect.xy;
+                      origin="89 Breaking Beat, 119 Newsroom", needs=["words10", "scr_seg", "mx_dropwin"], code="""    float2 xns_c = (uv - float2(0.5, 0.5)) * aspect.xy;
     float xns_br = """ + RW + """;
     float3 xns_gd = float3(1.0, 0.82, 0.30);
     float xns_in = step(abs(xns_c.x), 0.44) * step(abs(xns_c.y - 0.175), 0.028);
@@ -520,10 +520,11 @@ POSTS = {
 """),
     # 54 Errortext Wall: the bezels of the wall of televisions (they line up with the TV wall fold), each screen
     # darker at its corners, one or two losing the signal to static on the snare. On its own: one picture across the
-    # whole wall, as in 119 Newsroom. The wall is worked out where the fold sees it: the screen position with the
-    # kick punch that build() and build_lab() put on u (0.05, their default), so bezels and screens stay together.
+    # whole wall, as in 119 Newsroom. The wall is worked out where the fold sees it: u0, the screen with the kick
+    # punch, before any fold (the TV wall fold works from the same u0 when it is the first fold), so bezels and screens
+    # stay together.
     "tvbezels": dict(label="TV bezels", about="the bezels of a wall of TVs, each screen dark at its corners, static on a snare; goes with TV wall, or alone: one picture across the wall",
-                     origin="54 Errortext Wall, 119 Newsroom", needs=["scr_wall", "hash"], code="""    float4 xtb_w = scr_wall((uv - float2(0.5, 0.5)) / (1.0 + 0.05 * q1) + float2(0.5, 0.5));
+                     origin="54 Errortext Wall, 119 Newsroom", needs=["scr_wall", "hash", "mx_dropwin"], code="""    float4 xtb_w = scr_wall(u0);
     float2 xtb_e = abs(xtb_w.xy - float2(0.5, 0.5)) * 2.0;
     float xtb_in = step(length(max(xtb_e - float2(0.88, 0.86), float2(0.0, 0.0))) / 0.13, 1.0) * step(xtb_e.x, 1.0) * step(xtb_e.y, 1.0);
     float xtb_sn = bc_hash(floor(xtb_w.xy * float2(120.0, 90.0)) + float2(floor(q11 * 60.0), xtb_w.z * 3.0 + xtb_w.w));
@@ -535,7 +536,7 @@ POSTS = {
     # blocks going wrong: low-bitrate squares, red and blue swapped, crushed further, or a copy of the block above.
     # A few at a time, more on the snare, a third of them for four flashes after a drop.
     "glitch": dict(label="glitch", about="a struggling computer: dithered to a few colours, blocks going wrong (low-res, swapped, repeated), a third of them after a drop",
-                   origin="93 Wake.exe, 92 Bogamp", needs=["hash"], code="""    float2 xgl_g = uv * float2(32.0, 18.0);
+                   origin="93 Wake.exe, 92 Bogamp", needs=["hash", "mx_dropwin"], code="""    float2 xgl_g = uv * float2(32.0, 18.0);
     float2 xgl_b = floor(xgl_g);
     float xgl_e = floor(q11 * 8.0);
     float xgl_on = step(1.0 - (0.03 + 0.30 * """ + RW + """ + 0.08 * step(0.3, q19)), bc_hash(xgl_b + float2(xgl_e, 3.0)));

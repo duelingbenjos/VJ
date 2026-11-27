@@ -2,36 +2,126 @@
 "lets start with 2" - pictures and treatments as separate pieces, so the winners can be cross-pollinated
 without hand-building every combination).
 
-A preset made here is a list of SCENES. Each scene is four choices:
+A preset made here is a list of SCENES. A scene is one part from each slot:
 
     SOURCE   what is drawn: the Puca animals, an Errortext page, a Celtic symbol, the slogan, ...
     MOTION   what happens to the last frame underneath it: nothing, trails, a tunnel, a melt, ...
-    GEOMS    how the finished picture is folded or torn on the way to the screen: kaleidoscope, mirror, tape, ...
+    FOLDS    (GEOMS in the code) how the finished picture is folded or torn on the way to the screen: kaleidoscope,
+             mirror, tape, ... (any number, applied in --list order)
     LOOK     how it is shown: clean, the Causeway LED wall, teletext blocks, the barn cam's night vision, ...
+    PALETTE  a gradient map of the look's brightness: original (none), amber CRT, the Causeway's blues, ...
+    POSTS    overlays and finishes on the finished colour: tape noise, the VCR display, the news strap, ... (any number)
 
-The source and motion run in the warp shader and leave their picture in the feedback buffer; the geoms and the
-look run in the comp shader and read that picture back (as many times as they like, for free). So any source
-works under any treatment, and a fix to a part fixes every preset that uses it.
+The source and motion run in the warp shader and leave their picture in the feedback buffer; the folds, the look, the
+palette and the posts run in the comp shader and read that picture back (as many times as they like, for free). So any
+source works under any treatment, and a fix to a part fixes every preset that uses it.
 
 Scenes change like Vol. 7 (build_presets6.modes): every `every` capped flashes and on every drop, blending over
 0.9 s. Only the scenes on screen are computed (each sits in its own `if`), so a preset of six scenes costs
 no more than one.
 
-Adding a part: put an entry in SOURCES / MOTIONS / GEOMS / LOOKS. Code is plain HLSL using
-    warp parts:  c (centred screen position: x -0.5..0.5 scaled by aspect, y down), s (float3: the source's
-                 picture, set by a SOURCE, read by a MOTION), col (float3: the MOTION's result)
-    comp parts:  u (float2: where on the buffer to read, 0..1; GEOMS change it), col (float3: set by the LOOK)
-and the shared q-variables (build_presets.py header). "needs" names the shared helper code a part calls.
+THE PART CONTRACT (every part, here and in mixer_parts/*.py, keeps it; mixer.py checks what it can when it loads)
+A part is a dict: code (HLSL statements, indented four spaces) and needs (keys of NEEDS, the helper code it calls),
+and as needed exports, requires, label, about, origin (below). Per slot, what it reads and what it sets:
+    SOURCE   warp  reads c (float2: the screen, centred: x -0.5..0.5 across, y down, about -0.28..0.28; one unit is
+                   the full width) and sets s (float3: its picture, starts black). Sits on black or near black, so the
+                   motions and looks have room to stack on it.
+    MOTION   warp  reads s, c, uv and sampler_main (the last frame) and sets col (float3). "none" is col = s. Never
+                   gains above 1: keep max(s, the faded last frame), or move towards s, so a dark source stays dark;
+                   fade with mx_fade / mx_to (8-bit safe, below), not a plain multiply.
+    FOLD     comp  CHANGES u (float2: where on the buffer the look reads, 0..1; starts as u0). The lab runs every fold
+                   that is on, in --list order, each on the u the one before left, so a fold works from u and never
+                   starts again from uv (screen-space effects, a band or a block grid, may read uv; the new u must come
+                   from the old one). A fold may also multiply bright (float, starts 1): the look's colour is
+                   multiplied by it before the palette, so a tunnel can fade its far end.
+    LOOK     comp  reads u, sampler_main, GetBlur1 / GetBlur2 and sets col (float3, starts black).
+    PALETTE  comp  data, not code (PALETTES, below): recolours col after the look.
+    POST     comp  reads and changes col (an overlay or a finish). Screen-space overlays work from uv; one that must
+                   line up with a fold (TV bezels with the TV wall) works from u0 (float2: the screen with the kick
+                   punch, before any fold), as the fold does.
+Every part may read the q-variables listed below (and texsize, aspect, sampler_main, GetBlur1/2, sampler_noise_lq).
+No part assigns c, uv or u0; a source never sets col, a fold never sets col, a post never sets u.
+
+SCOPING AND EXPORTS. The mixer puts every part in its own { } block, in the Mix presets and in the lab alike, so a
+part's locals are its own and two parts may use the same names (the old per-part prefixes, xrw_, gk_, ..., are no
+longer needed, though harmless). A part must not declare a local named c, s, col, u, u0, bright, acc, vc or ret (it
+would hide the scene's own). The one way for a part to hand values to another is EXPORTS:
+    exports   code that runs in the scene's own scope just before the part's block, declaring the values to share
+              (e.g. the tape fold exports tape_drop.TAPE_UV: tuv, tdr, ttrk, tvl, tskew, which the tape post reads).
+              A part that reads another's exports lists it in requires, e.g. requires=dict(geoms=["tape"]): the app,
+              pick() and the groups then turn that part on with it, and build() refuses a scene without it.
+              In the lab, exports run every frame whether their part is on or off (so the reader compiles either
+              way), at the place the part runs: keep them cheap, and never let them change s, col or u.
+Exported names are global to the scene: two parts may not export the same name.
+
+HELPERS (NEEDS). Code outside shader_body: functions and sampler declarations, shared by key. A shader gets each key
+it needs once, its NEED_DEPS first (followed all the way down). The code is also merged piece by piece by content: a
+function or sampler declaration that two keys both hold (a builder's helpers taken verbatim, the same sheet registered
+twice) is put in once. Two different functions of one name are an error. Helper names are global to the shader:
+prefix your own (pic_, scr_, ...). The shared helpers, for any part:
+    rot, hash, hsv    bc_rot(p, a), bc_hash(p), bc_hsv(h, s, v)
+    mx_kicks          mx_kicks(): the kick count, eased (q2 - q1: it steps on by one over each kick, a lurch per kick
+                      without per-frame code); mx_snares() the same for the snare (q20 - q19)
+    mx_dropwin        mx_dropwin(n): 1 for the first n capped flashes after a drop (4: the drop and the three after)
+    mx_since          mx_since_flash(), mx_since_kick(), mx_since_snare(): seconds since the last capped flash, kick,
+                      snare, worked back from how far its envelope has decayed (each falls by a fixed factor a frame)
+    mx_to, mx_fade    mx_to(p, t, k): p moved towards t by k; mx_fade(p, d): p faded by d. Both always move by at least
+                      about 1/255, so slow fades and dim trails do not stall in the 8-bit feedback buffer
+    mx_prev           mx_prev(p): the last frame at a centred position, black off the screen instead of wrapping
+
+TEXTURES. A shader may use 16 texture units (sampler budget, below). A source may use at most two sheets of its own
+(bc_ sheets: the lab packs up to eight sources and every motion into one warp shader), a fold, look or post at most
+one (they all share the lab's comp shader). main, the blurs and noise_lq are the engine's.
+
+THE FLASH RULE. At most two full-screen flashes a second, as mactest/flash.sh measures them (a swing of 10% of white in
+the whole screen's mean brightness). Only the capped channel (q9, q10, and the drop) may change the brightness of a
+large area; the kick (q1), snare (q19) and hats (q21) drive small things only. Every Mix and lab preset also gets the
+pack's reaction layer (build_presets.HM_REACT), whose capped pop lifts the whole picture by up to 30% on each capped
+flash: on a picture whose mean brightness is above about 12% of white (in linear light, as flash.sh counts it) that pop
+alone is a flash, so twice a second. Feedback adds brightness (max() of a picture and its copies) and magnifies, so a
+motion or fold must not pile up bright copies: keep trails and tunnel copies dim (trails and tunnel cap theirs at 0.55
+and 0.5) and do not magnify a bright middle over the screen. 27 Nov: with q9 zeroed, kells under tunnel went from 41
+swings in 18 s to 3. Measure a part that adds feedback or magnifies on the rig with bright sources (errortext, kells,
+gabba). A palette never raises brightness (check_palette).
+
+THE Q-VARIABLES. FRAME (build_presets.py) sets these every frame; they are the only ones a part may read:
+    q1   kick envelope: 1 on a kick that owns the capped flash (0.55 on one inside its 0.5 s window), x0.80 a frame
+    q2   kick count                                    q7   1 on the frame of a kick, else 0
+    q3   bass, smoothed (about 1: projectM measures every level against its own 4 s average)
+    q4   travel: a clock that runs faster with the bass (0.15 + 0.55 x bass a second)
+    q5   a random 0..1, new on each kick               q6   treble, attenuated (about 1)
+    q8   bass, attenuated (about 1)                    q26  mids, attenuated (about 1)
+    q9   the capped strobe envelope: 1 on each capped flash (kicks, drops and lone snares, never two within 0.5 s),
+         x0.70 a frame                                 q10  capped flash count
+    q11  the clock in seconds (the builders put it in place of time; it starts at a random 0..100)
+    q12  this visit's random seed, 0..1
+    q19  snare envelope (1 on a snare, x0.76 a frame)  q20  snare count       q27  a random 0..1, new on each snare
+    q21  hat envelope (1 on a hat, x0.66 a frame)      q28  hat count
+    q22  energy: 1 while the tune runs, towards 0.12 in a breakdown
+    q23  drop envelope (1 on a drop, halving every 0.8 s)                    q24  drop count
+    q25  rush: 0 on a plain backbeat, towards 1 in a snare roll or a riser
+    q29  tops: how present the highs are (1 with hats going, towards 0 when the tune is filtered down)
+    q30  capped flashes since the last drop (0 from the drop to the next flash; 100 and up before the first drop)
+    (the envelopes are per frame at 60 fps; FRAME scales them to the real frame rate)
+q13-q18, q31 and q32 are not for parts (mixer.py refuses a part that reads one). In the Mix presets build() uses q14
+(the scene), q15 (the scene before) and q16 (the eased mix between them: build_presets6.modes). In the lab they carry
+the app's choices (LAB_FRAME): q31 = bcx2 the source, q32 = bcx3 the motion, q13 = bcx4 the look, q17 = bcx5 folds
+1-24 and q14 = bcx9 folds 25-48 (a bit each), q18 = bcx6 posts 1-24 and q15 = bcx10 posts 25-48, q16 = bcx8 the
+palette; bcx7 fires the drop, bcx1 is 1 while the lab is on.
+
+Adding a part: put an entry in a mixer_parts/*.py file (see _load_parts below and mixer_parts/_example.txt), or in
+SOURCES / MOTIONS / GEOMS / LOOKS / POSTS / PALETTES here. Then run --lab-check (texture budget and the lint), build it
+into a test preset (--emit), and measure it on the rig (mactest: compilecheck.sh, check.sh, flash.sh).
 
 Run:  python3 mixer.py                 builds every preset in MIXES into the pack
       python3 mixer.py "Mix Grid"      builds the grid presets (one per source, a scene per look) for contact sheets
       python3 mixer.py --list          the parts, a line per slot (--list-json: with label, about, origin, requires)
       python3 mixer.py --lab-all DIR   the Mixer Lab as several presets plus lab.json (what Bog Couture.app uses)
-      python3 mixer.py --lab-check     fails if a lab preset would use more texture units than the GPU has
+      python3 mixer.py --lab-check     fails if a lab preset would use more texture units than the GPU has, or fails
+                                       the lint (render.py's rules)
       python3 mixer.py --groups-json   mixer_groups.txt and mixer_sets.txt, resolved against the parts
       python3 mixer.py --playlists-json [--presets DIR]   mixer_playlists.txt, resolved against the sets and presets
       python3 mixer.py --group-presets one preset per group, into "Mixer groups" (or BOG_OUT)
-More parts go in mixer_parts/*.py (see _load_parts below and mixer_parts/_example.txt).
 """
 import os
 import re
@@ -43,19 +133,118 @@ from build_presets6 import modes, MODEW, C0
 from photo_beasts import H_BEAST
 from tape_drop import H_TAPE, TAPE_UV, TAPE_POST, NIGHT_GRADE
 
+
+# ---------------------------------------------------------------- helper code: pieces, merged by content
+def _pieces(text):
+    """Helper code split into its top-level pieces (a sampler declaration, a function, ...), each ending with a newline."""
+    out, cur, depth = [], [], 0
+    for line in text.replace("\r\n", "\n").split("\n"):
+        if not cur and not line.strip():
+            continue
+        cur.append(line.rstrip())
+        depth += line.count("{") - line.count("}")
+        if depth == 0 and line.rstrip().endswith((";", "}")):
+            out.append("\n".join(cur) + "\n")
+            cur = []
+    if cur or depth:
+        raise SystemExit("helper code that does not end in a whole declaration:\n" + "\n".join(cur))
+    return out
+
+
+_SAMPLER = re.compile(r"^\s*sampler\s+(\w+)\s*;\s*$")
+_FUNC = re.compile(r"^\s*(?:\w+\s+)+?(\w+)\s*\(")
+
+
+def _piece_key(p):
+    """(what it defines, the text that counts as its content): a sampler by its name, anything else by its text."""
+    lines = [l for l in p.split("\n") if l.strip() and not l.strip().startswith("//")]
+    m = _SAMPLER.match(lines[0]) if len(lines) == 1 else None
+    if m:
+        return m.group(1), "sampler %s;\n" % m.group(1)
+    m = _FUNC.match(lines[0]) if lines else None
+    return (m.group(1) if m else None), "\n".join(lines) + "\n"
+
+
 # ---------------------------------------------------------------- shared helper code, included once each
+# the photographed animals (photo_beasts.H_BEAST) in two: the animals' tones and outlines, and the things sheet
+# (the dolmens and portal tomb), so the animal sources do not pay a texture unit for a sheet only "murmur" reads
+_BEAST = _pieces(H_BEAST)
+_THINGS = [p for p in _BEAST if "beast_things" in p or "bc_bthing" in p]
+assert len(_THINGS) == 2 and len(_BEAST) > 4
+# the mixer's Errortext page: H_TTX without the teletext FLASH blink. bc_page hides every pixel at or below 0.9
+# brightness on odd capped flashes, meant for the page's flashing text (drawn at 0.78). Bog Couture.app (libprojectM
+# 4.1.8) magnifies the pc_ sheet with linear filtering, so the edges of all the text fall in that band too: on every
+# other capped flash the page showed as fragments (seen on the rig 27 Nov; Steam's 4.1.0 samples it point by point,
+# and there only the flashing text blinks), and the feedback motions spread that swing over the screen. The pack's
+# own Errortext presets keep the blink (they import H_TTX itself).
+TTX_BLINK = " * (1.0 - step(mx, 0.9) * step(0.5, frac(q10 * 0.5)))"
+assert H_TTX.count(TTX_BLINK) == 1
+
 NEEDS = {
     "rot": H_ROT,
     "hash": H_HASH,
     "hsv": H_HSV,
-    "beast": H_BEAST,
-    "ttx": H_TTX[len(H_HASH):],          # H_TTX carries its own copy of H_HASH; "ttx" always pulls in "hash" first
+    "beast": "".join(p for p in _BEAST if p not in _THINGS),    # bc_bsdf, bc_btone, bc_bprint (2 sheets)
+    "bthing": "".join(_THINGS),                                 # bc_bthing (1 sheet)
+    "ttx": H_TTX.replace(TTX_BLINK, ""),                        # bc_page (and its own bc_hash, merged with "hash")
     "celtic": sdf_fn("celtic"),
     "slogans": H_SLOGANS,
     "tape": H_TAPE,
+    # ---- shared helpers for parts (see THE PART CONTRACT above)
+    "mx_kicks": """float mx_kicks()
+{
+    return q2 - q1;
 }
-NEED_DEPS = {"ttx": ["hash"]}
-assert H_TTX.startswith(H_HASH)
+float mx_snares()
+{
+    return q20 - q19;
+}
+""",
+    "mx_dropwin": """float mx_dropwin(float n)
+{
+    return step(q30, n - 0.5);
+}
+""",
+    # an envelope e falls as pow(f, 60 t), so t = -ln(e) / k with k = -60 ln f: 0.70 (q9), 0.80 (q1), 0.76 (q19)
+    "mx_since": """float mx_since(float e, float k)
+{
+    return -log(max(e, exp(-69.0))) / k;
+}
+float mx_since_flash()
+{
+    return mx_since(q9, 21.40);
+}
+float mx_since_kick()
+{
+    return mx_since(q1, 13.39);
+}
+float mx_since_snare()
+{
+    return mx_since(q19, 16.47);
+}
+""",
+    # towards t by k, always by at least about 1.5/255: a plain lerp stalls in the 8-bit buffer once close
+    "mx_to": """float3 mx_to(float3 p, float3 t, float k)
+{
+    float3 e = t - p;
+    return p + e * k + clamp(e, float3(-0.006, -0.006, -0.006), float3(0.006, 0.006, 0.006)) * (1.0 - k);
+}
+""",
+    # faded by d and by at least 1/255, so dim trails always die out (p * 0.98 alone stalls below about 25/255)
+    "mx_fade": """float3 mx_fade(float3 p, float d)
+{
+    return max(p * d - float3(0.004, 0.004, 0.004), float3(0.0, 0.0, 0.0));
+}
+""",
+    # the last frame at a centred position (the scene's c units), black outside the screen instead of wrapping
+    "mx_prev": """float3 mx_prev(float2 p)
+{
+    float2 q = p / aspect.xy + float2(0.5, 0.5);
+    return tex2D(sampler_main, q).xyz * step(abs(q.x - 0.5), 0.5) * step(abs(q.y - 0.5), 0.5);
+}
+""",
+}
+NEED_DEPS = {}
 
 # ---------------------------------------------------------------- SOURCES (warp): set float3 s from c
 SOURCES = {
@@ -72,11 +261,14 @@ SOURCES = {
     s += pink * 0.9 * smoothstep(0.07, 0.0, abs(pd - 0.47));
     s += pink.zxy * q1 * smoothstep(0.012, 0.0, abs(length(c) - 0.55 * (1.0 - q1)));
 """),
-    # an Errortext page filling the screen; a new page on each drop
+    # an Errortext page filling the screen; a new page on each drop. No FLASH blink (see NEEDS["ttx"]): instead the
+    # header bar lights blue behind its text for a moment on each capped flash (4% of the screen, so never a flash)
     "errortext": dict(label="Errortext page", about="a teletext page filling the screen, a new page on each drop",
                       origin="53 Errortext P100", needs=["ttx"], code="""    float epg = floor(q24 + q12 * 6.0);
     epg = epg - 6.0 * floor(epg / 6.0);
-    s = bc_page(float2(c.x * 0.94 + 0.5, c.y / 0.5625 * 0.94 + 0.5), epg, epg, 99.0);
+    float2 ep = float2(c.x * 0.94 + 0.5, c.y / 0.5625 * 0.94 + 0.5);
+    s = bc_page(ep, epg, epg, 99.0);
+    s = lerp(s, float3(0.0, 0.0, 0.8), step(abs(ep.x - 0.5), 0.5) * step(abs(ep.y - 0.02), 0.02) * step(max(s.x, max(s.y, s.z)), 0.5) * q9 * 0.85);
 """),
     # a Celtic symbol (one of the seven), turning, pumping on the kick; a new one every eighth flash
     "celtic": dict(label="Celtic symbol", about="one of seven Celtic symbols, turning and pumping on the kick",
@@ -97,14 +289,24 @@ SOURCES = {
 PREV = "    float3 prev = tex2D(sampler_main, fc / aspect.xy + float2(0.5, 0.5)).xyz;\n"
 MOTIONS = {
     "none": dict(label="none", about="just the source, no feedback", needs=[], code="    col = s;\n"),
-    # the last frame a little smaller and turned, fading: trails behind anything that moves
-    "trails": dict(label="trails", about="the last frame a little smaller and turned, fading: trails", needs=["rot"], code="""    float2 fc = bc_rot(c, 0.006 + 0.02 * q1) * (0.985 - 0.01 * q1);
-""" + PREV + """    col = max(s, prev * 0.88);
+    # the last frame a little smaller and turned, fading: trails behind anything that moves. The trails are ghosts, no
+    # brighter than 0.55, and the kick only nudges the turn and the zoom. The capped strobe's pop (build_presets.HM_REACT)
+    # lifts the whole screen by up to 30% twice a second, so full-bright trails turned it into 2 flashes a second on
+    # bright sources (27 Nov: kells, gabba; trails over kaleido 2-3); with ghost trails 0-1 (kells stays at 2: its own
+    # pop is already at the threshold under "none")
+    "trails": dict(label="trails", about="the last frame a little smaller and turned, fading: ghost trails", needs=["rot"], code="""    float2 fc = bc_rot(c, 0.006 + 0.008 * q1) * (0.985 - 0.004 * q1);
+""" + PREV + """    prev *= min(1.0, 0.55 / max(max(prev.x, prev.y), max(prev.z, 0.001)));
+    col = max(s, prev * 0.88);
 """),
-    # the picture pours away into the middle, turning and shifting colour: a wormhole of copies
-    "tunnel": dict(label="tunnel", about="the picture pours into the middle, turning and shifting colour",
-                   origin="36 Slogan Wormhole", needs=["rot"], code="""    float2 fc = bc_rot(c, 0.03 + 0.03 * q1) * (1.06 + 0.04 * q1 + 0.05 * q23);
-""" + PREV + """    prev = lerp(prev, prev.yzx, 0.08) * 0.94;
+    # the picture pours away into the middle, turning and shifting colour: a wormhole of copies. The copies are no
+    # brighter than 0.5 and nothing wraps in from the far edge (mx_prev), and the kick nudges less: copies at full
+    # brightness filled the screen (45% mean on an Errortext page), and the capped strobe's pop on all that made 2
+    # flashes a second (27 Nov); 0-1 now on errortext, silage and gabba (kells 2, as with trails)
+    "tunnel": dict(label="tunnel", about="the picture pours into the middle in darker copies, turning and shifting colour",
+                   origin="36 Slogan Wormhole", needs=["rot", "mx_prev"], code="""    float2 fc = bc_rot(c, 0.03 + 0.012 * q1) * (1.06 + 0.015 * q1 + 0.05 * q23);
+    float3 prev = mx_prev(fc);
+    prev *= min(1.0, 0.50 / max(max(prev.x, prev.y), max(prev.z, 0.001)));
+    prev = lerp(prev, prev.yzx, 0.08) * 0.94;
     col = max(s, prev);
 """),
     # the last frame dripping down and wobbling: the picture melts
@@ -114,28 +316,39 @@ MOTIONS = {
 """),
 }
 
+
 def _u(code):
     """A shared snippet written for uv, made to read the scene's own u instead."""
     return re.sub(r"\buv\b", "u", code)
 
 
+def _indent(code, n=4):
+    """Code indented n spaces more (blank lines stay blank)."""
+    pad = " " * n
+    return "".join(pad + l + "\n" if l.strip() else "\n" for l in code.rstrip("\n").split("\n"))
+
+
 # ---------------------------------------------------------------- GEOMS (comp): change u, the place the look reads from
 GEOMS = {
-    # folded six ways, the folds turning on the kick and drifting slowly across the picture (so a picture in the
-    # middle fills the screen rather than shrinking to a rosette)
+    # folded six ways, the folds turning a little on the kick and drifting slowly across the picture (so a picture in
+    # the middle fills the screen rather than shrinking to a rosette). It reads the picture at 0.8 of the screen's
+    # size: at 0.42 it magnified a bright middle over the whole screen, and the gabba triskele (yellow for four
+    # flashes after a drop), turning on every kick, changed the whole folded screen at every kick: 4 flashes a second
+    # measured (27 Nov). At 0.6 still 1-3 a run; at 0.8 0-1, trails over it 1
     "kaleido": dict(label="kaleido", about="folded six ways, turning on the kick", origin="09 Handbag Kaleidoscope", needs=[], code="""    float2 kc = (u - float2(0.5, 0.5)) * aspect.xy;
     float kr = length(kc);
-    float ka = atan2(kc.y, kc.x) + q11 * 0.1 + q1 * 0.15;
+    float ka = atan2(kc.y, kc.x) + q11 * 0.1 + q1 * 0.06;
     float kseg = 1.0471976;
     ka = abs(ka - kseg * floor(ka / kseg) - kseg * 0.5);
-    u = (float2(cos(ka), sin(ka)) * kr * 0.42 + float2(0.16 * sin(q11 * 0.21), 0.09 * cos(q11 * 0.27))) / aspect.xy + float2(0.5, 0.5);
+    u = (float2(cos(ka), sin(ka)) * kr * 0.80 + float2(0.16 * sin(q11 * 0.21), 0.09 * cos(q11 * 0.27))) / aspect.xy + float2(0.5, 0.5);
 """),
     # left half mirrored onto the right
     "mirror": dict(label="mirror", about="the left half mirrored onto the right", origin="31 Mirror Beasts", needs=[],
                    code="    u.x = 0.5 - abs(u.x - 0.5);\n"),
-    # Rewind's worn tape: tracking noise on the snare, the tear on the drop (tape_drop.py). Pair with the "tape" post.
+    # Rewind's worn tape: tracking noise on the snare, the tear on the drop (tape_drop.py). Pair with the "tape" post,
+    # which reads what this exports (tuv, tdr, ttrk, tvl: tape_drop.TAPE_UV, worked out from u where this fold runs).
     "tape": dict(label="tape tear", about="worn tape: tracking noise on the snare, the tear on the drop", origin="84 Rewind",
-                 needs=["tape"], code=_u(TAPE_UV) + "    u = tuv;\n", lab=(_u(TAPE_UV), "    u = tuv;\n")),
+                 needs=["tape"], exports=_u(TAPE_UV), code="    u = tuv;\n"),
 }
 
 # ---------------------------------------------------------------- LOOKS (comp): set float3 col from the buffer at u
@@ -173,7 +386,7 @@ LOOKS = {
 
 # ---------------------------------------------------------------- POSTS (comp): after the look, on col
 POSTS = {
-    # needs the "tape" geom in the same scene (requires: turned on with it in the lab, groups and saved mixes)
+    # reads the tape fold's exports (requires: turned on with it in the lab, groups and saved mixes)
     "tape": dict(label="tape", about="tape colour slip, tracking noise and dropouts, night grade", origin="84 Rewind",
                  requires=dict(geoms=["tape"]), needs=["tape"], code=_u(TAPE_POST) + NIGHT_GRADE),
     "night": dict(label="night grade", about="crushes the blacks", origin="84 Rewind", needs=[], code=NIGHT_GRADE),
@@ -268,16 +481,21 @@ def check_palette(name):
 
 # ---------------------------------------------------------------- more parts: every mixer_parts/*.py, in name order
 # A parts file defines any of SOURCES, MOTIONS, GEOMS, LOOKS, POSTS, PALETTES, NEEDS, NEED_DEPS (dicts, same shapes as above).
-# Its entries are added after the ones in this file. A name may only be used once per slot, across all the files.
-# Besides needs/code (and lab, for a geom that must set something up in the lab even when off), a part may carry:
-#   label  the short name shown in the app (default: the key)
-#   about  one line: what it looks like
-#   origin the pack preset(s) it was taken from
+# Its entries are added after the ones in this file. A name may only be used once per slot, across all the files
+# (the same name in two slots is fine: everything that names a part names its slot too). Besides needs/code/exports
+# (THE PART CONTRACT, above), a part may carry:
+#   requires  dict(slot=[names]): parts that must be on with it (because it reads their exports)
+#   label     the short name shown in the app (default: the key)
+#   about     one line: what it looks like
+#   origin    the pack preset(s) it was taken from
+PART_KEYS = {"code", "needs", "exports", "requires", "label", "about", "origin"}
+
+
 def _load_parts():
     """A parts file may `from mixer import PREV, _u, ...` (everything defined above this point)."""
     import importlib.util, sys
     sys.modules.setdefault("mixer", sys.modules[__name__])
-    d =os.path.join(os.path.dirname(os.path.abspath(__file__)), "mixer_parts")
+    d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "mixer_parts")
     if not os.path.isdir(d):
         return
     for fn in sorted(os.listdir(d)):
@@ -299,39 +517,180 @@ assert list(PALETTES)[0] == "original"
 for _p in PALETTES:
     check_palette(_p)
 
+CODE_SLOTS = (("sources", SOURCES), ("motions", MOTIONS), ("geoms", GEOMS), ("looks", LOOKS), ("posts", POSTS))
+# the scene's own names (declared by build() and build_lab()), which no part may declare again
+SCENE_NAMES = {"warp": {"c", "s", "col", "acc", "ret", "uv"}, "comp": {"u", "u0", "col", "bright", "acc", "vc", "ret", "uv"}}
+LAB_QS = ("q13", "q14", "q15", "q16", "q17", "q18", "q31", "q32")
+ENGINE_SAMPLERS = {"main", "noise_lq", "noise_mq", "noise_hq", "noise_lq_lite", "noisevol_lq", "noisevol_hq"}
+MAX_OWN_SHEETS = {"sources": 2, "motions": 1, "geoms": 1, "looks": 1, "posts": 1}
+_DECL = re.compile(r"\b(?:float[234]?|int|bool)\s+(\w+)")
+
+
+def _assigns(code, name):
+    """Does the code assign to name (or one of its components)?"""
+    return re.search(r"(?<![\w.])%s(?:\.[xyzw]{1,4})?\s*(?:[-+*/]?=)(?!=)" % re.escape(name), code) is not None
+
+
+def _exported(p):
+    return [m.group(1) for m in _DECL.finditer(p.get("exports", ""))]
+
+
+def _need_order(keys):
+    """The helper keys, each after its NEED_DEPS (followed all the way down)."""
+    order = []
+
+    def visit(k, path):
+        if k in order:
+            return
+        if k in path:
+            raise SystemExit("NEED_DEPS go round in a circle: " + " -> ".join(path + [k]))
+        if k not in NEEDS:
+            raise SystemExit("no helper %r in NEEDS%s" % (k, " (needed by %r)" % path[-1] if path else ""))
+        for d in NEED_DEPS.get(k, []):
+            visit(d, path + [k])
+        order.append(k)
+    for k in keys:
+        visit(k, [])
+    return order
+
+
+def _needs(parts):
+    """The helper code of some parts: every key they need, once, after its dependencies, merged piece by piece by
+    content (the same function or sampler under two keys goes in once)."""
+    out, have, names = [], set(), {}
+    for k in _need_order([n for p in parts for n in p.get("needs", [])]):
+        for piece in _pieces(NEEDS[k]):
+            name, content = _piece_key(piece)
+            if content in have:
+                continue
+            if name in names:
+                raise SystemExit("helper %s is defined twice, differently: in NEEDS %r and %r" % (name, names[name], k))
+            have.add(content)
+            if name:
+                names[name] = k
+            out.append(content)
+    return "".join(out)
+
+
+def _check_parts():
+    """THE PART CONTRACT, as far as it can be checked from the text. Fails with what is wrong."""
+    problems = []
+    _needs([dict(needs=list(NEEDS))])                     # every helper together: no two different functions of one name
+    for k, v in NEED_DEPS.items():
+        for d in [k] + list(v):
+            if d not in NEEDS:
+                problems.append("NEED_DEPS: no helper %r in NEEDS" % d)
+    exporters = {}
+    for slot, table in CODE_SLOTS:
+        for n, p in table.items():
+            for name in _exported(p):
+                if name in exporters:
+                    problems.append("%s %r and %s %r both export %r" % (exporters[name] + (slot, n, name)))
+                exporters[name] = (slot, n)
+    helper_text = "".join(NEEDS.values())
+    helper_fns = {}                                       # function name -> the first key that defines it
+    for k in NEEDS:
+        for x in _pieces(NEEDS[k]):
+            name = _piece_key(x)[0]
+            if name and not name.startswith("sampler_"):
+                helper_fns.setdefault(name, k)
+    for q in LAB_QS:
+        if re.search(r"\b%s\b" % q, helper_text):
+            problems.append("a helper in NEEDS reads %s, which belongs to the lab" % q)
+    for slot, table in CODE_SLOTS:
+        side = "warp" if slot in ("sources", "motions") else "comp"
+        for n, p in table.items():
+            what = "%s %r" % (slot[:-1], n)
+            for key in set(p) - PART_KEYS:
+                problems.append("%s: unknown key %r%s" % (what, key, " (use exports)" if key == "lab" else ""))
+            code, ex = p.get("code", ""), p.get("exports", "")
+            missing = [need for need in p.get("needs", []) if need not in NEEDS]
+            for need in missing:
+                problems.append("%s needs %r, which is not in NEEDS" % (what, need))
+            for q in LAB_QS:
+                if re.search(r"\b%s\b" % q, code + ex):
+                    problems.append("%s reads %s, which belongs to the lab (see THE Q-VARIABLES)" % (what, q))
+            for m in _DECL.finditer(code + ex):
+                if m.group(1) in SCENE_NAMES[side]:
+                    problems.append("%s declares %r, the scene's own" % (what, m.group(1)))
+            for name in ("uv", "u0") + (("c",) if side == "warp" else ()) + (("col",) if slot in ("sources", "geoms") else ()) + \
+                    (("u",) if slot == "posts" else ()):
+                if _assigns(code + ex, name):
+                    problems.append("%s assigns %s" % (what, name))
+            for name in ("s", "col", "u"):
+                if _assigns(ex, name):
+                    problems.append("%s: its exports assign %s" % (what, name))
+            for name, (eslot, en) in exporters.items():
+                if (eslot, en) != (slot, n) and re.search(r"\b%s\b" % name, code + ex) and en not in p.get("requires", {}).get(eslot, []):
+                    problems.append("%s reads %r, exported by %s %r: add requires=dict(%s=[%r])" % (what, name, eslot[:-1], en, eslot, en))
+            for rslot, rnames in p.get("requires", {}).items():
+                for r in rnames:
+                    if r not in dict(SLOTS).get(rslot, {}):
+                        problems.append("%s requires %s %r, which does not exist" % (what, rslot, r))
+            if missing:
+                continue
+            defined = {_piece_key(x)[0] for x in _pieces(_needs([p]))}
+            for fn, key in helper_fns.items():
+                if fn not in defined and re.search(r"\b%s\s*\(" % fn, code + ex):
+                    problems.append("%s calls %s but does not need %r" % (what, fn, key))
+            own = samplers(_needs([p]) + ex + code)[0] - ENGINE_SAMPLERS
+            if len(own) > MAX_OWN_SHEETS[slot]:
+                problems.append("%s uses %d textures of its own (%s); a %s may use %d" % (what, len(own), ", ".join(sorted(own)), slot[:-1], MAX_OWN_SHEETS[slot]))
+    if problems:
+        raise SystemExit("mixer parts break the contract:\n  " + "\n  ".join(problems))
+
 
 # ---------------------------------------------------------------- putting a preset together
 def scene(source, motion="none", geoms=(), look="clean", posts=(), palette="original"):
     return dict(source=source, motion=motion, geoms=list(geoms), look=look, posts=list(posts), palette=palette)
 
 
-def _needs(parts):
-    order = []
-    for p in parts:
-        for n in p["needs"]:
-            for d in NEED_DEPS.get(n, []) + [n]:
-                if d not in order:
-                    order.append(d)
-    return "".join(NEEDS[n] for n in order)
+def _scope(code):
+    """A part's code in its own block (its locals stay its own), one level deeper."""
+    return "    {\n" + _indent(code) + "    }\n"
+
+
+def _part(p):
+    """A part as a scene runs it: its exports in the scene's scope, then its code in its own block."""
+    return p.get("exports", "") + _scope(p["code"])
+
+
+def _uses_bright(geoms):
+    return any(re.search(r"\bbright\b", GEOMS[g]["code"]) for g in geoms)
+
+
+def _check_scene(sc):
+    for slot, key in (("geoms", "geoms"), ("posts", "posts")):
+        for n in sc[key]:
+            for rslot, rnames in dict(SLOTS)[slot][n].get("requires", {}).items():
+                skey = {"sources": "source", "motions": "motion", "looks": "look", "palettes": "palette"}.get(rslot, rslot)
+                for r in rnames:
+                    if r not in (sc[skey] if isinstance(sc[skey], list) else [sc[skey]]):
+                        raise SystemExit("%s %r needs %s %r in the same scene" % (slot[:-1], n, rslot[:-1], r))
 
 
 def build(scenes, punch=0.05, vig=0.5):
     """Warp and comp shader for a list of scenes (see scene())."""
     n = len(scenes)
+    for sc in scenes:
+        _check_scene(sc)
     wparts = [p for sc in scenes for p in (SOURCES[sc["source"]], MOTIONS[sc["motion"]])]
     cparts = [p for sc in scenes for p in [GEOMS[g] for g in sc["geoms"]] + [LOOKS[sc["look"]]] + [POSTS[q] for q in sc["posts"]]]
     weight = (lambda k: "m%d" % k) if n > 1 else (lambda k: "1.0")
     warp = _needs(wparts) + "shader_body\n{\n" + C0 + (MODEW(n) if n > 1 else "") + "    float3 acc = float3(0.0, 0.0, 0.0);\n"
     for k, sc in enumerate(scenes):
-        body = "    float3 s = float3(0.0, 0.0, 0.0);\n    float3 col = s;\n" + SOURCES[sc["source"]]["code"] + MOTIONS[sc["motion"]]["code"]
+        body = "    float3 s = float3(0.0, 0.0, 0.0);\n    float3 col = s;\n" + _part(SOURCES[sc["source"]]) + _part(MOTIONS[sc["motion"]])
         warp += _block(weight(k), body, n)
     warp += "    ret = acc;\n}\n"
     comp = _needs(cparts) + "shader_body\n{\n" + (MODEW(n) if n > 1 else "") + \
         "    float2 u0 = (uv - float2(0.5, 0.5)) / (1.0 + %.3f * q1) + float2(0.5, 0.5);\n" % punch + \
         "    float3 acc = float3(0.0, 0.0, 0.0);\n"
     for k, sc in enumerate(scenes):
-        body = "    float2 u = u0;\n    float3 col = float3(0.0, 0.0, 0.0);\n" + "".join(GEOMS[g]["code"] for g in sc["geoms"]) + \
-            LOOKS[sc["look"]]["code"] + palette_code(sc.get("palette", "original")) + "".join(POSTS[q]["code"] for q in sc["posts"])
+        bright = _uses_bright(sc["geoms"])
+        pal = palette_code(sc.get("palette", "original"))
+        body = "    float2 u = u0;\n    float3 col = float3(0.0, 0.0, 0.0);\n" + ("    float bright = 1.0;\n" if bright else "") + \
+            "".join(_part(GEOMS[g]) for g in sc["geoms"]) + _part(LOOKS[sc["look"]]) + ("    col *= bright;\n" if bright else "") + \
+            (_scope(pal) if pal else "") + "".join(_part(POSTS[q]) for q in sc["posts"])
         comp += _block(weight(k), body, n)
     comp += """    float2 vc = (uv - float2(0.5, 0.5)) * aspect.xy;
     float3 col = acc * (1.0 - %.2f * dot(vc, vc));
@@ -342,7 +701,7 @@ def build(scenes, punch=0.05, vig=0.5):
 
 
 def _block(w, body, n):
-    body = "\n".join("    " + l if l.strip() else l for l in body.rstrip("\n").split("\n")) + "\n"
+    body = _indent(body)
     if n == 1:
         return "    {\n" + body + "        acc += col;\n    }\n"
     return "    if (%s > 0.001)\n    {\n%s        acc += %s * col;\n    }\n" % (w, body, w)
@@ -408,15 +767,20 @@ def _bit(q, k):
     return "frac(floor(%s / %d.0 + 0.001) * 0.5) > 0.25" % (q, 2 ** k)
 
 
-def _chain(q, names, table, pre=""):
+def _chain(q, names, table):
     """An if-chain over the parts `names` of `table`, each tested against its index in the whole table (--list order),
-    so a lab preset holding only some of the parts still answers to the same bcx values."""
+    so a lab preset holding only some of the parts still answers to the same bcx values. Each part's code is in the
+    block of its own `if`; their exports go before the chain (run whichever part is on)."""
     idx = list(table)
-    out = ""
+    out = "".join(table[n].get("exports", "") for n in names)
     for k, n in enumerate(names):
-        code = "\n".join("        " + l.strip() if l.strip() else l for l in table[n]["code"].rstrip("\n").split("\n"))
-        out += "    %sif (abs(%s - %d.0) < 0.5)\n    {\n%s\n    }\n" % ("" if k == 0 else "else ", q, idx.index(n), code)
+        out += "    %sif (abs(%s - %d.0) < 0.5)\n    {\n%s    }\n" % ("" if k == 0 else "else ", q, idx.index(n), _indent(table[n]["code"]))
     return out
+
+
+def _toggle(q, k, p):
+    """A fold or post of the lab: its exports, then its code under its bit."""
+    return p.get("exports", "") + "    if (%s)\n    {\n%s    }\n" % (_bit(q, k), _indent(p["code"]))
 
 
 def build_lab(punch=0.05, vig=0.5, S=None, M=None, G=None, L=None, P=None):
@@ -427,18 +791,18 @@ def build_lab(punch=0.05, vig=0.5, S=None, M=None, G=None, L=None, P=None):
     warp = _needs([SOURCES[n] for n in S] + [MOTIONS[n] for n in M]) + "shader_body\n{\n" + C0 + \
         "    float3 s = float3(0.0, 0.0, 0.0);\n" + _chain("q31", S, SOURCES) + \
         "    float3 col = s;\n" + _chain("q32", M, MOTIONS) + "    ret = col;\n}\n"
+    bright = _uses_bright(G)
     comp = _needs([GEOMS[n] for n in G] + [LOOKS[n] for n in L] + [POSTS[n] for n in P]) + "shader_body\n{\n" + \
-        "    float2 u = (uv - float2(0.5, 0.5)) / (1.0 + %.3f * q1) + float2(0.5, 0.5);\n" % punch
+        "    float2 u0 = (uv - float2(0.5, 0.5)) / (1.0 + %.3f * q1) + float2(0.5, 0.5);\n    float2 u = u0;\n" % punch + \
+        ("    float bright = 1.0;\n" if bright else "")
     for g in G:
-        pre, on = GEOMS[g].get("lab", ("", GEOMS[g]["code"]))
-        comp += pre + "    if (%s)\n    {\n%s    }\n" % (_bit("q17", gi.index(g)), on)
-    comp += "    float3 col = float3(0.0, 0.0, 0.0);\n" + _chain("q13", L, LOOKS)
+        comp += _toggle("q17", gi.index(g), GEOMS[g])
+    comp += "    float3 col = float3(0.0, 0.0, 0.0);\n" + _chain("q13", L, LOOKS) + ("    col *= bright;\n" if bright else "")
     pals = [n for n in PALETTES if n != "original"]
     if pals:
-        comp += "    if (q16 > 0.5)\n    {\n" + "\n".join("    " + l if l.strip() else l for l in
-                                                     _chain("q16", pals, {n: dict(code=palette_code(n)) for n in PALETTES}).rstrip("\n").split("\n")) + "\n    }\n"
+        comp += "    if (q16 > 0.5)\n    {\n" + _indent(_chain("q16", pals, {n: dict(code=palette_code(n)) for n in PALETTES})) + "    }\n"
     for q in P:
-        comp += "    if (%s)\n    {\n%s    }\n" % (_bit("q18", pi.index(q)), POSTS[q]["code"])
+        comp += _toggle("q18", pi.index(q), POSTS[q])
     comp += """    float2 vc = (uv - float2(0.5, 0.5)) * aspect.xy;
     col *= 1.0 - %.2f * dot(vc, vc);
     ret = col;
@@ -461,11 +825,15 @@ def _text(name, warp, comp, frame=(), init=()):
 
 
 def parse_combo(args):
-    """source=puca motion=tunnel geoms=kaleido,tape look=hexled posts=tape palette=amber  ->  scene()"""
+    """source=puca motion=tunnel geoms=kaleido,tape look=hexled posts=tape palette=amber  ->  scene(); a fold or post
+    that another needs (requires) is turned on with it, as the app does."""
     kv = dict(a.split("=", 1) for a in args if "=" in a)
     sp = lambda v: [x for x in (v or "").split(",") if x]
-    return scene(kv.get("source", list(SOURCES)[0]), kv.get("motion", "none"), sp(kv.get("geoms")), kv.get("look", "clean"),
-                 sp(kv.get("posts")), kv.get("palette", "original"))
+    g, p = sp(kv.get("geoms")), sp(kv.get("posts"))
+    c = requires_fix(dict(sources=kv.get("source", list(SOURCES)[0]), motions=kv.get("motion", "none"), geoms=list(g),
+                          looks=kv.get("look", "clean"), posts=list(p), palettes=kv.get("palette", "original")))
+    return scene(c["sources"], c["motions"], g + [x for x in c["geoms"] if x not in g], c["looks"],
+                 p + [x for x in c["posts"] if x not in p], c["palettes"])         # in the order given, the added ones last
 
 
 SAVED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "saved_mixes.txt")
@@ -528,7 +896,7 @@ def check_budget(milk, what):
 
 def _part_samplers(table, n):
     p = table[n]
-    return samplers(_needs([p]) + p["code"] + "".join(p.get("lab", ())))
+    return samplers(_needs([p]) + p.get("exports", "") + p["code"])
 
 
 # ---------------------------------------------------------------- the lab, split to scale (--lab-all)
@@ -1169,6 +1537,24 @@ def playlists_json(presets_dir=None):
                            playlists=playlists, problems=problems, notes=notes), indent=1) + "\n"
 
 
+# ---------------------------------------------------------------- the lint (render.py's rules, as mactest/stage.sh runs them)
+def lint_milk(milk, what):
+    """render.py's lint (GLSL-reserved names, projectM's built-in names, HLSL-only rules) over a preset's two shaders.
+    render.py needs numpy and a GL context to render, so only its rules are taken, as the mactest tools do."""
+    global _LINT
+    if _LINT is None:
+        src = open(os.path.join(HERE, "render.py")).read()
+        ns = {"re": re}
+        exec(src[src.index("BANNED = ["):src.index("class GLW")], ns)
+        _LINT = ns["lint_hlsl"]
+    w, c = _shaders(milk)
+    return sorted(set(_LINT(what + " [warp]", w) + _LINT(what + " [comp]", c)))
+
+
+_LINT = None
+_check_parts()
+
+
 if __name__ == "__main__":
     import sys
     a = sys.argv[1:]
@@ -1199,11 +1585,16 @@ if __name__ == "__main__":
         for f, milk, e in labs:
             print("%s  warp %2d / comp %2d units  %6d bytes  %s" % (f, e["warp_units"], e["comp_units"], e["bytes"], ", ".join(e["sources"])))
         print("%d lab presets (%d rewritten) in %s; the budget is %d texture units" % (len(labs), changed, d, SAMPLER_BUDGET))
-    elif a[:1] == ["--lab-check"]:     # counts the texture units of every lab preset; fails if one is over the budget
+    elif a[:1] == ["--lab-check"]:     # texture units and the lint of every lab preset; fails if one is over or fails the lint
         labs = lab_presets()
         w = max(e["warp_units"] for f, m, e in labs)
         c = max(e["comp_units"] for f, m, e in labs)
-        print("OK: %d lab presets, at most %d (warp) and %d (comp) of %d texture units" % (len(labs), w, c, SAMPLER_BUDGET))
+        probs = [p for f, m, e in labs for p in lint_milk(m, f)]
+        for p in probs:
+            print("LINT", p)
+        if probs:
+            raise SystemExit("%d lint problems in the lab presets" % len(probs))
+        print("OK: %d lab presets, at most %d (warp) and %d (comp) of %d texture units, lint clean" % (len(labs), w, c, SAMPLER_BUDGET))
     elif a[:1] == ["--groups-json"]:   # mixer_groups.txt and mixer_sets.txt, resolved against the parts, as JSON
         sys.stdout.write(groups_json())
     elif a[:1] == ["--playlists-json"]:  # mixer_playlists.txt, resolved against the sets, groups and presets, as JSON

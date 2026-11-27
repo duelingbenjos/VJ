@@ -126,7 +126,32 @@ def lint_hlsl(name, src):
     for m in re.finditer(r"\b(?:float[234]?|int|bool)\s+(\w+)", src):
         if m.group(1) in PROJECTM_NAMES:
             probs.append("%s: '%s' is a projectM built-in name and cannot be declared" % (name, m.group(1)))
+    # GLSL reserves every name starting gl_ and every name holding a double underscore, and a list of words HLSL code
+    # may use as plain names. The translator passes names through unchanged, so the driver rejects the whole shader
+    # (one fold named gl_... blanked the Mixer Lab's comp shader) and projectM silently shows a blank default instead.
+    code = re.sub(r"//[^\n]*", "", re.sub(r"/\*.*?\*/", "", src, flags=re.S))
+    for nm in sorted(set(re.findall(r"\b[A-Za-z_]\w*", code))):
+        if nm.startswith("gl_"):
+            probs.append("%s: '%s' starts with gl_, which GLSL reserves" % (name, nm))
+        if "__" in nm:
+            probs.append("%s: '%s' holds a double underscore, which GLSL reserves" % (name, nm))
+    for m in re.finditer(r"\b(?:float[234]?|int|bool|void)\s+(\w+)", code):
+        if m.group(1) in GLSL_RESERVED:
+            probs.append("%s: '%s' is a GLSL keyword (or one it reserves) and cannot be a name" % (name, m.group(1)))
     return probs
+
+
+# Words GLSL keeps for itself (keywords, and words reserved for later) that HLSL does not, so HLSL code can use them as
+# names; and the GLSL functions the translation maps HLSL onto (a variable of that name hides the function: lerp
+# becomes mix, frac fract, fmod mod, tex2D texture).
+GLSL_RESERVED = set("""attribute varying uniform buffer shared coherent volatile restrict readonly writeonly layout
+centroid flat smooth noperspective patch sample subroutine in out inout invariant precise discard lowp mediump highp
+precision common partition active asm class union enum typedef template this resource goto inline noinline public
+static extern external interface long short double half fixed unsigned superp input output filter sizeof cast
+namespace using switch case default struct const true false uint atomic_uint hvec2 hvec3 hvec4 fvec2 fvec3 fvec4
+vec2 vec3 vec4 dvec2 dvec3 dvec4 ivec2 ivec3 ivec4 uvec2 uvec3 uvec4 bvec2 bvec3 bvec4 mat2 mat3 mat4 dmat2 dmat3
+dmat4 sampler1D sampler2D sampler3D samplerCube sampler2DShadow isampler2D usampler2D image1D image2D image3D
+texture mix fract mod inversesqrt dFdx dFdy fwidth atan""".split())
 
 
 PROJECTM_NAMES = set("""rad ang uv uv_orig hue_shader ret time fps frame progress bass mid treb vol

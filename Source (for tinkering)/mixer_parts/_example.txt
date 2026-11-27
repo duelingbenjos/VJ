@@ -1,11 +1,24 @@
-A parts file here (any name ending .py, not starting with _) adds parts to the Mixer. See the comment above
-_load_parts() in mixer.py. Example:
+A parts file here (any name ending .py, not starting with _) adds parts to the Mixer. THE PART CONTRACT at the top of
+mixer.py says what each slot reads and sets, the q-variables a part may use, the scoping and exports rule, the texture
+limits and the flash rule; the comment above _load_parts() lists the keys a part may carry. mixer.py checks what it
+can of the contract when it loads, and "python3 mixer.py --lab-check" also lints every lab preset. Example:
 
     from mixer import PREV, _u
-    from build_presets import H_HASH
 
-    NEEDS = {"myhelper": "float bc_my(float2 p) { return p.x; }\n"}
+    NEEDS = {"my_ramp": "float my_ramp(float2 p)\n{\n    return saturate(p.x + 0.5);\n}\n"}
     SOURCES = {
-        "owls": dict(label="Owls", about="the barn owls, big, swapping on the snare", origin="90 Owl Cam",
-                     needs=["myhelper"], code="    s = float3(bc_my(c), 0.0, 0.0);\n"),
+        # every part's code goes in its own { } block, so locals need no prefix; c is the centred screen position
+        "ramp": dict(label="Ramp", about="a dark ramp that pulses on each kick", origin="none",
+                     needs=["my_ramp", "mx_kicks"],
+                     code="    float r = my_ramp(c) * 0.3;\n    s = float3(r, r * 0.5, r) * (0.8 + 0.2 * frac(mx_kicks()));\n"),
+    }
+    GEOMS = {
+        # a fold changes u (never starts again from uv); exports are the one way to hand values to another part,
+        # and the part that reads them names this one in requires
+        "shake": dict(label="shake", about="the picture shaken sideways on the snare", needs=[],
+                      exports="    float shake_x = 0.01 * q19;\n", code="    u.x += shake_x;\n"),
+    }
+    POSTS = {
+        "shakebar": dict(label="shake bar", about="a bar that follows the shake", needs=[], requires=dict(geoms=["shake"]),
+                         code="    col *= 1.0 - 0.5 * step(abs(uv.x - 0.5 - shake_x * 20.0), 0.01);\n"),
     }

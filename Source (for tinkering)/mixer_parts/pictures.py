@@ -3,32 +3,25 @@ anything not working... take the winners and work on those with a closer eye"). 
 source sits on black or near-black, so the motions (trails, tunnel, melt) and the looks (LED wall, night vision)
 have room to stack on it.
 
-The part contract (mixer.py): source code runs in the warp shader and sets float3 s from c (centred position, x
--0.5..0.5 across, y down, about -0.28..0.28). Only the shared q-variables from FRAME (build_presets.py) are read;
-q13, q17, q18, q31 and q32 belong to the lab, so the presets' own per-frame counters are rebuilt here from shared
-ones:
-    a kick-stepped count that eases instead of jumping:  q2 - q1   (q20 - q19 for the snare)
+These keep THE PART CONTRACT at the top of mixer.py: source code runs in the warp shader and sets float3 s from c
+(centred position, x -0.5..0.5 across, y down, about -0.28..0.28), reading only the shared q-variables. q13-q18,
+q31 and q32 belong to the lab, so the presets' own per-frame counters are rebuilt here from shared ones, with
+mixer.py's shared helpers:
+    a kick-stepped count that eases instead of jumping:  mx_kicks() (q2 - q1), mx_snares() (q20 - q19)
     a clock that runs faster with the bass:              q4 (travel)
-    seconds since the last capped flash / kick / snare:  pic_since(q9, 21.40) / pic_since(q1, 13.39) / pic_since(q19, 16.47)
-        (each envelope decays by a fixed factor a frame, so its log gives back the time since it fired)
-Every source's code sits in its own { } block so its local names cannot clash with the motion's.
+    seconds since the last capped flash / kick / snare:  mx_since_flash() / mx_since_kick() / mx_since_snare()
+    the first few flashes after a drop:                  mx_dropwin(4.0)
+mixer.py puts every source in its own { } block, so its local names cannot clash with the motion's.
 Helper names added here start with pic_; builder helpers reused verbatim keep their own key (rural, trace2, ...).
+The Errortext pages here do without the teletext FLASH blink (TTX2_BLINK, below).
 """
-from build_presets import H_HASH, H_FASHION, H_KNOT
+from build_presets import H_FASHION, H_KNOT
 from build_presets2 import H_RURAL, H_PAINT
-import build_presets6 as _V7
 from build_presets6 import H_TRACE2
-from photo_beasts import beast_morph
-_keep = list(_V7.PRESETS)
-from build_presets9e import H_T2      # importing the Errortext builder empties build_presets6.PRESETS; put it back
-_V7.PRESETS[:] = _keep
 from build_presets3 import sdf_fn
-
-
-def _w(code):
-    """A source's code inside its own block (locals stay local), indented one level more."""
-    body = "\n".join("    " + l if l.strip() else l for l in code.rstrip("\n").split("\n"))
-    return "    {\n" + body + "\n    }\n"
+from photo_beasts import beast_morph
+from errortext_kit import H_T2
+from mixer import _indent
 
 
 NEEDS = {
@@ -38,12 +31,6 @@ NEEDS = {
     "trace2": H_TRACE2,        # bc_trace2(p, k): CC0 cut-outs, 8 barn owl flying, 9 its face, 10 perched
     "fashion": H_FASHION,      # bc_fashion(p, k): Heel Storm's photo cut-outs (heel, bag, car, lipstick, perfume, shades)
     "knot": H_KNOT,            # sampler_fw_bc_knot: the knotwork tile
-    # time since an envelope fired: e decays as pow(f, 60 t), k = -60 ln f
-    "pic_since": """float pic_since(float e, float k)
-{
-    return -log(max(e, exp(-69.0))) / k;
-}
-""",
     # three turning angles, one per axis: each kick lurches one axis on (the axis of the kick's number mod 3), easing
     # in as the kick envelope falls; all three drift with the clock (59 Hamilton's Bridge accumulated these per frame)
     "pic_kaxes": """float3 pic_kaxes()
@@ -162,18 +149,26 @@ float3 pic_cubecol(float3 p, float3 nrm, float b, float3 L, float idx, float3 gR
 }
 """,
 }
-assert H_T2.startswith(H_HASH)
+# bc_tx's teletext FLASH: every pixel at or below 0.9 brightness hidden on odd capped flashes. In Bog Couture.app the
+# sheet is magnified with linear filtering, so that took the edges of all the text away every other flash (see
+# mixer.py's TTX_BLINK), and the swing spread under the feedback motions; the mixer's pages do without it (the pack's
+# Errortext presets keep it: they use errortext_kit.H_T2 itself)
+TTX2_BLINK = "float fl = step(mx, 0.9) * step(0.5, frac(q10 * 0.5));"
+assert H_T2.count(TTX2_BLINK) == 1
 NEEDS.update({
-    # the Errortext toolkit of build_presets9e.py (bc_ttx2.png: the pages of the service, 240 x 250 page pixels each),
-    # verbatim without its copy of bc_hash, the way mixer.py's "ttx" is: bc_tx, bc_gl, bc_num, bc_hd, bc_tc, bc_bk,
-    # bc_bkc, bc_scr, bc_lit
-    "ttx2": H_T2[len(H_HASH):],
-    # a page of the service filling the screen: the glass (scan lines, dark edge), and subpages first..first+n-1
-    # turning every `every` capped flashes, the new one painting in over the old from the top, rows r0..r1 typing out
-    # at cps characters a second behind a blinking cursor. The time since the subpage turned is estimated from the
-    # flashes since then (about 0.6 s apart while the tune runs) plus the time since the last one.
+    # the Errortext toolkit (errortext_kit.py, as build_presets9e.py uses it; bc_ttx2.png: the pages of the service,
+    # 240 x 250 page pixels each) without the FLASH blink: bc_tx, bc_gl, bc_num, bc_hd, bc_tc, bc_bk, bc_bkc, bc_scr,
+    # bc_lit (and its own bc_hash, merged with "hash")
+    "ttx2": H_T2.replace(TTX2_BLINK, "float fl = 0.0;"),
+    # a page of the service filling the screen: the glass (scan lines, dark edge; the header bar lights blue behind
+    # its text for a moment on each capped flash, in place of the FLASH blink: 4% of the screen, so never a flash),
+    # and subpages first..first+n-1 turning every `every` capped flashes, the new one painting in over the old from
+    # the top, rows r0..r1 typing out at cps characters a second behind a blinking cursor. The time since the
+    # subpage turned is estimated from the flashes since then (about 0.6 s apart while the tune runs) plus the time
+    # since the last one.
     "pic_ttx": """float3 pic_crt(float3 o, float2 px)
 {
+    o = lerp(o, float3(0.0, 0.0, 0.8), step(px.y, 10.0) * (1.0 - bc_lit(o)) * q9 * 0.85);
     float2 e = abs(px / float2(240.0, 250.0) - float2(0.5, 0.5)) * 2.0;
     float inp = step(0.0, px.x) * step(px.x, 240.0) * step(0.0, px.y) * step(px.y, 250.0);
     return o * (0.80 + 0.20 * step(0.3, frac(px.y * 0.5))) * (1.0 - 0.25 * dot(e * e, e * e)) * inp;
@@ -185,7 +180,7 @@ float pic_sub(float first, float n, float every, float back)
 }
 float pic_age(float every)
 {
-    return (q10 - every * floor(q10 / every)) * 0.6 + pic_since(q9, 21.40);
+    return (q10 - every * floor(q10 / every)) * 0.6 + mx_since_flash();
 }
 float3 pic_ttxpage(float2 px, float first, float n, float every, float r0, float r1, float cps)
 {
@@ -233,7 +228,7 @@ float3 pic_sun(float2 u, float r)
     float2 d = c - float2(0.0, wl + 0.01);
     float r = length(d);
     float a = atan2(d.y, d.x);
-    float kr = 0.4 * (q2 - q1);
+    float kr = 0.4 * mx_kicks();
     float fi = 0.0;
     for (int i = 0; i < 2; i++)
     {
@@ -314,8 +309,8 @@ float4 pic_card(float2 qq, float face, float suit, float rank, float3 backA, flo
 }
 """,
 })
-NEED_DEPS = {"pic_card": ["knot", "cards"], "pic_hamilton": ["rot"], "pic_gabba": ["celtic", "rot"], "pic_beast": ["beast"], "ttx2": ["hash"],
-             "pic_ttx": ["hash", "ttx2", "pic_since"], "pic_weather": ["hash"], "pic_salmon": ["slogans", "hash", "rot"]}
+NEED_DEPS = {"pic_card": ["knot", "cards"], "pic_hamilton": ["rot"], "pic_gabba": ["celtic", "rot"], "pic_beast": ["beast"],
+             "pic_ttx": ["ttx2", "mx_since"], "pic_weather": ["hash"], "pic_salmon": ["slogans", "hash", "rot", "mx_kicks"]}
 
 # the Causeway inks: cyan / pink / yellow, swapped round every fourth capped flash (the LED-wall presets swap them on
 # every other one; with the animals this big that measured at the flash limit)
@@ -325,19 +320,19 @@ float3 nB = lerp(float3(1.0, 0.12, 0.62), float3(1.0, 0.85, 0.10), isw);
 float3 nC = lerp(float3(1.0, 0.85, 0.10), float3(0.35, 1.0, 0.40), isw);
 """
 # Gabba's colours: blood red, hazard yellow, bone, black; red and yellow swap for the first four flashes after a drop
-GINK = """float gdrp = step(q30, 3.5);
+GINK = """float gdrp = mx_dropwin(4.0);
 float3 gR = lerp(float3(0.82, 0.02, 0.03), float3(1.0, 0.82, 0.0), gdrp);
 float3 gY = lerp(float3(1.0, 0.84, 0.0), float3(0.82, 0.02, 0.03), gdrp);
 float3 gW = float3(1.0, 0.97, 0.92);
 float3 gK = float3(0.02, 0.015, 0.015);
-float gtang = 2.0943951 * (q2 - q1);
+float gtang = 2.0943951 * mx_kicks();
 """
 
 SOURCES = {}
 
 
 def src(key, label, about, origin, needs, code):
-    SOURCES[key] = dict(label=label, about=about, origin=origin, needs=needs, code=_w(code))
+    SOURCES[key] = dict(label=label, about=about, origin=origin, needs=needs, code=_indent(code))
 
 
 # ================================================================= 13 Silage Bale Monogram
@@ -346,14 +341,14 @@ def src(key, label, about, origin, needs, code):
 # on its chain in the middle, black with gold chain and mint quilting. Colourway (brown/gold, black/pink,
 # emerald/gold, purple/cyan) every sixteen flashes. The canvas is kept dark so the bags and the triquetras carry it.
 src("silage", "Silage monogram", "bale handbags and triquetras on a dark monogram canvas, the big bag swinging in the middle",
-    "13 Silage Bale Monogram", ["rural", "paint", "celtic", "rot", "hash"], """float scw = floor(q10 / 16.0) + floor(q12 * 4.0);
+    "13 Silage Bale Monogram", ["rural", "paint", "celtic", "rot", "hash", "mx_kicks"], """float scw = floor(q10 / 16.0) + floor(q12 * 4.0);
 scw = scw - 4.0 * floor(scw / 4.0);
 float sw1 = step(0.5, scw) * step(scw, 1.5);
 float sw2 = step(1.5, scw) * step(scw, 2.5);
 float sw3 = step(2.5, scw);
 float3 scnv = (float3(0.30, 0.16, 0.07) * (1.0 - sw1 - sw2 - sw3) + float3(0.05, 0.03, 0.06) * sw1 + float3(0.02, 0.24, 0.15) * sw2 + float3(0.27, 0.05, 0.40) * sw3) * 0.32;
 float3 sink = float3(0.95, 0.76, 0.36) * (1.0 - sw1 - sw3) + float3(1.0, 0.22, 0.62) * sw1 + float3(0.25, 0.95, 1.0) * sw3;
-float2 sg = bc_rot(c, 0.7854) * (5.0 + 0.5 * sin(q11 * 0.4 + 0.3 * (q2 - q1))) + float2((q10 - q9) * 0.5, q11 * 0.16);
+float2 sg = bc_rot(c, 0.7854) * (5.0 + 0.5 * sin(q11 * 0.4 + 0.3 * mx_kicks())) + float2((q10 - q9) * 0.5, q11 * 0.16);
 float2 sid = floor(sg);
 float2 slp = sg - sid - float2(0.5, 0.5);
 float salt = frac((sid.x + sid.y) * 0.5);
@@ -461,9 +456,9 @@ s = jul * 0.8;
 # are printed dim and cold, a rim of light catches one edge, and the darkest parts (the eyes) glint amber, brighter
 # on the hats.
 src("owls", "Owl eyes", "a barn owl close up in the dark, a rim of light, its eyes glinting; the head snaps round on the kick",
-    "90 Owl Cam", ["trace2", "rot"], """float omd = floor(q20 / 8.0) + floor(q12 * 2.0);
+    "90 Owl Cam", ["trace2", "rot", "mx_kicks"], """float omd = floor(q20 / 8.0) + floor(q12 * 2.0);
 omd = omd - 2.0 * floor(omd / 2.0);
-float2 opf = bc_rot(c - float2(0.0, 0.02), 0.30 * sin((q2 - q1) * 1.5708)) / (0.62 * (1.0 + 0.35 * q23));
+float2 opf = bc_rot(c - float2(0.0, 0.02), 0.30 * sin(mx_kicks() * 1.5708)) / (0.62 * (1.0 + 0.35 * q23));
 float2 opp = (c - float2(0.03 * sin(q11 * 1.1), -0.02 + 0.012 * q1)) / 0.52;
 float2 op = lerp(opf, opp, omd);
 float oid = 9.0 + omd;
@@ -499,7 +494,7 @@ s = pic_therm(fb) * 0.85;
 # The classic: the giant triskele stomping round a third of a turn on every kick, flaring yellow on the snare, on dark
 # red rings, between bands of hazard tape. Red and yellow swap for four flashes after a drop.
 src("gabba", "Gabba triskele", "the giant triskele stomping a third of a turn on every kick, between bands of hazard tape",
-    "20 Gabba Gaeilge", ["celtic", "rot", "hash"], GINK + """float gr = length(c);
+    "20 Gabba Gaeilge", ["celtic", "rot", "hash", "mx_kicks", "mx_dropwin"], GINK + """float gr = length(c);
 float2 gc2 = c + float2(bc_hash(float2(q11, 1.0)) - 0.5, bc_hash(float2(q11, 2.0)) - 0.5) * q1 * 0.010;
 float3 gs = lerp(float3(0.05, 0.0, 0.0), gR * 0.26, step(0.5, frac(gr * 9.0 - q11 * 1.5)));
 float gtri = smoothstep(0.47, 0.53, bc_celtic(bc_rot(gc2, gtang) / (0.60 + 0.05 * q3), 0.0));
@@ -511,7 +506,7 @@ s = gs;
 # 122 Gabba Engine, the gears: three meshing, hazard-striped, the big one turning a tooth on every kick round a
 # triskele hub, the small ones driven backwards; sparks on the snare, the hub flaring on the hats.
 src("gears", "Gabba gears", "three hazard-striped gears turning a tooth per kick round a triskele hub, sparks on the snare",
-    "122 Gabba Engine", ["pic_gabba", "hash"], GINK + """float gang = 0.3926991 * (q2 - q1) + 0.15 * q19;
+    "122 Gabba Engine", ["pic_gabba", "hash", "mx_kicks", "mx_dropwin"], GINK + """float gang = 0.3926991 * mx_kicks() + 0.15 * q19;
 float3 gs = lerp(gK, gR * 0.20, smoothstep(0.45, 0.0, length(c)));
 gs += gY * step(0.996, bc_hash(floor(c * 160.0) + float2(q20, 0.0))) * q19;
 float gsm = -gang * 1.6 + 0.3141593;
@@ -531,7 +526,7 @@ s = gs;
 # 122 Gabba Engine, the pistons: eight in a row, each slamming to its own part of the music (kick, bass, mids, snare,
 # highs, hats, tops, the drop), the anvil under each glowing when it is hit.
 src("pistons", "Gabba pistons", "eight chrome pistons, each slamming to its own band: kick, bass, mids, snare, highs, hats, tops, drop",
-    "122 Gabba Engine", [], GINK + """float ppx = (c.x + 0.5) * 8.0;
+    "122 Gabba Engine", ["mx_kicks", "mx_dropwin"], GINK + """float ppx = (c.x + 0.5) * 8.0;
 float ppc = floor(ppx);
 float ppf = frac(ppx) - 0.5;
 float plv = q1;
@@ -564,9 +559,9 @@ s = ps;
 # 123 Gabba Cubes: one big cube tumbling over a field of dark red rays, its faces Gabba's panels (the triskele on
 # red, hazard tape, a row of Celtic symbols on black); a snare snaps it round an eighth of a turn.
 src("gabbacube", "Gabba cube", "a big cube tumbling, faces of triskele, hazard tape and Celtic symbols; the snare snaps it round",
-    "123 Gabba Cubes", ["pic_gabba", "hash"], GINK + """float gr = length(c);
+    "123 Gabba Cubes", ["pic_gabba", "hash", "mx_kicks", "mx_dropwin"], GINK + """float gr = length(c);
 float3 gLw = normalize(float3(-0.5, -0.7, -0.6));
-float gyaw = q11 * 0.35 + 0.7853982 * (q20 - q19);
+float gyaw = q11 * 0.35 + 0.7853982 * mx_snares();
 float gpit = 0.50 + 0.25 * sin(q11 * 0.4);
 float gb = 0.60 * (1.0 + 0.05 * q1);
 float3 grd = pic_r3(normalize(float3(c.x * 1.2, c.y * 1.2, 1.0)) + float3(0.00001, 0.00001, 0.00001), gyaw, gpit);
@@ -594,7 +589,7 @@ s = gs;
 # runs faster with the bass and lurches on the kick; a snare lights a row; hats sparkle the stream heads; a
 # drop brings new ink.
 src("ogham", "Ogham rain", "digital rain in ogham script, the slogan of the visit drifting through it in held glyphs",
-    "45 Ogham Matrix", ["slogans", "hash", "hsv"], """float ofl = q11 * 0.5 + q4 * 0.6 + 0.25 * (q2 - q1);
+    "45 Ogham Matrix", ["slogans", "hash", "hsv", "mx_kicks", "mx_dropwin"], """float ofl = q11 * 0.5 + q4 * 0.6 + 0.25 * mx_kicks();
 float2 og = float2((c.x + 0.5) * 44.0, (c.y + 0.28125) * 25.9);
 float2 oid = floor(og);
 float2 of = frac(og);
@@ -618,7 +613,7 @@ float3 oink = bc_hsv(ohb, 0.85, 1.0);
 float3 os = oink * ogl * (0.08 + 0.85 * otr * otr) * (1.0 + 0.2 * q9) * (1.0 - oheld) + oink * 0.015;
 os += float3(1.0, 1.0, 1.0) * ogl * step(0.955, otr) * (0.5 + 0.6 * q21);
 os += bc_hsv(ohb + 0.45, 0.7, 1.0) * ogl * oheld * 0.85;
-os = lerp(os, lerp(oink, float3(1.0, 1.0, 1.0), 0.35) * ogl * 0.8, step(q30, 1.5) * step(0.5, q24));
+os = lerp(os, lerp(oink, float3(1.0, 1.0, 1.0), 0.35) * ogl * 0.8, mx_dropwin(2.0) * step(0.5, q24));
 os = lerp(os, float3(0.9, 0.9, 0.9) * ogl, step(abs(oid.y - floor(q27 * 14.0)), 0.5) * q19 * 0.6);
 s = os;
 """)
@@ -628,7 +623,7 @@ s = os;
 # photograph, under a band of chevrons racing the way they run. Printed in the Causeway inks (cyan, pink, yellow,
 # swapping on every other flash); the "hexled" look puts them back on the LED wall.
 src("herd", "Herd gallop", "the photographed animals galloping in three lanes under racing chevrons, in the Causeway inks",
-    "12 Causeway Stampede", ["pic_beast", "hash"], INKS + """float hcw = q11 * 0.55 + q4 * 0.6 + 0.4 * (q2 - q1);
+    "12 Causeway Stampede", ["pic_beast", "hash", "mx_kicks"], INKS + """float hcw = q11 * 0.55 + q4 * 0.6 + 0.4 * mx_kicks();
 float3 hs = float3(0.0, 0.0, 0.0);
 float hu = (c.x - hcw * 0.11) / 0.76;
 float hsl = step(0.5, frac((c.x + abs(c.y + 0.21) * 0.8) * 9.0 - hcw * 0.9)) * step(abs(c.y + 0.21), 0.035);
@@ -660,7 +655,7 @@ s = hs * 0.85;
 # The herd pouring out of the dark at you: rings of five animals, each ring growing as it comes, fading in from the
 # middle; dim rings rush outward behind them.
 src("herdtunnel", "Herd at you", "rings of five photographed animals pouring out of the middle at you",
-    "12 Causeway Stampede", ["pic_beast", "hash"], INKS + """float tcw = q11 * 0.5 + q4 * 0.5 + 0.2 * (q2 - q1);
+    "12 Causeway Stampede", ["pic_beast", "hash", "mx_kicks"], INKS + """float tcw = q11 * 0.5 + q4 * 0.5 + 0.2 * mx_kicks();
 float tkr = length(c) + 0.0001;
 float tka = atan2(c.y, c.x) * 0.1591549 + 0.5;
 float3 ts = nA * 0.10 * smoothstep(0.35, 0.0, abs(frac(-log(tkr) * 2.2 + tcw * 0.9) - 0.5) - 0.1) * smoothstep(0.02, 0.2, tkr);
@@ -686,11 +681,11 @@ s = ts * 0.68;
 # cockerel, the eagle after the salmon, the cat after the raven; a new pair every fourth snare), the hunted one
 # jinking up on each snare.
 src("chase", "The chase", "hunters after the hunted across the screen, two pairs near and far, new pairs every fourth snare, the hunted jinking on the snare",
-    "14 Causeway Chase", ["pic_beast", "pic_since"], INKS + """float cpr = floor(q20 / 4.0) + floor(q12 * 4.0);
+    "14 Causeway Chase", ["pic_beast", "mx_since", "mx_kicks"], INKS + """float cpr = floor(q20 / 4.0) + floor(q12 * 4.0);
 cpr = cpr - 4.0 * floor(cpr / 4.0);
-float cjk = saturate(1.0 - 2.2 * pic_since(q19, 16.47));
+float cjk = saturate(1.0 - 2.2 * mx_since_snare());
 float cjump = sin(3.14159 * cjk) * 0.07;
-float ccw = q11 * 0.55 + q4 * 0.6 + 0.4 * (q2 - q1);
+float ccw = q11 * 0.55 + q4 * 0.6 + 0.4 * mx_kicks();
 float3 cs = float3(0.0, 0.0, 0.0);
 float cfi = 1.0;
 for (int i = 0; i < 2; i++)
@@ -727,16 +722,16 @@ def ttx(key, label, about, origin, needs, code):
 
 # P101 News: the four stories, a subpage every six flashes; a drop boxes NEWSFLASH: SCENES AT THE BROWN MOUNTAIN
 # across the page for four flashes.
-ttx("ttxnews", "Errortext news", "P101: four stories typing in a subpage at a time; NEWSFLASH on a drop", "87 Errortext P101 News", [],
+ttx("ttxnews", "Errortext news", "P101: four stories typing in a subpage at a time; NEWSFLASH on a drop", "87 Errortext P101 News", ["mx_dropwin"],
     """float3 et = pic_ttxpage(epx, 1.0, 4.0, 6.0, 5.0, 21.0, 170.0);
-et = lerp(et, bc_tx(22.0, float2(epx.x, epx.y - 90.0)), step(q30, 3.5) * step(0.5, q24) * step(8.5, erow) * step(erow, 12.5));
+et = lerp(et, bc_tx(22.0, float2(epx.x, epx.y - 90.0)), mx_dropwin(4.0) * step(0.5, q24) * step(8.5, erow) * step(erow, 12.5));
 s = pic_crt(bc_hd(et, epx, 101.0, 3.0, 0.0), epx) * 0.9;
 """)
 
 # P160 Weather: the map with the weather on it live (rain band, spits, lightning, the sun over Kilkenny), the towns'
 # BPM figures changing every third flash; STATUS RED on a drop.
 ttx("ttxweather", "Errortext weather", "P160: the map with rain crossing on the bass, lightning on the snare, sun on the kick",
-    "95 Errortext P160 Weather", ["pic_weather"], """float edk = step(q30, 1.5) * step(0.5, q24);
+    "95 Errortext P160 Weather", ["pic_weather", "mx_dropwin"], """float edk = mx_dropwin(2.0) * step(0.5, q24);
 float2 eb = bc_bk(epx);
 float3 et = bc_tx(5.0, epx);
 float eon = step(epx.x, 88.0) * step(36.0, epx.y) * step(epx.y, 210.0);
@@ -795,7 +790,7 @@ s = pic_crt(bc_hd(et, epx, 190.0 + pic_sub(0.0, 3.0, 8.0, 0.0), 3.0, 0.0), epx) 
 # tomb and Brownshill dolmen (photographs) in silhouette. Every seven seconds the swarm pulls into the slogan of the
 # visit and lets it go again; the kick startles it outward.
 src("murmur", "Murmuration", "a flock of pale specks swarming into the slogan at night, dolmens on the horizon against a low red sun",
-    "18 Murmuration Wordmarks", ["slogans", "hash", "beast"], """float mhz = 0.17;
+    "18 Murmuration Wordmarks", ["slogans", "hash", "bthing"], """float mhz = 0.17;
 float3 ms = lerp(float3(0.11, 0.025, 0.09), float3(0.01, 0.005, 0.03), saturate((mhz - c.y) * 3.0));
 float2 msv = c - float2(-0.20, mhz - 0.03);
 float msd = length(msv);
@@ -860,7 +855,7 @@ s = lerp(ws, wwat, step(0.0, wwv));
 # the kick, a scatter of them flips to a hot negative on the snare, glints on the hats; a drop twists the storm into a
 # vortex that unwinds over six flashes. On near-black.
 src("heels", "Heel storm", "three layers of falling heels, bags, cars, lipsticks, perfume and shades; a vortex on the drop",
-    "07 Heel Storm", ["fashion", "rot", "hash", "hsv"], """float2 hc = bc_rot(c, 0.22 * sin(q11 * 0.25 + 0.2 * (q2 - q1)));
+    "07 Heel Storm", ["fashion", "rot", "hash", "hsv", "mx_kicks"], """float2 hc = bc_rot(c, 0.22 * sin(q11 * 0.25 + 0.2 * mx_kicks()));
 float hvt = saturate(1.0 - q30 / 6.0) * step(0.5, q24);
 hc = bc_rot(hc, hvt * 0.55 * sin(q11 * 0.9) / (length(hc) + 0.18));
 float hph = floor(q10 / 16.0) - 3.0 * floor(q10 / 48.0);
@@ -905,7 +900,7 @@ s = hs;
 # a Celtic symbol in the middle built up in rings of colour and slowly becoming the next, spiral roundels in the
 # corners. kick: the gold flares a little. hats: the gold leaf glitters. snare: the rings step.
 src("kells", "Kells page", "the Book of Kells carpet page at night: glowing knotwork border, a symbol in rings of colour",
-    "79 Book of Kells Rave", ["knot", "celtic", "rot", "hash"], """float kq = q11 * 0.12 + q4 * 0.10 + 0.05 * (q2 - q1);
+    "79 Book of Kells Rave", ["knot", "celtic", "rot", "hash", "mx_kicks"], """float kq = q11 * 0.12 + q4 * 0.10 + 0.05 * mx_kicks();
 float3 kvel = float3(0.07, 0.05, 0.10) * (0.85 + 0.25 * bc_hash(floor(c * 180.0)));
 float3 kink = float3(0.85, 0.80, 0.65);
 float3 kgold = float3(1.0, 0.78, 0.18) * (0.8 + 0.15 * q1 + 0.6 * q21 * step(0.85, bc_hash(floor(c * 70.0) + float2(q28, 0.0))));
@@ -926,7 +921,7 @@ float kpk = floor(kq * 0.25);
 float kd0 = bc_celtic(c / ksz, kpk - 7.0 * floor(kpk / 7.0));
 float kd1 = bc_celtic(c / ksz, kpk + 1.0 - 7.0 * floor((kpk + 1.0) / 7.0));
 float kmd = lerp(kd0, kd1, smoothstep(0.7, 1.0, frac(kq * 0.25)));
-float3 kmed = lerp(lerp(klap, kver, step(0.5, frac(kmd * 9.0 - kq * 0.5 - 0.25 * (q20 - q19)))), kred, step(0.5, frac(kmd * 4.5 + 0.25)));
+float3 kmed = lerp(lerp(klap, kver, step(0.5, frac(kmd * 9.0 - kq * 0.5 - 0.25 * mx_snares()))), kred, step(0.5, frac(kmd * 4.5 + 0.25)));
 ks = lerp(ks, kmed * 0.75, smoothstep(0.16, 0.20, kmd) * step(length(c), 0.21));
 ks = lerp(ks, kgold, smoothstep(0.47, 0.53, kmd));
 ks = lerp(ks, kink * 0.5, smoothstep(0.02, 0.0, abs(kmd - 0.50)) + smoothstep(0.006, 0.002, abs(length(c) - 0.212)));
@@ -941,7 +936,7 @@ s = ks;
 # Deep inside the interlace: the knotwork ribbons in the book's inks (red, lapis, gold, verdigris) on dark vellum,
 # drifting and swirling.
 src("interlace", "Kells interlace", "deep in the knotwork: ribbons in red, lapis, gold and verdigris on dark vellum, swirling",
-    "79 Book of Kells Rave", ["knot", "rot"], """float kq = q11 * 0.12 + q4 * 0.10 + 0.05 * (q2 - q1);
+    "79 Book of Kells Rave", ["knot", "rot", "mx_kicks"], """float kq = q11 * 0.12 + q4 * 0.10 + 0.05 * mx_kicks();
 float kr = length(c);
 float2 kzp = bc_rot(c, 0.4 + (0.8 + 0.15 * q1) * smoothstep(0.55, 0.0, kr) * sin(q11 * 0.13)) * 2.2 + float2(kq * 0.5, kq * 0.3);
 float kzk = tex2D(sampler_fw_bc_knot, kzp).x;
@@ -981,12 +976,12 @@ s = ms;
 # corner glints on the hats; an Ace spins at the far end. A drop deals a new colour of backs and rainbow pips for
 # four flashes.
 src("deck", "Card tunnel", "a wormhole lined with Celtic-backed playing cards turning over in a wave on every flash, an Ace at the end",
-    "61 Knotwork Deck", ["pic_card", "pic_since", "hash", "hsv", "rot"], """float dkq = q11 * 0.4 + q4 * 0.35 + 0.3 * (q2 - q1);
-float dls = pic_since(q9, 21.40);
+    "61 Knotwork Deck", ["pic_card", "mx_since", "hash", "hsv", "rot", "mx_kicks", "mx_dropwin"], """float dkq = q11 * 0.4 + q4 * 0.35 + 0.3 * mx_kicks();
+float dls = mx_since_flash();
 float ddk = floor(q24 + 0.5);
 float ddi = ddk - 4.0 * floor(ddk / 4.0);
 float3 dbA = lerp(lerp(float3(0.55, 0.03, 0.06), float3(0.05, 0.12, 0.50), step(0.5, ddi)), lerp(float3(0.02, 0.32, 0.14), float3(0.30, 0.04, 0.42), step(2.5, ddi)), step(1.5, ddi));
-float ddrop = step(q30, 3.5) * step(0.5, q24);
+float ddrop = mx_dropwin(4.0) * step(0.5, q24);
 float dr = length(c) + 0.0001;
 float da = atan2(c.y, c.x);
 float dzz = (0.16 / dr + dkq) * 2.4;
@@ -1012,7 +1007,7 @@ float dshn = smoothstep(0.10, 0.0, abs(dqq.x * 0.8 + dqq.y * 0.5 - (1.6 - 3.2 * 
 float dgl = step(0.92, bc_hash(did + float2(q28, 1.0))) * q21 * smoothstep(0.10, 0.0, length(abs(dqq) - float2(0.42, 0.62)));
 float3 ds = lerp(float3(0.02, 0.015, 0.035), dcd.xyz + float3(1.0, 0.97, 0.9) * (dshn * 0.5 + dgl), dcd.w);
 ds *= saturate(dr * 3.4) * (0.55 + 0.45 * saturate(dr * 2.2));
-float dsa = cos(q11 * 0.9 + 0.4 * (q2 - q1));
+float dsa = cos(q11 * 0.9 + 0.4 * mx_kicks());
 float2 dap = bc_rot(c, 0.25 * sin(q11 * 0.37)) / (0.10 * (1.0 + 0.20 * q1));
 float4 dace = pic_card(float2(dap.x / (0.22 + 0.78 * abs(dsa)), dap.y), step(0.0, dsa), 0.0, 0.0, dbA, drb, 0.0);
 s = lerp(ds, dace.xyz, dace.w);
