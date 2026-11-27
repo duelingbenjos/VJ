@@ -1,0 +1,519 @@
+diff --git a/src/AudioCapture.cpp b/src/AudioCapture.cpp
+index 44d2363..ea11e40 100644
+--- a/src/AudioCapture.cpp
++++ b/src/AudioCapture.cpp
+@@ -144,6 +144,26 @@ int AudioCapture::GetInitialAudioDeviceIndex(const AudioDeviceMap& deviceList)
+                 break;
+             }
+         }
++
++        // Bog Couture: otherwise the first device whose name contains it ("X1800"), ignoring case.
++        auto lower = [](std::string s) {
++            for (auto& c : s)
++            {
++                c = static_cast<char>(tolower(static_cast<unsigned char>(c)));
++            }
++            return s;
++        };
++        if (audioDeviceIndex == -1 && !audioDeviceName.empty())
++        {
++            for (const auto& device : deviceList)
++            {
++                if (device.first >= 0 && lower(device.second).find(lower(audioDeviceName)) != std::string::npos)
++                {
++                    audioDeviceIndex = device.first;
++                    break;
++                }
++            }
++        }
+     }
+ 
+     poco_information_f2(_logger, R"(Recording audio from device "%s" (ID %?d).)",
+diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
+index 2e814e7..d668e55 100644
+--- a/src/CMakeLists.txt
++++ b/src/CMakeLists.txt
+@@ -19,6 +19,8 @@ add_executable(projectMSDL WIN32 MACOSX_BUNDLE
+         SDLRenderingWindow.cpp
+         SDLRenderingWindow.h
+         main.cpp
++        MixerLab.cpp
++        MixerLab.h
+         projectMSDL.rc
+         )
+ 
+diff --git a/src/ProjectMSDLApplication.cpp b/src/ProjectMSDLApplication.cpp
+index 3d12e58..b202a63 100644
+--- a/src/ProjectMSDLApplication.cpp
++++ b/src/ProjectMSDLApplication.cpp
+@@ -5,6 +5,7 @@
+ #include "ProjectMSDLApplication.h"
+ 
+ #include "AudioCapture.h"
++#include "MixerLab.h"
+ #include "ProjectMWrapper.h"
+ #include "RenderLoop.h"
+ #include "SDLRenderingWindow.h"
+@@ -26,6 +27,7 @@ ProjectMSDLApplication::ProjectMSDLApplication()
+     addSubsystem(new ProjectMWrapper);
+     addSubsystem(new AudioCapture);
+     addSubsystem(new ProjectMGUI);
++    addSubsystem(new MixerLab); // Bog Couture: the Mixer Lab, its HUD and keys
+ }
+ 
+ const char* ProjectMSDLApplication::name() const
+@@ -55,8 +57,9 @@ void ProjectMSDLApplication::initialize(Poco::Util::Application& self)
+     config().add(_commandLineOverrides, PRIO_APPLICATION + 10);
+ 
+     std::string configFileName = config().getString("application.baseName") + ".properties";
+-    Poco::Path userConfigurationDir = Poco::Path::configHome();
+-    userConfigurationDir.makeDirectory().append("projectM/");
++    // Bog Couture: our own settings folder, so the Steam projectM's settings (~/Library/Preferences/projectM) are never touched.
++    Poco::Path userConfigurationDir(BogCouture::SupportDir());
++    userConfigurationDir.makeDirectory();
+ 
+     try
+     {
+@@ -90,6 +93,8 @@ void ProjectMSDLApplication::initialize(Poco::Util::Application& self)
+     userConfigurationFile.setFileName(configFileName);
+     try
+     {
++        // Bog Couture: on first run, write it from the old player's settings.txt (or our defaults).
++        BogCouture::SeedUserConfiguration(userConfigurationFile.toString());
+         if (!Poco::File(userConfigurationFile).exists())
+         {
+             Poco::File(userConfigurationDir).createDirectories();
+@@ -233,6 +238,27 @@ void ProjectMSDLApplication::defineOptions(Poco::Util::OptionSet& options)
+     options.addOption(Option("beatSensitivity", "", "Beat sensitivity. Between 0.0 and 2.0. Default 1.0.",
+                              false, "<number>", true)
+                           .binding("projectM.beatSensitivity", _commandLineOverrides));
++
++    // Bog Couture's own
++    options.addOption(Option("meshX", "", "Per-point mesh width. Milkdrop's default is 48.",
++                             false, "<number>", true)
++                          .binding("projectM.meshX", _commandLineOverrides));
++
++    options.addOption(Option("meshY", "", "Per-point mesh height. Milkdrop's default is 32.",
++                             false, "<number>", true)
++                          .binding("projectM.meshY", _commandLineOverrides));
++
++    options.addOption(Option("preloadTextures", "", "Bog Couture: load every texture at start, so changing preset never stops to read a picture.",
++                             false, "<0/1>", true)
++                          .binding("bogCouture.preloadTextures", _commandLineOverrides));
++
++    options.addOption(Option("hudOnStart", "", "Bog Couture: show the HUD from the start.",
++                             false, "<0/1>", true)
++                          .binding("bogCouture.hudOnStart", _commandLineOverrides));
++
++    options.addOption(Option("labOnStart", "", "Bog Couture: start in the Mixer Lab.",
++                             false, "<0/1>", true)
++                          .binding("bogCouture.labOnStart", _commandLineOverrides));
+ }
+ 
+ int ProjectMSDLApplication::main(POCO_UNUSED const std::vector<std::string>& args)
+diff --git a/src/ProjectMWrapper.cpp b/src/ProjectMWrapper.cpp
+index 75894f1..5c6f150 100644
+--- a/src/ProjectMWrapper.cpp
++++ b/src/ProjectMWrapper.cpp
+@@ -1,5 +1,6 @@
+ #include "ProjectMWrapper.h"
+ 
++#include "MixerLab.h"
+ #include "ProjectMSDLApplication.h"
+ #include "SDLRenderingWindow.h"
+ 
+@@ -11,6 +12,7 @@
+ 
+ #include <SDL2/SDL_opengl.h>
+ 
++#include <chrono>
+ #include <cmath>
+ 
+ const char* ProjectMWrapper::name() const
+@@ -77,6 +79,18 @@ void ProjectMWrapper::initialize(Poco::Util::Application& app)
+             projectm_set_texture_search_paths(_projectM, texturePathList.data(), texturePaths.size());
+         }
+ 
++        // Bog Couture: load every texture now (about 2 s of black), so changing preset never stops to read a picture.
++        if (app.config().getBool("bogCouture.preloadTextures", true))
++        {
++            glClearColor(0.0, 0.0, 0.0, 1.0);
++            glClear(GL_COLOR_BUFFER_BIT);
++            sdlWindow.Swap();
++            auto preloadStart = std::chrono::steady_clock::now();
++            projectm_bc_preload_textures(_projectM);
++            poco_information_f1(_logger, "Textures preloaded in %.1f s.",
++                                std::chrono::duration<double>(std::chrono::steady_clock::now() - preloadStart).count());
++        }
++
+         // Playlist
+         _playlist = projectm_playlist_create(_projectM);
+         if (!_playlist)
+@@ -103,6 +117,7 @@ void ProjectMWrapper::initialize(Poco::Util::Application& app)
+             }
+         }
+         projectm_playlist_sort(_playlist, 0, projectm_playlist_size(_playlist), SORT_PREDICATE_FILENAME_ONLY, SORT_ORDER_ASCENDING);
++        poco_information_f1(_logger, "Playlist: %u presets.", projectm_playlist_size(_playlist));
+ 
+         projectm_playlist_set_preset_switched_event_callback(_playlist, &ProjectMWrapper::PresetSwitchedEvent, static_cast<void*>(this));
+     }
+@@ -217,9 +232,13 @@ void ProjectMWrapper::PresetSwitchedEvent(bool isHardCut, unsigned int index, vo
+ {
+     auto that = reinterpret_cast<ProjectMWrapper*>(context);
+     auto presetName = projectm_playlist_item(that->_playlist, index);
+-    poco_information_f1(that->_logger, "Displaying preset: %s", std::string(presetName));
++    std::string presetPath(presetName ? presetName : "");
++    poco_information_f1(that->_logger, "Displaying preset: %s", presetPath);
+     projectm_playlist_free_string(presetName);
+ 
++    // Bog Couture: the Mixer Lab shows the preset's name, and leaves the lab if it was on.
++    Poco::Util::Application::instance().getSubsystem<MixerLab>().PresetSwitched(presetPath);
++
+     Poco::NotificationCenter::defaultCenter().postNotification(new UpdateWindowTitleNotification);
+ }
+ 
+@@ -326,7 +345,7 @@ void ProjectMWrapper::OnConfigurationPropertyRemoved(const std::string& key)
+ 
+     if (key == "projectM.hardCutsEnabled")
+     {
+-        projectm_set_aspect_correction(_projectM, _projectMConfigView->getBool("hardCutsEnabled", false));
++        projectm_set_hard_cut_enabled(_projectM, _projectMConfigView->getBool("hardCutsEnabled", false));
+     }
+ 
+     if (key == "projectM.hardCutDuration")
+diff --git a/src/RenderLoop.cpp b/src/RenderLoop.cpp
+index 7d428e0..23c362c 100644
+--- a/src/RenderLoop.cpp
++++ b/src/RenderLoop.cpp
+@@ -1,6 +1,7 @@
+ #include "RenderLoop.h"
+ 
+ #include "FPSLimiter.h"
++#include "MixerLab.h"
+ 
+ #include "gui/ProjectMGUI.h"
+ 
+@@ -20,6 +21,7 @@ RenderLoop::RenderLoop()
+     , _playlistHandle(_projectMWrapper.Playlist())
+     , _projectMGui(Poco::Util::Application::instance().getSubsystem<ProjectMGUI>())
+     , _userConfig(ProjectMSDLApplication::instance().UserConfiguration())
++    , _mixerLab(Poco::Util::Application::instance().getSubsystem<MixerLab>())
+ {
+ }
+ 
+@@ -32,6 +34,7 @@ void RenderLoop::Run()
+     notificationCenter.addObserver(_quitNotificationObserver);
+ 
+     _projectMWrapper.DisplayInitialPreset();
++    _mixerLab.Start();
+ 
+     while (!_wantsToQuit)
+     {
+@@ -41,7 +44,9 @@ void RenderLoop::Run()
+         PollEvents();
+         CheckViewportSize();
+         _audioCapture.FillBuffer();
++        _mixerLab.BeforeRender();
+         _projectMWrapper.RenderFrame();
++        _mixerLab.AfterRender();
+         _projectMGui.Draw();
+ 
+         _sdlRenderingWindow.Swap();
+@@ -262,6 +267,13 @@ void RenderLoop::KeyEvent(const SDL_KeyboardEvent& event, bool down)
+         return;
+     }
+ 
++    // Bog Couture: our keys (H, Tab, the Mixer Lab's...). They never take Esc, a Cmd/Ctrl key, or, outside the lab,
++    // any key below; inside the lab its own keys win over a, r and Spacebar.
++    if (_mixerLab.KeyDown(event))
++    {
++        return;
++    }
++
+     switch (keyCode)
+     {
+         case SDLK_ESCAPE:
+diff --git a/src/RenderLoop.h b/src/RenderLoop.h
+index 9429b1f..bab5f92 100644
+--- a/src/RenderLoop.h
++++ b/src/RenderLoop.h
+@@ -11,6 +11,7 @@
+ #include <Poco/Notification.h>
+ 
+ class ProjectMGUI;
++class MixerLab;
+ 
+ class RenderLoop
+ {
+@@ -94,5 +95,7 @@ protected:
+ 
+     Poco::AutoPtr<Poco::Util::AbstractConfiguration> _userConfig; //!< View of the "projectM" configuration subkey in the "user" configuration.
+ 
++    MixerLab& _mixerLab; //!< Bog Couture: the Mixer Lab, its HUD and keys.
++
+     Poco::Logger& _logger{Poco::Logger::get("RenderLoop")}; //!< The class logger.
+ };
+diff --git a/src/SDLRenderingWindow.cpp b/src/SDLRenderingWindow.cpp
+index 1516acf..f9987b1 100644
+--- a/src/SDLRenderingWindow.cpp
++++ b/src/SDLRenderingWindow.cpp
+@@ -1,5 +1,6 @@
+ #include "SDLRenderingWindow.h"
+ 
++#include "MixerLab.h"
+ #include "ProjectMSDLApplication.h"
+ #include "ProjectMWrapper.h"
+ 
+@@ -397,8 +398,14 @@ void SDLRenderingWindow::UpdateWindowTitle()
+         auto& projectMWrapper = app.getSubsystem<ProjectMWrapper>();
+ 
+         auto presetName = projectm_playlist_item(projectMWrapper.Playlist(), projectm_playlist_get_position(projectMWrapper.Playlist()));
++        bool labOn = app.getSubsystem<MixerLab>().LabOn(); // Bog Couture: the lab preset is not in the playlist
+ 
+-        if (presetName)
++        if (labOn)
++        {
++            projectm_playlist_free_string(presetName);
++            newTitle += " ➫ Mixer Lab";
++        }
++        else if (presetName)
+         {
+             Poco::Path presetFile(presetName);
+             projectm_playlist_free_string(presetName);
+@@ -406,7 +413,7 @@ void SDLRenderingWindow::UpdateWindowTitle()
+             newTitle += " ➫ " + presetFile.getBaseName();
+         }
+ 
+-        if (projectm_get_preset_locked(projectMWrapper.ProjectM()))
++        if (!labOn && projectm_get_preset_locked(projectMWrapper.ProjectM()))
+         {
+             newTitle += " [locked]";
+         }
+diff --git a/src/gui/HelpWindow.cpp b/src/gui/HelpWindow.cpp
+index 16b8db8..da67116 100644
+--- a/src/gui/HelpWindow.cpp
++++ b/src/gui/HelpWindow.cpp
+@@ -1,5 +1,7 @@
+ #include "HelpWindow.h"
+ 
++#include "MixerLab.h"
++
+ #include "imgui.h"
+ 
+ #include <Poco/Util/Application.h>
+@@ -169,4 +171,10 @@ void HelpWindow::FillKeyboardShortcutsTable()
+         {"Add Random Waveform at Mouse Pointer", "Shift+Left Mouse"},
+         {"Clear Random Waveforms", "Middle Mouse"},
+         {"Copy Current Preset Path to Clipboard", "Ctrl-c"}};
++
++    // Bog Couture's keys (keys.txt). In the Mixer Lab its keys win over a, r and Spacebar.
++    for (auto& row : Poco::Util::Application::instance().getSubsystem<MixerLab>().ShortcutHelp())
++    {
++        _shortcuts.push_back(row);
++    }
+ }
+diff --git a/src/gui/MainMenu.cpp b/src/gui/MainMenu.cpp
+index 02afba6..4a1c01d 100644
+--- a/src/gui/MainMenu.cpp
++++ b/src/gui/MainMenu.cpp
+@@ -1,6 +1,7 @@
+ #include "gui/MainMenu.h"
+ 
+ #include "AudioCapture.h"
++#include "MixerLab.h"
+ #include "ProjectMSDLApplication.h"
+ #include "ProjectMWrapper.h"
+ 
+@@ -51,7 +52,7 @@ void MainMenu::Draw()
+ 
+             if (ImGui::MenuItem("Play Next Preset", "n"))
+             {
+-                _notificationCenter.postNotification(new PlaybackControlNotification(PlaybackControlNotification::Action::LastPreset));
++                _notificationCenter.postNotification(new PlaybackControlNotification(PlaybackControlNotification::Action::NextPreset));
+             }
+             if (ImGui::MenuItem("Play Previous Preset", "p"))
+             {
+@@ -130,6 +131,9 @@ void MainMenu::Draw()
+             ImGui::EndMenu();
+         }
+ 
++        // Bog Couture: the Mixer Lab's parts, the HUD, random, auto-cycle, save and the drop.
++        Poco::Util::Application::instance().getSubsystem<MixerLab>().DrawMenu();
++
+         if (ImGui::BeginMenu("Help"))
+         {
+             if (ImGui::MenuItem("Quick Help..."))
+diff --git a/src/gui/ProjectMGUI.cpp b/src/gui/ProjectMGUI.cpp
+index 925c843..91087bd 100644
+--- a/src/gui/ProjectMGUI.cpp
++++ b/src/gui/ProjectMGUI.cpp
+@@ -2,6 +2,7 @@
+ 
+ #include "AnonymousProFont.h"
+ #include "LiberationSansFont.h"
++#include "MixerLab.h"
+ #include "ProjectMWrapper.h"
+ #include "SDLRenderingWindow.h"
+ 
+@@ -26,8 +27,7 @@ void ProjectMGUI::initialize(Poco::Util::Application& app)
+     ImGui::CreateContext();
+     ImGuiIO& io = ImGui::GetIO();
+ 
+-    Poco::Path userConfigurationDir = Poco::Path::configHome();
+-    userConfigurationDir.makeDirectory().append("projectM/");
++    Poco::Path userConfigurationDir(BogCouture::SupportDir()); // Bog Couture: our own folder, not projectM's
+     userConfigurationDir.setFileName(app.config().getString("application.baseName") + ".UI.ini");
+     _uiIniFileName = userConfigurationDir.toString();
+ 
+@@ -123,8 +123,12 @@ bool ProjectMGUI::Visible() const
+ 
+ void ProjectMGUI::Draw()
+ {
++    // Bog Couture: the Mixer Lab's HUD is drawn here too, on its own (it can be on while the menu is hidden).
++    auto& mixerLab = Poco::Util::Application::instance().getSubsystem<MixerLab>();
++    bool hudWanted = mixerLab.HudWanted();
++
+     // Don't render UI at all if there's no need.
+-    if (!_toast && !_visible)
++    if (!_toast && !_visible && !hudWanted)
+     {
+         return;
+     }
+@@ -150,6 +154,11 @@ void ProjectMGUI::Draw()
+         _lastFrameTicks = currentFrameTicks;
+     }
+ 
++    if (hudWanted)
++    {
++        mixerLab.DrawHud(_uiFont);
++    }
++
+     if (_toast)
+     {
+         if (!_toast->Draw(secondsSinceLastFrame))
+diff --git a/src/gui/SettingsWindow.cpp b/src/gui/SettingsWindow.cpp
+index fa3844d..a012a73 100644
+--- a/src/gui/SettingsWindow.cpp
++++ b/src/gui/SettingsWindow.cpp
+@@ -53,6 +53,7 @@ void SettingsWindow::Draw()
+             DrawProjectMSettingsTab();
+             DrawWindowSettingsTab();
+             DrawAudioSettingsTab();
++            DrawMixerSettingsTab();
+             DrawHelpTab();
+ 
+             ImGui::EndTabBar();
+@@ -220,7 +221,7 @@ void SettingsWindow::DrawWindowSettingsTab()
+             ImGui::TableNextRow();
+             LabelWithTooltip("  Exclusive Fullscreen Mode",
+                              "Use exclusive mode if fullscreen, e.g. not as a borderless window.\nThis can improve performance, but may switch the desktop resolution!");
+-            BooleanSetting("window.fullscreen.exclusive", false);
++            BooleanSetting("window.fullscreen.exclusiveMode", false);
+ 
+             ImGui::TableNextRow();
+             LabelWithTooltip("  Exclusive Mode Resolution",
+@@ -320,6 +321,88 @@ void SettingsWindow::DrawHelpTab() const
+     }
+ }
+ 
++void SettingsWindow::DrawMixerSettingsTab()
++{
++    // Bog Couture: the Mixer Lab's HUD and start-up options. The HUD changes show at once.
++    if (ImGui::BeginTabItem("Mixer Lab & HUD"))
++    {
++        if (ImGui::BeginTable("bogCouture", 5, ImGuiTableFlags_None))
++        {
++            ImGui::TableSetupColumn("##desc", ImGuiTableColumnFlags_WidthFixed, .0f);
++            ImGui::TableSetupColumn("##setting", ImGuiTableColumnFlags_WidthStretch, .0f);
++            ImGui::TableSetupColumn("##choose", ImGuiTableColumnFlags_WidthFixed, 100.0f);
++            ImGui::TableSetupColumn("##reset", ImGuiTableColumnFlags_WidthFixed, 50.0f);
++            ImGui::TableSetupColumn("##override", ImGuiTableColumnFlags_WidthFixed, .0f);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("Show the HUD at Start", "The HUD (H) shows the preset and, in the Mixer Lab, which parts are on.");
++            BooleanSetting("bogCouture.hudOnStart", false);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  HUD Position Across", "0 is the left edge, 1 the right.");
++            DoubleSetting("bogCouture.hudX", 0.02, 0.0, 1.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  HUD Position Down", "0 is the top edge, 1 the bottom.");
++            DoubleSetting("bogCouture.hudY", 0.03, 0.0, 1.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  HUD Size", "1 is normal size.");
++            DoubleSetting("bogCouture.hudScale", 1.0, 0.3, 4.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  HUD Opacity", "0 is invisible, 1 is solid.");
++            DoubleSetting("bogCouture.hudOpacity", 0.8, 0.0, 1.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  HUD Lines", "Which lines the HUD shows. Source, motion, folds, look, posts and auto only show in the Mixer Lab;\nlock only outside it.");
++            ImGui::TableSetColumnIndex(1);
++            {
++                static const char* items[] = {"preset", "source", "motion", "geoms", "look", "posts", "auto", "lock", "audio", "fps", "keys"};
++                std::string current = " " + _userConfiguration->getString("bogCouture.hudLines", "preset source motion geoms look posts auto lock audio") + " ";
++                std::string updated;
++                bool changed = false;
++                for (const char* item : items)
++                {
++                    bool on = current.find(std::string(" ") + item + " ") != std::string::npos;
++                    if (ImGui::Checkbox((std::string(item) + "##hudLine").c_str(), &on))
++                    {
++                        changed = true;
++                    }
++                    if (on)
++                    {
++                        updated += (updated.empty() ? "" : " ") + std::string(item);
++                    }
++                    ImGui::SameLine();
++                }
++                ImGui::NewLine();
++                if (changed)
++                {
++                    _userConfiguration->setString("bogCouture.hudLines", updated);
++                    _changed = true;
++                }
++            }
++            ResetButton("bogCouture.hudLines");
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("Start in the Mixer Lab", "If enabled, the app opens in the Mixer Lab (Tab) instead of the playlist.");
++            BooleanSetting("bogCouture.labOnStart", false);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Auto-Cycle Every (s)", "How often auto-cycle (C, in the Mixer Lab) picks a new combination.");
++            DoubleSetting("bogCouture.autoSeconds", 8.0, 1.0, 120.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("Preload All Textures", "Loads every texture at start (about 2 s of black, about 580 MB of graphics memory),\nso changing preset never stops to read a picture file. Takes effect on the next start.");
++            BooleanSetting("bogCouture.preloadTextures", true);
++
++            ImGui::EndTable();
++        }
++        ImGui::TextWrapped("The Mixer Lab's keys are in keys.txt, next to the settings file. mixer.py's path is the setting bogCouture.mixer in the settings file.");
++        ImGui::EndTabItem();
++    }
++}
++
+ void SettingsWindow::SaveButton()
+ {
+     if (ImGui::Button("Save Settings"))
+diff --git a/src/gui/SettingsWindow.h b/src/gui/SettingsWindow.h
+index 17f247b..583350f 100644
+--- a/src/gui/SettingsWindow.h
++++ b/src/gui/SettingsWindow.h
+@@ -48,6 +48,11 @@ private:
+      */
+     void DrawHelpTab() const;
+ 
++    /**
++     * @brief Bog Couture: the Mixer Lab and HUD settings tab.
++     */
++    void DrawMixerSettingsTab();
++
+     /**
+      * @brief Displays the save button.
+      */
