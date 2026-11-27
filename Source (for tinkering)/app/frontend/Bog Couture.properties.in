@@ -118,18 +118,38 @@ audio.device = X1800
 # stops to read a picture file.
 bogCouture.preloadTextures = true
 
-# The HUD (key H): show it at start, where (0..1 across and down from the top left), how big, how see-through,
-# and which lines it shows: preset source motion geoms look posts auto lock audio fps keys
+# The panel (key H; hold H to peek): show it at start, where its top left corner is (0..1 across and down), how
+# big, how see-through. hudCompact = true shows the old few lines of text instead, chosen by hudLines from:
+# preset source motion geoms look palette posts auto lock audio fps keys
 bogCouture.hudOnStart = false
 bogCouture.hudX = 0.02
 bogCouture.hudY = 0.03
 bogCouture.hudScale = 1.0
 bogCouture.hudOpacity = 0.80
+bogCouture.hudCompact = false
 bogCouture.hudLines = preset source motion geoms look posts auto lock audio
+
+# The toasts (key T): one quiet line for each key pressed in the lab, fading after about 1.5 s. Where (0..1 across
+# and down; past the middle across it lines up on its right end), how big, how see-through.
+bogCouture.toasts = true
+bogCouture.toastX = 0.03
+bogCouture.toastY = 0.93
+bogCouture.toastScale = 1.0
+bogCouture.toastOpacity = 0.85
 
 # The Mixer Lab (key Tab): start in it, and how often auto-cycle (key C) picks a new combination, in seconds
 bogCouture.labOnStart = false
 bogCouture.autoSeconds = 8
+
+# Auto-cycle picks only from the groups that are on (the set), when any are (R always does)
+bogCouture.autoUsesSet = true
+
+# Compile every lab preset at start (about 1 s each, more black at start), so no source change in the lab waits for
+# the graphics driver. Off: the first Tab takes about 4 s, a lab preset not used yet about 1 s, one used before 0.1 s.
+bogCouture.warmLab = false
+
+# Where the lab presets are made (mixer.py --lab-all, again whenever mixer.py or mixer_parts/*.py change)
+bogCouture.labDir = ~/Library/Caches/Bog Couture/Mixer Lab
 
 # Where mixer.py is, and the Python that runs it. "Return" in the lab saves to saved_mixes.txt next to mixer.py.
 bogCouture.mixer = @PACK@/Source (for tinkering)/mixer.py

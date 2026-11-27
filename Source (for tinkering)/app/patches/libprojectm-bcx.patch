@@ -1,17 +1,84 @@
+diff --git a/src/libprojectM/MilkdropPreset/MilkdropShader.cpp b/src/libprojectM/MilkdropPreset/MilkdropShader.cpp
+index fa769d5..b5cc8a3 100644
+--- a/src/libprojectM/MilkdropPreset/MilkdropShader.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropShader.cpp
+@@ -13,12 +13,28 @@
+ #include <glm/mat4x4.hpp>
+ 
+ #include <algorithm>
++#include <list>
+ #include <regex>
+ #include <set>
+ 
+ namespace libprojectM {
+ namespace MilkdropPreset {
+ 
++namespace {
++// Bog Couture: the preset shader cache. A preset shader whose source (after preprocessing, with its sampler
++// declarations) was translated and linked before reuses that program: no translation, no compile, and no wait at the
++// first frame while the driver finishes compiling it. The Mixer Lab's presets share one comp shader and are visited
++// again and again. The 48 most recently used programs are kept; a program is deleted once it has left the cache and no
++// preset uses it. (Never freed at exit, as the GL context is gone by then.)
++using ProgramCache = std::list<std::pair<std::string, std::shared_ptr<GLuint>>>;
++ProgramCache& BcProgramCache()
++{
++    static auto* cache = new ProgramCache;
++    return *cache;
++}
++constexpr size_t BcProgramCacheSize = 48;
++} // namespace
++
+ using libprojectM::MilkdropPreset::MilkdropStaticShaders;
+ 
+ static auto floatRand = []() { return static_cast<float>(rand() % 7381) / 7380.0f; };
+@@ -660,6 +676,19 @@ void MilkdropShader::TranspileHLSLShader(const PresetState& presetState, std::st
+         sourcePreprocessed.insert(0, samplerDeclaration);
+     }
+ 
++    // Bog Couture: translated and linked before? Then use that program.
++    std::string cacheKey = (m_type == ShaderType::WarpShader ? "w:" : "c:") + sourcePreprocessed;
++    auto& cache = BcProgramCache();
++    for (auto it = cache.begin(); it != cache.end(); ++it)
++    {
++        if (it->first.size() == cacheKey.size() && it->first == cacheKey)
++        {
++            m_shader.UseSharedProgram(it->second);
++            cache.splice(cache.begin(), cache, it);
++            return;
++        }
++    }
++
+     // Transpile from HLSL (aka preset shader aka DirectX shader) to GLSL (aka OpenGL shader lang)
+     // First, parse HLSL into a tree
+     if (!parser.Parse("", sourcePreprocessed.c_str(), sourcePreprocessed.size()))
+@@ -685,6 +714,13 @@ void MilkdropShader::TranspileHLSLShader(const PresetState& presetState, std::st
+     {
+         m_shader.CompileProgram(MilkdropStaticShaders::Get()->GetPresetCompVertexShader(), generator.GetResult());
+     }
++
++    // Bog Couture: keep it for next time (only programs that linked get here; CompileProgram throws otherwise)
++    cache.emplace_front(std::move(cacheKey), m_shader.ShareProgram());
++    if (cache.size() > BcProgramCacheSize)
++    {
++        cache.pop_back();
++    }
+ }
+ 
+ void MilkdropShader::UpdateMaxBlurLevel(BlurTexture::BlurLevel requestedLevel)
 diff --git a/src/libprojectM/MilkdropPreset/PerFrameContext.cpp b/src/libprojectM/MilkdropPreset/PerFrameContext.cpp
-index a408e63..4e22e30 100644
+index a408e63..7812b00 100644
 --- a/src/libprojectM/MilkdropPreset/PerFrameContext.cpp
 +++ b/src/libprojectM/MilkdropPreset/PerFrameContext.cpp
 @@ -6,6 +6,17 @@
  #include <iostream>
  #endif
  
-+// Bog Couture: eight values the app can set from outside (projectm_bc_set_external), read by preset per-frame
-+// code as bcx1..bcx8 (the Mixer Lab's slot choices and its "fire the drop" key).
-+static double g_bcExternal[8] = {0, 0, 0, 0, 0, 0, 0, 0};
++// Bog Couture: sixteen values the app can set from outside (projectm_bc_set_external), read by preset per-frame
++// code as bcx1..bcx16 (the Mixer Lab's slot choices and its "fire the drop" key).
++static double g_bcExternal[16] = {0};
 +extern "C" void projectm_bc_set_external(int index, double value)
 +{
-+    if (index >= 0 && index < 8)
++    if (index >= 0 && index < 16)
 +    {
 +        g_bcExternal[index] = value;
 +    }
@@ -24,7 +91,7 @@ index a408e63..4e22e30 100644
      REG_VAR(mid_att);
      REG_VAR(treb_att);
      REG_VAR(frame);
-+    for (int i = 0; i < 8; i++)
++    for (int i = 0; i < 16; i++)
 +    {
 +        bcx[i] = projectm_eval_context_register_variable(perFrameCodeContext, ("bcx" + std::to_string(i + 1)).c_str());
 +    }
@@ -35,7 +102,7 @@ index a408e63..4e22e30 100644
      *mid_att = static_cast<PRJM_EVAL_F>(state.audioData.midAtt);
      *treb_att = static_cast<PRJM_EVAL_F>(state.audioData.trebAtt);
      *frame = static_cast<PRJM_EVAL_F>(state.renderContext.frame);
-+    for (int i = 0; i < 8; i++)
++    for (int i = 0; i < 16; i++)
 +    {
 +        *bcx[i] = static_cast<PRJM_EVAL_F>(g_bcExternal[i]);
 +    }
@@ -43,14 +110,14 @@ index a408e63..4e22e30 100644
      {
          *q_vars[q] = q_values_after_init_code[q];
 diff --git a/src/libprojectM/MilkdropPreset/PerFrameContext.hpp b/src/libprojectM/MilkdropPreset/PerFrameContext.hpp
-index aca786b..7864ebe 100644
+index aca786b..94c6f97 100644
 --- a/src/libprojectM/MilkdropPreset/PerFrameContext.hpp
 +++ b/src/libprojectM/MilkdropPreset/PerFrameContext.hpp
 @@ -95,6 +95,7 @@ public:
      PRJM_EVAL_F* decay{};
      PRJM_EVAL_F* frame{};
      PRJM_EVAL_F* q_vars[QVarCount]{};
-+    PRJM_EVAL_F* bcx[8]{}; //!< Bog Couture: bcx1..bcx8, set by the app (projectm_bc_set_external).
++    PRJM_EVAL_F* bcx[16]{}; //!< Bog Couture: bcx1..bcx16, set by the app (projectm_bc_set_external).
      PRJM_EVAL_F* progress{};
      PRJM_EVAL_F* ob_size{};
      PRJM_EVAL_F* ob_r{};
@@ -103,6 +170,84 @@ index d58f123..e73b500 100644
  void projectm_get_version_components(int* major, int* minor, int* patch)
  {
      if (major != nullptr)
+diff --git a/src/libprojectM/Renderer/Shader.cpp b/src/libprojectM/Renderer/Shader.cpp
+index 4a64ab9..a0af875 100644
+--- a/src/libprojectM/Renderer/Shader.cpp
++++ b/src/libprojectM/Renderer/Shader.cpp
+@@ -14,12 +14,34 @@ Shader::Shader()
+ 
+ Shader::~Shader()
+ {
+-    if (m_shaderProgram)
++    if (m_shaderProgram && !m_sharedProgram)
+     {
+         glDeleteProgram(m_shaderProgram);
+     }
+ }
+ 
++std::shared_ptr<GLuint> Shader::ShareProgram()
++{
++    if (!m_sharedProgram)
++    {
++        m_sharedProgram = std::shared_ptr<GLuint>(new GLuint(m_shaderProgram), [](GLuint* program) {
++            glDeleteProgram(*program);
++            delete program;
++        });
++    }
++    return m_sharedProgram;
++}
++
++void Shader::UseSharedProgram(const std::shared_ptr<GLuint>& program)
++{
++    if (m_shaderProgram && !m_sharedProgram)
++    {
++        glDeleteProgram(m_shaderProgram);
++    }
++    m_sharedProgram = program;
++    m_shaderProgram = *program;
++}
++
+ void Shader::CompileProgram(const std::string& vertexShaderSource,
+                             const std::string& fragmentShaderSource)
+ {
+diff --git a/src/libprojectM/Renderer/Shader.hpp b/src/libprojectM/Renderer/Shader.hpp
+index e3b0e66..d0095c1 100644
+--- a/src/libprojectM/Renderer/Shader.hpp
++++ b/src/libprojectM/Renderer/Shader.hpp
+@@ -13,6 +13,7 @@
+ #include <glm/mat4x4.hpp>
+ 
+ #include <map>
++#include <memory>
+ #include <string>
+ 
+ namespace libprojectM {
+@@ -65,6 +66,17 @@ public:
+      */
+     ~Shader();
+ 
++    /**
++     * @brief Bog Couture: hands this shader's linked program to a shared owner, for the preset shader cache.
++     * The program is then deleted when the last Shader using it and the cache have let it go.
++     */
++    std::shared_ptr<GLuint> ShareProgram();
++
++    /**
++     * @brief Bog Couture: uses an already linked program (from the preset shader cache) instead of compiling one.
++     */
++    void UseSharedProgram(const std::shared_ptr<GLuint>& program);
++
+     /**
+      * @brief Compiles a vertex and fragment shader into a program.
+      * @throws ShaderException Thrown if compilation of a shader or program linking failed.
+@@ -190,6 +202,7 @@ private:
+     auto CompileShader(const std::string& source, GLenum type) -> GLuint;
+ 
+     GLuint m_shaderProgram{}; //!< The program ID.
++    std::shared_ptr<GLuint> m_sharedProgram; //!< Bog Couture: set when the program is shared (then it is not ours to delete).
+ };
+ 
+ } // namespace Renderer
 diff --git a/src/libprojectM/Renderer/TextureManager.cpp b/src/libprojectM/Renderer/TextureManager.cpp
 index 9def56c..fa9d7b6 100644
 --- a/src/libprojectM/Renderer/TextureManager.cpp

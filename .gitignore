@@ -11,3 +11,4 @@ __pycache__/
 *.pyc
 Mixer test/
 Mixer saved/
+Mixer groups/

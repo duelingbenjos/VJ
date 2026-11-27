@@ -1,0 +1,14 @@
+# Mixer groups: a handful of parts that work together. One group per line:   Name: slot=parts slot=parts ...
+#   slots     source, motion, look, palette (one of the listed is picked), folds, posts (each may be on or off)
+#   parts     names as in "python3 mixer.py --list", separated by commas
+#   *         every part in that slot;  gabba*  every part whose name starts gabba;  !name or !glob  leaves parts out
+#   +name     (folds and posts) always on;  folds=  with nothing after it: no folds at all
+#   a slot left out is filled from the other groups in the set, or stays as it is
+# R and auto-cycle (C) in the Mixer Lab pick from the groups that are on (the set). The app re-reads this file when
+# it changes, and adds lines to it (G, and "New group" in the panel). Lines starting with # are ignored.
+#
+# Three example groups to start from (edit them, add your own, or delete them). "Beasts" lists puca and the
+# owls and stampede parts by wildcard, so those join it by themselves once they are in mixer_parts.
+Night tape: motion=trails,melt look=nightvis folds=+tape posts=tape
+Beasts: source=puca,owl*,stampede*
+Dark anything: source=* motion=tunnel,melt look=*,!teletext palette=original,tapeblue,closedown,blood

@@ -30,7 +30,7 @@ index 44d2363..ea11e40 100644
  
      poco_information_f2(_logger, R"(Recording audio from device "%s" (ID %?d).)",
 diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
-index 2e814e7..d668e55 100644
+index 2e814e7..732f89c 100644
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
 @@ -19,6 +19,8 @@ add_executable(projectMSDL WIN32 MACOSX_BUNDLE
@@ -42,8 +42,16 @@ index 2e814e7..d668e55 100644
          projectMSDL.rc
          )
  
+@@ -86,6 +88,7 @@ target_link_libraries(projectMSDL
+         ProjectMSDL-Notifications
+         libprojectM::playlist
+         Poco::Util
++        Poco::JSON
+         SDL2::SDL2$<$<STREQUAL:${SDL2_LINKAGE},static>:-static>
+         SDL2::SDL2main
+         OpenGL::$<IF:$<BOOL:${ENABLE_GLES}>,GLES3,GL>
 diff --git a/src/ProjectMSDLApplication.cpp b/src/ProjectMSDLApplication.cpp
-index 3d12e58..b202a63 100644
+index 3d12e58..a110954 100644
 --- a/src/ProjectMSDLApplication.cpp
 +++ b/src/ProjectMSDLApplication.cpp
 @@ -5,6 +5,7 @@
@@ -83,7 +91,7 @@ index 3d12e58..b202a63 100644
          if (!Poco::File(userConfigurationFile).exists())
          {
              Poco::File(userConfigurationDir).createDirectories();
-@@ -233,6 +238,27 @@ void ProjectMSDLApplication::defineOptions(Poco::Util::OptionSet& options)
+@@ -233,6 +238,31 @@ void ProjectMSDLApplication::defineOptions(Poco::Util::OptionSet& options)
      options.addOption(Option("beatSensitivity", "", "Beat sensitivity. Between 0.0 and 2.0. Default 1.0.",
                               false, "<number>", true)
                            .binding("projectM.beatSensitivity", _commandLineOverrides));
@@ -108,6 +116,10 @@ index 3d12e58..b202a63 100644
 +    options.addOption(Option("labOnStart", "", "Bog Couture: start in the Mixer Lab.",
 +                             false, "<0/1>", true)
 +                          .binding("bogCouture.labOnStart", _commandLineOverrides));
++
++    options.addOption(Option("warmLab", "", "Bog Couture: compile every Mixer Lab preset at start.",
++                             false, "<0/1>", true)
++                          .binding("bogCouture.warmLab", _commandLineOverrides));
  }
  
  int ProjectMSDLApplication::main(POCO_UNUSED const std::vector<std::string>& args)
@@ -182,7 +194,7 @@ index 75894f1..5c6f150 100644
  
      if (key == "projectM.hardCutDuration")
 diff --git a/src/RenderLoop.cpp b/src/RenderLoop.cpp
-index 7d428e0..23c362c 100644
+index 7d428e0..7f775b5 100644
 --- a/src/RenderLoop.cpp
 +++ b/src/RenderLoop.cpp
 @@ -1,6 +1,7 @@
@@ -219,20 +231,21 @@ index 7d428e0..23c362c 100644
          _projectMGui.Draw();
  
          _sdlRenderingWindow.Swap();
-@@ -262,6 +267,13 @@ void RenderLoop::KeyEvent(const SDL_KeyboardEvent& event, bool down)
-         return;
+@@ -258,6 +263,14 @@ void RenderLoop::KeyEvent(const SDL_KeyboardEvent& event, bool down)
      }
  
-+    // Bog Couture: our keys (H, Tab, the Mixer Lab's...). They never take Esc, a Cmd/Ctrl key, or, outside the lab,
-+    // any key below; inside the lab its own keys win over a, r and Spacebar.
-+    if (_mixerLab.KeyDown(event))
+     if (!down)
 +    {
++        _mixerLab.KeyUp(event); // Bog Couture: hold H to peek at the panel
 +        return;
 +    }
 +
-     switch (keyCode)
++    // Bog Couture: our keys (H, Tab, the Mixer Lab's...). They never take Esc, a Cmd/Ctrl key, or, outside the lab,
++    // any key below; inside the lab its own keys win over a, r and Spacebar.
++    if (_mixerLab.KeyDown(event))
      {
-         case SDLK_ESCAPE:
+         return;
+     }
 diff --git a/src/RenderLoop.h b/src/RenderLoop.h
 index 9429b1f..bab5f92 100644
 --- a/src/RenderLoop.h
@@ -290,7 +303,7 @@ index 1516acf..f9987b1 100644
              newTitle += " [locked]";
          }
 diff --git a/src/gui/HelpWindow.cpp b/src/gui/HelpWindow.cpp
-index 16b8db8..da67116 100644
+index 16b8db8..b830267 100644
 --- a/src/gui/HelpWindow.cpp
 +++ b/src/gui/HelpWindow.cpp
 @@ -1,5 +1,7 @@
@@ -301,7 +314,21 @@ index 16b8db8..da67116 100644
  #include "imgui.h"
  
  #include <Poco/Util/Application.h>
-@@ -169,4 +171,10 @@ void HelpWindow::FillKeyboardShortcutsTable()
+@@ -36,6 +38,13 @@ void HelpWindow::Draw()
+     {
+         if (ImGui::BeginTabBar("Help Topics", tabBarFlags))
+         {
++            // Bog Couture: the key card for the Mixer Lab, first
++            if (ImGui::BeginTabItem("Bog Couture Key Card"))
++            {
++                Poco::Util::Application::instance().getSubsystem<MixerLab>().DrawKeyCard();
++                ImGui::EndTabItem();
++            }
++
+             if (ImGui::BeginTabItem("Keyboard Shortcuts"))
+             {
+                 if (ImGui::BeginTable("Keyboard Shortcuts", 2, tableFlags))
+@@ -169,4 +178,10 @@ void HelpWindow::FillKeyboardShortcutsTable()
          {"Add Random Waveform at Mouse Pointer", "Shift+Left Mouse"},
          {"Clear Random Waveforms", "Middle Mouse"},
          {"Copy Current Preset Path to Clipboard", "Ctrl-c"}};
@@ -392,7 +419,7 @@ index 925c843..91087bd 100644
      {
          if (!_toast->Draw(secondsSinceLastFrame))
 diff --git a/src/gui/SettingsWindow.cpp b/src/gui/SettingsWindow.cpp
-index fa3844d..a012a73 100644
+index fa3844d..ca61d4d 100644
 --- a/src/gui/SettingsWindow.cpp
 +++ b/src/gui/SettingsWindow.cpp
 @@ -53,6 +53,7 @@ void SettingsWindow::Draw()
@@ -412,7 +439,7 @@ index fa3844d..a012a73 100644
  
              ImGui::TableNextRow();
              LabelWithTooltip("  Exclusive Mode Resolution",
-@@ -320,6 +321,88 @@ void SettingsWindow::DrawHelpTab() const
+@@ -320,6 +321,120 @@ void SettingsWindow::DrawHelpTab() const
      }
  }
  
@@ -430,30 +457,34 @@ index fa3844d..a012a73 100644
 +            ImGui::TableSetupColumn("##override", ImGuiTableColumnFlags_WidthFixed, .0f);
 +
 +            ImGui::TableNextRow();
-+            LabelWithTooltip("Show the HUD at Start", "The HUD (H) shows the preset and, in the Mixer Lab, which parts are on.");
++            LabelWithTooltip("Show the Panel at Start", "The panel (H) shows every part of the Mixer Lab and lets you click them.\nOutside the lab, H shows the preset's name.\nOff by default: with a mirrored screen the crowd sees it.");
 +            BooleanSetting("bogCouture.hudOnStart", false);
 +
 +            ImGui::TableNextRow();
-+            LabelWithTooltip("  HUD Position Across", "0 is the left edge, 1 the right.");
++            LabelWithTooltip("  Compact HUD Instead", "In the lab, show the old few lines of text instead of the panel (the lines are chosen below).");
++            BooleanSetting("bogCouture.hudCompact", false);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Panel Position Across", "Where the panel's top left corner is: 0 is the left edge, 1 the right.");
 +            DoubleSetting("bogCouture.hudX", 0.02, 0.0, 1.0);
 +
 +            ImGui::TableNextRow();
-+            LabelWithTooltip("  HUD Position Down", "0 is the top edge, 1 the bottom.");
++            LabelWithTooltip("  Panel Position Down", "0 is the top edge, 1 the bottom.");
 +            DoubleSetting("bogCouture.hudY", 0.03, 0.0, 1.0);
 +
 +            ImGui::TableNextRow();
-+            LabelWithTooltip("  HUD Size", "1 is normal size.");
++            LabelWithTooltip("  Panel Size", "1 is normal size.");
 +            DoubleSetting("bogCouture.hudScale", 1.0, 0.3, 4.0);
 +
 +            ImGui::TableNextRow();
-+            LabelWithTooltip("  HUD Opacity", "0 is invisible, 1 is solid.");
++            LabelWithTooltip("  Panel Opacity", "0 is invisible, 1 is solid.");
 +            DoubleSetting("bogCouture.hudOpacity", 0.8, 0.0, 1.0);
 +
 +            ImGui::TableNextRow();
-+            LabelWithTooltip("  HUD Lines", "Which lines the HUD shows. Source, motion, folds, look, posts and auto only show in the Mixer Lab;\nlock only outside it.");
++            LabelWithTooltip("  Compact HUD Lines", "Which lines the compact HUD shows. Source, motion, folds, look, posts and auto only show in the Mixer Lab;\nlock only outside it.");
 +            ImGui::TableSetColumnIndex(1);
 +            {
-+                static const char* items[] = {"preset", "source", "motion", "geoms", "look", "posts", "auto", "lock", "audio", "fps", "keys"};
++                static const char* items[] = {"preset", "source", "motion", "geoms", "look", "palette", "posts", "auto", "lock", "audio", "fps", "keys"};
 +                std::string current = " " + _userConfiguration->getString("bogCouture.hudLines", "preset source motion geoms look posts auto lock audio") + " ";
 +                std::string updated;
 +                bool changed = false;
@@ -480,12 +511,40 @@ index fa3844d..a012a73 100644
 +            ResetButton("bogCouture.hudLines");
 +
 +            ImGui::TableNextRow();
++            LabelWithTooltip("Show Toasts", "One quiet line near a corner for each key you press in the lab (T turns them on and off).");
++            BooleanSetting("bogCouture.toasts", true);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Toast Position Across", "0 is the left edge, 1 the right (past the middle, the toast lines up on its right end).");
++            DoubleSetting("bogCouture.toastX", 0.03, 0.0, 1.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Toast Position Down", "0 is the top edge, 1 the bottom.");
++            DoubleSetting("bogCouture.toastY", 0.93, 0.0, 1.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Toast Size", "1 is normal size.");
++            DoubleSetting("bogCouture.toastScale", 1.0, 0.3, 4.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Toast Opacity", "0 is invisible, 1 is solid.");
++            DoubleSetting("bogCouture.toastOpacity", 0.85, 0.0, 1.0);
++
++            ImGui::TableNextRow();
 +            LabelWithTooltip("Start in the Mixer Lab", "If enabled, the app opens in the Mixer Lab (Tab) instead of the playlist.");
 +            BooleanSetting("bogCouture.labOnStart", false);
 +
 +            ImGui::TableNextRow();
-+            LabelWithTooltip("  Auto-Cycle Every (s)", "How often auto-cycle (C, in the Mixer Lab) picks a new combination.");
++            LabelWithTooltip("  Auto-Cycle Every (s)", "How often auto-cycle (C, in the Mixer Lab) picks a new combination.\nA named set with its own auto= time uses that instead.");
 +            DoubleSetting("bogCouture.autoSeconds", 8.0, 1.0, 120.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Auto-Cycle Uses the Set", "When groups are on (the set), auto-cycle picks only from them.\nOff: auto-cycle picks from everything (R still uses the set).");
++            BooleanSetting("bogCouture.autoUsesSet", true);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Warm Up the Lab at Start", "Compiles every Mixer Lab preset when the app starts (a few seconds more of black at start;\nabout 1 s for each lab preset), so changing source in the lab never stops for long.\nWithout it: the first Tab takes about 4 s, a source in a lab preset not used yet about 1 s,\none used before about 0.1 s. Takes effect on the next start.");
++            BooleanSetting("bogCouture.warmLab", false);
 +
 +            ImGui::TableNextRow();
 +            LabelWithTooltip("Preload All Textures", "Loads every texture at start (about 2 s of black, about 580 MB of graphics memory),\nso changing preset never stops to read a picture file. Takes effect on the next start.");
@@ -493,7 +552,7 @@ index fa3844d..a012a73 100644
 +
 +            ImGui::EndTable();
 +        }
-+        ImGui::TextWrapped("The Mixer Lab's keys are in keys.txt, next to the settings file. mixer.py's path is the setting bogCouture.mixer in the settings file.");
++        ImGui::TextWrapped("The Mixer Lab's keys are in keys.txt, next to the settings file (Help > Quick Help has the key card). mixer.py's path is the setting bogCouture.mixer; the lab presets are made into bogCouture.labDir (~/Library/Caches/Bog Couture/Mixer Lab). Groups: mixer_groups.txt, named sets: mixer_sets.txt, both next to mixer.py.");
 +        ImGui::EndTabItem();
 +    }
 +}

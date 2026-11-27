@@ -44,6 +44,10 @@ if [ ! -d "$W/projectm" ]; then
 fi
 if git -C "$W/projectm" apply --check "$HERE/patches/libprojectm-bcx.patch" 2>/dev/null; then
   git -C "$W/projectm" apply "$HERE/patches/libprojectm-bcx.patch"
+elif ! git -C "$W/projectm" apply --reverse --check "$HERE/patches/libprojectm-bcx.patch" 2>/dev/null; then
+  # an older version of our patch is in there: back to the tag's own files, then this one
+  git -C "$W/projectm" checkout -q -- src vendor/hlslparser
+  git -C "$W/projectm" apply "$HERE/patches/libprojectm-bcx.patch"
 fi
 grep -q projectm_bc_set_external "$W/projectm/src/libprojectM/MilkdropPreset/PerFrameContext.cpp" || { echo "patch not applied"; exit 1; }
 fresh "$W/build-projectm"

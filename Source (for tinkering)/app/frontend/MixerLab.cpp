@@ -1,10 +1,12 @@
-// Bog Couture additions to projectMSDL: the Mixer Lab, its HUD and hotkeys, and the app's own settings file.
-// See MixerLab.h and "Source (for tinkering)/app/README.txt".
+// Bog Couture additions to projectMSDL: the Mixer Lab, its panel, toasts and keys, groups and named sets, and the app's
+// own settings file. See MixerLab.h and "Source (for tinkering)/app/README.txt".
 #include "MixerLab.h"
 
 #include "AudioCapture.h"
 #include "ProjectMWrapper.h"
 #include "SDLRenderingWindow.h"
+
+#include "gui/ProjectMGUI.h"
 
 #include "notifications/PlaybackControlNotification.h"
 #include "notifications/UpdateWindowTitleNotification.h"
@@ -19,6 +21,9 @@
 #include "imgui.h"
 
 #include <Poco/File.h>
+#include <Poco/JSON/Array.h>
+#include <Poco/JSON/Object.h>
+#include <Poco/JSON/Parser.h>
 #include <Poco/NotificationCenter.h>
 #include <Poco/Path.h>
 #include <Poco/Util/Application.h>
@@ -26,57 +31,155 @@
 #include <algorithm>
 #include <cctype>
 #include <cfloat>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
+#include <dirent.h>
 #include <fstream>
+#include <set>
 #include <sstream>
+#include <stdexcept>
+#include <sys/stat.h>
 #include <unistd.h>
 
 namespace {
 
-const char* DEFAULT_KEYS = R"(# Bog Couture keys. One "action = key" per line, key names as SDL writes them
-# (A-Z, 0-9, Space, Return, Tab, Left, Right, Up, Down, F1-F12, Backspace, ...). Lines starting with # are ignored.
-# Delete this file to get the defaults back.
+const char* V2_MARK = "# keys version 2";
+
+const char* DEFAULT_KEYS = R"(# Bog Couture keys. One "action = key" per line. Key names as SDL writes them (A-Z, 0-9, Space, Return, Tab,
+# Left, Right, Up, Down, Backspace, [ ] , . / and so on). Shift+X means X with Shift held. Several keys for one action:
+# put spaces between them. Nothing after "=" means no key. Anything after " #" is a comment.
+# Delete this file to get the defaults back. (If an older keys.txt was replaced, it was kept as keys.txt.v1.)
 #
-# projectM's own keys always keep their meaning outside the Mixer Lab: Esc (menu), A, N, P, R, Y, Space, Backspace,
-# Up, Down, and Cmd+C, Cmd+F, Cmd+I, Cmd+M, Cmd+Q. A key below that lands on one of those only works in the lab.
-# Esc always shows and hides the menu, and none of these keys work while you are typing in the menu.
+# projectM's own keys always keep their meaning outside the Mixer Lab: Esc (the menu), A, N, P, R, Y, Space,
+# Backspace, Up, Down, and every Cmd key (Cmd+F, Cmd+I, Cmd+M, Cmd+Q...). In the lab, the lab's keys win over A, R
+# and Space. None of these keys work while you are typing in a box.
+# keys version 2
 
-hud = H
-lab = Tab
-fullscreen = F
-lock = L
-next_preset = Right
-prev_preset = Left
-audio_next = D
+# ---- everywhere
+hud = H                   # tap: the panel on/off. Hold: peek (it shows while held)
+peek =                    # an extra hold-to-peek key, if you want one
+toasts = T                # the one-line toasts on/off
+lab = Tab                 # Mixer Lab on/off
+audio_next = I            # next audio input (Cmd+I does it too)
+fullscreen = F            # (not in the lab, where F is the palette; Cmd+F works everywhere)
+lock = L                  # lock the preset (not in the lab)
+next_preset = Right       # (not in the lab)
+prev_preset = Left        # (not in the lab)
 
-# Mixer Lab (only while the lab is on; here they win over projectM's A, R and Space)
+# ---- the Mixer Lab: one row per slot, back / on. With Shift: jump to the next family (parts from one preset), or 5 on
 source_prev = Q
 source_next = W
+source_jump_prev = Shift+Q
+source_jump_next = Shift+W
 motion_prev = A
 motion_next = S
+motion_jump_prev = Shift+A
+motion_jump_next = Shift+S
 look_prev = Z
 look_next = X
-# geom_1..geom_6 toggle the folds/tears in the order mixer.py --list gives them (kaleido, mirror, tape, ...)
+look_jump_prev = Shift+Z
+look_jump_next = Shift+X
+palette_prev = D          # the palette: on the motion row, next to it (D F)
+palette_next = F
+palette_jump_prev = Shift+D
+palette_jump_next = Shift+F
+# folds and posts: 1-6 and 7-9 switch the first ones on/off. E moves the switch cursor through all of them
+# (Shift+E back), 0 flips the one under it (the number row is the switches).
 geom_1 = 1
 geom_2 = 2
 geom_3 = 3
 geom_4 = 4
 geom_5 = 5
 geom_6 = 6
-# post_1..post_3 toggle the posts (tape, night, ...)
 post_1 = 7
 post_2 = 8
 post_3 = 9
-random = R
-auto = C
-save = Return
-drop = Space
+switch_next = E
+switch_prev = Shift+E
+switch_flip = 0
+random = R                # a new combination (from the set, when groups are on)
+auto = C                  # auto-cycle on/off
+drop = Space              # fire the drop (still at most 2 flashes a second)
+save = Return             # this combination into saved_mixes.txt
+
+# ---- groups (mixer_groups.txt). The set = the groups that are on; R and C pick from it, Q/W, A/S, Z/X step in it.
+group_1 = Shift+1
+group_2 = Shift+2
+group_3 = Shift+3
+group_4 = Shift+4
+group_5 = Shift+5
+group_6 = Shift+6
+group_7 = Shift+7
+group_8 = Shift+8
+group_9 = Shift+9
+set_clear = Shift+0       # no groups on: everything
+group_solo_prev = [       # only the group before / after on
+group_solo_next = ]
+group_save = G            # this exact combination as a new group
+group_add = Shift+G       # add the part you changed last to the group you picked last
+# ---- named sets (mixer_sets.txt)
+set_prev = V
+set_next = B
+set_save = Shift+B        # the groups that are on, as a new named set
+
+# ---- the queue (coming soon: for now these only say so)
+queue = /
+queue_prev = ,
+queue_next = .
+queue_restart = M
 )";
 
-const char* LAB_ACTIONS[] = {"source_prev", "source_next", "motion_prev", "motion_next", "look_prev", "look_next",
-                             "random", "auto", "drop", "save", "geom_1", "geom_2", "geom_3", "geom_4", "geom_5",
-                             "geom_6", "post_1", "post_2", "post_3"};
+// keys.txt as the app wrote it before version 2 (replaced by version 2 if it was never changed)
+const char* V1_KEYS[][2] = {{"hud", "H"}, {"lab", "Tab"}, {"fullscreen", "F"}, {"lock", "L"}, {"next_preset", "Right"},
+                            {"prev_preset", "Left"}, {"audio_next", "D"}, {"source_prev", "Q"}, {"source_next", "W"},
+                            {"motion_prev", "A"}, {"motion_next", "S"}, {"look_prev", "Z"}, {"look_next", "X"},
+                            {"geom_1", "1"}, {"geom_2", "2"}, {"geom_3", "3"}, {"geom_4", "4"}, {"geom_5", "5"},
+                            {"geom_6", "6"}, {"post_1", "7"}, {"post_2", "8"}, {"post_3", "9"}, {"random", "R"},
+                            {"auto", "C"}, {"save", "Return"}, {"drop", "Space"}};
+
+const std::vector<std::string> GLOBAL_ACTIONS = {"hud", "peek", "lab", "toasts", "audio_next", "queue", "queue_prev",
+                                                 "queue_next", "queue_restart"};
+const std::vector<std::string> PLAYLIST_ACTIONS = {"lock", "next_preset", "prev_preset", "fullscreen"};
+std::vector<std::string> LabActions()
+{
+    std::vector<std::string> a = {"source_prev", "source_next", "source_jump_prev", "source_jump_next", "motion_prev",
+                                  "motion_next", "motion_jump_prev", "motion_jump_next", "look_prev", "look_next",
+                                  "look_jump_prev", "look_jump_next", "palette_prev", "palette_next", "palette_jump_prev",
+                                  "palette_jump_next", "switch_next", "switch_prev", "switch_flip",
+                                  "random", "auto", "drop", "save", "set_clear", "group_solo_prev", "group_solo_next",
+                                  "group_save", "group_add", "set_prev", "set_next", "set_save"};
+    for (int i = 1; i <= 6; i++) a.push_back("geom_" + std::to_string(i));
+    for (int i = 1; i <= 3; i++) a.push_back("post_" + std::to_string(i));
+    for (int i = 1; i <= 9; i++) a.push_back("group_" + std::to_string(i));
+    return a;
+}
+
+const char* SLOT_JSON[] = {"sources", "motions", "geoms", "looks", "palettes", "posts"};
+const char* SLOT_TITLE[] = {"SOURCE", "MOTION", "FOLDS", "LOOK", "PALETTE", "POSTS"};
+const char* SLOT_TOAST[] = {"SOURCE", "MOTION", "FOLD", "LOOK", "PALETTE", "POST"};
+const char* SLOT_GROUPKEY[] = {"source", "motion", "folds", "look", "palette", "posts"};
+const int GROUP_LINE_ORDER[] = {MixerLab::kSource, MixerLab::kMotion, MixerLab::kLook, MixerLab::kPalette, MixerLab::kGeom,
+                                MixerLab::kPost};
+
+bool IsPick(int slot)
+{
+    return slot != MixerLab::kGeom && slot != MixerLab::kPost;
+}
+
+// The show's colours: warm yellow for what is on, a cool teal for group highlights, off-white text.
+const ImVec4 ACCENT(1.0f, 0.83f, 0.25f, 1.0f);
+const ImVec4 TEAL(0.35f, 0.85f, 0.80f, 1.0f);
+const ImVec4 INK(0.93f, 0.95f, 0.92f, 1.0f);
+const ImVec4 DIM(0.60f, 0.63f, 0.62f, 1.0f);
+const ImVec4 DARK(0.05f, 0.05f, 0.06f, 1.0f);
+
+ImVec4 Alpha(ImVec4 c, float a)
+{
+    c.w *= a;
+    return c;
+}
 
 std::string Trim(const std::string& s)
 {
@@ -108,7 +211,13 @@ void ReadKV(std::istream& in, std::map<std::string, std::string>& out)
         {
             continue;
         }
-        out[Trim(line.substr(0, eq))] = Trim(line.substr(eq + 1));
+        std::string value = line.substr(eq + 1);
+        auto hash = value.find(" #");
+        if (hash != std::string::npos)
+        {
+            value = value.substr(0, hash);
+        }
+        out[Trim(line.substr(0, eq))] = Trim(value);
     }
 }
 
@@ -128,13 +237,14 @@ std::string Shell(const std::string& s)
     return r + "'";
 }
 
-std::string Run(const std::string& cmd, Poco::Logger& logger)
+/// Runs a shell command: (exit code, what it printed).
+std::pair<int, std::string> Run(const std::string& cmd)
 {
     std::string out;
     FILE* p = popen(cmd.c_str(), "r");
     if (!p)
     {
-        return out;
+        return {-1, out};
     }
     char buf[65536];
     size_t n;
@@ -142,12 +252,25 @@ std::string Run(const std::string& cmd, Poco::Logger& logger)
     {
         out.append(buf, n);
     }
-    int rc = pclose(p);
-    if (rc != 0)
+    return {pclose(p), out};
+}
+
+std::string MTime(const std::string& path)
+{
+    struct stat st{};
+    if (stat(path.c_str(), &st) != 0)
     {
-        poco_error_f2(logger, "mixer: '%s' exited with %d", cmd, rc);
+        return "";
     }
-    return out;
+    return std::to_string(static_cast<long long>(st.st_mtimespec.tv_sec) * 1000000000LL + st.st_mtimespec.tv_nsec);
+}
+
+std::string ReadFile(const std::string& path)
+{
+    std::ifstream f(path, std::ios::binary);
+    std::stringstream ss;
+    ss << f.rdbuf();
+    return ss.str();
 }
 
 /// projectM's own keys when no Cmd/Ctrl is held (RenderLoop::KeyEvent). Ours never take these outside the lab.
@@ -171,24 +294,38 @@ bool IsOriginalKey(SDL_Keycode sym)
     }
 }
 
-std::string Pick(const std::vector<std::string>& v, int i)
+int Wrap(int v, size_t n)
 {
-    return v.empty() ? "-" : v[static_cast<size_t>(i) % v.size()];
+    return n ? static_cast<int>((v % static_cast<int>(n) + static_cast<int>(n)) % static_cast<int>(n)) : 0;
 }
 
-std::string Bits(const std::vector<std::string>& v, unsigned b)
+std::string Join(const std::vector<std::string>& v, const std::string& sep)
 {
     std::string s;
     for (size_t i = 0; i < v.size(); i++)
     {
-        s += (b >> i & 1u ? "[" + v[i] + "] " : " " + v[i] + "  ");
+        s += (i ? sep : "") + v[i];
     }
     return s;
 }
 
-int Wrap(int v, size_t n)
+std::string Fmt(double v)
 {
-    return n ? static_cast<int>((v % static_cast<int>(n) + static_cast<int>(n)) % static_cast<int>(n)) : 0;
+    char b[32];
+    snprintf(b, sizeof(b), "%g", v);
+    return b;
+}
+
+/// The key as the panel and the key card show it: "Shift+W" -> "Shift W", "Return" stays.
+std::string Pretty(const std::string& keys)
+{
+    std::string s = keys;
+    size_t at;
+    while ((at = s.find("Shift+")) != std::string::npos)
+    {
+        s.replace(at, 6, "Shift ");
+    }
+    return s;
 }
 
 } // namespace
@@ -327,6 +464,15 @@ void BogCouture::SeedUserConfiguration(const std::string& propertiesFile)
 
 // ------------------------------------------------------------------------------------------ the subsystem
 
+bool MixerLab::Combo::operator==(const Combo& o) const
+{
+    for (int s = 0; s < kSlots; s++)
+    {
+        if (sel[s] != o.sel[s] || on[s] != o.on[s]) return false;
+    }
+    return true;
+}
+
 const char* MixerLab::name() const
 {
     return "Bog Couture Mixer Lab";
@@ -341,72 +487,765 @@ void MixerLab::initialize(Poco::Util::Application& app)
     _startTicks = SDL_GetTicks64();
     _rng.seed(static_cast<unsigned>(SDL_GetPerformanceCounter()));
 
-    // keys.txt (shared with the old player, same format)
-    std::string keysPath = BogCouture::SupportDir() + "keys.txt";
-    if (!Poco::File(keysPath).exists())
-    {
-        Poco::File(BogCouture::SupportDir()).createDirectories();
-        std::ofstream f(keysPath);
-        f << DEFAULT_KEYS;
-    }
-    {
-        std::istringstream d(DEFAULT_KEYS);
-        ReadKV(d, _keys);
-        std::ifstream f(keysPath);
-        ReadKV(f, _keys);
-    }
-    for (const char* action : {"hud", "lab", "fullscreen", "lock", "next_preset", "prev_preset", "audio_next"})
-    {
-        auto key = SDL_GetKeyFromName(KeyName(action).c_str());
-        if (key != SDLK_UNKNOWN && IsOriginalKey(key))
-        {
-            poco_warning_f2(_logger, "keys.txt: %s = %s is one of projectM's own keys, so it keeps projectM's meaning.",
-                            std::string(action), KeyName(action));
-        }
-    }
+    LoadKeys();
 
     _python = _config->getString("python", "/usr/bin/python3");
     _mixer = BogCouture::ExpandPath(_config->getString("mixer", "PACK/Source (for tinkering)/mixer.py"));
+    _labDir = BogCouture::ExpandPath(_config->getString("labDir", "~/Library/Caches/Bog Couture/Mixer Lab"));
+    std::string here = _mixer.substr(0, _mixer.find_last_of('/'));
+    _groupsFile = here + "/mixer_groups.txt";
+    _setsFile = here + "/mixer_sets.txt";
     _hudOn = _config->getBool("hudOnStart", false);
-    _ready = Load();
+    if (const char* control = getenv("BOG_CONTROL")) _controlFile = control;
+
+    // The lab presets are made ahead of time; only remade (in the background) when mixer.py or its parts changed.
+    // No Python at start (the test rig starts many copies): the lab presets from last time, if any. The lab is made
+    // again if mixer.py or its parts changed, and the groups read, when the lab is first turned on (or now, with
+    // labOnStart, in the background).
+    LoadManifest();
+    bool stale = LabStale();
+    if (_config->getBool("labOnStart", false))
+    {
+        if (stale) RebuildLab(false);
+        StartGroupsReload();
+    }
     Push();
 }
 
 void MixerLab::uninitialize()
 {
+    if (_labJob.valid()) _labJob.wait();
+    if (_groupsJob.valid()) _groupsJob.wait();
     _projectM = nullptr;
     _playlist = nullptr;
 }
 
-bool MixerLab::Load()
+// ------------------------------------------------------------------------------------------ keys
+
+void MixerLab::LoadKeys()
 {
-    std::istringstream in(Run(Shell(_python) + " " + Shell(_mixer) + " --list", _logger));
-    std::string line;
-    while (std::getline(in, line))
+    std::string keysPath = BogCouture::SupportDir() + "keys.txt";
+    Poco::File(BogCouture::SupportDir()).createDirectories();
+    if (Poco::File(keysPath).exists())
     {
-        std::istringstream ls(line);
-        std::string slot, w;
-        ls >> slot;
-        std::vector<std::string> items;
-        while (ls >> w)
+        std::string text = ReadFile(keysPath);
+        if (text.find(V2_MARK) == std::string::npos)
         {
-            items.push_back(w);
+            // An older keys.txt. If it is exactly what the app wrote, replace it; if it has changes, keep it (the
+            // keys it does not name get the new defaults) and say so.
+            std::map<std::string, std::string> kv;
+            std::istringstream in(text);
+            ReadKV(in, kv);
+            bool unchanged = kv.size() == sizeof(V1_KEYS) / sizeof(V1_KEYS[0]);
+            for (auto& p : V1_KEYS)
+            {
+                unchanged = unchanged && kv.count(p[0]) && Lower(kv[p[0]]) == Lower(p[1]);
+            }
+            if (unchanged)
+            {
+                Poco::File(keysPath).renameTo(keysPath + ".v1");
+                poco_information(_logger, "keys.txt: replaced the old default keys with version 2 (the old file is keys.txt.v1)");
+            }
+            else
+            {
+                poco_warning(_logger, "keys.txt has your own changes from before version 2: kept. Keys it does not name get the new "
+                                      "defaults. Delete it to get the whole new map.");
+            }
         }
-        if (slot == "sources") _parts.sources = items;
-        else if (slot == "motions") _parts.motions = items;
-        else if (slot == "geoms") _parts.geoms = items;
-        else if (slot == "looks") _parts.looks = items;
-        else if (slot == "posts") _parts.posts = items;
     }
-    _labText = Run(Shell(_python) + " " + Shell(_mixer) + " --lab", _logger);
-    poco_information(_logger, Poco::format("lab: %z sources, %z motions, %z geoms, %z looks, %z posts; lab preset %z bytes (%s)",
-                                           _parts.sources.size(), _parts.motions.size(), _parts.geoms.size(),
-                                           _parts.looks.size(), _parts.posts.size(), _labText.size(), _mixer));
-    return !_parts.sources.empty() && !_labText.empty();
+    if (!Poco::File(keysPath).exists())
+    {
+        std::ofstream f(keysPath);
+        f << DEFAULT_KEYS;
+    }
+    std::map<std::string, std::string> kv;
+    {
+        std::istringstream d(DEFAULT_KEYS);
+        ReadKV(d, kv);
+        std::ifstream f(keysPath);
+        ReadKV(f, kv);
+    }
+    _keys.clear();
+    _keyText = kv;
+    for (auto& p : kv)
+    {
+        std::istringstream ks(p.second);
+        std::string k;
+        while (ks >> k)
+        {
+            KeySpec spec;
+            std::string name = k;
+            if (Lower(name).rfind("shift+", 0) == 0 && name.size() > 6)
+            {
+                spec.shift = true;
+                name = name.substr(6);
+            }
+            spec.sym = SDL_GetKeyFromName(name.c_str());
+            if (spec.sym == SDLK_UNKNOWN)
+            {
+                poco_warning_f2(_logger, "keys.txt: %s = %s: no such key", p.first, k);
+                continue;
+            }
+            _keys[p.first].push_back(spec);
+        }
+    }
+    // Clashes: two actions on one key in the same place, or one of ours on projectM's own outside the lab.
+    auto labs = LabActions();
+    std::vector<std::string> inLab = GLOBAL_ACTIONS;
+    inLab.insert(inLab.end(), labs.begin(), labs.end());
+    std::map<std::pair<SDL_Keycode, bool>, std::string> seen;
+    for (auto& a : inLab)
+    {
+        for (auto& s : _keys[a])
+        {
+            auto key = std::make_pair(s.sym, s.shift);
+            if (seen.count(key))
+            {
+                poco_warning_f3(_logger, "keys.txt: %s and %s are both on %s (in the lab the first wins)", seen[key], a, _keyText[a]);
+            }
+            else
+            {
+                seen[key] = a;
+            }
+        }
+    }
+    for (auto& a : GLOBAL_ACTIONS)
+    {
+        for (auto& s : _keys[a])
+        {
+            if (IsOriginalKey(s.sym) && !s.shift)
+            {
+                poco_warning_f2(_logger, "keys.txt: %s = %s is one of projectM's own keys, so it keeps projectM's meaning outside the lab.",
+                                a, _keyText[a]);
+            }
+        }
+    }
 }
+
+std::string MixerLab::KeyName(const std::string& action) const
+{
+    auto i = _keyText.find(action);
+    if (i == _keyText.end()) return "";
+    std::istringstream ks(i->second);
+    std::string first;
+    ks >> first;
+    return Pretty(first);
+}
+
+std::string MixerLab::KeyNames(const std::string& action) const
+{
+    auto i = _keyText.find(action);
+    return i == _keyText.end() ? "" : Pretty(i->second);
+}
+
+bool MixerLab::KeyIs(const SDL_Keysym& key, const std::string& action, bool exactShift) const
+{
+    auto i = _keys.find(action);
+    if (i == _keys.end())
+    {
+        return false;
+    }
+    // The key without modifiers (Shift+1 is still 1), and keypad digits count as the number-row digits.
+    SDL_Keycode sym = key.sym;
+    SDL_Keycode plain = SDL_GetKeyFromScancode(key.scancode);
+    if (plain != SDLK_UNKNOWN && (key.mod & KMOD_SHIFT)) sym = plain;
+    if (sym >= 'A' && sym <= 'Z') sym += 'a' - 'A';
+    if (sym >= SDLK_KP_1 && sym <= SDLK_KP_9) sym = SDLK_1 + (sym - SDLK_KP_1);
+    else if (sym == SDLK_KP_0) sym = SDLK_0;
+    else if (sym == SDLK_KP_ENTER) sym = SDLK_RETURN;
+    bool shift = (key.mod & KMOD_SHIFT) != 0;
+    for (auto& s : i->second)
+    {
+        if (s.sym == sym && (s.shift == shift || (!exactShift && !s.shift)))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+std::string MixerLab::FindAction(const SDL_Keysym& key, const std::vector<std::string>& actions) const
+{
+    for (auto& a : actions)
+    {
+        if (KeyIs(key, a, true)) return a;
+    }
+    if (key.mod & KMOD_SHIFT) // Shift+X with nothing on it: X (Shift+Space still drops)
+    {
+        for (auto& a : actions)
+        {
+            if (KeyIs(key, a, false)) return a;
+        }
+    }
+    return "";
+}
+
+bool MixerLab::KeyDown(const SDL_KeyboardEvent& event)
+{
+    const SDL_Keysym& k = event.keysym;
+    if (_config->getBool("logKeys", false))
+    {
+        poco_information_f3(_logger, "key: %s (%d) mod %d", std::string(SDL_GetKeyName(k.sym)), static_cast<int>(k.sym), static_cast<int>(k.mod));
+    }
+    if (k.sym == SDLK_ESCAPE || (k.mod & (KMOD_GUI | KMOD_CTRL | KMOD_ALT)))
+    {
+        return false; // Esc always shows/hides the menu; Cmd+Q, Cmd+F, Cmd+C... stay projectM's
+    }
+
+    std::string action;
+    if (_on)
+    {
+        // in the lab: the panel and lab keys first, then the lab's own, then the rest of ours
+        action = FindAction(k, {"hud", "peek", "lab", "toasts"});
+        if (action.empty()) action = FindAction(k, LabActions());
+        if (action.empty()) action = FindAction(k, GLOBAL_ACTIONS);
+    }
+    else if (!IsOriginalKey(k.sym)) // outside the lab projectM's own keys (and their Shift versions) stay projectM's
+    {
+        std::vector<std::string> outside = GLOBAL_ACTIONS;
+        outside.insert(outside.end(), PLAYLIST_ACTIONS.begin(), PLAYLIST_ACTIONS.end());
+        action = FindAction(k, outside);
+    }
+    if (action.empty())
+    {
+        return false;
+    }
+    if (event.repeat)
+    {
+        return true; // held down: ours fire once, and the key never reaches projectM's handler
+    }
+    DoAction(action, (k.mod & KMOD_SHIFT) != 0);
+    return true;
+}
+
+void MixerLab::KeyUp(const SDL_KeyboardEvent& event)
+{
+    const SDL_Keysym& k = event.keysym;
+    if (!_peeking)
+    {
+        return;
+    }
+    bool hud = KeyIs(k, "hud", false), peek = KeyIs(k, "peek", false);
+    if ((hud && Now() - _hudDownAt > 0.35) || peek)
+    {
+        _hudOn = false; // held: it was a peek
+    }
+    if (hud || peek)
+    {
+        _peeking = false;
+    }
+}
+
+void MixerLab::DoAction(const std::string& action, bool shift)
+{
+    auto& app = Poco::Util::Application::instance();
+    auto& notifications = Poco::NotificationCenter::defaultCenter();
+    using Action = PlaybackControlNotification::Action;
+
+    if (action == "hud" || action == "peek")
+    {
+        if (!_hudOn)
+        {
+            _hudOn = true;
+            _peeking = true;
+            _hudDownAt = action == "peek" ? -100 : Now();
+        }
+        else if (action == "hud")
+        {
+            _hudOn = false;
+            _peeking = false;
+        }
+        return;
+    }
+    if (action == "toasts")
+    {
+        _toastsOn = !_toastsOn;
+        Toast("TOASTS", _toastsOn ? "on" : "off", true);
+        return;
+    }
+    if (action == "lab") { ToggleLab(); return; }
+    if (action == "fullscreen") { app.getSubsystem<SDLRenderingWindow>().ToggleFullscreen(); return; }
+    if (action == "audio_next")
+    {
+        auto& audio = app.getSubsystem<AudioCapture>();
+        audio.NextAudioDevice();
+        Toast("AUDIO", audio.AudioDeviceName());
+        return;
+    }
+    if (action.rfind("queue", 0) == 0) { Toast("QUEUE", "coming soon"); return; }
+    if (action == "lock") { notifications.postNotification(new PlaybackControlNotification(Action::TogglePresetLocked)); return; }
+    if (action == "next_preset") { notifications.postNotification(new PlaybackControlNotification(Action::NextPreset, shift)); return; }
+    if (action == "prev_preset") { notifications.postNotification(new PlaybackControlNotification(Action::PreviousPreset, shift)); return; }
+
+    if (!_on)
+    {
+        EnterLab(); // the menu's and the panel's lab items start the lab
+        if (!_on) return;
+    }
+    static const std::pair<const char*, int> steps[] = {{"source", kSource}, {"motion", kMotion}, {"look", kLook}, {"palette", kPalette}};
+    for (auto& st : steps)
+    {
+        std::string p = st.first;
+        if (action == p + "_prev") { Step(st.second, -1, false); return; }
+        if (action == p + "_next") { Step(st.second, +1, false); return; }
+        if (action == p + "_jump_prev") { Step(st.second, -1, true); return; }
+        if (action == p + "_jump_next") { Step(st.second, +1, true); return; }
+    }
+    if (action == "switch_next") { MoveCursor(+1); return; }
+    if (action == "switch_prev") { MoveCursor(-1); return; }
+    if (action == "switch_flip")
+    {
+        int ng = static_cast<int>(_parts[kGeom].size());
+        if (_cursor < ng) TogglePart(kGeom, _cursor);
+        else if (_cursor - ng < static_cast<int>(_parts[kPost].size())) TogglePart(kPost, _cursor - ng);
+        return;
+    }
+    if (action.rfind("geom_", 0) == 0)
+    {
+        int i = atoi(action.c_str() + 5) - 1;
+        if (i >= 0 && i < static_cast<int>(_parts[kGeom].size())) TogglePart(kGeom, i);
+        return;
+    }
+    if (action.rfind("post_", 0) == 0)
+    {
+        int i = atoi(action.c_str() + 5) - 1;
+        if (i >= 0 && i < static_cast<int>(_parts[kPost].size())) TogglePart(kPost, i);
+        return;
+    }
+    if (action.rfind("group_", 0) == 0 && isdigit(static_cast<unsigned char>(action[6])))
+    {
+        int g = atoi(action.c_str() + 6) - 1;
+        if (g < static_cast<int>(_groups.size())) ToggleGroup(g);
+        else Toast("SET", "no group " + std::to_string(g + 1) + " (mixer_groups.txt has " + std::to_string(_groups.size()) + ")");
+        return;
+    }
+    if (action == "random") { Pick(false); return; }
+    if (action == "auto")
+    {
+        _autoCycle = !_autoCycle;
+        _lastAuto = Now();
+        Toast("AUTO", _autoCycle ? "on, every " + Fmt(AutoPeriod()) + " s" + (ActiveGroups().empty() ? "" : "  " + SetText()) : "off");
+        return;
+    }
+    if (action == "drop") { _dropPulse = true; return; }
+    if (action == "save")
+    {
+        std::string path = _mixer.substr(0, _mixer.find_last_of('/')) + "/saved_mixes.txt";
+        std::ofstream f(path, std::ios::app);
+        f << Combo2Text() << "\n";
+        poco_information(_logger, "Saved: " + Combo2Text());
+        Toast("SAVED", Label(kSource, _c.sel[kSource]) + " / " + Label(kMotion, _c.sel[kMotion]) + " / " + Label(kLook, _c.sel[kLook]));
+        return;
+    }
+    if (action == "set_clear") { ClearSet(); return; }
+    if (action == "group_solo_prev") { SoloGroup(-1); return; }
+    if (action == "group_solo_next") { SoloGroup(+1); return; }
+    if (action == "group_save") { SaveComboAsGroup(); return; }
+    if (action == "group_add") { AddPartToGroup(); return; }
+    if (action == "set_prev") { RecallSet(-1); return; }
+    if (action == "set_next") { RecallSet(+1); return; }
+    if (action == "set_save") { SaveSetAsNamed(); return; }
+}
+
+// ------------------------------------------------------------------------------------------ mixer.py and its files
+
+bool MixerLab::LabStale() const
+{
+    // What lab.json said it was made from (read by LoadManifest), against the files now: a few stat() calls.
+    if (_manifestStamp.empty() || MTime(_labDir + "/lab.json") != _manifestStamp)
+    {
+        return true;
+    }
+    for (auto& in : _inputs)
+    {
+        if (MTime(in.first) != in.second) return true;
+    }
+    std::vector<std::string> now;
+    if (DIR* d = opendir(_partsDir.c_str()))
+    {
+        while (auto* e = readdir(d))
+        {
+            std::string n = e->d_name;
+            if (n.size() > 3 && n.substr(n.size() - 3) == ".py" && n[0] != '_' && n[0] != '.') now.push_back(n);
+        }
+        closedir(d);
+    }
+    std::sort(now.begin(), now.end());
+    if (now != _partsFiles) return true; // a parts file added or removed
+    for (auto& l : _labs)
+    {
+        if (MTime(_labDir + "/" + l.file).empty()) return true;
+    }
+    return false;
+}
+
+bool MixerLab::LoadManifest()
+{
+    std::string stamp = MTime(_labDir + "/lab.json");
+    std::string text = ReadFile(_labDir + "/lab.json");
+    _manifestStamp.clear();
+    // what is selected now, by name, so a rebuild with more parts keeps it
+    std::string keep[kSlots];
+    std::vector<std::string> keepOn[kSlots];
+    for (int s = 0; s < kSlots; s++)
+    {
+        if (IsPick(s))
+        {
+            if (_c.sel[s] < static_cast<int>(_parts[s].size())) keep[s] = _parts[s][_c.sel[s]].name;
+        }
+        else
+        {
+            for (size_t i = 0; i < _parts[s].size(); i++)
+                if (_c.on[s] >> i & 1ull) keepOn[s].push_back(_parts[s][i].name);
+        }
+    }
+    try
+    {
+        Poco::JSON::Parser parser;
+        auto root = parser.parse(text).extract<Poco::JSON::Object::Ptr>();
+        auto slots = root->getObject("slots");
+        std::vector<Part> parts[kSlots];
+        std::map<std::string, int> index[kSlots];
+        for (int s = 0; s < kSlots; s++)
+        {
+            auto arr = slots->getArray(SLOT_JSON[s]);
+            for (size_t i = 0; i < arr->size(); i++)
+            {
+                auto o = arr->getObject(static_cast<unsigned>(i));
+                Part p;
+                p.name = o->getValue<std::string>("name");
+                p.label = o->optValue<std::string>("label", p.name);
+                p.about = o->optValue<std::string>("about", "");
+                p.origin = o->optValue<std::string>("origin", "");
+                p.family = Lower(Trim(p.origin.substr(0, p.origin.find(','))));
+                if (auto st = o->getArray("stops"))
+                {
+                    for (size_t j = 0; j < st->size(); j++)
+                    {
+                        auto c = st->getArray(static_cast<unsigned>(j));
+                        p.stops.push_back({c->getElement<float>(0), c->getElement<float>(1), c->getElement<float>(2)});
+                    }
+                }
+                p.steps = o->optValue<bool>("steps", false);
+                index[s][p.name] = static_cast<int>(parts[s].size());
+                parts[s].push_back(p);
+            }
+        }
+        for (int s = 0; s < kSlots; s++) // requires: {"geoms": ["tape"]}
+        {
+            auto arr = slots->getArray(SLOT_JSON[s]);
+            for (size_t i = 0; i < arr->size(); i++)
+            {
+                auto req = arr->getObject(static_cast<unsigned>(i))->getObject("requires");
+                if (!req) continue;
+                for (auto& rs : req->getNames())
+                {
+                    int slot = -1;
+                    for (int t = 0; t < kSlots; t++) if (rs == SLOT_JSON[t]) slot = t;
+                    auto names = req->getArray(rs);
+                    for (size_t j = 0; slot >= 0 && names && j < names->size(); j++)
+                    {
+                        auto it = index[slot].find(names->getElement<std::string>(static_cast<unsigned>(j)));
+                        if (it != index[slot].end()) parts[s][i].requires.emplace_back(slot, it->second);
+                    }
+                }
+            }
+        }
+        std::vector<Lab> labs;
+        auto la = root->getArray("labs");
+        for (size_t i = 0; i < la->size(); i++)
+        {
+            auto o = la->getObject(static_cast<unsigned>(i));
+            Lab lab;
+            lab.file = o->getValue<std::string>("file");
+            for (int s = 0; s < kSlots; s++)
+            {
+                lab.has[s].assign(parts[s].size(), 0);
+                auto names = o->getArray(SLOT_JSON[s]);
+                for (size_t j = 0; j < names->size(); j++)
+                {
+                    auto it = index[s].find(names->getElement<std::string>(static_cast<unsigned>(j)));
+                    if (it != index[s].end()) lab.has[s][it->second] = 1;
+                }
+            }
+            labs.push_back(lab);
+        }
+        if (root->optValue<int>("format", 0) != 2 || root->optValue<std::string>("mixer", "") != _mixer)
+        {
+            throw std::runtime_error("made by another mixer.py, or an older one");
+        }
+        std::vector<std::pair<std::string, std::string>> inputs;
+        auto ia = root->getArray("inputs");
+        for (size_t i = 0; i < ia->size(); i++)
+        {
+            auto in = ia->getObject(static_cast<unsigned>(i));
+            inputs.emplace_back(in->getValue<std::string>("path"), in->getValue<std::string>("mtime_ns"));
+        }
+        std::vector<std::string> partsFiles;
+        auto pf = root->getArray("parts_files");
+        for (size_t i = 0; i < pf->size(); i++) partsFiles.push_back(pf->getElement<std::string>(static_cast<unsigned>(i)));
+        _inputs = inputs;
+        _partsFiles = partsFiles;
+        _partsDir = root->getValue<std::string>("parts_dir");
+        if (parts[kGeom].size() > 48 || parts[kPost].size() > 48)
+        {
+            Note("Mixer Lab: more than 48 folds or posts; only the first 48 can be switched");
+        }
+        for (int s = 0; s < kSlots; s++) _parts[s] = parts[s];
+        _labs = labs;
+        _manifestStamp = stamp;
+    }
+    catch (const std::exception& e)
+    {
+        poco_error_f1(_logger, "lab.json: %s", std::string(e.what()));
+        _ready = false;
+        return false;
+    }
+    for (int s = 0; s < kSlots; s++)
+    {
+        if (IsPick(s))
+        {
+            _c.sel[s] = 0;
+            for (size_t i = 0; i < _parts[s].size(); i++)
+                if (_parts[s][i].name == keep[s]) _c.sel[s] = static_cast<int>(i);
+        }
+        else
+        {
+            _c.on[s] = 0;
+            for (size_t i = 0; i < _parts[s].size() && i < 48; i++)
+                if (std::find(keepOn[s].begin(), keepOn[s].end(), _parts[s][i].name) != keepOn[s].end()) _c.on[s] |= 1ull << i;
+        }
+    }
+    // the lab preset on screen stays loaded if its file did not change; otherwise it is loaded again when needed
+    int stillLoaded = -1;
+    for (size_t i = 0; i < _labs.size(); i++)
+        if (_labs[i].file == _loadedFile && MTime(_labDir + "/" + _loadedFile) == _loadedStamp) stillLoaded = static_cast<int>(i);
+    _loadedLab = _on ? stillLoaded : -1;
+    for (auto& g : _groups) // until the groups are read again against the new parts
+    {
+        for (int s = 0; s < kSlots; s++)
+        {
+            g.slots[s].allowed.resize(_parts[s].size(), 0);
+            g.slots[s].always.resize(_parts[s].size(), 0);
+        }
+    }
+    if (_groupsStamp.size()) StartGroupsReload();
+    _ready = !_parts[kSource].empty() && !_labs.empty();
+    poco_information(_logger, Poco::format("lab: %z sources, %z motions, %z geoms, %z looks, %z posts in %z lab presets (%s)",
+                                           _parts[kSource].size(), _parts[kMotion].size(), _parts[kGeom].size(),
+                                           _parts[kLook].size(), _parts[kPost].size(), _labs.size(), _labDir));
+    return _ready;
+}
+
+void MixerLab::RebuildLab(bool wait)
+{
+    std::string cmd = Shell(_python) + " " + Shell(_mixer) + " --lab-all " + Shell(_labDir) + " 2>&1";
+    if (!wait)
+    {
+        if (!_labJob.valid())
+        {
+            poco_information(_logger, "lab: mixer.py or its parts changed, making the lab presets again");
+            _labJob = std::async(std::launch::async, [cmd]() { return Run(cmd); });
+        }
+        return;
+    }
+    std::pair<int, std::string> r = _labJob.valid() ? _labJob.get() : Run(cmd);
+    if (r.first != 0)
+    {
+        poco_error_f1(_logger, "mixer.py --lab-all failed:\n%s", r.second);
+        Note("Mixer Lab: mixer.py --lab-all failed (see the log)");
+    }
+    LoadManifest();
+}
+
+bool MixerLab::EnsureParts()
+{
+    if (_labJob.valid())
+    {
+        RebuildLab(true); // finish the one running
+    }
+    if (MTime(_labDir + "/lab.json") != _manifestStamp)
+    {
+        LoadManifest(); // made again outside the app (mixer.py --lab-all by hand)
+    }
+    if (LabStale())
+    {
+        RebuildLab(true);
+    }
+    return _ready;
+}
+
+void MixerLab::StartGroupsReload()
+{
+    if (_groupsJob.valid())
+    {
+        _groupsReloadAgain = true;
+        return;
+    }
+    _groupsStamp = MTime(_groupsFile) + "/" + MTime(_setsFile) + "/" + MTime(_labDir + "/lab.json");
+    std::string cmd = Shell(_python) + " " + Shell(_mixer) + " --groups-json";
+    _groupsJob = std::async(std::launch::async, [cmd]() { return Run(cmd); });
+}
+
+void MixerLab::ApplyGroupsJson(const std::string& json)
+{
+    std::set<std::string> wasOn;
+    for (size_t g = 0; g < _groups.size(); g++)
+        if (g < _groupOn.size() && _groupOn[g]) wasOn.insert(Lower(_groups[g].name));
+    std::string shown = _shownGroup >= 0 && _shownGroup < static_cast<int>(_groups.size()) ? _groups[_shownGroup].name : "";
+    std::string target = _targetGroup >= 0 && _targetGroup < static_cast<int>(_groups.size()) ? _groups[_targetGroup].name : "";
+    std::string recalled = _recalledSet >= 0 && _recalledSet < static_cast<int>(_sets.size()) ? _sets[_recalledSet].name : "";
+    try
+    {
+        Poco::JSON::Parser parser;
+        auto root = parser.parse(json).extract<Poco::JSON::Object::Ptr>();
+        std::vector<Group> groups;
+        auto ga = root->getArray("groups");
+        for (size_t i = 0; i < ga->size(); i++)
+        {
+            auto o = ga->getObject(static_cast<unsigned>(i));
+            Group g;
+            g.name = o->getValue<std::string>("name");
+            g.text = o->getValue<std::string>("text");
+            g.line = o->getValue<int>("line");
+            auto slots = o->getObject("slots");
+            for (int s = 0; s < kSlots; s++)
+            {
+                Spec& sp = g.slots[s];
+                sp.allowed.assign(_parts[s].size(), 0);
+                sp.always.assign(_parts[s].size(), 0);
+                if (!slots->has(SLOT_JSON[s])) continue;
+                auto so = slots->getObject(SLOT_JSON[s]);
+                sp.given = true;
+                sp.any = so->optValue<bool>("any", false);
+                sp.raw = so->optValue<std::string>("raw", "");
+                for (const char* list : {"allowed", "always"})
+                {
+                    auto names = so->getArray(list);
+                    for (size_t j = 0; names && j < names->size(); j++)
+                    {
+                        std::string n = names->getElement<std::string>(static_cast<unsigned>(j));
+                        for (size_t k = 0; k < _parts[s].size(); k++)
+                            if (_parts[s][k].name == n) (std::string(list) == "allowed" ? sp.allowed : sp.always)[k] = 1;
+                    }
+                }
+            }
+            groups.push_back(g);
+        }
+        std::vector<NamedSet> sets;
+        auto sa = root->getArray("sets");
+        for (size_t i = 0; i < sa->size(); i++)
+        {
+            auto o = sa->getObject(static_cast<unsigned>(i));
+            NamedSet ns;
+            ns.name = o->getValue<std::string>("name");
+            ns.text = o->getValue<std::string>("text");
+            ns.line = o->getValue<int>("line");
+            auto names = o->getArray("groups");
+            for (size_t j = 0; j < names->size(); j++) ns.groups.push_back(names->getElement<std::string>(static_cast<unsigned>(j)));
+            if (!o->isNull("auto"))
+            {
+                ns.hasAuto = true;
+                ns.autoSeconds = o->getValue<double>("auto");
+            }
+            sets.push_back(ns);
+        }
+        std::vector<std::string> problems;
+        auto pa = root->getArray("problems");
+        for (size_t i = 0; i < pa->size(); i++) problems.push_back(pa->getElement<std::string>(static_cast<unsigned>(i)));
+        _groups = groups;
+        _sets = sets;
+        _groupOn.assign(_groups.size(), 0);
+        _shownGroup = _targetGroup = _recalledSet = -1;
+        for (size_t g = 0; g < _groups.size(); g++)
+        {
+            if (wasOn.count(Lower(_groups[g].name))) _groupOn[g] = 1;
+            if (_groups[g].name == shown) _shownGroup = static_cast<int>(g);
+            if (_groups[g].name == target) _targetGroup = static_cast<int>(g);
+        }
+        for (size_t i = 0; i < _sets.size(); i++)
+            if (_sets[i].name == recalled) _recalledSet = static_cast<int>(i);
+        if (problems != _groupProblems)
+        {
+            for (auto& p : problems) poco_warning_f1(_logger, "groups: %s", p);
+        }
+        _groupProblems = problems;
+        poco_information(_logger, Poco::format("groups: %z groups, %z named sets", _groups.size(), _sets.size()));
+    }
+    catch (const std::exception& e)
+    {
+        poco_error_f1(_logger, "mixer.py --groups-json: %s", std::string(e.what()));
+    }
+}
+
+void MixerLab::CheckFiles()
+{
+    double now = Now();
+    if (now - _lastFileCheck < 1.0)
+    {
+        return;
+    }
+    _lastFileCheck = now;
+    std::string stamp = MTime(_groupsFile) + "/" + MTime(_setsFile) + "/" + MTime(_labDir + "/lab.json");
+    if ((_on || !_groupsStamp.empty()) && stamp != _groupsStamp)
+    {
+        StartGroupsReload();
+    }
+    // while in the lab: pick up new parts (a rebuild in the background, then one preset load)
+    if (_on && !_labJob.valid() && static_cast<int>(now) % 3 == 0)
+    {
+        if (!_manifestStamp.empty() && MTime(_labDir + "/lab.json") != _manifestStamp) LoadManifest();
+        if (LabStale()) RebuildLab(false);
+    }
+}
+
+bool MixerLab::AppendLine(const std::string& file, const std::string& text)
+{
+    std::string old = ReadFile(file);
+    std::ofstream f(file, std::ios::app);
+    if (!f) return false;
+    if (!old.empty() && old.back() != '\n') f << "\n";
+    f << text << "\n";
+    return static_cast<bool>(f);
+}
+
+bool MixerLab::RewriteLine(const std::string& file, int line, const std::string& oldText, const std::string& newText)
+{
+    std::string text = ReadFile(file);
+    std::vector<std::string> lines;
+    std::string l;
+    std::istringstream in(text);
+    while (std::getline(in, l)) lines.push_back(l);
+    if (line < 1 || line > static_cast<int>(lines.size()))
+    {
+        return false;
+    }
+    std::string was = lines[line - 1];
+    if (!was.empty() && was.back() == '\r') was.pop_back();
+    if (was != oldText)
+    {
+        return false; // the file changed since it was read
+    }
+    lines[line - 1] = newText;
+    std::string tmp = file + ".tmp";
+    {
+        std::ofstream f(tmp);
+        for (auto& x : lines) f << x << "\n";
+    }
+    return rename(tmp.c_str(), file.c_str()) == 0;
+}
+
+// ------------------------------------------------------------------------------------------ the lab
 
 void MixerLab::Start()
 {
+    // Warm up the lab at start (a setting, off by default). Not when started with --presetPath (the test rig does that).
+    bool rig = false;
+    for (auto& a : Poco::Util::Application::instance().argv()) rig = rig || a.rfind("--presetPath", 0) == 0;
+    if (_config->getBool("warmLab", false) && !rig && EnsureParts())
+    {
+        WarmUp();
+    }
     if (_config->getBool("labOnStart", false))
     {
         EnterLab();
@@ -421,36 +1260,117 @@ double MixerLab::Now() const
 void MixerLab::Push() const
 {
     projectm_bc_set_external(0, _on ? 1.0 : 0.0);
-    projectm_bc_set_external(1, _source);
-    projectm_bc_set_external(2, _motion);
-    projectm_bc_set_external(3, _look);
-    projectm_bc_set_external(4, _geomBits);
-    projectm_bc_set_external(5, _postBits);
+    projectm_bc_set_external(1, _c.sel[kSource]);
+    projectm_bc_set_external(2, _c.sel[kMotion]);
+    projectm_bc_set_external(3, _c.sel[kLook]);
+    projectm_bc_set_external(7, _c.sel[kPalette]);                                       // the palette (0 = original)
+    projectm_bc_set_external(4, static_cast<double>(_c.on[kGeom] & 0xFFFFFFull));         // folds 1-24
+    projectm_bc_set_external(5, static_cast<double>(_c.on[kPost] & 0xFFFFFFull));         // posts 1-24
+    projectm_bc_set_external(8, static_cast<double>(_c.on[kGeom] >> 24 & 0xFFFFFFull));   // folds 25-48
+    projectm_bc_set_external(9, static_cast<double>(_c.on[kPost] >> 24 & 0xFFFFFFull));   // posts 25-48
+}
+
+bool MixerLab::LabHas(int lab, const Combo& c) const
+{
+    if (lab < 0 || lab >= static_cast<int>(_labs.size())) return false;
+    const Lab& l = _labs[lab];
+    for (int s = 0; s < kSlots; s++)
+    {
+        if (IsPick(s))
+        {
+            if (c.sel[s] >= static_cast<int>(l.has[s].size()) || !l.has[s][c.sel[s]]) return false;
+        }
+        else
+        {
+            for (size_t i = 0; i < l.has[s].size() && i < 48; i++)
+                if ((c.on[s] >> i & 1ull) && !l.has[s][i]) return false;
+        }
+    }
+    return true;
+}
+
+int MixerLab::LabFor(const Combo& c) const
+{
+    if (LabHas(_loadedLab, c)) return _loadedLab;
+    for (size_t i = 0; i < _labs.size(); i++)
+        if (LabHas(static_cast<int>(i), c)) return static_cast<int>(i);
+    return -1;
+}
+
+void MixerLab::FitToLab(int slot, int index)
+{
+    if (LabFor(_c) >= 0 || _labs.empty()) return;
+    // Two parts that never share a lab preset (the texture budget split them): keep the source and the part just
+    // changed, and drop what that lab preset does not hold.
+    for (size_t i = 0; i < _labs.size(); i++)
+    {
+        const Lab& l = _labs[i];
+        if (!l.has[kSource][_c.sel[kSource]] || (slot >= 0 && !l.has[slot][index])) continue;
+        std::vector<std::string> dropped;
+        for (int s = 0; s < kSlots; s++)
+        {
+            if (IsPick(s))
+            {
+                if (!l.has[s][_c.sel[s]])
+                {
+                    dropped.push_back(Label(s, _c.sel[s]));
+                    for (size_t k = 0; k < l.has[s].size(); k++)
+                        if (l.has[s][k]) { _c.sel[s] = static_cast<int>(k); break; }
+                }
+            }
+            else
+            {
+                for (size_t k = 0; k < l.has[s].size() && k < 48; k++)
+                    if ((_c.on[s] >> k & 1ull) && !l.has[s][k]) { _c.on[s] &= ~(1ull << k); dropped.push_back(Label(s, static_cast<int>(k))); }
+            }
+        }
+        Toast("TEXTURES", "can't with " + Join(dropped, ", ") + ": dropped");
+        return;
+    }
+}
+
+void MixerLab::LoadLab(int lab, bool smooth)
+{
+    if (lab < 0 || lab >= static_cast<int>(_labs.size())) return;
+    std::string text = ReadFile(_labDir + "/" + _labs[lab].file);
+    if (text.empty())
+    {
+        Note("Mixer Lab: " + _labs[lab].file + " is missing");
+        return;
+    }
+    auto t0 = std::chrono::steady_clock::now();
+    projectm_load_preset_data(_projectM, text.c_str(), smooth);
+    double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    poco_information_f3(_logger, "lab: loaded %s (%z bytes) in %.0f ms", _labs[lab].file, text.size(), ms);
+    _framesToTime = 3; // the driver may finish compiling at the first draw: time the next frames too
+    _loadedLab = lab;
+    _loadedFile = _labs[lab].file;
+    _loadedStamp = MTime(_labDir + "/" + _loadedFile);
 }
 
 void MixerLab::EnterLab()
 {
-    if (!_ready)
-    {
-        _ready = Load();
-    }
-    if (!_ready)
+    if (!EnsureParts())
     {
         Note("Mixer Lab: mixer.py did not answer (see the log)");
         return;
     }
+    if (_groupsStamp.empty()) StartGroupsReload();
     _on = true;
+    FitToLab(-1, -1);
     Push();
     projectm_set_preset_locked(_projectM, true);
-    projectm_load_preset_data(_projectM, _labText.c_str(), true);
+    LoadLab(LabFor(_c), true);
     _lastAuto = Now();
     poco_information(_logger, "Mixer Lab on");
+    Toast("MIXER LAB", Label(kSource, _c.sel[kSource]) + " / " + Label(kMotion, _c.sel[kMotion]) + " / " + Label(kLook, _c.sel[kLook]));
     Poco::NotificationCenter::defaultCenter().postNotification(new UpdateWindowTitleNotification);
 }
 
 void MixerLab::LeaveLab(bool playNext)
 {
     _on = false;
+    _loadedLab = -1;
     Push();
     projectm_set_preset_locked(_projectM, Poco::Util::Application::instance().config().getBool("projectM.presetLocked", false));
     poco_information(_logger, "Mixer Lab off");
@@ -466,6 +1386,7 @@ void MixerLab::ToggleLab()
     if (_on)
     {
         LeaveLab(true);
+        Toast("PLAYLIST", "back to the presets");
     }
     else
     {
@@ -473,169 +1394,574 @@ void MixerLab::ToggleLab()
     }
 }
 
-void MixerLab::Randomize()
+// ------------------------------------------------------------------------------------------ picking
+
+std::vector<int> MixerLab::ActiveGroups() const
 {
-    auto r = [&](size_t n) { return n ? static_cast<int>(_rng() % n) : 0; };
-    _source = r(_parts.sources.size());
-    _motion = r(_parts.motions.size());
-    _look = r(_parts.looks.size());
-    _geomBits = 0;
-    for (size_t i = 0; i < _parts.geoms.size(); i++)
-    {
-        if (_rng() % 4 == 0) _geomBits |= 1u << i;
-    }
-    _postBits = 0;
-    for (size_t i = 0; i < _parts.posts.size(); i++)
-    {
-        if (_rng() % 4 == 0) _postBits |= 1u << i;
-    }
+    std::vector<int> a;
+    for (size_t g = 0; g < _groupOn.size(); g++)
+        if (_groupOn[g]) a.push_back(static_cast<int>(g));
+    return a;
 }
 
-std::string MixerLab::Combo() const
+std::vector<char> MixerLab::Allowed(int slot) const
 {
-    std::string g, p;
-    for (size_t i = 0; i < _parts.geoms.size(); i++)
+    std::vector<char> all(_parts[slot].size(), 1), u(_parts[slot].size(), 0);
+    bool given = false;
+    for (int g : ActiveGroups())
     {
-        if (_geomBits >> i & 1u) g += (g.empty() ? "" : ",") + _parts.geoms[i];
+        const Spec& sp = _groups[g].slots[slot];
+        if (!sp.given) continue;
+        given = true;
+        for (size_t i = 0; i < u.size(); i++) u[i] = u[i] || sp.allowed[i] || sp.always[i];
     }
-    for (size_t i = 0; i < _parts.posts.size(); i++)
-    {
-        if (_postBits >> i & 1u) p += (p.empty() ? "" : ",") + _parts.posts[i];
-    }
-    return "source=" + Pick(_parts.sources, _source) + " motion=" + Pick(_parts.motions, _motion) + " geoms=" + g +
-           " look=" + Pick(_parts.looks, _look) + " posts=" + p;
+    if (!given || std::find(u.begin(), u.end(), 1) == u.end()) return all;
+    return u;
 }
 
-void MixerLab::Save()
+void MixerLab::RequiresFix(Combo& c, int slot, int index, bool turnedOn) const
 {
-    std::string path = _mixer.substr(0, _mixer.find_last_of('/')) + "/saved_mixes.txt";
-    std::ofstream f(path, std::ios::app);
-    f << Combo() << "\n";
-    Note("Saved: " + Combo());
-}
-
-void MixerLab::Note(const std::string& message)
-{
-    _message = message;
-    _messageUntil = Now() + 2.5;
-    poco_information(_logger, message);
-}
-
-std::string MixerLab::KeyName(const std::string& action) const
-{
-    auto i = _keys.find(action);
-    return i == _keys.end() ? "" : i->second;
-}
-
-bool MixerLab::KeyIs(const SDL_Keysym& key, const std::string& action) const
-{
-    auto name = KeyName(action);
-    if (name.empty())
+    for (int s : {kGeom, kPost})
     {
-        return false;
-    }
-    SDL_Keycode sym = key.sym; // keypad digits count as the number-row digits
-    if (sym >= SDLK_KP_1 && sym <= SDLK_KP_9) sym = SDLK_1 + (sym - SDLK_KP_1);
-    else if (sym == SDLK_KP_0) sym = SDLK_0;
-    else if (sym == SDLK_KP_ENTER) sym = SDLK_RETURN;
-    return SDL_GetKeyFromName(name.c_str()) == sym;
-}
-
-bool MixerLab::KeyDown(const SDL_KeyboardEvent& event)
-{
-    const SDL_Keysym& k = event.keysym;
-    if (_config->getBool("logKeys", false))
-    {
-        poco_information_f3(_logger, "key: %s (%d) mod %d", std::string(SDL_GetKeyName(k.sym)), static_cast<int>(k.sym), static_cast<int>(k.mod));
-    }
-    if (k.sym == SDLK_ESCAPE || (k.mod & (KMOD_GUI | KMOD_CTRL | KMOD_ALT)))
-    {
-        return false; // Esc always shows/hides the menu; Cmd+Q, Cmd+F, Cmd+C... stay projectM's
-    }
-
-    bool original = IsOriginalKey(k.sym);
-    auto ours = [&](const char* a) { return !original && KeyIs(k, a); };
-    std::string action;
-    if (ours("hud")) action = "hud";
-    else if (ours("lab")) action = "lab";
-    else if (ours("fullscreen")) action = "fullscreen";
-    else if (ours("audio_next")) action = "audio_next";
-    else if (!_on && ours("lock")) action = "lock";
-    else if (!_on && ours("next_preset")) action = "next_preset";
-    else if (!_on && ours("prev_preset")) action = "prev_preset";
-    else if (_on)
-    {
-        for (const char* a : LAB_ACTIONS)
+        for (size_t i = 0; i < _parts[s].size() && i < 48; i++)
         {
-            if (KeyIs(k, a))
+            if (!(c.on[s] >> i & 1ull)) continue;
+            for (auto& r : _parts[s][i].requires)
             {
-                action = a;
-                break;
+                if (r.first == kSource || r.first == kMotion || r.first == kLook || r.second >= 48) continue;
+                if (c.on[r.first] >> r.second & 1ull) continue;
+                if (!turnedOn && slot == r.first && index == r.second)
+                    c.on[s] &= ~(1ull << i); // the thing it needs was just turned off: this goes off too
+                else
+                    c.on[r.first] |= 1ull << r.second;
             }
         }
     }
-    if (action.empty())
-    {
-        return false;
-    }
-    if (event.repeat)
-    {
-        return true; // held down: ours fire once, and the key never reaches projectM's handler
-    }
+}
 
-    auto& app = Poco::Util::Application::instance();
-    auto& notifications = Poco::NotificationCenter::defaultCenter();
-    bool shift = (k.mod & KMOD_SHIFT) != 0;
-    using Action = PlaybackControlNotification::Action;
+MixerLab::Combo MixerLab::PickOnce(const std::vector<int>& active, int& from)
+{
+    // The set rule (mixer.py pick() does the same): choose one active group; every slot it specifies is drawn from it;
+    // a slot it leaves out from the union of the other active groups that specify it; a slot none specifies stays.
+    // With no group active, everything is drawn from all the parts.
+    Combo c = _c;
+    from = active.empty() ? -1 : active[_rng() % active.size()];
+    std::uniform_real_distribution<double> u01(0.0, 1.0);
+    for (int s = 0; s < kSlots; s++)
+    {
+        size_t n = _parts[s].size();
+        std::vector<char> allowed(n, 0), always(n, 0);
+        bool grouped = true;
+        if (from < 0)
+        {
+            if (s == kPalette) continue; // with no group on, colours stay as they are (a group may ask for palettes)
+            allowed.assign(n, 1);
+            grouped = false;
+        }
+        else if (_groups[from].slots[s].given)
+        {
+            allowed = _groups[from].slots[s].allowed;
+            always = _groups[from].slots[s].always;
+        }
+        else
+        {
+            bool any = false;
+            for (int o : active)
+            {
+                const Spec& sp = _groups[o].slots[s];
+                if (o == from || !sp.given) continue;
+                any = true;
+                for (size_t i = 0; i < n; i++)
+                {
+                    allowed[i] = allowed[i] || sp.allowed[i];
+                    always[i] = always[i] || sp.always[i];
+                }
+            }
+            if (!any) continue;
+        }
+        if (IsPick(s))
+        {
+            std::vector<int> pool;
+            for (size_t i = 0; i < n; i++) if (allowed[i]) pool.push_back(static_cast<int>(i));
+            if (!pool.empty()) c.sel[s] = pool[_rng() % pool.size()];
+        }
+        else
+        {
+            int maybe = 0;
+            for (size_t i = 0; i < n; i++) if (allowed[i] && !always[i]) maybe++;
+            double p = maybe == 0 ? 0.0 : std::min(grouped ? 0.5 : 0.25, 1.0 / maybe);
+            c.on[s] = 0;
+            for (size_t i = 0; i < n && i < 48; i++)
+            {
+                if (always[i] || (allowed[i] && u01(_rng) < p)) c.on[s] |= 1ull << i;
+            }
+        }
+    }
+    RequiresFix(c, -1, -1, true);
+    return c;
+}
 
-    if (action == "hud") _hudOn = !_hudOn;
-    else if (action == "lab") ToggleLab();
-    else if (action == "fullscreen") app.getSubsystem<SDLRenderingWindow>().ToggleFullscreen();
-    else if (action == "audio_next") app.getSubsystem<AudioCapture>().NextAudioDevice();
-    else if (action == "lock") notifications.postNotification(new PlaybackControlNotification(Action::TogglePresetLocked));
-    else if (action == "next_preset") notifications.postNotification(new PlaybackControlNotification(Action::NextPreset, shift));
-    else if (action == "prev_preset") notifications.postNotification(new PlaybackControlNotification(Action::PreviousPreset, shift));
+void MixerLab::Pick(bool forAuto)
+{
+    std::vector<int> active = ActiveGroups();
+    if (forAuto && !_config->getBool("autoUsesSet", true)) active.clear();
+    Combo best = _c;
+    int from = -1, bestFrom = -1;
+    for (int tries = 0; tries < 30; tries++) // never the same combination twice in a row, and one a lab preset holds
+    {
+        Combo c = PickOnce(active, from);
+        if (LabFor(c) < 0) continue;
+        best = c;
+        bestFrom = from;
+        if (!(c == _c)) break;
+    }
+    _c = best;
+    _fromGroup = bestFrom >= 0 ? _groups[bestFrom].name : "";
+    for (int s = 0; s < kSlots; s++) _scrollTo[s] = true;
+    Push();
+    std::string tag = bestFrom >= 0 ? "  (" + GroupTag(bestFrom) + ")" : "";
+    std::string what = Label(kSource, _c.sel[kSource]) + " / " + Label(kMotion, _c.sel[kMotion]) + " / " + Label(kLook, _c.sel[kLook]) +
+                       (_c.sel[kPalette] > 0 ? " / " + Label(kPalette, _c.sel[kPalette]) : "") + tag;
+    if (forAuto) poco_information_f1(_logger, "auto: %s", what); // auto-cycle is not a key press: no toast
+    else Toast("PICK", what);
+}
+
+void MixerLab::SetPart(int slot, int index)
+{
+    if (index < 0 || index >= static_cast<int>(_parts[slot].size())) return;
+    _c.sel[slot] = index;
+    _lastSlot = slot;
+    _lastIndex = index;
+    _fromGroup.clear();
+    _scrollTo[slot] = true;
+    FitToLab(slot, index);
+    Push();
+    Toast(SLOT_TOAST[slot], Label(slot, index) + "   " + std::to_string(index + 1) + "/" + std::to_string(_parts[slot].size()));
+}
+
+void MixerLab::TogglePart(int slot, int index)
+{
+    if (index < 0 || index >= static_cast<int>(_parts[slot].size()) || index >= 48) return;
+    _c.on[slot] ^= 1ull << index;
+    bool on = (_c.on[slot] >> index & 1ull) != 0;
+    Combo before = _c;
+    RequiresFix(_c, slot, index, on);
+    _lastSlot = slot;
+    _lastIndex = index;
+    _fromGroup.clear();
+    _cursor = slot == kGeom ? index : static_cast<int>(_parts[kGeom].size()) + index;
+    FitToLab(slot, index);
+    Push();
+    std::string extra;
+    for (int s : {kGeom, kPost})
+        for (size_t i = 0; i < _parts[s].size() && i < 48; i++)
+            if ((before.on[s] ^ _c.on[s]) >> i & 1ull && !(s == slot && static_cast<int>(i) == index))
+                extra += std::string("  (") + ((_c.on[s] >> i & 1ull) ? "+ " : "- ") + Label(s, static_cast<int>(i)) + ")";
+    Toast(SLOT_TOAST[slot], Label(slot, index) + (on ? "  on" : "  off") + extra);
+}
+
+void MixerLab::Step(int slot, int dir, bool jump)
+{
+    int n = static_cast<int>(_parts[slot].size());
+    if (n == 0) return;
+    auto allowed = Allowed(slot);
+    auto next = [&](int j, int d) {
+        for (int k = 1; k <= n; k++)
+        {
+            int m = Wrap(j + d * k, n);
+            if (allowed[m]) return m;
+        }
+        return j;
+    };
+    int i = _c.sel[slot], j = next(i, dir);
+    if (jump)
+    {
+        auto fam = [&](int k) { return _parts[slot][k].family; };
+        auto same = [&](int a, int b) { return !fam(a).empty() && fam(a) == fam(b); };
+        bool families = false; // is this part one of a family (two or more parts from one preset)?
+        for (int b = 0; b < n && !families; b++)
+            if (b != i && allowed[b] && same(i, b)) families = true;
+        if (!families)
+        {
+            for (int k = 1; k < 5; k++) j = next(j, dir); // no families: 5 at a time
+        }
+        else if (dir > 0)
+        {
+            for (int k = 0; k < n && j != i && same(j, i); k++) j = next(j, +1); // the first part after this family
+        }
+        else
+        {
+            for (int k = 0; k < n; k++) // the first of this family, or of the one before when already there
+            {
+                int p = next(j, -1);
+                if (p == i || !same(p, j)) break;
+                j = p;
+            }
+        }
+    }
+    SetPart(slot, j);
+}
+
+void MixerLab::MoveCursor(int dir)
+{
+    int ng = static_cast<int>(_parts[kGeom].size()), np = static_cast<int>(_parts[kPost].size()), n = ng + np;
+    if (n == 0) return;
+    auto ag = Allowed(kGeom), ap = Allowed(kPost);
+    for (int k = 1; k <= n; k++)
+    {
+        int m = Wrap(_cursor + dir * k, n);
+        if (m < ng ? ag[m] : ap[m - ng])
+        {
+            _cursor = m;
+            break;
+        }
+    }
+    int slot = _cursor < ng ? kGeom : kPost, i = _cursor < ng ? _cursor : _cursor - ng;
+    _scrollTo[slot] = true;
+    Toast(slot == kGeom ? "FOLD >" : "POST >", Label(slot, i) + ((_c.on[slot] >> i & 1ull) ? "  on" : "  off") + "   " +
+                                                 KeyName("switch_flip") + " flips");
+}
+
+double MixerLab::AutoPeriod() const
+{
+    int ns = NamedSetNow();
+    if (ns >= 0 && _sets[ns].hasAuto && _sets[ns].autoSeconds > 0) return std::max(1.0, _sets[ns].autoSeconds);
+    return std::max(1.0, _config->getDouble("autoSeconds", 8.0));
+}
+
+int MixerLab::NamedSetNow() const
+{
+    std::set<std::string> on;
+    for (int g : ActiveGroups()) on.insert(Lower(_groups[g].name));
+    if (on.empty()) return -1;
+    auto matches = [&](int i) {
+        std::set<std::string> want;
+        for (auto& n : _sets[i].groups) want.insert(Lower(n));
+        return want == on;
+    };
+    if (_recalledSet >= 0 && _recalledSet < static_cast<int>(_sets.size()) && matches(_recalledSet)) return _recalledSet;
+    for (size_t i = 0; i < _sets.size(); i++)
+        if (matches(static_cast<int>(i))) return static_cast<int>(i);
+    return -1;
+}
+
+// ------------------------------------------------------------------------------------------ groups and sets
+
+std::string MixerLab::GroupTag(int g) const
+{
+    return std::to_string(g + 1) + " " + _groups[g].name;
+}
+
+std::string MixerLab::SetText() const
+{
+    std::vector<std::string> v;
+    for (int g : ActiveGroups()) v.push_back(GroupTag(g));
+    return v.empty() ? "everything" : Join(v, " + ");
+}
+
+void MixerLab::ToggleGroup(int g)
+{
+    if (g < 0 || g >= static_cast<int>(_groups.size())) return;
+    _groupOn[g] = !_groupOn[g];
+    _targetGroup = g;
+    _shownGroup = _groupOn[g] ? g : _shownGroup;
+    int ns = NamedSetNow();
+    Toast("SET", SetText() + (ns >= 0 ? "   = " + _sets[ns].name : ""));
+}
+
+void MixerLab::SoloGroup(int dir)
+{
+    if (_groups.empty())
+    {
+        Toast("SET", "no groups yet (G saves one)");
+        return;
+    }
+    auto a = ActiveGroups();
+    int cur = a.size() == 1 ? a[0] : (_targetGroup >= 0 ? _targetGroup : (dir > 0 ? -1 : 0));
+    int g = Wrap(cur + dir, _groups.size());
+    _groupOn.assign(_groups.size(), 0);
+    _groupOn[g] = 1;
+    _targetGroup = _shownGroup = g;
+    Toast("SOLO", GroupTag(g));
+}
+
+void MixerLab::ClearSet()
+{
+    _groupOn.assign(_groups.size(), 0);
+    _recalledSet = -1;
+    Toast("SET", "everything");
+}
+
+void MixerLab::RecallSet(int dir)
+{
+    if (_sets.empty())
+    {
+        Toast("SETS", "none yet (" + KeyName("set_save") + " saves the groups that are on)");
+        return;
+    }
+    int cur = NamedSetNow() >= 0 ? NamedSetNow() : (_recalledSet >= 0 ? _recalledSet : (dir > 0 ? -1 : 0));
+    _recalledSet = Wrap(cur + dir, _sets.size());
+    const NamedSet& ns = _sets[_recalledSet];
+    _groupOn.assign(_groups.size(), 0);
+    for (auto& n : ns.groups)
+        for (size_t g = 0; g < _groups.size(); g++)
+            if (Lower(_groups[g].name) == Lower(n)) _groupOn[g] = 1;
+    std::string autoText;
+    if (ns.hasAuto)
+    {
+        _autoCycle = ns.autoSeconds > 0;
+        _lastAuto = Now();
+        autoText = _autoCycle ? "   auto " + Fmt(ns.autoSeconds) + " s" : "   auto off";
+    }
+    Toast("SET", ns.name + ":  " + SetText() + autoText);
+}
+
+void MixerLab::SaveSetAsNamed()
+{
+    auto a = ActiveGroups();
+    if (a.empty())
+    {
+        Toast("SETS", "turn some groups on first (Shift 1-9)");
+        return;
+    }
+    std::vector<std::string> names;
+    for (int g : a) names.push_back(_groups[g].name);
+    std::string name;
+    for (int k = static_cast<int>(_sets.size()) + 1;; k++)
+    {
+        name = "Set " + std::to_string(k);
+        bool taken = false;
+        for (auto& s : _sets) taken = taken || Lower(s.name) == Lower(name);
+        if (!taken) break;
+    }
+    std::string line = name + ": " + Join(names, " + ") + "  auto=" + (_autoCycle ? Fmt(AutoPeriod()) : std::string("off"));
+    if (AppendLine(_setsFile, line))
+    {
+        Toast("SET SAVED", name + " = " + Join(names, " + "));
+        StartGroupsReload();
+    }
     else
     {
-        if (action == "source_prev") _source = Wrap(_source - 1, _parts.sources.size());
-        else if (action == "source_next") _source = Wrap(_source + 1, _parts.sources.size());
-        else if (action == "motion_prev") _motion = Wrap(_motion - 1, _parts.motions.size());
-        else if (action == "motion_next") _motion = Wrap(_motion + 1, _parts.motions.size());
-        else if (action == "look_prev") _look = Wrap(_look - 1, _parts.looks.size());
-        else if (action == "look_next") _look = Wrap(_look + 1, _parts.looks.size());
-        else if (action == "random") Randomize();
-        else if (action == "auto")
-        {
-            _autoCycle = !_autoCycle;
-            _lastAuto = Now();
-        }
-        else if (action == "drop") _dropPulse = true;
-        else if (action == "save") Save();
-        else if (action.rfind("geom_", 0) == 0)
-        {
-            size_t i = static_cast<size_t>(atoi(action.c_str() + 5) - 1);
-            if (i < _parts.geoms.size()) _geomBits ^= 1u << i;
-        }
-        else if (action.rfind("post_", 0) == 0)
-        {
-            size_t i = static_cast<size_t>(atoi(action.c_str() + 5) - 1);
-            if (i < _parts.posts.size()) _postBits ^= 1u << i;
-        }
-        Push();
+        Note("Could not write " + _setsFile);
     }
-    return true;
 }
+
+void MixerLab::SaveComboAsGroup()
+{
+    std::string base = _parts[kSource].empty() ? "group" : _parts[kSource][_c.sel[kSource]].name + " " +
+                                                                _parts[kMotion][_c.sel[kMotion]].name + " " + _parts[kLook][_c.sel[kLook]].name;
+    std::string name = base;
+    for (int k = 2;; k++)
+    {
+        bool taken = false;
+        for (auto& g : _groups) taken = taken || Lower(g.name) == Lower(name);
+        if (!taken) break;
+        name = base + " " + std::to_string(k);
+    }
+    std::string line = name + ":";
+    for (int s : GROUP_LINE_ORDER)
+    {
+        std::vector<std::string> v;
+        if (IsPick(s)) v.push_back(_parts[s][_c.sel[s]].name);
+        else
+            for (size_t i = 0; i < _parts[s].size() && i < 48; i++)
+                if (_c.on[s] >> i & 1ull) v.push_back("+" + _parts[s][i].name);
+        line += std::string(" ") + SLOT_GROUPKEY[s] + "=" + Join(v, ",");
+    }
+    if (AppendLine(_groupsFile, line))
+    {
+        Toast("GROUP SAVED", std::to_string(_groups.size() + 1) + " " + name + "   (rename it in the panel)");
+        StartGroupsReload();
+    }
+    else
+    {
+        Note("Could not write " + _groupsFile);
+    }
+}
+
+void MixerLab::AddPartToGroup()
+{
+    int g = _targetGroup;
+    if (g < 0 && !_fromGroup.empty())
+        for (size_t i = 0; i < _groups.size(); i++)
+            if (_groups[i].name == _fromGroup) g = static_cast<int>(i);
+    if (g < 0 && ActiveGroups().size() == 1) g = ActiveGroups()[0];
+    if (g < 0 || g >= static_cast<int>(_groups.size()))
+    {
+        Toast("GROUP", "pick a group first ([ ] or Shift 1-9)");
+        return;
+    }
+    if (_lastSlot < 0 || _lastIndex < 0 || _lastIndex >= static_cast<int>(_parts[_lastSlot].size()))
+    {
+        Toast("GROUP", "change a part first, then " + KeyName("group_add") + " adds it");
+        return;
+    }
+    Group& gr = _groups[g];
+    const Spec& sp = gr.slots[_lastSlot];
+    std::string pname = _parts[_lastSlot][_lastIndex].name;
+    if (sp.given && (sp.any || sp.allowed[_lastIndex]))
+    {
+        Toast("GROUP", GroupTag(g) + " has " + Label(_lastSlot, _lastIndex) + " already");
+        return;
+    }
+    std::string line = gr.name + ":";
+    for (int s : GROUP_LINE_ORDER)
+    {
+        const Spec& x = gr.slots[s];
+        std::string raw = x.raw;
+        if (s == _lastSlot) raw = x.given && !raw.empty() ? raw + "," + pname : pname;
+        else if (!x.given) continue;
+        line += std::string(" ") + SLOT_GROUPKEY[s] + "=" + raw;
+    }
+    if (RewriteLine(_groupsFile, gr.line, gr.text, line))
+    {
+        Toast("GROUP", GroupTag(g) + "  + " + Label(_lastSlot, _lastIndex));
+        StartGroupsReload();
+    }
+    else
+    {
+        Toast("GROUP", "mixer_groups.txt changed; try again");
+        StartGroupsReload();
+    }
+}
+
+void MixerLab::BeginEdit(int group)
+{
+    _edit = Edit();
+    _edit.active = true;
+    _edit.group = group;
+    std::string name = group >= 0 ? _groups[group].name : "New group " + std::to_string(_groups.size() + 1);
+    snprintf(_edit.name, sizeof(_edit.name), "%s", name.c_str());
+    for (int s = 0; s < kSlots; s++)
+    {
+        _edit.tick[s].assign(_parts[s].size(), 0);
+        if (group < 0) continue;
+        const Spec& sp = _groups[group].slots[s];
+        if (!sp.given) continue;
+        _edit.mode[s] = sp.any ? 1 : 2;
+        if (!sp.any)
+            for (size_t i = 0; i < _parts[s].size(); i++) _edit.tick[s][i] = sp.always[i] ? 2 : (sp.allowed[i] ? 1 : 0);
+    }
+}
+
+void MixerLab::BeginRenameSet(int set)
+{
+    _edit = Edit();
+    _edit.active = true;
+    _edit.set = set;
+    snprintf(_edit.name, sizeof(_edit.name), "%s", _sets[set].name.c_str());
+}
+
+void MixerLab::SaveEdit()
+{
+    std::string name = Trim(_edit.name);
+    if (name.empty() || name.find(':') != std::string::npos || name.find('#') != std::string::npos ||
+        (_edit.set >= 0 && name.find('+') != std::string::npos))
+    {
+        Toast("NAME", "needs a name without : or #", true);
+        return;
+    }
+    if (_edit.set >= 0)
+    {
+        const NamedSet& ns = _sets[_edit.set];
+        std::string rest = ns.text.substr(ns.text.find(':'));
+        if (RewriteLine(_setsFile, ns.line, ns.text, name + rest)) Toast("SET", "renamed " + name);
+        else Toast("SET", "mixer_sets.txt changed; try again", true);
+        _edit = Edit();
+        StartGroupsReload();
+        return;
+    }
+    for (size_t g = 0; g < _groups.size(); g++)
+    {
+        if (static_cast<int>(g) != _edit.group && Lower(_groups[g].name) == Lower(name))
+        {
+            Toast("NAME", "there is a group called " + name + " already", true);
+            return;
+        }
+    }
+    std::string line = name + ":";
+    for (int s : GROUP_LINE_ORDER)
+    {
+        if (_edit.group >= 0 && !_edit.touched[s])
+        {
+            const Spec& sp = _groups[_edit.group].slots[s];
+            if (sp.given) line += std::string(" ") + SLOT_GROUPKEY[s] + "=" + sp.raw;
+            continue;
+        }
+        if (_edit.mode[s] == 0) continue;
+        std::vector<std::string> v;
+        if (_edit.mode[s] == 1) v.push_back("*");
+        else
+            for (size_t i = 0; i < _parts[s].size(); i++)
+                if (_edit.tick[s][i]) v.push_back((_edit.tick[s][i] == 2 && !IsPick(s) ? "+" : "") + _parts[s][i].name);
+        if (v.empty() && IsPick(s)) continue;
+        line += std::string(" ") + SLOT_GROUPKEY[s] + "=" + Join(v, ",");
+    }
+    bool ok = _edit.group >= 0 ? RewriteLine(_groupsFile, _groups[_edit.group].line, _groups[_edit.group].text, line)
+                               : AppendLine(_groupsFile, line);
+    if (ok) Toast("GROUP SAVED", name);
+    else Toast("GROUP", "mixer_groups.txt changed; try again", true);
+    _edit = Edit();
+    StartGroupsReload();
+}
+
+// ------------------------------------------------------------------------------------------ every frame
 
 void MixerLab::BeforeRender()
 {
     double now = Now();
-    if (_on && _autoCycle && now - _lastAuto > std::max(1.0, _config->getDouble("autoSeconds", 8.0)))
+    if (_labJob.valid() && _labJob.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
     {
-        Randomize();
-        Push();
-        _lastAuto = now;
+        auto r = _labJob.get();
+        if (r.first != 0)
+        {
+            poco_error_f1(_logger, "mixer.py --lab-all failed:\n%s", r.second);
+            Note("Mixer Lab: mixer.py --lab-all failed (see the log)");
+        }
+        else
+        {
+            size_t before = _parts[kSource].size();
+            LoadManifest();
+            if (_on) Toast("LAB", "made again: " + std::to_string(_parts[kSource].size()) + " sources" +
+                                      (before != _parts[kSource].size() ? " (was " + std::to_string(before) + ")" : ""));
+        }
+        StartGroupsReload(); // the group wildcards may match new parts
+    }
+    if (_groupsJob.valid() && _groupsJob.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
+    {
+        auto r = _groupsJob.get();
+        if (r.first == 0) ApplyGroupsJson(r.second);
+        else poco_error_f1(_logger, "mixer.py --groups-json failed:\n%s", r.second);
+        if (_groupsReloadAgain)
+        {
+            _groupsReloadAgain = false;
+            StartGroupsReload();
+        }
+    }
+    CheckFiles();
+    PollControl();
+
+    if (_on && _ready)
+    {
+        if (_autoCycle && now - _lastAuto > AutoPeriod())
+        {
+            Pick(true);
+            _lastAuto = now;
+        }
+        int want = LabFor(_c);
+        if (want < 0)
+        {
+            FitToLab(-1, -1);
+            want = LabFor(_c);
+        }
+        if (want >= 0 && want != _loadedLab)
+        {
+            Push();
+            LoadLab(want, false); // a hard cut: the new lab preset starts from the last frame, so trails carry on
+        }
     }
     projectm_bc_set_external(6, _dropPulse ? 1.0 : 0.0);
+    _renderStart = std::chrono::steady_clock::now();
 
     _fpsFrames++;
     if (now - _fpsSince >= 1.0)
@@ -648,10 +1974,16 @@ void MixerLab::BeforeRender()
 
 void MixerLab::AfterRender()
 {
+    if (_framesToTime > 0)
+    {
+        double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - _renderStart).count();
+        poco_information_f2(_logger, "lab: frame %d after the load took %.0f ms", 4 - _framesToTime, ms);
+        _framesToTime--;
+    }
     if (_dropPulse)
     {
         _dropPulse = false;
-        Note("Drop!");
+        Toast("DROP", "");
     }
 }
 
@@ -669,70 +2001,140 @@ void MixerLab::PresetSwitched(const std::string& presetPath)
     }
 }
 
+// ------------------------------------------------------------------------------------------ text
+
+std::string MixerLab::Label(int slot, int index) const
+{
+    if (index < 0 || index >= static_cast<int>(_parts[slot].size())) return "-";
+    return _parts[slot][index].label;
+}
+
+std::string MixerLab::Combo2Text() const
+{
+    std::string g, p;
+    for (size_t i = 0; i < _parts[kGeom].size() && i < 48; i++)
+        if (_c.on[kGeom] >> i & 1ull) g += (g.empty() ? "" : ",") + _parts[kGeom][i].name;
+    for (size_t i = 0; i < _parts[kPost].size() && i < 48; i++)
+        if (_c.on[kPost] >> i & 1ull) p += (p.empty() ? "" : ",") + _parts[kPost][i].name;
+    auto pick = [&](int s) { return _parts[s].empty() ? std::string("-") : _parts[s][_c.sel[s]].name; };
+    return "source=" + pick(kSource) + " motion=" + pick(kMotion) + " geoms=" + g + " look=" + pick(kLook) + " posts=" + p +
+           (_c.sel[kPalette] > 0 ? " palette=" + pick(kPalette) : "");
+}
+
+void MixerLab::Note(const std::string& message)
+{
+    poco_information(_logger, message);
+    Toast("MIXER", message, true);
+}
+
+void MixerLab::Toast(const std::string& label, const std::string& value, bool force)
+{
+    poco_information_f2(_logger, "toast: %s  %s", label, value); // what each key did, for checking afterwards
+    if (!ToastsOn() && !force) return;
+    _toastLabel = label;
+    _toastValue = value;
+    _toastAt = Now();
+}
+
+bool MixerLab::ToastsOn()
+{
+    int cfg = _config->getBool("toasts", true) ? 1 : 0; // a change in the settings window wins over the T key
+    if (cfg != _toastsCfgSeen)
+    {
+        _toastsCfgSeen = cfg;
+        _toastsOn = cfg != 0;
+    }
+    return _toastsOn;
+}
+
+// ------------------------------------------------------------------------------------------ drawing
+
+bool MixerLab::PanelShown() const
+{
+    return _hudOn && _on && _ready && !_config->getBool("hudCompact", false);
+}
+
 bool MixerLab::HudWanted() const
 {
-    return _hudOn || Now() < _messageUntil;
+    return _hudOn || Now() - _toastAt < 1.7 || Now() < _drawnUntil;
 }
 
 void MixerLab::DrawHud(ImFont* font)
 {
-    std::vector<std::string> lines;
-    if (_hudOn)
-    {
-        std::istringstream items(_config->getString("hudLines", "preset source motion geoms look posts auto lock audio"));
-        std::string item;
-        auto& app = Poco::Util::Application::instance();
-        while (items >> item)
-        {
-            if (item == "preset") lines.push_back(_on ? ">MIXER LAB" : "PRESET  " + _currentPreset);
-            else if (!_on)
-            {
-                if (item == "lock") lines.push_back(std::string("LOCK    ") + (projectm_get_preset_locked(_projectM) ? "on" : "off"));
-                else if (item == "audio") lines.push_back("AUDIO   " + app.getSubsystem<AudioCapture>().AudioDeviceName());
-                else if (item == "fps") lines.push_back("FPS     " + std::to_string(static_cast<int>(std::lround(_fps))));
-            }
-            else if (item == "source") lines.push_back("SOURCE  < " + Pick(_parts.sources, _source) + " >   (" + KeyName("source_prev") + "/" + KeyName("source_next") + ")");
-            else if (item == "motion") lines.push_back("MOTION  < " + Pick(_parts.motions, _motion) + " >   (" + KeyName("motion_prev") + "/" + KeyName("motion_next") + ")");
-            else if (item == "geoms") lines.push_back("FOLDS   " + Bits(_parts.geoms, _geomBits) + "  (" + KeyName("geom_1") + "..)");
-            else if (item == "look") lines.push_back("LOOK    < " + Pick(_parts.looks, _look) + " >   (" + KeyName("look_prev") + "/" + KeyName("look_next") + ")");
-            else if (item == "posts") lines.push_back("POSTS   " + Bits(_parts.posts, _postBits) + "  (" + KeyName("post_1") + "..)");
-            else if (item == "auto") lines.push_back(std::string("AUTO    ") + (_autoCycle ? ">on" : "off") + "   (" + KeyName("auto") + ")");
-            else if (item == "audio") lines.push_back("AUDIO   " + app.getSubsystem<AudioCapture>().AudioDeviceName());
-            else if (item == "fps") lines.push_back("FPS     " + std::to_string(static_cast<int>(std::lround(_fps))));
-            else if (item == "keys") lines.push_back("random " + KeyName("random") + "  save " + KeyName("save") + "  drop " + KeyName("drop") + "  lab " + KeyName("lab"));
-        }
-        for (auto& l : lines)
-        {
-            auto at = l.find(">on");
-            if (at != std::string::npos)
-            {
-                l.erase(at, 1);
-                l = ">" + l;
-            }
-        }
-    }
-    if (Now() < _messageUntil)
-    {
-        lines.push_back(">" + _message);
-    }
-    if (lines.empty())
-    {
-        return;
-    }
-
     ImGuiIO& io = ImGui::GetIO();
     if (!font)
     {
         font = ImGui::GetFont();
     }
+    double now = Now();
     float fbScale = io.DisplayFramebufferScale.x > 0 ? io.DisplayFramebufferScale.x : 1.0f;
     float pixelsWide = io.DisplaySize.x * fbScale;
     // Same size as the old player's HUD: 22 px text, doubled on screens over 2000 px wide.
     float size = 22.0f * static_cast<float>(_config->getDouble("hudScale", 1.0)) * (pixelsWide > 2000 ? 2.0f : 1.0f) / fbScale;
     size = std::max(6.0f, size);
-    float lineHeight = size * 1.35f, pad = size * 0.7f;
     float opacity = std::min(1.0f, std::max(0.0f, static_cast<float>(_config->getDouble("hudOpacity", 0.8))));
 
+    _panelHovered = false;
+    if (_hudOn)
+    {
+        if (PanelShown()) DrawPanel(font, size * 0.75f, opacity);
+        else DrawCompact(font, size, opacity);
+    }
+    DrawToast(font, size);
+
+    // The mouse pointer: shown while it moves (or rests on the panel), hidden 3 s after it stops, even in fullscreen.
+    // projectM's own rule (shown with the menu) is left alone while the menu is open.
+    if (io.MousePos.x != _lastMouseX || io.MousePos.y != _lastMouseY)
+    {
+        if (_lastMouseX >= 0 || _lastMouseY >= 0) _lastMouseMove = now;
+        _lastMouseX = io.MousePos.x;
+        _lastMouseY = io.MousePos.y;
+    }
+    bool menu = Poco::Util::Application::instance().getSubsystem<ProjectMGUI>().Visible();
+    if (!menu)
+    {
+        bool show = now - _lastMouseMove < 3.0 || (_panelHovered && PanelShown()) || _edit.active;
+        ImGui::SetMouseCursor(show ? ImGuiMouseCursor_Arrow : ImGuiMouseCursor_None);
+    }
+    if (_hudOn || now - _toastAt < 1.7) _drawnUntil = now + 3.5; // keep drawing (nothing) until the pointer is hidden
+}
+
+void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
+{
+    std::vector<std::string> lines;
+    std::istringstream items(_config->getString("hudLines", "preset source motion geoms look posts auto lock audio"));
+    std::string item;
+    auto& app = Poco::Util::Application::instance();
+    auto bits = [&](int s) {
+        std::string t;
+        for (size_t i = 0; i < _parts[s].size() && i < 48; i++)
+            t += (_c.on[s] >> i & 1ull ? "[" + _parts[s][i].label + "] " : "");
+        return t.empty() ? std::string("-") : t;
+    };
+    while (items >> item)
+    {
+        if (item == "preset") lines.push_back(_on ? ">MIXER LAB   " + SetText() : "PRESET  " + _currentPreset);
+        else if (!_on)
+        {
+            if (item == "lock") lines.push_back(std::string("LOCK    ") + (projectm_get_preset_locked(_projectM) ? "on" : "off"));
+            else if (item == "audio") lines.push_back("AUDIO   " + app.getSubsystem<AudioCapture>().AudioDeviceName());
+            else if (item == "fps") lines.push_back("FPS     " + std::to_string(static_cast<int>(std::lround(_fps))));
+        }
+        else if (item == "source") lines.push_back("SOURCE  " + Label(kSource, _c.sel[kSource]) + "   (" + KeyName("source_prev") + "/" + KeyName("source_next") + ")");
+        else if (item == "motion") lines.push_back("MOTION  " + Label(kMotion, _c.sel[kMotion]) + "   (" + KeyName("motion_prev") + "/" + KeyName("motion_next") + ")");
+        else if (item == "geoms") lines.push_back("FOLDS   " + bits(kGeom) + "  (" + KeyName("geom_1") + "..)");
+        else if (item == "look") lines.push_back("LOOK    " + Label(kLook, _c.sel[kLook]) + "   (" + KeyName("look_prev") + "/" + KeyName("look_next") + ")");
+        else if (item == "palette") lines.push_back("PALETTE " + Label(kPalette, _c.sel[kPalette]) + "   (" + KeyName("palette_prev") + "/" + KeyName("palette_next") + ")");
+        else if (item == "posts") lines.push_back("POSTS   " + bits(kPost) + "  (" + KeyName("post_1") + "..)");
+        else if (item == "auto") lines.push_back(_autoCycle ? ">AUTO    on   (" + KeyName("auto") + ")" : "AUTO    off   (" + KeyName("auto") + ")");
+        else if (item == "audio") lines.push_back("AUDIO   " + app.getSubsystem<AudioCapture>().AudioDeviceName());
+        else if (item == "fps") lines.push_back("FPS     " + std::to_string(static_cast<int>(std::lround(_fps))));
+        else if (item == "keys") lines.push_back("random " + KeyName("random") + "  save " + KeyName("save") + "  drop " + KeyName("drop") + "  lab " + KeyName("lab"));
+    }
+    if (lines.empty()) return;
+
+    ImGuiIO& io = ImGui::GetIO();
+    float lineHeight = size * 1.35f, pad = size * 0.7f;
     float maxWidth = 0;
     for (auto& raw : lines)
     {
@@ -742,18 +2144,581 @@ void MixerLab::DrawHud(ImFont* font)
     ImVec2 pos(static_cast<float>(_config->getDouble("hudX", 0.02)) * io.DisplaySize.x,
                static_cast<float>(_config->getDouble("hudY", 0.03)) * io.DisplaySize.y);
     ImVec2 end(pos.x + maxWidth + pad * 2, pos.y + lineHeight * static_cast<float>(lines.size()) + pad * 2);
-
     auto* drawList = ImGui::GetBackgroundDrawList(); // behind the menu and every window
     drawList->AddRectFilled(pos, end, ImGui::GetColorU32(ImVec4(0.02f, 0.02f, 0.03f, 0.78f * opacity)), pad * 0.6f);
     for (size_t i = 0; i < lines.size(); i++)
     {
         bool highlight = !lines[i].empty() && lines[i][0] == '>';
         const char* text = lines[i].c_str() + (highlight ? 1 : 0);
-        ImVec4 colour = highlight ? ImVec4(1.0f, 0.85f, 0.25f, opacity) : ImVec4(0.92f, 0.95f, 0.92f, opacity);
         drawList->AddText(font, size, ImVec2(pos.x + pad, pos.y + pad + lineHeight * static_cast<float>(i) + (lineHeight - size) * 0.5f),
-                          ImGui::GetColorU32(colour), text);
+                          ImGui::GetColorU32(Alpha(highlight ? ACCENT : INK, opacity)), text);
     }
 }
+
+void MixerLab::DrawToast(ImFont* font, float hudSize)
+{
+    double t = Now() - _toastAt;
+    const double life = 1.6;
+    if (t < 0 || t > life || (_toastLabel.empty() && _toastValue.empty())) return;
+    ImGuiIO& io = ImGui::GetIO();
+    float a = static_cast<float>(t < 0.08 ? t / 0.08 : (t > life - 0.45 ? (life - t) / 0.45 : 1.0));
+    a *= std::min(1.0f, std::max(0.0f, static_cast<float>(_config->getDouble("toastOpacity", 0.85))));
+    float size = std::max(6.0f, hudSize * 0.9f * static_cast<float>(_config->getDouble("toastScale", 1.0)));
+    float fx = static_cast<float>(_config->getDouble("toastX", 0.03)), fy = static_cast<float>(_config->getDouble("toastY", 0.93));
+
+    // UPPERCASE LABEL, spaced out, in the show's yellow; then the value in off-white. A soft shadow instead of a box,
+    // a short bar in front, and a hairline under it that runs out as the toast fades.
+    float track = size * 0.18f;
+    std::string label = _toastLabel;
+    float labelW = 0;
+    for (char ch : label)
+    {
+        char s[2] = {ch, 0};
+        labelW += font->CalcTextSizeA(size * 0.78f, FLT_MAX, 0.0f, s).x + track;
+    }
+    float gap = label.empty() || _toastValue.empty() ? 0.0f : size * 0.9f;
+    float valueW = font->CalcTextSizeA(size, FLT_MAX, 0.0f, _toastValue.c_str()).x;
+    float bar = size * 0.16f, barGap = size * 0.55f;
+    float w = bar + barGap + labelW + gap + valueW;
+    float x = fx * io.DisplaySize.x - (fx > 0.5f ? w : 0.0f);
+    float y = fy * io.DisplaySize.y - (fy > 0.5f ? size * 1.3f : 0.0f);
+    float rise = static_cast<float>(t < 0.08 ? (1.0 - t / 0.08) * size * 0.25 : 0.0);
+    y += rise;
+
+    auto* dl = ImGui::GetForegroundDrawList();
+    float sh = std::max(1.0f, size * 0.07f);
+    auto text = [&](float px, float py, float sz, ImVec4 c, const std::string& s) {
+        dl->AddText(font, sz, ImVec2(px + sh, py + sh), ImGui::GetColorU32(ImVec4(0, 0, 0, 0.55f * a)), s.c_str());
+        dl->AddText(font, sz, ImVec2(px, py), ImGui::GetColorU32(Alpha(c, a)), s.c_str());
+    };
+    dl->AddRectFilled(ImVec2(x + sh, y + size * 0.12f + sh), ImVec2(x + bar + sh, y + size * 1.05f + sh), ImGui::GetColorU32(ImVec4(0, 0, 0, 0.5f * a)));
+    dl->AddRectFilled(ImVec2(x, y + size * 0.12f), ImVec2(x + bar, y + size * 1.05f), ImGui::GetColorU32(Alpha(ACCENT, a)));
+    float cx = x + bar + barGap;
+    float ly = y + size * 0.16f;
+    for (char ch : label)
+    {
+        std::string s(1, ch);
+        text(cx, ly, size * 0.78f, ACCENT, s);
+        cx += font->CalcTextSizeA(size * 0.78f, FLT_MAX, 0.0f, s.c_str()).x + track;
+    }
+    cx += gap;
+    text(cx, y, size, INK, _toastValue);
+    float run = static_cast<float>(std::max(0.0, 1.0 - t / life));
+    dl->AddLine(ImVec2(x + bar + barGap, y + size * 1.22f), ImVec2(x + bar + barGap + (w - bar - barGap) * run, y + size * 1.22f),
+                ImGui::GetColorU32(Alpha(ACCENT, 0.55f * a)), std::max(1.0f, size * 0.05f));
+}
+
+void MixerLab::PartTooltip(int slot, int index) const
+{
+    const Part& p = _parts[slot][index];
+    ImGui::BeginTooltip();
+    ImGui::PushTextWrapPos(ImGui::GetFontSize() * 26.0f);
+    ImGui::TextColored(ACCENT, "%s", p.label.c_str());
+    ImGui::SameLine();
+    ImGui::TextColored(DIM, "  %s", p.name.c_str());
+    if (!p.about.empty()) ImGui::TextUnformatted(p.about.c_str());
+    if (!p.origin.empty()) ImGui::TextColored(DIM, "from %s", p.origin.c_str());
+    if (!p.requires.empty())
+    {
+        std::vector<std::string> v;
+        for (auto& r : p.requires) v.push_back(Label(r.first, r.second));
+        ImGui::TextColored(DIM, "turns on %s with it", Join(v, ", ").c_str());
+    }
+    std::vector<std::string> in;
+    for (size_t g = 0; g < _groups.size(); g++)
+    {
+        const Spec& sp = _groups[g].slots[slot];
+        if (sp.given && (sp.allowed[index] || sp.always[index])) in.push_back(GroupTag(static_cast<int>(g)));
+    }
+    if (!in.empty()) ImGui::TextColored(TEAL, "in %s", Join(in, ", ").c_str());
+    ImGui::PopTextWrapPos();
+    ImGui::EndTooltip();
+}
+
+void MixerLab::DrawColumn(int slot, float width, float height, int subColumns, float rowHeight)
+{
+    const auto& parts = _parts[slot];
+    int n = static_cast<int>(parts.size());
+    int rows = std::max(1, (n + subColumns - 1) / subColumns);
+    float colW = width / static_cast<float>(subColumns);
+    auto allowed = Allowed(slot);
+    bool setLimits = !ActiveGroups().empty() && std::find(allowed.begin(), allowed.end(), 0) != allowed.end();
+    const Spec* shown = _shownGroup >= 0 && _shownGroup < static_cast<int>(_groups.size()) ? &_groups[_shownGroup].slots[slot] : nullptr;
+    int cursor = slot == kGeom ? _cursor : (slot == kPost ? _cursor - static_cast<int>(_parts[kGeom].size()) : -1);
+    float fs = ImGui::GetFontSize();
+
+    ImGui::BeginChild(SLOT_JSON[slot], ImVec2(width, height), ImGuiChildFlags_None, ImGuiWindowFlags_NoNav);
+    colW = std::min(colW, ImGui::GetContentRegionAvail().x / static_cast<float>(subColumns)); // less the scrollbar
+    auto* dl = ImGui::GetWindowDrawList();
+    for (int i = 0; i < n; i++)
+    {
+        ImGui::SetCursorPos(ImVec2(static_cast<float>(i / rows) * colW, static_cast<float>(i % rows) * rowHeight));
+        bool on = IsPick(slot) ? _c.sel[slot] == i : (i < 48 && (_c.on[slot] >> i & 1ull));
+        std::string text = slot == kPalette ? "      " + parts[i].label : parts[i].label; // room for the swatch
+        if (_edit.active && _edit.set < 0)
+        {
+            int t = _edit.mode[slot] == 1 ? 1 : (_edit.mode[slot] == 2 ? _edit.tick[slot][i] : 0);
+            text = std::string(t == 2 ? "[+] " : (t == 1 ? (_edit.mode[slot] == 1 ? "[*] " : "[x] ") : "[ ] ")) + text;
+        }
+        bool dim = setLimits && !allowed[i];
+        ImGui::PushStyleColor(ImGuiCol_Text, on ? DARK : (dim ? Alpha(INK, 0.38f) : INK));
+        ImGui::PushStyleColor(ImGuiCol_Header, ACCENT);
+        ImGui::PushStyleColor(ImGuiCol_HeaderHovered, on ? ImVec4(1.0f, 0.9f, 0.5f, 1.0f) : ImVec4(1, 1, 1, 0.14f));
+        ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImVec4(1.0f, 0.92f, 0.6f, 1.0f));
+        ImGui::PushID(i);
+        if (ImGui::Selectable(text.c_str(), on, ImGuiSelectableFlags_None, ImVec2(colW - fs * 0.35f, rowHeight - fs * 0.12f)))
+        {
+            if (_edit.active && _edit.set < 0)
+            {
+                if (_edit.mode[slot] != 2)
+                {
+                    _edit.mode[slot] = 2;
+                    std::fill(_edit.tick[slot].begin(), _edit.tick[slot].end(), 0);
+                }
+                int& t = _edit.tick[slot][i];
+                t = IsPick(slot) ? (t ? 0 : 1) : (t + 1) % 3; // folds and posts: off, may be on, always on
+                _edit.touched[slot] = true;
+            }
+            else if (IsPick(slot))
+            {
+                SetPart(slot, i);
+                _scrollTo[slot] = false;
+            }
+            else
+            {
+                TogglePart(slot, i);
+                _scrollTo[slot] = false;
+            }
+        }
+        ImGui::PopID();
+        ImGui::PopStyleColor(4);
+        ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) PartTooltip(slot, i);
+        if (shown && shown->given && (shown->any || shown->allowed[i] || shown->always[i])) // the clicked group's parts
+        {
+            dl->AddRectFilled(ImVec2(a.x, a.y + 1), ImVec2(a.x + fs * 0.22f, b.y - 1), ImGui::GetColorU32(TEAL));
+        }
+        if (slot == kPalette) // the palette, drawn small
+        {
+            float sx = a.x + fs * 0.25f + (_edit.active && _edit.set < 0 ? ImGui::CalcTextSize("[ ] ").x : 0.0f);
+            DrawSwatch(i, sx, a.y + (b.y - a.y) * 0.22f, fs * 2.3f, (b.y - a.y) * 0.56f);
+        }
+        if (i == cursor) // the switch cursor (E / 0)
+        {
+            dl->AddRect(a, b, ImGui::GetColorU32(ACCENT), fs * 0.15f, 0, std::max(1.0f, fs * 0.08f));
+        }
+        if (!IsPick(slot)) // the direct keys: 1-6, 7-9
+        {
+            std::string key = KeyName((slot == kGeom ? "geom_" : "post_") + std::to_string(i + 1));
+            if (!key.empty())
+            {
+                float kw = ImGui::CalcTextSize(key.c_str()).x;
+                dl->AddText(ImVec2(b.x - kw - fs * 0.3f, a.y + (b.y - a.y - fs) * 0.5f), ImGui::GetColorU32(on ? Alpha(DARK, 0.6f) : DIM), key.c_str());
+            }
+        }
+        if (_scrollTo[slot] && (on || i == cursor) && (IsPick(slot) || i == cursor))
+        {
+            ImGui::SetScrollHereY(0.5f);
+        }
+    }
+    _scrollTo[slot] = false;
+    ImGui::EndChild();
+}
+
+void MixerLab::DrawSwatch(int index, float x, float y, float w, float h) const
+{
+    auto* dl = ImGui::GetWindowDrawList();
+    const Part& p = _parts[kPalette][index];
+    auto col = [](const std::array<float, 3>& c) { return ImGui::GetColorU32(ImVec4(c[0], c[1], c[2], 1.0f)); };
+    if (p.stops.size() < 2) // original: the look's own colours
+    {
+        const std::array<float, 3> rgb[] = {{0.85f, 0.2f, 0.25f}, {0.95f, 0.75f, 0.2f}, {0.25f, 0.75f, 0.35f}, {0.25f, 0.45f, 0.9f}};
+        for (int k = 0; k < 4; k++) dl->AddRectFilled(ImVec2(x + w * k / 4, y), ImVec2(x + w * (k + 1) / 4, y + h), col(rgb[k]));
+    }
+    else if (p.steps)
+    {
+        float n = static_cast<float>(p.stops.size());
+        for (size_t k = 0; k < p.stops.size(); k++)
+            dl->AddRectFilled(ImVec2(x + w * k / n, y), ImVec2(x + w * (k + 1) / n, y + h), col(p.stops[k]));
+    }
+    else
+    {
+        float n = static_cast<float>(p.stops.size() - 1);
+        for (size_t k = 0; k + 1 < p.stops.size(); k++)
+        {
+            ImU32 c0 = col(p.stops[k]), c1 = col(p.stops[k + 1]);
+            dl->AddRectFilledMultiColor(ImVec2(x + w * k / n, y), ImVec2(x + w * (k + 1) / n, y + h), c0, c1, c1, c0);
+        }
+    }
+    dl->AddRect(ImVec2(x, y), ImVec2(x + w, y + h), ImGui::GetColorU32(ImVec4(1, 1, 1, 0.25f)));
+}
+
+void MixerLab::WarmUp()
+{
+    // Every lab preset, loaded once and drawn once off screen, so the driver has compiled them all (it compiles a
+    // shader only when it is first drawn) and the shader cache in our libprojectM patch keeps them: every source change
+    // afterwards takes a tenth of a second. Then back to the playlist's preset.
+    auto t0 = std::chrono::steady_clock::now();
+    for (auto& lab : _labs)
+    {
+        std::string text = ReadFile(_labDir + "/" + lab.file);
+        if (text.empty()) continue;
+        projectm_load_preset_data(_projectM, text.c_str(), false);
+        projectm_opengl_render_frame(_projectM);
+    }
+    projectm_playlist_set_position(_playlist, projectm_playlist_get_position(_playlist), true);
+    _loadedLab = -1;
+    poco_information_f2(_logger, "lab: warmed up %z lab presets in %.1f s", _labs.size(),
+                        std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+}
+
+void MixerLab::PollControl()
+{
+    // BOG_CONTROL=<file>: test commands, one a line, read as they are appended (for testing without taking the keyboard
+    // or the mouse from whoever is at the Mac). key <SDL key name> [shift] / keyup <name> / action <keys.txt action> /
+    // mouse <x> <y> / click <x> <y> (points, in the window).
+    if (_controlFile.empty()) return;
+    ImGuiIO& io = ImGui::GetIO();
+    if (_releaseMouse > 0 && --_releaseMouse == 0) io.AddMouseButtonEvent(0, false);
+    if (Now() - _lastControl < 0.05) return;
+    _lastControl = Now();
+    std::ifstream f(_controlFile);
+    if (!f) return;
+    f.seekg(0, std::ios::end);
+    std::streamoff end = f.tellg();
+    if (end < _controlPos) _controlPos = 0;
+    if (end == _controlPos) return;
+    f.seekg(_controlPos);
+    std::string line;
+    while (std::getline(f, line))
+    {
+        if (f.eof()) break; // half a line: next time
+        _controlPos = f.tellg();
+        std::istringstream in(line);
+        std::string cmd, a, b;
+        in >> cmd >> a >> b;
+        if (cmd == "key" || cmd == "keyup")
+        {
+            SDL_KeyboardEvent ev{};
+            ev.type = cmd == "key" ? SDL_KEYDOWN : SDL_KEYUP;
+            ev.keysym.sym = SDL_GetKeyFromName(a.c_str());
+            ev.keysym.scancode = SDL_GetScancodeFromKey(ev.keysym.sym);
+            ev.keysym.mod = b == "shift" ? KMOD_LSHIFT : KMOD_NONE;
+            if (cmd == "key") KeyDown(ev);
+            else KeyUp(ev);
+        }
+        else if (cmd == "action") DoAction(a, false);
+        else if (cmd == "help" || cmd == "settings" || cmd == "menu")
+        {
+            auto& gui = Poco::Util::Application::instance().getSubsystem<ProjectMGUI>();
+            gui.Visible(a != "off");
+            if (cmd == "help") gui.ShowHelpWindow();
+            if (cmd == "settings") gui.ShowSettingsWindow();
+        }
+        else if (cmd == "mouse" || cmd == "click")
+        {
+            io.AddMousePosEvent(static_cast<float>(atof(a.c_str())), static_cast<float>(atof(b.c_str())));
+            _lastMouseMove = Now();
+            if (cmd == "click")
+            {
+                io.AddMouseButtonEvent(0, true);
+                _releaseMouse = 3; // let go a few frames later
+            }
+        }
+        poco_information_f1(_logger, "control: %s", line);
+    }
+}
+
+void MixerLab::DrawGroupsColumn(float width, float height, float rowHeight)
+{
+    ImGui::BeginChild("groups", ImVec2(width, height), ImGuiChildFlags_None, ImGuiWindowFlags_NoNav);
+    float fs = ImGui::GetFontSize();
+    int ns = NamedSetNow();
+    for (size_t g = 0; g < _groups.size(); g++)
+    {
+        ImGui::PushID(static_cast<int>(g));
+        bool on = _groupOn[g] != 0;
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(fs * 0.12f, fs * 0.04f));
+        ImGui::PushStyleColor(ImGuiCol_CheckMark, ACCENT);
+        if (ImGui::Checkbox("##on", &on))
+        {
+            ToggleGroup(static_cast<int>(g));
+        }
+        ImGui::PopStyleColor();
+        ImGui::PopStyleVar();
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
+        {
+            ImGui::SetTooltip("in the set or not (%s)", g < 9 ? KeyName("group_" + std::to_string(g + 1)).c_str() : "mouse only");
+        }
+        ImGui::SameLine(0, fs * 0.3f);
+        bool shown = _shownGroup == static_cast<int>(g);
+        bool from = !_fromGroup.empty() && _fromGroup == _groups[g].name;
+        std::string text = std::to_string(g + 1) + " " + _groups[g].name + (from ? "  <" : "");
+        ImGui::PushStyleColor(ImGuiCol_Text, shown ? DARK : (from ? ACCENT : INK));
+        ImGui::PushStyleColor(ImGuiCol_Header, TEAL);
+        if (ImGui::Selectable(text.c_str(), shown, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0, rowHeight - fs * 0.3f)))
+        {
+            if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) BeginEdit(static_cast<int>(g));
+            _shownGroup = shown ? -1 : static_cast<int>(g);
+            _targetGroup = static_cast<int>(g);
+        }
+        ImGui::PopStyleColor(2);
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) BeginEdit(static_cast<int>(g));
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
+        {
+            ImGui::BeginTooltip();
+            ImGui::TextColored(ACCENT, "%s", _groups[g].name.c_str());
+            ImGui::TextUnformatted(_groups[g].text.c_str());
+            ImGui::TextColored(DIM, "click: show its parts.  double or right click: edit");
+            ImGui::EndTooltip();
+        }
+        ImGui::PopID();
+    }
+    if (_groups.empty())
+    {
+        ImGui::TextColored(DIM, "no groups yet");
+    }
+    if (ImGui::SmallButton("+ new group")) BeginEdit(-1);
+    if (_shownGroup >= 0 && _shownGroup < static_cast<int>(_groups.size()))
+    {
+        ImGui::SameLine();
+        if (ImGui::SmallButton("edit")) BeginEdit(_shownGroup);
+    }
+
+    // the named sets
+    ImGui::Dummy(ImVec2(1, fs * 0.25f));
+    ImGui::TextColored(ACCENT, "SETS");
+    ImGui::SameLine();
+    ImGui::TextColored(DIM, " %s %s", KeyName("set_prev").c_str(), KeyName("set_next").c_str());
+    for (size_t i = 0; i < _sets.size(); i++)
+    {
+        ImGui::PushID(1000 + static_cast<int>(i));
+        bool cur = ns == static_cast<int>(i);
+        std::string text = _sets[i].name + (_sets[i].hasAuto ? (_sets[i].autoSeconds > 0 ? "  " + Fmt(_sets[i].autoSeconds) + "s" : "  off") : "");
+        ImGui::PushStyleColor(ImGuiCol_Text, cur ? DARK : INK);
+        ImGui::PushStyleColor(ImGuiCol_Header, ACCENT);
+        if (ImGui::Selectable(text.c_str(), cur, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0, rowHeight - fs * 0.3f)))
+        {
+            if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) BeginRenameSet(static_cast<int>(i));
+            else
+            {
+                _recalledSet = static_cast<int>(i) - 1;
+                RecallSet(+1);
+            }
+        }
+        ImGui::PopStyleColor(2);
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) BeginRenameSet(static_cast<int>(i));
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
+        {
+            ImGui::SetTooltip("%s\nclick: play this set.  double or right click: rename", _sets[i].text.c_str());
+        }
+        ImGui::PopID();
+    }
+    if (ImGui::SmallButton("+ save set")) SaveSetAsNamed();
+    ImGui::EndChild();
+}
+
+void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
+{
+    ImGuiIO& io = ImGui::GetIO();
+    float W = io.DisplaySize.x, H = io.DisplaySize.y;
+    float x0 = static_cast<float>(_config->getDouble("hudX", 0.02)) * W, y0 = static_cast<float>(_config->getDouble("hudY", 0.03)) * H;
+    // Column widths from the labels, with sub-columns where a list is longer than the panel is tall. If the columns do
+    // not fit across, the longest lists scroll instead of wrapping, then the text gets smaller (to 72%), and only then
+    // are the columns narrowed.
+    float pad, gap, rowH, headerH, colHeadH, stripH, maxW, maxH, gw;
+    float width[kSlots];
+    int sub[kSlots];
+    int rows = 4;
+    auto total = [&]() {
+        float t = gw + pad * 2;
+        for (int s = 0; s < kSlots; s++) t += width[s] * static_cast<float>(sub[s]) + gap;
+        return t;
+    };
+    float base = size;
+    for (int pass = 0; pass < 2; pass++)
+    {
+        pad = size * 0.55f, gap = size * 0.75f, rowH = size * 1.32f;
+        headerH = size * 1.55f, colHeadH = size * 1.45f, stripH = size * 1.9f;
+        maxW = std::max(size * 20, W - x0 - W * 0.015f), maxH = std::max(size * 12, std::min(H * 0.68f, H - y0 - H * 0.015f));
+        ImGui::PushFont(font, size);
+        rows = std::max(4, static_cast<int>((maxH - pad * 2 - headerH - colHeadH - stripH) / rowH));
+        for (int s = 0; s < kSlots; s++)
+        {
+            float w = ImGui::CalcTextSize(SLOT_TITLE[s]).x + size * 4.5f;
+            for (auto& p : _parts[s]) w = std::max(w, ImGui::CalcTextSize(p.label.c_str()).x + size * (IsPick(s) ? 1.2f : 2.4f) +
+                                                         (s == kPalette ? size * 2.6f : 0.0f));
+            if (_edit.active) w += size * 2.2f;
+            width[s] = std::min(w, size * 15.0f);
+            sub[s] = std::max(1, (static_cast<int>(_parts[s].size()) + rows - 1) / rows);
+        }
+        gw = size * 9.0f;
+        for (auto& g : _groups) gw = std::max(gw, ImGui::CalcTextSize(g.name.c_str()).x + size * 4.0f);
+        for (auto& st : _sets) gw = std::max(gw, ImGui::CalcTextSize(st.name.c_str()).x + size * 3.0f);
+        gw = std::min(gw, size * 16.0f);
+        while (total() > maxW)
+        {
+            int big = -1;
+            for (int s = 0; s < kSlots; s++)
+                if (sub[s] > 1 && (big < 0 || width[s] * static_cast<float>(sub[s]) > width[big] * static_cast<float>(sub[big]))) big = s;
+            if (big < 0) break;
+            sub[big]--; // that list scrolls instead
+        }
+        if (pass == 1 || total() <= maxW)
+        {
+            break;
+        }
+        ImGui::PopFont();
+        size = std::max(base * 0.72f, size * maxW / total() * 0.98f);
+    }
+    float shrink = total() > maxW ? (maxW - gw - pad * 2 - gap * kSlots) / (total() - gw - pad * 2 - gap * kSlots) : 1.0f;
+    int tallest = 4;
+    for (int s = 0; s < kSlots; s++)
+    {
+        width[s] *= shrink;
+        tallest = std::max(tallest, (static_cast<int>(_parts[s].size()) + sub[s] - 1) / sub[s]);
+    }
+    tallest = std::max(tallest, static_cast<int>(_groups.size() + _sets.size()) + 4);
+    float listH = static_cast<float>(std::min(rows, tallest)) * rowH;
+    float panelW = std::min(maxW, total()), panelH = pad * 2 + headerH + colHeadH + listH + stripH;
+
+    ImGui::SetNextWindowPos(ImVec2(x0, y0));
+    ImGui::SetNextWindowSize(ImVec2(panelW, panelH));
+    ImGui::SetNextWindowBgAlpha(0.82f * opacity);
+    ImGui::PushStyleVar(ImGuiStyleVar_Alpha, std::min(1.0f, std::max(0.3f, opacity * 1.2f)));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(pad, pad));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, size * 0.35f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(size * 0.3f, size * 0.2f));
+    ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, size * 0.45f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, size * 0.2f);
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.03f, 0.03f, 0.04f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(1, 1, 1, 0.08f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(1, 1, 1, 0.18f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, Alpha(ACCENT, 0.7f));
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(1, 1, 1, 0.10f));
+    ImGui::PushStyleColor(ImGuiCol_Text, INK);
+    constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
+                                       ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoFocusOnAppearing |
+                                       ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoCollapse;
+    if (ImGui::Begin("##BogCoutureMixerPanel", nullptr, flags))
+    {
+        // the top line: what plays and where it came from
+        ImGui::TextColored(ACCENT, "MIXER LAB");
+        ImGui::SameLine(0, size * 1.2f);
+        ImGui::TextColored(DIM, "SET");
+        ImGui::SameLine();
+        int nsNow = NamedSetNow();
+        ImGui::TextUnformatted((SetText() + (nsNow >= 0 ? "  (" + _sets[nsNow].name + ")" : "")).c_str());
+        if (!_fromGroup.empty())
+        {
+            ImGui::SameLine(0, size * 1.2f);
+            ImGui::TextColored(DIM, "from");
+            ImGui::SameLine();
+            ImGui::TextColored(ACCENT, "%s", _fromGroup.c_str());
+        }
+        std::string hint = KeyName("hud") + " hide (hold: peek)   " + KeyName("lab") + " leave";
+        float hw = ImGui::CalcTextSize(hint.c_str()).x;
+        ImGui::SameLine(std::max(ImGui::GetCursorPosX() + size, panelW - pad - hw));
+        ImGui::TextColored(DIM, "%s", hint.c_str());
+        ImGui::SetCursorPosY(pad + headerH);
+
+        // the columns
+        std::string keys[kSlots] = {
+            KeyName("source_prev") + " " + KeyName("source_next"),
+            KeyName("motion_prev") + " " + KeyName("motion_next"),
+            KeyName("geom_1") + "-" + KeyName("geom_6") + " " + KeyName("switch_next") + " " + KeyName("switch_flip"),
+            KeyName("look_prev") + " " + KeyName("look_next"),
+            KeyName("palette_prev") + " " + KeyName("palette_next"),
+            KeyName("post_1") + "-" + KeyName("post_3")};
+        for (int s = 0; s < kSlots; s++)
+        {
+            float cw = width[s] * static_cast<float>(sub[s]);
+            ImGui::BeginGroup();
+            ImGui::PushID(s);
+            ImGui::TextColored(ACCENT, "%s", SLOT_TITLE[s]);
+            ImGui::SameLine();
+            if (_edit.active && _edit.set < 0)
+            {
+                const char* modes[] = {"out", "any", "these"};
+                ImGui::PushStyleColor(ImGuiCol_Button, _edit.mode[s] ? Alpha(TEAL, 0.55f) : ImVec4(1, 1, 1, 0.08f));
+                if (ImGui::SmallButton(modes[_edit.mode[s]]))
+                {
+                    _edit.mode[s] = (_edit.mode[s] + 1) % 3;
+                    _edit.touched[s] = true;
+                }
+                ImGui::PopStyleColor();
+                if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
+                    ImGui::SetTooltip("out: the group leaves this slot to the others in the set\nany: every part (*)\nthese: the ticked ones");
+            }
+            else
+            {
+                ImGui::TextColored(DIM, "%s", keys[s].c_str());
+            }
+            ImGui::SetCursorPosY(pad + headerH + colHeadH);
+            DrawColumn(s, cw, listH, sub[s], rowH);
+            ImGui::PopID();
+            ImGui::EndGroup();
+            ImGui::SameLine(0, gap);
+        }
+        ImGui::BeginGroup();
+        ImGui::TextColored(ACCENT, "GROUPS");
+        ImGui::SameLine();
+        ImGui::TextColored(DIM, "Shift 1-9 %s %s", KeyName("group_solo_prev").c_str(), KeyName("group_solo_next").c_str());
+        ImGui::SetCursorPosY(pad + headerH + colHeadH);
+        DrawGroupsColumn(gw, listH, rowH);
+        ImGui::EndGroup();
+
+        // the strip (or, while editing a group, the edit bar)
+        ImGui::SetCursorPosY(pad + headerH + colHeadH + listH + size * 0.35f);
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(size * 0.4f, size * 0.12f));
+        if (_edit.active)
+        {
+            ImGui::TextColored(TEAL, _edit.set >= 0 ? "RENAME SET" : (_edit.group >= 0 ? "EDIT GROUP" : "NEW GROUP"));
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(size * 14.0f);
+            bool enter = ImGui::InputText("##name", _edit.name, sizeof(_edit.name), ImGuiInputTextFlags_EnterReturnsTrue);
+            ImGui::SameLine();
+            if (ImGui::Button("save") || enter) SaveEdit();
+            ImGui::SameLine();
+            if (ImGui::Button("cancel")) _edit = Edit();
+            if (_edit.active && _edit.set < 0)
+            {
+                ImGui::SameLine(0, size);
+                ImGui::TextColored(DIM, "click parts to tick them (folds, posts: [x] may be on, [+] always)");
+            }
+        }
+        else
+        {
+            auto button = [&](const std::string& text, const std::string& tip, bool lit, const char* action) {
+                ImGui::PushStyleColor(ImGuiCol_Button, lit ? Alpha(ACCENT, 0.85f) : ImVec4(1, 1, 1, 0.08f));
+                ImGui::PushStyleColor(ImGuiCol_Text, lit ? DARK : INK);
+                if (ImGui::Button(text.c_str())) DoAction(action, false);
+                ImGui::PopStyleColor(2);
+                if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) ImGui::SetTooltip("%s", tip.c_str());
+                ImGui::SameLine();
+            };
+            button(_autoCycle ? "AUTO " + Fmt(AutoPeriod()) + "s  " + KeyName("auto") : "AUTO off  " + KeyName("auto"),
+                   "auto-cycle: a new pick every few seconds (from the set when groups are on)", _autoCycle, "auto");
+            button("RANDOM  " + KeyName("random"), "a new combination (from the set when groups are on)", false, "random");
+            button("SAVE  " + KeyName("save"), "this combination into saved_mixes.txt", false, "save");
+            button("DROP  " + KeyName("drop"), "fire the drop", false, "drop");
+            button("AS GROUP  " + KeyName("group_save"), "this exact combination as a new group", false, "group_save");
+            auto& audio = Poco::Util::Application::instance().getSubsystem<AudioCapture>();
+            button("AUDIO " + audio.AudioDeviceName() + "  " + KeyName("audio_next"), "the next audio input", false, "audio_next");
+            ImGui::NewLine();
+        }
+        ImGui::PopStyleVar();
+        _panelHovered = ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
+    }
+    ImGui::End();
+    ImGui::PopStyleColor(7);
+    ImGui::PopStyleVar(7);
+    ImGui::PopFont();
+}
+
+// ------------------------------------------------------------------------------------------ the menu and the help
 
 void MixerLab::DrawMenu()
 {
@@ -761,96 +2726,163 @@ void MixerLab::DrawMenu()
     {
         return;
     }
-    auto ensureLab = [&]() {
-        if (!_on) EnterLab();
-    };
-    auto partMenu = [&](const char* label, const std::vector<std::string>& parts, int& index) {
-        if (ImGui::BeginMenu(label, !parts.empty()))
+    auto partMenu = [&](const char* label, int slot) {
+        if (ImGui::BeginMenu(label, !_parts[slot].empty()))
         {
-            for (size_t i = 0; i < parts.size(); i++)
+            for (size_t i = 0; i < _parts[slot].size(); i++)
             {
-                if (ImGui::MenuItem(parts[i].c_str(), "", _on && static_cast<size_t>(index) == i))
+                bool on = IsPick(slot) ? _on && _c.sel[slot] == static_cast<int>(i) : _on && i < 48 && (_c.on[slot] >> i & 1ull);
+                if (ImGui::MenuItem(_parts[slot][i].label.c_str(), "", on))
                 {
-                    ensureLab();
-                    index = static_cast<int>(i);
-                    Push();
+                    if (!_on) EnterLab();
+                    if (_on)
+                    {
+                        if (IsPick(slot)) SetPart(slot, static_cast<int>(i));
+                        else TogglePart(slot, static_cast<int>(i));
+                    }
                 }
             }
             ImGui::EndMenu();
         }
     };
-    auto bitsMenu = [&](const char* label, const std::vector<std::string>& parts, unsigned& bits, const char* keyPrefix) {
-        if (ImGui::BeginMenu(label, !parts.empty()))
+    if (ImGui::MenuItem("Mixer Lab", KeyName("lab").c_str(), _on)) ToggleLab();
+    if (ImGui::MenuItem("Show the Panel", KeyName("hud").c_str(), _hudOn)) _hudOn = !_hudOn;
+    if (ImGui::MenuItem("Show Toasts", KeyName("toasts").c_str(), _toastsOn)) DoAction("toasts", false);
+    ImGui::Separator();
+    partMenu("Source", kSource);
+    partMenu("Motion", kMotion);
+    partMenu("Look", kLook);
+    partMenu("Folds", kGeom);
+    partMenu("Posts", kPost);
+    ImGui::Separator();
+    if (ImGui::BeginMenu("Groups", !_groups.empty()))
+    {
+        for (size_t g = 0; g < _groups.size(); g++)
         {
-            for (size_t i = 0; i < parts.size(); i++)
+            std::string key = g < 9 ? KeyName("group_" + std::to_string(g + 1)) : "";
+            if (ImGui::MenuItem(GroupTag(static_cast<int>(g)).c_str(), key.c_str(), _groupOn[g] != 0))
             {
-                std::string key = KeyName(keyPrefix + std::to_string(i + 1));
-                if (ImGui::MenuItem(parts[i].c_str(), key.c_str(), _on && (bits >> i & 1u)))
-                {
-                    ensureLab();
-                    bits ^= 1u << i;
-                    Push();
-                }
+                if (!_on) EnterLab();
+                ToggleGroup(static_cast<int>(g));
             }
-            ImGui::EndMenu();
         }
-    };
-
-    if (ImGui::MenuItem("Mixer Lab", KeyName("lab").c_str(), _on))
-    {
-        ToggleLab();
+        ImGui::Separator();
+        if (ImGui::MenuItem("Clear the Set", KeyName("set_clear").c_str())) DoAction("set_clear", false);
+        ImGui::EndMenu();
     }
-    if (ImGui::MenuItem("Show HUD", KeyName("hud").c_str(), _hudOn))
+    if (ImGui::BeginMenu("Named Sets", !_sets.empty()))
     {
-        _hudOn = !_hudOn;
+        for (size_t i = 0; i < _sets.size(); i++)
+        {
+            if (ImGui::MenuItem(_sets[i].name.c_str(), "", NamedSetNow() == static_cast<int>(i)))
+            {
+                if (!_on) EnterLab();
+                _recalledSet = static_cast<int>(i) - 1;
+                RecallSet(+1);
+            }
+        }
+        ImGui::EndMenu();
     }
-    ImGui::Separator();
-    partMenu("Source", _parts.sources, _source);
-    partMenu("Motion", _parts.motions, _motion);
-    partMenu("Look", _parts.looks, _look);
-    bitsMenu("Folds", _parts.geoms, _geomBits, "geom_");
-    bitsMenu("Posts", _parts.posts, _postBits, "post_");
-    ImGui::Separator();
-    if (ImGui::MenuItem("Random Combination", KeyName("random").c_str()))
-    {
-        ensureLab();
-        Randomize();
-        Push();
-    }
-    if (ImGui::MenuItem("Auto-Cycle", KeyName("auto").c_str(), _autoCycle))
-    {
-        ensureLab();
-        _autoCycle = !_autoCycle;
-        _lastAuto = Now();
-    }
-    if (ImGui::MenuItem("Save This Combination", KeyName("save").c_str(), false, _on))
-    {
-        Save();
-    }
-    if (ImGui::MenuItem("Fire the Drop", KeyName("drop").c_str(), false, _on))
-    {
-        _dropPulse = true;
-    }
+    if (ImGui::MenuItem("Random Combination", KeyName("random").c_str())) DoAction("random", false);
+    if (ImGui::MenuItem("Auto-Cycle", KeyName("auto").c_str(), _autoCycle)) DoAction("auto", false);
+    if (ImGui::MenuItem("Save This Combination", KeyName("save").c_str(), false, _on)) DoAction("save", false);
+    if (ImGui::MenuItem("Save as a Group", KeyName("group_save").c_str(), false, _on)) DoAction("group_save", false);
+    if (ImGui::MenuItem("Fire the Drop", KeyName("drop").c_str(), false, _on)) DoAction("drop", false);
     ImGui::EndMenu();
+}
+
+void MixerLab::DrawKeyCard()
+{
+    auto k = [&](const char* a) { return KeyNames(a); };
+    struct Row
+    {
+        std::string keys, what;
+    };
+    std::vector<std::pair<std::string, std::vector<Row>>> left = {
+        {"EVERYWHERE", {{k("lab"), "Mixer Lab on / off"},
+                        {k("hud"), "panel on / off   (hold: peek)"},
+                        {k("toasts"), "toasts on / off"},
+                        {"Cmd+F", "fullscreen (" + k("fullscreen") + " too, outside the lab)"},
+                        {k("audio_next"), "next audio input"},
+                        {"Esc", "projectM's menu"}}},
+        {"THE LAB: ONE ROW PER SLOT", {{k("source_prev") + "  " + k("source_next"), "SOURCE back / on"},
+                                       {k("motion_prev") + "  " + k("motion_next"), "MOTION back / on"},
+                                       {k("look_prev") + "  " + k("look_next"), "LOOK back / on"},
+                                       {k("palette_prev") + "  " + k("palette_next"), "PALETTE back / on"},
+                                       {"Shift + those", "jump past this family, or 5"},
+                                       {k("geom_1") + " - " + k("geom_6"), "FOLDS 1-6 on / off"},
+                                       {k("post_1") + " - " + k("post_3"), "POSTS 1-3 on / off"},
+                                       {k("switch_next") + "  (" + k("switch_prev") + ")", "switch cursor: next (back)"},
+                                       {k("switch_flip"), "flip the fold / post under it"}}},
+    };
+    std::vector<std::pair<std::string, std::vector<Row>>> right = {
+        {"PLAYING", {{k("random"), "random pick (from the set)"},
+                     {k("auto"), "auto-cycle on / off"},
+                     {k("drop"), "fire the drop"},
+                     {k("save"), "save combination (saved_mixes.txt)"}}},
+        {"GROUPS AND SETS", {{"Shift 1 - 9", "group 1-9 in / out of the set"},
+                             {k("set_clear"), "clear the set (everything)"},
+                             {k("group_solo_prev") + "  " + k("group_solo_next"), "solo previous / next group"},
+                             {k("group_save"), "save combination as a group"},
+                             {k("group_add"), "add last-changed part to the group"},
+                             {k("set_prev") + "  " + k("set_next"), "named set back / on"},
+                             {k("set_save"), "save the set as a named set"}}},
+        {"QUEUE (COMING SOON)", {{k("queue"), "queue on / off"},
+                                 {k("queue_prev") + "  " + k("queue_next"), "previous / next set in the queue"},
+                                 {k("queue_restart"), "restart this entry"}}},
+    };
+    auto column = [&](const std::vector<std::pair<std::string, std::vector<Row>>>& sections) {
+        for (auto& sec : sections)
+        {
+            ImGui::TextColored(ACCENT, "%s", sec.first.c_str());
+            if (ImGui::BeginTable(sec.first.c_str(), 2, ImGuiTableFlags_SizingFixedFit))
+            {
+                for (auto& r : sec.second)
+                {
+                    ImGui::TableNextRow();
+                    ImGui::TableSetColumnIndex(0);
+                    ImGui::TextUnformatted(r.keys.c_str());
+                    ImGui::TableSetColumnIndex(1);
+                    ImGui::TextColored(DIM, "%s", r.what.c_str());
+                }
+                ImGui::EndTable();
+            }
+            ImGui::Spacing();
+        }
+    };
+    if (ImGui::BeginTable("keycard", 2, ImGuiTableFlags_SizingStretchSame))
+    {
+        ImGui::TableNextRow();
+        ImGui::TableSetColumnIndex(0);
+        column(left);
+        ImGui::TableSetColumnIndex(1);
+        column(right);
+        ImGui::EndTable();
+    }
+    ImGui::TextColored(DIM, "With groups on (the set), the slot keys step only through what the set allows. Mouse: click parts in the panel;\n"
+                            "hover for what each is. Keys are in keys.txt next to the settings file.");
 }
 
 std::vector<std::pair<std::string, std::string>> MixerLab::ShortcutHelp() const
 {
-    auto k = [&](const char* a) { return KeyName(a); };
+    auto k = [&](const char* a) { return KeyNames(a); };
     return {
-        {"Bog Couture: HUD On/Off", k("hud")},
         {"Bog Couture: Mixer Lab On/Off", k("lab")},
-        {"Bog Couture: Toggle Fullscreen", k("fullscreen")},
-        {"Bog Couture: Lock Current Preset (not in the lab)", k("lock")},
-        {"Bog Couture: Next / Previous Preset (not in the lab)", k("next_preset") + " / " + k("prev_preset")},
+        {"Bog Couture: Panel On/Off (hold: peek)", k("hud")},
+        {"Bog Couture: Toasts On/Off", k("toasts")},
+        {"Bog Couture: Toggle Fullscreen (not in the lab: there F is the palette)", k("fullscreen")},
         {"Bog Couture: Next Audio Input Device", k("audio_next")},
-        {"Mixer Lab: Source Back / On", k("source_prev") + " / " + k("source_next")},
-        {"Mixer Lab: Motion Back / On", k("motion_prev") + " / " + k("motion_next")},
-        {"Mixer Lab: Look Back / On", k("look_prev") + " / " + k("look_next")},
-        {"Mixer Lab: Folds On/Off", k("geom_1") + " - " + k("geom_6")},
-        {"Mixer Lab: Posts On/Off", k("post_1") + " - " + k("post_3")},
-        {"Mixer Lab: Random Combination", k("random")},
-        {"Mixer Lab: Auto-Cycle On/Off", k("auto")},
-        {"Mixer Lab: Save This Combination", k("save")},
-        {"Mixer Lab: Fire the Drop", k("drop")}};
+        {"Bog Couture: Lock / Next / Previous Preset (not in the lab)", k("lock") + " / " + k("next_preset") + " / " + k("prev_preset")},
+        {"Mixer Lab: Source Back / On (Shift: jump)", k("source_prev") + " / " + k("source_next")},
+        {"Mixer Lab: Motion Back / On (Shift: jump)", k("motion_prev") + " / " + k("motion_next")},
+        {"Mixer Lab: Look Back / On (Shift: jump)", k("look_prev") + " / " + k("look_next")},
+        {"Mixer Lab: Palette Back / On (Shift: jump)", k("palette_prev") + " / " + k("palette_next")},
+        {"Mixer Lab: Folds 1-6 / Posts 1-3", k("geom_1") + "-" + k("geom_6") + " / " + k("post_1") + "-" + k("post_3")},
+        {"Mixer Lab: Switch Cursor / Flip", k("switch_next") + " (" + k("switch_prev") + ") / " + k("switch_flip")},
+        {"Mixer Lab: Random / Auto-Cycle / Drop / Save", k("random") + " / " + k("auto") + " / " + k("drop") + " / " + k("save")},
+        {"Mixer Lab: Group 1-9 In/Out of the Set, Clear", "Shift 1-9, " + k("set_clear")},
+        {"Mixer Lab: Solo Previous / Next Group", k("group_solo_prev") + " / " + k("group_solo_next")},
+        {"Mixer Lab: Save as Group / Add Part to Group", k("group_save") + " / " + k("group_add")},
+        {"Mixer Lab: Named Set Back / On / Save", k("set_prev") + " / " + k("set_next") + " / " + k("set_save")},
+        {"Queue (coming soon): On/Off, Previous / Next, Restart", k("queue") + ", " + k("queue_prev") + " / " + k("queue_next") + ", " + k("queue_restart")}};
 }

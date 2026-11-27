@@ -1,8 +1,8 @@
-BOG COUTURE.APP: PROJECTM'S OWN APP AGAIN, BUILT FROM SOURCE, WITH THE MIXER LAB (27 Nov 2026)
+BOG COUTURE.APP: PROJECTM'S OWN APP AGAIN, BUILT FROM SOURCE, WITH THE MIXER LAB (27 Nov 2026, panel and groups added)
 ================================================================================================
 Bog Couture.app is projectM's own window and menu again: the same app as the Steam build (projectMSDL 2.0.0).
 Esc shows and hides the menu. The settings window, the preset controls and the keys are where they were.
-On top of that it has our additions: the Mixer Lab, its HUD and keys, and the texture preload.
+On top of that it has our additions: the Mixer Lab, its panel, toasts, groups and keys, and the texture preload.
 Underneath is libprojectM 4.1.8 (the engine) with our small patch. Nothing comes from Steam.
 
 It is built from:
@@ -38,58 +38,118 @@ preset, 2 s transitions, hard cuts on after 15 s, shuffle on, 60 fps, fullscreen
 Change settings in the app: Esc, File > Settings..., then "Save Settings". Or edit the file. Delete it to start again.
 Every setting, with notes, is in Bog Couture.app/Contents/Resources/Bog Couture.properties. "Reset" in the
 settings window goes back to the value there.
-Our own settings are on the "Mixer Lab & HUD" tab: the HUD (on at start, position, size, opacity, which lines),
-start in the lab, auto-cycle seconds, preload textures. HUD changes show at once.
+Our own settings are on the "Mixer Lab & HUD" tab: the panel (on at start, position, size, opacity; or the compact
+HUD of a few text lines instead, and which lines), the toasts (on, position, size, opacity), start in the lab,
+auto-cycle seconds, whether auto-cycle uses only the set, preload textures. Changes show at once.
 Audio input: the first input with "X1800" in its name. If there is none, the Mac's default input.
 "Monitor" now counts like projectM: 0 = wherever macOS puts the window, 1 = the first screen, 2 = the second.
 Settings can also be given on the command line, as before: --presetPath= --texturePath= --width= --height=
 --fullscreen= --audioDevice= --fps= and the rest (Help > Quick Help > Command Line Arguments lists them all).
-Ours: --preloadTextures=0/1 --hudOnStart=0/1 --labOnStart=0/1 --meshX= --meshY=
+Ours: --preloadTextures=0/1 --hudOnStart=0/1 --labOnStart=0/1 --warmLab=0/1 --meshX= --meshY=
+The lab presets are made into bogCouture.labDir (~/Library/Caches/Bog Couture/Mixer Lab); delete it to start again.
 
 THE KEYS
-projectM's own keys, unchanged:
-    Esc               show / hide the menu (and the mouse pointer)
-    N / Shift+N       next preset (cut / smooth)          P / Shift+P   previous preset
-    Backspace         back to the last preset played      R / Shift+R   random preset
-    Space             lock the preset                     Y             shuffle on/off
-    A                 aspect correction on/off            Up / Down     beat sensitivity up / down
-    Cmd+F             fullscreen (right click too)        Cmd+I         next audio input
-    Cmd+M             move to the next screen             Cmd+C         copy the preset's file path
-    Cmd+Q             quit
-    Mouse wheel: next / previous preset. Shift+click: add a waveform. Middle click: clear them.
-    Drop a preset or a folder on the window to add it to the playlist.
-Ours, on keys projectM does not use (none had to move):
-    H                 HUD on/off (works with the menu shown or hidden)
-    Tab               Mixer Lab on/off
-    F                 fullscreen on/off
-    L                 lock the preset (not in the lab)
-    Right / Left      next / previous preset (not in the lab)
-    D                 next audio input
-In the Mixer Lab:
-    Q / W    source back / on                A / S    motion back / on
-    Z / X    look back / on                  1-6      fold or tear on/off (kaleido, mirror, tape, ...)
-    7-9      post on/off (tape, night, ...)  R        random combination
-    C        auto-cycle on/off               Return   save this combination
-    Space    fire the drop (the preset's own drop, still at most 2 flashes a second)
-  In the lab A, R and Space do the lab's thing instead of projectM's. Everything else keeps projectM's meaning.
-  N, P, Backspace, the mouse wheel and the menu's preset items leave the lab and go back to the playlist.
-The rules: Esc always shows and hides the menu. Cmd keys are always projectM's. None of our keys work while you
-are typing in a box in the menu. Change our keys in keys.txt. A key there that is one of projectM's own keeps
-projectM's meaning outside the lab (the log says so). Help > Quick Help lists all the keys, ours at the end.
+The whole Mixer Lab works from the keyboard, with the panel hidden (the screen is mirrored to the projector, so the
+crowd sees whatever is on it). The mouse is an extra. Help > Quick Help > "Bog Couture Key Card" shows this card.
+
+  EVERYWHERE                                    THE LAB: ONE ROW PER SLOT (left hand)
+    Tab        Mixer Lab on/off                   Q  W      SOURCE  back / on
+    H          panel on/off (hold H: peek)        A  S      MOTION  back / on      D  F   PALETTE back / on
+    T          toasts on/off                      Z  X      LOOK    back / on
+    Cmd+F      fullscreen (F too, outside lab)    Shift + any of those: jump past this family (parts
+    I          next audio input                              from one preset), or 5 on
+    Esc        projectM's menu                    1-6       FOLDS 1-6 on/off       7-9  POSTS 1-3 on/off
+                                                  E         switch cursor on (Shift+E back), through every
+  PLAYING                                                   fold and post;  0  flips the one under it
+    R          random pick (from the set)
+    C          auto-cycle on/off                GROUPS AND SETS
+    Space      fire the drop                      Shift+1..9  group 1-9 in / out of the set
+    Return     save the combination               Shift+0     clear the set (everything again)
+               (saved_mixes.txt)                  [  ]        solo the group before / after
+                                                  G           save this combination as a new group
+  QUEUE (coming soon: they say so)                Shift+G     add the part changed last to the group picked last
+    /          queue on/off                       V  B        named set back / on
+    ,  .       previous / next set                Shift+B     save the groups that are on as a named set
+    M          restart this entry
+
+Outside the lab: L locks the preset, Left / Right go to the previous / next preset, F is fullscreen.
+projectM's own keys are unchanged: N, P, Backspace, R, Y, Space, A, Up, Down, Cmd+F, Cmd+I, Cmd+M, Cmd+C, Cmd+Q, the
+mouse wheel, right click, Shift+click, middle click. In the lab our keys win over A, R and Space; N, P, Backspace, the
+wheel and the menu's preset items leave the lab for the playlist. Esc and every Cmd key are always projectM's.
+None of our keys work while you type in a box. No F-keys (the Touch Bar has none).
+The keys live in ~/Library/Application Support/Bog Couture/keys.txt: one "action = key" a line, Shift+X for a shifted
+key, several keys separated by spaces. The app replaced the old default keys.txt with this map (the old one is kept
+as keys.txt.v1); a keys.txt you had changed is kept, and the new keys get their defaults. The log names any clash.
 
 THE MIXER LAB
-Tab switches to one preset holding every part in mixer.py (sources, motions, geoms, looks, posts). The keys pick
-which are on, instantly, with no reload. The HUD (H) shows which. The menu has a "Mixer" entry too: the lab, the
-HUD, each part, random, auto-cycle, save and the drop. The parts come from mixer.py itself (python3 mixer.py --list),
-so a part added there shows up in the lab next time the app starts. Return appends the combination to
-"Source (for tinkering)/saved_mixes.txt"; turn the saved ones into presets with
-    python3 mixer.py --saved          (into "Mixer saved" at the pack root, or BOG_OUT=<folder>)
-and copy the keepers into the pack. One combination as a preset, printed: python3 mixer.py --emit source=puca
-motion=tunnel geoms=kaleido,tape look=hexled posts=tape. The lab preset itself: python3 mixer.py --lab.
+Tab switches to the lab. Every part in mixer.py is in it (sources, motions, folds, looks, palettes, posts); the keys
+and the panel pick which are on.
+- What happens underneath. One preset cannot hold every part any more: a shader may use 16 textures at most (this
+  Mac's Radeon, and Apple silicon), and every part makes the shader longer to compile. So "mixer.py --lab-all" makes
+  the lab as several presets, into ~/Library/Caches/Bog Couture/Mixer Lab, with lab.json listing what each holds.
+  Each holds a run of up to 8 sources (as many as fit in 16 textures) and every motion, fold, look, palette and post.
+  If the folds, looks and posts ever need more than 16 textures between them, they are split in two the same way.
+  Changing a motion, fold, look, palette or post is instant. Changing to a source in another lab preset loads that
+  preset, then the picture carries on from the last frame. How long that takes (27 Nov, this Mac, 31 real sources):
+      the first Tab after starting the app        about 4.5 s  (the graphics driver compiles the big shared shader)
+      a lab preset not used yet since starting    about 1 s
+      a lab preset used before                    about 0.1 s  (our libprojectM patch keeps the compiled shaders)
+  "Warm Up the Lab at Start" (settings tab) does all of that while the app starts instead (about 1 s more black at
+  start for each lab preset), so no source change in the lab waits after that. It is off by default.
+- The app makes the lab presets again by itself when mixer.py or any mixer_parts/*.py file changes: when you press
+  Tab, and every few seconds while the lab is on (in the background; one preset load when it is done).
+- "python3 mixer.py --lab-check" counts every lab preset's textures and fails if one is over 16.
+- The panel (H). One column per slot: SOURCE, MOTION, FOLDS, LOOK, PALETTE (each with its colours drawn small),
+  POSTS, and GROUPS. What is on is yellow; the
+  switch cursor (E) has a yellow outline. Click a part to pick it, or switch it on or off. Hover over a part for what it
+  is and which preset it came from. Long lists wrap into a second column, or scroll. The strip at the bottom: auto,
+  random, save, drop, save as a group, the audio input (all clickable). The panel is off at start. Hold H to peek.
+- The toasts: one line near the bottom left for each key, gone after 1.5 s, e.g. "MOTION  tunnel" or
+  "SET  1 Night tape + 2 Beasts". T turns them off. Where, how big and how see-through: the settings tab.
+- Return appends the combination to "Source (for tinkering)/saved_mixes.txt"; "python3 mixer.py --saved" makes those
+  into presets (into "Mixer saved" at the pack root). One combination as a preset, printed: python3 mixer.py --emit
+  source=puca motion=tunnel geoms=kaleido,tape look=hexled posts=tape palette=amber.
+
+PALETTES
+A palette recolours the picture after the look and before the posts (so tape noise stays grey): it maps brightness,
+dark to bright, through a few colours. The twelve: original (no change, the default), mono, Causeway, tape blue,
+night green, amber CRT, hypercolour, teletext (hard steps), acid, Kilkenny, closedown, blood. In mixer.py they are
+data (PALETTES: the colours, and steps / keep / mix); a parts file can add more. No palette makes any part of the
+picture brighter, so none can add a flash: mixer.py checks every one when it loads, and refuses a palette whose
+colours are too bright for their place. R and C leave the palette alone unless a group in the set names palettes.
+
+GROUPS AND NAMED SETS
+A group is a handful of parts that work together: "Source (for tinkering)/mixer_groups.txt", one a line, e.g.
+    Night tape: motion=trails,melt look=nightvis folds=+tape posts=tape
+    Beasts: source=puca,owl*,stampede*
+    Dark anything: source=* motion=tunnel,melt look=*,!teletext
+- source, motion, look, palette: one of the listed is picked. folds, posts: each listed one may be on; +name is always on; an
+  unlisted one is off; "folds=" is none at all. * is every part, gabba* every part whose name starts gabba, !name
+  leaves one out. Wildcards are matched against the parts there are now, so new parts join by themselves.
+- The set is the groups that are on (Shift+1..9, or the boxes in the panel). R and C pick like this: one group of the
+  set at random; every slot it names comes from it; a slot it leaves out comes from the other groups in the set that
+  name it; a slot nobody names stays as it is. Never the same combination twice running. With the set on, Q/W, A/S,
+  Z/X and E step only through what the set allows. No groups on: everything, as before.
+- The tape post needs the tape fold: switching the post on switches the fold on too (in picks and by hand).
+- In the panel: tick the box to put a group in the set; click its name to see its parts marked in teal; "< " marks the
+  group the current combination came from. "+ new group" (or double click / right click a group to edit it): click
+  parts to tick them (folds and posts: once = may be on, twice = always on), set a column's header to "out", "any"
+  or "these", type a name, save. A new group is added to the file; an edited one has its line rewritten.
+- G saves the current combination as a group (named after its parts; rename it in the panel). Shift+G adds the part
+  you changed last to the group you picked last.
+- The app reads the file again when it changes, so you can edit it in a text editor while the app runs.
+Named sets: "Source (for tinkering)/mixer_sets.txt", e.g.  Beasts at night: Beasts + Night tape  auto=8
+A set's auto= time is used for auto-cycle while that set is on (auto=off turns auto-cycle off). V and B step through
+the named sets; Shift+B saves the groups that are on as a new one ("Set 2"; double click it in the panel to rename).
+One preset per group (up to 8 scenes drawn from it, changing like the Mix presets; seeded, so the same every time):
+    python3 mixer.py --group-presets [names]        (into "Mixer groups" at the pack root, or BOG_OUT=<folder>)
+Both files are read by mixer.py (python3 mixer.py --groups-json shows what it makes of them), and the app uses that.
+
 
 OUR PATCH TO LIBPROJECTM (patches/libprojectm-bcx.patch)
-  - bcx1..bcx8: eight values the app sets from outside (projectm_bc_set_external), which preset per-frame code
-    can read. The Mixer Lab uses them to switch parts instantly and to fire the drop.
+  - bcx1..bcx16: sixteen values the app sets from outside (projectm_bc_set_external), which preset per-frame code
+    can read. The Mixer Lab uses them to switch parts instantly and to fire the drop (bcx9 and bcx10 carry folds and
+    posts 25-48).
   - projectm_bc_preload_textures: loads every texture at start (about 2 s of black; about 580 MB of graphics
     memory), so changing preset never stops to decode a picture file.
   - The shader translator built a "C" locale for every number it wrote out (slow on macOS); it uses the built-in one.
@@ -113,3 +173,6 @@ Give our build its own rig folder, then run any tool with the same BOG_TEST_DIR:
     BOG_TEST_DIR=~/Library/Caches/BogCoutureTestOwn PROJECTM_APP=~/Applications/"Bog Couture.app" ./setup.sh
     BOG_TEST_DIR=~/Library/Caches/BogCoutureTestOwn ./compilecheck.sh build_presets6.py
 Run setup.sh again after each rebuild. Without BOG_TEST_DIR the rig still uses its old copy of the Steam app.
+Testing the lab without taking the keyboard from whoever is at the Mac: start the app with BOG_CONTROL=<a file> and
+append lines to that file: "key W", "key 1 shift", "keyup H", "action random", "mouse 300 140", "click 300 140"
+(points, inside the window). The app does them as if pressed or clicked. Nothing reads the file without BOG_CONTROL.

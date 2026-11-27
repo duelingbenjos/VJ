@@ -1,0 +1,11 @@
+A parts file here (any name ending .py, not starting with _) adds parts to the Mixer. See the comment above
+_load_parts() in mixer.py. Example:
+
+    from mixer import PREV, _u
+    from build_presets import H_HASH
+
+    NEEDS = {"myhelper": "float bc_my(float2 p) { return p.x; }\n"}
+    SOURCES = {
+        "owls": dict(label="Owls", about="the barn owls, big, swapping on the snare", origin="90 Owl Cam",
+                     needs=["myhelper"], code="    s = float3(bc_my(c), 0.0, 0.0);\n"),
+    }

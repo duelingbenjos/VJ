@@ -1,0 +1,7 @@
+# Mixer named sets: groups that play together, with their own auto-cycle time. One set per line:
+#     Name: Group + Group + ...  auto=<seconds>      (auto=off: no auto-cycle; leave auto= out: keep the current one)
+# V and B in the Mixer Lab step through these, Shift+B saves the groups that are on as a new set. The app re-reads
+# this file when it changes. Lines starting with # are ignored.
+#
+# An example to start from:
+Beasts at night: Beasts + Night tape  auto=8
