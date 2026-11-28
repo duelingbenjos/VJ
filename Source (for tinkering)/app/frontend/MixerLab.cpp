@@ -139,6 +139,33 @@ playlist_rule = Shift+M   # this entry's rule, round: until next, 1, 2, 4, 8 dro
 playlist_up = ;           # move this entry earlier / later
 playlist_down = '
 playlist_remove = Shift+; # take this entry out (it keeps playing; Shift+/ adds what is on screen back)
+
+# ---- tempo and phrase (the beat the app hears; everywhere, in the lab or not)
+tempo_tap = J             # tap the beat: 4 taps set the tempo (the first tap is beat 1 of its bar)
+tempo_auto = Shift+J      # forget the taps and the halve / double: back to what the audio says
+bar_one = K               # bar 1 now: the phrase starts on the beat nearest this press
+beat_one = Shift+K        # beat 1 now: the bar starts on the nearest beat (the bar keeps its number)
+nudge_earlier = -         # the beats show 10 ms earlier (if the picture lags the music)
+nudge_later = =           # 10 ms later
+beat_back = Shift+-       # the count: this beat is one earlier in the bar (beat 3 -> 2)
+beat_on = Shift+=         # one later (beat 2 -> 3)
+tempo_halve = U           # half the tempo (174 -> 87)
+tempo_double = O          # double the tempo (87 -> 174)
+)";
+
+// The tempo keys (keys version 4). A keys.txt without any of them gets this block added at its end.
+const char* TEMPO_KEYS_BLOCK = R"(
+# ---- tempo and phrase (added by the app, keys version 4; the beat the app hears, everywhere, in the lab or not)
+tempo_tap = J             # tap the beat: 4 taps set the tempo (the first tap is beat 1 of its bar)
+tempo_auto = Shift+J      # forget the taps and the halve / double: back to what the audio says
+bar_one = K               # bar 1 now: the phrase starts on the beat nearest this press
+beat_one = Shift+K        # beat 1 now: the bar starts on the nearest beat (the bar keeps its number)
+nudge_earlier = -         # the beats show 10 ms earlier (if the picture lags the music)
+nudge_later = =           # 10 ms later
+beat_back = Shift+-       # the count: this beat is one earlier in the bar (beat 3 -> 2)
+beat_on = Shift+=         # one later (beat 2 -> 3)
+tempo_halve = U           # half the tempo (174 -> 87)
+tempo_double = O          # double the tempo (87 -> 174)
 )";
 
 // The actions version 3 added, and the version 2 names they replace (a changed keys.txt keeps its own keys for them)
@@ -157,7 +184,11 @@ const char* V1_KEYS[][2] = {{"hud", "H"}, {"lab", "Tab"}, {"fullscreen", "F"}, {
 
 const std::vector<std::string> GLOBAL_ACTIONS = {"hud", "peek", "lab", "toasts", "audio_next", "playlist", "playlist_prev",
                                                  "playlist_next", "playlist_restart", "playlist_pick_prev", "playlist_pick_next",
-                                                 "playlist_add", "playlist_rule", "playlist_up", "playlist_down", "playlist_remove"};
+                                                 "playlist_add", "playlist_rule", "playlist_up", "playlist_down", "playlist_remove",
+                                                 "tempo_tap", "tempo_auto", "bar_one", "beat_one", "nudge_earlier", "nudge_later",
+                                                 "beat_back", "beat_on", "tempo_halve", "tempo_double"};
+const char* TEMPO_ACTIONS[] = {"tempo_tap", "tempo_auto", "bar_one", "beat_one", "nudge_earlier", "nudge_later", "beat_back", "beat_on",
+                               "tempo_halve", "tempo_double"};
 const std::vector<std::string> PLAYLIST_ACTIONS = {"lock", "next_preset", "prev_preset", "fullscreen"};
 std::vector<std::string> LabActions()
 {
@@ -350,6 +381,16 @@ std::string BaseName(const std::string& path)
 }
 
 /// The key as the panel and the key card show it: "Shift+W" -> "Shift W", "Return" stays.
+/// A playlist bar rule's unit: N bars move on at every N-th bar of the phrase grid when N divides 16 (8: bars 1 and
+/// 9), at bar 1 when N is a multiple of 16 (phrases), and at any bar otherwise.
+int PlBarUnit(int bars)
+{
+    if (bars <= 0) return 1;
+    if (bars % 16 == 0) return 16;
+    if (16 % bars == 0) return bars;
+    return 1;
+}
+
 std::string Pretty(const std::string& keys)
 {
     std::string s = keys;
@@ -364,6 +405,17 @@ std::string Pretty(const std::string& keys)
 } // namespace
 
 // ------------------------------------------------------------------------------------------ settings
+
+BogCouture::BeatTracker& BogCouture::AppTempo()
+{
+    static BeatTracker tracker(44100.0); // projectMSDL records at 44.1 kHz (AudioCaptureImpl_SDL)
+    return tracker;
+}
+
+double BogCouture::TempoClock()
+{
+    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
 
 std::string BogCouture::SupportDir()
 {
@@ -438,7 +490,7 @@ void BogCouture::SeedUserConfiguration(const std::string& propertiesFile)
         {"hudY", "0.03"},
         {"hudScale", "1.0"},
         {"hudOpacity", "0.80"},
-        {"hudLines", "preset source motion geoms look posts auto lock audio"},
+        {"hudLines", "preset tempo source motion geoms look posts auto lock audio"},
         {"hudOnStart", "0"},
         {"labOnStart", "0"},
         {"autoSeconds", "8"}};
@@ -641,6 +693,22 @@ void MixerLab::LoadKeys()
     {
         std::ofstream f(keysPath);
         f << DEFAULT_KEYS;
+    }
+    else
+    {
+        // keys version 4 added the tempo keys: a keys.txt that names none of them gets them at its end (so they can be
+        // changed there); one that names any of them is left alone
+        std::map<std::string, std::string> have;
+        std::ifstream in(keysPath);
+        ReadKV(in, have);
+        bool any = false;
+        for (auto* a : TEMPO_ACTIONS) any = any || have.count(a);
+        if (!any)
+        {
+            std::ofstream f(keysPath, std::ios::app);
+            f << TEMPO_KEYS_BLOCK;
+            poco_information(_logger, "keys.txt: added the tempo keys (J, Shift+J, K, Shift+K, -, =, Shift+-, Shift+=, U, O) at its end");
+        }
     }
     std::map<std::string, std::string> kv;
     {
@@ -863,6 +931,8 @@ void MixerLab::DoAction(const std::string& action, bool shift)
         return;
     }
     if (action.rfind("playlist", 0) == 0) { PlaylistAction(action); return; }
+    for (auto* a : TEMPO_ACTIONS)
+        if (action == a) { TempoAction(action); return; }
     if (action == "lock") { notifications.postNotification(new PlaybackControlNotification(Action::TogglePresetLocked)); return; }
     if (action == "next_preset") { notifications.postNotification(new PlaybackControlNotification(Action::NextPreset, shift)); return; }
     if (action == "prev_preset") { notifications.postNotification(new PlaybackControlNotification(Action::PreviousPreset, shift)); return; }
@@ -1244,6 +1314,11 @@ void MixerLab::ApplyGroupsJson(const std::string& json)
             {
                 ns.hasAuto = true;
                 ns.autoDrops = o->getValue<int>("auto_drops");
+            }
+            if (o->has("auto_bars") && !o->isNull("auto_bars"))
+            {
+                ns.hasAuto = true;
+                ns.autoBars = o->getValue<int>("auto_bars");
             }
             sets.push_back(ns);
         }
@@ -1628,7 +1703,7 @@ void MixerLab::Pick(bool forAuto, bool quiet)
     std::string what = Label(kSource, _c.sel[kSource]) + " / " + Label(kMotion, _c.sel[kMotion]) + " / " + Label(kLook, _c.sel[kLook]) +
                        (_c.sel[kPalette] > 0 ? " / " + Label(kPalette, _c.sel[kPalette]) : "") + tag;
     if (quiet) poco_information_f1(_logger, "playlist pick: %s", what);
-    else if (forAuto) poco_information_f1(_logger, "auto: %s", what); // auto-cycle is not a key press: no toast
+    else if (forAuto) poco_information_f3(_logger, "auto: %s (bar %d/16, beat %d)", what, _tempo.barInPhrase + 1, _tempo.beatInBar + 1); // no toast
     else Toast("PICK", what);
 }
 
@@ -1815,8 +1890,9 @@ void MixerLab::RecallSet(int dir)
     std::string autoText;
     if (ns.hasAuto)
     {
-        _autoCycle = ns.autoSeconds > 0 || ns.autoDrops > 0;
+        _autoCycle = ns.autoSeconds > 0 || ns.autoDrops > 0 || ns.autoBars > 0;
         _autoDrops = ns.autoDrops;
+        _autoBars = ns.autoBars;
         _lastAuto = Now();
         _autoDropCount = 0;
         autoText = _autoCycle ? "   auto " + AutoText() : "   auto off";
@@ -1843,7 +1919,9 @@ std::string MixerLab::SaveSetAsNamed()
         if (!taken) break;
     }
     std::string autoValue = !_autoCycle ? std::string("off") : _autoDrops == 1 ? std::string("drop")
-                          : _autoDrops > 1 ? std::to_string(_autoDrops) + "drops" : Fmt(AutoPeriod());
+                          : _autoDrops > 1 ? std::to_string(_autoDrops) + "drops"
+                          : _autoBars == 16 ? std::string("phrase")
+                          : _autoBars > 0 ? std::to_string(_autoBars) + "bars" : Fmt(AutoPeriod());
     std::string line = name + ": " + Join(names, " + ") + "  auto=" + autoValue;
     if (AppendLine(_setsFile, line))
     {
@@ -1853,8 +1931,9 @@ std::string MixerLab::SaveSetAsNamed()
         ns.name = name;
         ns.groups = names;
         ns.hasAuto = true;
-        ns.autoSeconds = _autoCycle && _autoDrops == 0 ? AutoPeriod() : 0.0;
+        ns.autoSeconds = _autoCycle && _autoDrops == 0 && _autoBars == 0 ? AutoPeriod() : 0.0;
         ns.autoDrops = _autoCycle ? _autoDrops : 0;
+        ns.autoBars = _autoCycle ? _autoBars : 0;
         _sets.push_back(ns);
         _recalledSet = static_cast<int>(_sets.size()) - 1;
         StartGroupsReload();
@@ -2082,7 +2161,16 @@ void MixerLab::BeforeRender()
     {
         _autoDropsCfgSeen = autoDropsCfg;
         _autoDrops = autoDropsCfg;
+        if (_autoDrops > 0) _autoBars = 0;
     }
+    int autoBarsCfg = std::max(0, _config->getInt("autoBars", 0));
+    if (autoBarsCfg != _autoBarsCfgSeen)
+    {
+        _autoBarsCfgSeen = autoBarsCfg;
+        _autoBars = autoBarsCfg;
+        if (_autoBars > 0) _autoDrops = 0;
+    }
+    ReadTempo();
     CheckFiles();
     PollControl();
     if (!_plPending.empty() && PlaylistsReady())
@@ -2108,6 +2196,16 @@ void MixerLab::BeforeRender()
                 _lastAuto = now;
             }
         }
+        else if (_autoCycle && _autoBars > 0)
+        {
+            // every N bars, on the phrase grid: N = 16 changes on bar 1 of every phrase, 8 on bars 1 and 9, 4 on 1, 5, 9
+            // and 13 (counted from bar 1 of the phrase, which the drops set)
+            if (_tempo.barStart && !plMoved && ((_tempo.bars % _autoBars) + _autoBars) % _autoBars == 0)
+            {
+                Pick(true);
+                _lastAuto = now;
+            }
+        }
         else if (_autoCycle && now - _lastAuto > AutoPeriod())
         {
             Pick(true);
@@ -2126,6 +2224,7 @@ void MixerLab::BeforeRender()
         }
     }
     projectm_bc_set_external(6, _dropPulse ? 1.0 : 0.0);
+    projectm_bc_set_external(10, _config->getBool("phraseAccents", true) ? 1.0 : 0.0); // bcx11: the lab's bar-1 accent and last-bar fill
     _renderStart = std::chrono::steady_clock::now();
 
     _fpsFrames++;
@@ -2140,6 +2239,31 @@ void MixerLab::BeforeRender()
 void MixerLab::AfterRender()
 {
     ReadDrops();
+    // BOG_TEMPO_DEBUG=1 (tests): q5-q8 of the preset on screen once a second, for a test preset that copies bt_* there
+    static const bool debugQ = getenv("BOG_TEMPO_DEBUG") != nullptr;
+    if (debugQ && Now() - _debugQAt >= 1.0)
+    {
+        _debugQAt = Now();
+        poco_information(_logger, Poco::format("tempo debug: q5 %.3f q6 %.3f q7 %.3f q8 %.3f q9 %.3f q10 %.0f q23 %.3f",
+                                               projectm_bc_get_q(_projectM, 5), projectm_bc_get_q(_projectM, 6), projectm_bc_get_q(_projectM, 7),
+                                               projectm_bc_get_q(_projectM, 8), projectm_bc_get_q(_projectM, 9), projectm_bc_get_q(_projectM, 10),
+                                               projectm_bc_get_q(_projectM, 23)));
+    }
+    // the lab's bar-1 accent (LAB_FRAME in mixer.py): say in the log whether the capped flash took it
+    if (_on && _tempo.phraseStart)
+    {
+        _accentQ10 = projectm_bc_get_q(_projectM, 10);
+        _accentCheck = Now() + 0.2;
+    }
+    if (_accentCheck > 0 && Now() >= _accentCheck)
+    {
+        _accentCheck = 0;
+        double q10 = projectm_bc_get_q(_projectM, 10), q23 = projectm_bc_get_q(_projectM, 23);
+        std::string how = !_config->getBool("phraseAccents", true) ? "off"
+                          : q10 - _accentQ10 >= 0.5 ? "fired on bar 1"
+                          : q23 > 0.15 ? "joined the kick's flash on bar 1" : "not taken (no beat heard)";
+        poco_information(_logger, Poco::format("phrase accent: %s (capped flashes +%.0f, surge %.2f)", how, q10 - _accentQ10, q23));
+    }
     if (_framesToTime > 0)
     {
         double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - _renderStart).count();
@@ -2173,6 +2297,100 @@ void MixerLab::PresetSwitched(const std::string& presetPath)
     }
 }
 
+// ------------------------------------------------------------------------------------------ the beat clock
+
+void MixerLab::ReadTempo()
+{
+    auto& tr = BogCouture::AppTempo();
+    double low = std::max(60.0, std::min(200.0, _config->getDouble("tempoLow", 120.0)));
+    if (low != _tempoLowSeen)
+    {
+        _tempoLowSeen = low;
+        tr.SetRange(low);
+    }
+    double off = std::max(-500.0, std::min(500.0, _config->getDouble("tempoOffsetMs", 0.0)));
+    if (off != _tempoOffsetSeen)
+    {
+        // the setting is where the nudge keys start from (a change in the settings window puts it back there)
+        tr.Nudge((off - (_tempoOffsetSeen < -1e8 ? 0.0 : _tempoOffsetSeen)) * 0.001);
+        _tempoOffsetSeen = off;
+    }
+    _tempo = tr.Read(BogCouture::TempoClock());
+    for (auto& line : tr.TakeLog()) poco_information(_logger, line);
+    if (_tempo.barStart) _barStarts++;
+    if (_tempo.phraseStart)
+    {
+        char b[96];
+        snprintf(b, sizeof(b), "phrase starts (bar 1) at %.3f s, %.1f BPM%s", Now(), _tempo.bpm, _tempo.locked ? "" : ", counting on");
+        poco_information(_logger, b);
+    }
+    // every preset sees the same clock (our libprojectM patch: per-frame variables and shader defines bt_*)
+    const BogCouture::TempoState& t = _tempo;
+    double lock = !t.everLocked ? 0.0 : t.locked ? std::max(0.5, t.confidence) : 0.25; // 0: no tempo yet; 0.25: counting on
+    double v[12] = {t.bpm, t.phase, static_cast<double>(t.beatInBar + 1), static_cast<double>(t.barInPhrase + 1), t.barPos, t.phrasePos,
+                    t.beats, static_cast<double>(t.bars), lock, t.beatStart ? 1.0 : 0.0, t.barStart ? 1.0 : 0.0, t.phraseStart ? 1.0 : 0.0};
+    for (int i = 0; i < 12; i++) projectm_bc_set_tempo(i, v[i]);
+}
+
+std::string MixerLab::TempoText() const
+{
+    const auto& t = _tempo;
+    char b[96];
+    if (!t.everLocked) snprintf(b, sizeof(b), "--- BPM");
+    else snprintf(b, sizeof(b), "%.1f BPM%s", t.bpm, t.manual ? " tapped" : !t.locked ? " (counting on)" : "");
+    std::string s = b;
+    snprintf(b, sizeof(b), "   bar %d/16", t.barInPhrase + 1);
+    return s + b;
+}
+
+float MixerLab::DrawBeatDots(ImDrawList* dl, float x, float y, float size, float alpha) const
+{
+    // four dots, the beat in the bar lit (bar 1 of the phrase: the first one a little bigger)
+    float r = size * 0.22f, step = size * 0.62f;
+    for (int i = 0; i < 4; i++)
+    {
+        bool lit = i == _tempo.beatInBar;
+        float rr = (i == 0 && _tempo.barInPhrase == 0) ? r * 1.3f : r;
+        ImVec2 c(x + r * 1.3f + i * step, y + size * 0.55f);
+        if (lit)
+        {
+            float fade = static_cast<float>(1.0 - 0.6 * _tempo.phase);
+            dl->AddCircleFilled(c, rr, ImGui::GetColorU32(Alpha(ACCENT, alpha * fade)));
+        }
+        else
+        {
+            dl->AddCircle(c, rr, ImGui::GetColorU32(Alpha(DIM, alpha * 0.8f)), 0, std::max(1.0f, size * 0.06f));
+        }
+    }
+    return r * 2.6f + 3 * step;
+}
+
+void MixerLab::TempoAction(const std::string& action)
+{
+    auto& tr = BogCouture::AppTempo();
+    double now = BogCouture::TempoClock();
+    std::string what;
+    if (action == "tempo_tap")
+    {
+        int n = tr.Tap(now);
+        what = n < 4 ? "tap " + std::to_string(n) + "/4" : "tapped";
+    }
+    else if (action == "tempo_auto") { tr.Auto(); what = "from the audio"; }
+    else if (action == "bar_one") { tr.BarOne(now); what = "bar 1 now"; }
+    else if (action == "beat_one") { tr.BeatOne(now); what = "beat 1 now"; }
+    else if (action == "nudge_earlier") { tr.Nudge(+0.010); what = "nudge earlier"; }
+    else if (action == "nudge_later") { tr.Nudge(-0.010); what = "nudge later"; }
+    else if (action == "beat_back") { tr.ShiftBeat(-1); what = "count back a beat"; }
+    else if (action == "beat_on") { tr.ShiftBeat(+1); what = "count on a beat"; }
+    else if (action == "tempo_halve") { tr.Halve(); what = "halved"; }
+    else if (action == "tempo_double") { tr.Double(); what = "doubled"; }
+    for (auto& line : tr.TakeLog()) poco_information(_logger, line);
+    char b[48] = "";
+    if (action.rfind("nudge", 0) == 0) snprintf(b, sizeof(b), "   (%+.0f ms)", _tempo.offsetMs + (action == "nudge_earlier" ? 10 : -10));
+    Toast("TEMPO", what + b); // DrawToast adds the live tempo, bar and beat dots to a TEMPO toast
+    poco_information_f1(_logger, "tempo key: %s", action);
+}
+
 // ------------------------------------------------------------------------------------------ drops and playlists
 
 void MixerLab::ReadDrops()
@@ -2197,13 +2415,21 @@ std::string MixerLab::AutoText() const
 {
     if (_autoDrops == 1) return "every drop";
     if (_autoDrops > 1) return "every " + std::to_string(_autoDrops) + " drops";
+    if (_autoBars == 16) return "every phrase";
+    if (_autoBars > 16 && _autoBars % 16 == 0) return "every " + std::to_string(_autoBars / 16) + " phrases";
+    if (_autoBars == 1) return "every bar";
+    if (_autoBars > 1) return "every " + std::to_string(_autoBars) + " bars";
     return "every " + Fmt(AutoPeriod()) + " s";
 }
 
 void MixerLab::CycleAutoMode()
 {
-    // every few seconds -> every drop -> every 2 drops -> every 4 drops -> every few seconds; it also turns auto-cycle on
-    _autoDrops = _autoDrops == 0 ? 1 : _autoDrops == 1 ? 2 : _autoDrops == 2 ? 4 : 0;
+    // every few seconds -> every drop -> every 2 drops -> every 4 drops -> every 8 bars -> every phrase -> every few
+    // seconds; it also turns auto-cycle on
+    if (_autoBars == 16) _autoBars = 0;
+    else if (_autoBars > 0) _autoBars = 16;
+    else if (_autoDrops >= 4) _autoDrops = 0, _autoBars = 8;
+    else _autoDrops = _autoDrops == 0 ? 1 : _autoDrops == 1 ? 2 : 4;
     _autoCycle = true;
     _autoDropCount = 0;
     _lastAuto = Now();
@@ -2282,9 +2508,12 @@ void MixerLab::ApplyPlaylistsJson(const std::string& json)
                 auto rule = x->getObject("rule");
                 e.seconds = num(rule, "seconds");
                 e.drops = static_cast<int>(num(rule, "drops"));
+                e.bars = static_cast<int>(num(rule, "bars"));
+                e.onPhrase = rule && rule->has("phrase") && !rule->isNull("phrase") && rule->getValue<bool>("phrase");
                 e.hasAuto = x->optValue<bool>("has_auto", false);
                 e.autoSeconds = num(x, "auto");
                 e.autoDrops = static_cast<int>(num(x, "auto_drops"));
+                e.autoBars = static_cast<int>(num(x, "auto_bars"));
                 e.groups = strings(x, "groups");
                 e.presets = strings(x, "presets");
                 e.presetNames = strings(x, "preset_names");
@@ -2328,6 +2557,8 @@ void MixerLab::ApplyPlaylistsJson(const std::string& json)
                 _plCur.ownRule = e.ownRule;
                 _plCur.seconds = e.seconds;
                 _plCur.drops = e.drops;
+                _plCur.bars = e.bars;
+                _plCur.onPhrase = e.onPhrase;
                 _plCur.ruleText = e.ruleText;
             }
             else
@@ -2442,9 +2673,18 @@ std::string MixerLab::PlLeft() const
         long left = std::max(0L, _plCur.drops - (_drops - _plDropsAt));
         s = std::to_string(left) + (left == 1 ? " drop left" : " drops left");
     }
+    if (_plCur.bars > 0)
+    {
+        int unit = PlBarUnit(_plCur.bars);
+        long left = std::max(0L, _plCur.bars / unit - _plUnitsSeen);
+        std::string what = unit == 16 ? (left == 1 ? " phrase" : " phrases") : (left == 1 ? " bar" : " bars");
+        if (unit != 16 && unit > 1) left *= unit; // in bars
+        s += (s.empty() ? "" : " or ") + std::to_string(left) + what + " left";
+    }
+    if (_plWaitPhrase) return "on the next bar 1";
     if (_plCur.seconds > 0)
     {
-        s += (s.empty() ? "" : " or ") + Clock(_plCur.seconds - (Now() - _plStartAt)) + " left";
+        s += (s.empty() ? "" : " or ") + Clock(_plCur.seconds - (Now() - _plStartAt)) + " left" + (_plCur.onPhrase ? ", then on bar 1" : "");
     }
     return s.empty() ? "until next" : s;
 }
@@ -2577,8 +2817,9 @@ bool MixerLab::PlPlay(const PlEntry& e, int index, const std::string& why)
             if (Lower(_sets[k].name) == Lower(e.set)) _recalledSet = static_cast<int>(k);
         if (e.hasAuto)
         {
-            _autoCycle = e.autoSeconds > 0 || e.autoDrops > 0;
+            _autoCycle = e.autoSeconds > 0 || e.autoDrops > 0 || e.autoBars > 0;
             _autoDrops = e.autoDrops;
+            _autoBars = e.autoBars;
         }
         _lastAuto = Now();
         _autoDropCount = 0;
@@ -2627,6 +2868,9 @@ bool MixerLab::PlPlay(const PlEntry& e, int index, const std::string& why)
     _plSel = -1;
     _plStartAt = Now();
     _plDropsAt = _drops;
+    _plBarsAt = _barStarts;
+    _plUnitsSeen = 0;
+    _plWaitPhrase = false;
     std::string value = name + "  \xC2\xB7 " + (e.ruleText.empty() ? std::string("until next") : e.ruleText);
     if (_plAnnounce) value += "   " + pl.name;
     _plAnnounce = false;
@@ -2694,8 +2938,25 @@ bool MixerLab::PlTick()
     long d = _drops - _plDropsAt;
     double t = Now() - _plStartAt;
     std::string why;
+    // bar rules count the phrase grid's boundaries since the entry started ("2 phrases": the second bar 1 after it
+    // started; an entry that starts on bar 1 itself plays two whole phrases)
+    if (_plCur.bars > 0 && _tempo.barStart)
+    {
+        int unit = PlBarUnit(_plCur.bars);
+        if (((_tempo.bars % unit) + unit) % unit == 0) _plUnitsSeen++;
+    }
     if (_plCur.drops > 0 && d >= _plCur.drops) why = "after " + std::to_string(d) + (d == 1 ? " drop" : " drops");
-    else if (_plCur.seconds > 0 && t >= _plCur.seconds) why = "after " + Clock(t);
+    else if (_plCur.bars > 0 && _plUnitsSeen >= _plCur.bars / PlBarUnit(_plCur.bars))
+        why = "after " + std::to_string(_barStarts - _plBarsAt) + " bars, on bar " + std::to_string(_tempo.barInPhrase + 1);
+    else if (_plCur.seconds > 0 && t >= _plCur.seconds)
+    {
+        if (_plCur.onPhrase && !_tempo.phraseStart)
+        {
+            if (!_plWaitPhrase) poco_information(_logger, "playlist: time is up; moving on at the next bar 1");
+            _plWaitPhrase = true;
+        }
+        else why = "after " + Clock(t) + (_plCur.onPhrase ? ", on bar 1" : "");
+    }
     if (why.empty()) return false;
     char b[96];
     snprintf(b, sizeof(b), "playlist: moving on %s, at %.3f s", why.c_str(), Now());
@@ -2886,9 +3147,12 @@ void MixerLab::PlCycleRule()
         const char* text;
         double seconds;
         int drops;
+        int bars;
     };
-    static const R rules[] = {{"until next", 0, 0}, {"1 drop", 0, 1}, {"2 drops", 0, 2}, {"4 drops", 0, 4}, {"8 drops", 0, 8},
-                              {"30 s", 30, 0},      {"1 min", 60, 0}, {"2 min", 120, 0}, {"4 min", 240, 0}};
+    static const R rules[] = {{"until next", 0, 0, 0}, {"1 drop", 0, 1, 0}, {"2 drops", 0, 2, 0}, {"4 drops", 0, 4, 0},
+                              {"8 drops", 0, 8, 0},    {"8 bars", 0, 0, 8}, {"1 phrase", 0, 0, 16}, {"2 phrases", 0, 0, 32},
+                              {"4 phrases", 0, 0, 64}, {"30 s", 30, 0, 0},  {"1 min", 60, 0, 0},    {"2 min", 120, 0, 0},
+                              {"4 min", 240, 0, 0}};
     const int count = sizeof(rules) / sizeof(rules[0]);
     Playlist& pl = _playlists[_plList];
     PlEntry& e = pl.entries[i];
@@ -2919,6 +3183,8 @@ void MixerLab::PlCycleRule()
     e.ruleCol = static_cast<int>(col);
     e.seconds = r.seconds;
     e.drops = r.drops;
+    e.bars = r.bars;
+    e.onPhrase = false;
     bool current = PlCurrentIs(i);
     if (current)
     {
@@ -2929,8 +3195,13 @@ void MixerLab::PlCycleRule()
         _plCur.ruleCol = e.ruleCol;
         _plCur.seconds = r.seconds;
         _plCur.drops = r.drops;
+        _plCur.bars = r.bars;
+        _plCur.onPhrase = false;
         _plStartAt = Now();
         _plDropsAt = _drops;
+        _plBarsAt = _barStarts;
+        _plUnitsSeen = 0;
+        _plWaitPhrase = false;
     }
     Toast("RULE", e.label + "  \xC2\xB7 " + r.text + (current ? "   (from now)" : ""));
     StartPlaylistsReload();
@@ -3042,7 +3313,7 @@ void MixerLab::DrawHud(ImFont* font)
 void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
 {
     std::vector<std::string> lines;
-    std::istringstream items(_config->getString("hudLines", "preset source motion geoms look posts auto lock audio"));
+    std::istringstream items(_config->getString("hudLines", "preset tempo source motion geoms look posts auto lock audio"));
     std::string item;
     auto& app = Poco::Util::Application::instance();
     auto bits = [&](int s) {
@@ -3059,6 +3330,7 @@ void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
     while (items >> item)
     {
         if (item == "preset") lines.push_back(_on ? ">MIXER LAB   " + SetText() : "PRESET  " + _currentPreset);
+        else if (item == "tempo") lines.push_back("\x01TEMPO   " + TempoText() + "   "); // the beat dots follow it
         else if (!_on)
         {
             if (item == "lock") lines.push_back(std::string("LOCK    ") + (projectm_get_preset_locked(_projectM) ? "on" : "off"));
@@ -3083,8 +3355,8 @@ void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
     float maxWidth = 0;
     for (auto& raw : lines)
     {
-        const char* text = raw.c_str() + (!raw.empty() && raw[0] == '>' ? 1 : 0);
-        maxWidth = std::max(maxWidth, font->CalcTextSizeA(size, FLT_MAX, 0.0f, text).x);
+        const char* text = raw.c_str() + (!raw.empty() && (raw[0] == '>' || raw[0] == '\x01') ? 1 : 0);
+        maxWidth = std::max(maxWidth, font->CalcTextSizeA(size, FLT_MAX, 0.0f, text).x + (raw[0] == '\x01' ? size * 2.6f : 0.0f));
     }
     ImVec2 pos(static_cast<float>(_config->getDouble("hudX", 0.02)) * io.DisplaySize.x,
                static_cast<float>(_config->getDouble("hudY", 0.03)) * io.DisplaySize.y);
@@ -3094,9 +3366,11 @@ void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
     for (size_t i = 0; i < lines.size(); i++)
     {
         bool highlight = !lines[i].empty() && lines[i][0] == '>';
-        const char* text = lines[i].c_str() + (highlight ? 1 : 0);
-        drawList->AddText(font, size, ImVec2(pos.x + pad, pos.y + pad + lineHeight * static_cast<float>(i) + (lineHeight - size) * 0.5f),
-                          ImGui::GetColorU32(Alpha(highlight ? ACCENT : INK, opacity)), text);
+        bool dots = !lines[i].empty() && lines[i][0] == '\x01';
+        const char* text = lines[i].c_str() + (highlight || dots ? 1 : 0);
+        float ty = pos.y + pad + lineHeight * static_cast<float>(i) + (lineHeight - size) * 0.5f;
+        drawList->AddText(font, size, ImVec2(pos.x + pad, ty), ImGui::GetColorU32(Alpha(highlight ? ACCENT : INK, opacity)), text);
+        if (dots) DrawBeatDots(drawList, pos.x + pad + font->CalcTextSizeA(size, FLT_MAX, 0.0f, text).x, ty, size, opacity);
     }
 }
 
@@ -3122,7 +3396,9 @@ void MixerLab::DrawToast(ImFont* font, float hudSize)
         labelW += font->CalcTextSizeA(size * 0.78f, FLT_MAX, 0.0f, s).x + track;
     }
     float gap = label.empty() || _toastValue.empty() ? 0.0f : size * 0.9f;
-    float valueW = font->CalcTextSizeA(size, FLT_MAX, 0.0f, _toastValue.c_str()).x;
+    bool tempo = _toastLabel == "TEMPO";
+    std::string value = tempo ? _toastValue + "   " + TempoText() + "  " : _toastValue;
+    float valueW = font->CalcTextSizeA(size, FLT_MAX, 0.0f, value.c_str()).x + (tempo ? size * 2.6f : 0.0f);
     float bar = size * 0.16f, barGap = size * 0.55f;
     float w = bar + barGap + labelW + gap + valueW;
     float x = fx * io.DisplaySize.x - (fx > 0.5f ? w : 0.0f);
@@ -3147,7 +3423,8 @@ void MixerLab::DrawToast(ImFont* font, float hudSize)
         cx += font->CalcTextSizeA(size * 0.78f, FLT_MAX, 0.0f, s.c_str()).x + track;
     }
     cx += gap;
-    text(cx, y, size, INK, _toastValue);
+    text(cx, y, size, INK, value);
+    if (tempo) DrawBeatDots(dl, cx + font->CalcTextSizeA(size, FLT_MAX, 0.0f, value.c_str()).x, y, size, a);
     float run = static_cast<float>(std::max(0.0, 1.0 - t / life));
     dl->AddLine(ImVec2(x + bar + barGap, y + size * 1.22f), ImVec2(x + bar + barGap + (w - bar - barGap) * run, y + size * 1.22f),
                 ImGui::GetColorU32(Alpha(ACCENT, 0.55f * a)), std::max(1.0f, size * 0.05f));
@@ -3442,6 +3719,8 @@ void MixerLab::DrawGroupsColumn(float width, float height, float rowHeight)
         const NamedSet& st = _sets[i];
         std::string text = st.name + (!st.hasAuto ? std::string() : st.autoDrops == 1 ? std::string("  drop")
                                       : st.autoDrops > 1 ? "  " + std::to_string(st.autoDrops) + " drops"
+                                      : st.autoBars == 16 ? std::string("  phrase")
+                                      : st.autoBars > 0 ? "  " + std::to_string(st.autoBars) + " bars"
                                       : st.autoSeconds > 0 ? "  " + Fmt(st.autoSeconds) + "s" : std::string("  off"));
         ImGui::PushStyleColor(ImGuiCol_Text, cur ? DARK : INK);
         ImGui::PushStyleColor(ImGuiCol_Header, ACCENT);
@@ -3724,6 +4003,20 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
         }
         std::string hint = KeyName("hud") + " hide (hold: peek)   " + KeyName("lab") + " leave";
         float hw = ImGui::CalcTextSize(hint.c_str()).x;
+        // the beat: tempo, bar of the phrase, the beat in the bar (dots)
+        std::string tempoText = TempoText();
+        float tw = ImGui::CalcTextSize(tempoText.c_str()).x + size * 2.8f;
+        ImGui::SameLine(std::max(ImGui::GetCursorPosX() + size, panelW - pad - hw - size * 1.5f - tw));
+        {
+            ImVec2 at = ImGui::GetCursorScreenPos();
+            ImGui::TextColored(_tempo.locked ? INK : DIM, "%s", tempoText.c_str());
+            DrawBeatDots(ImGui::GetWindowDrawList(), at.x + ImGui::CalcTextSize(tempoText.c_str()).x + size * 0.3f, at.y, size,
+                         std::min(1.0f, opacity * 1.2f));
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
+                ImGui::SetTooltip("the beat the app hears (bar of the 16-bar phrase; the drops put bar 1 on themselves)\n%s tap (4 taps), %s bar 1 now, %s / %s nudge, %s / %s half / double",
+                                  KeyName("tempo_tap").c_str(), KeyName("bar_one").c_str(), KeyName("nudge_earlier").c_str(),
+                                  KeyName("nudge_later").c_str(), KeyName("tempo_halve").c_str(), KeyName("tempo_double").c_str());
+        }
         ImGui::SameLine(std::max(ImGui::GetCursorPosX() + size, panelW - pad - hw));
         ImGui::TextColored(DIM, "%s", hint.c_str());
         ImGui::SetCursorPosY(pad + headerH);
@@ -3930,7 +4223,20 @@ void MixerLab::DrawMenu()
     }
     if (ImGui::MenuItem("Random Combination", KeyName("random").c_str())) DoAction("random", false);
     if (ImGui::MenuItem("Auto-Cycle", KeyName("auto").c_str(), _autoCycle)) DoAction("auto", false);
-    if (ImGui::MenuItem("Auto-Cycle: Seconds / Every Drop / 2 / 4 Drops", KeyName("auto_mode").c_str())) DoAction("auto_mode", false);
+    if (ImGui::MenuItem("Auto-Cycle: Seconds / 1 2 4 Drops / 8 Bars / Phrase", KeyName("auto_mode").c_str())) DoAction("auto_mode", false);
+    if (ImGui::BeginMenu("Tempo and Phrase"))
+    {
+        ImGui::MenuItem(TempoText().c_str(), "", false, false);
+        if (ImGui::MenuItem("Tap the Beat (4 taps)", KeyName("tempo_tap").c_str())) DoAction("tempo_tap", false);
+        if (ImGui::MenuItem("Back to the Audio's Tempo", KeyName("tempo_auto").c_str(), false, _tempo.manual || _tempo.octave != 0)) DoAction("tempo_auto", false);
+        if (ImGui::MenuItem("Bar 1 Now", KeyName("bar_one").c_str())) DoAction("bar_one", false);
+        if (ImGui::MenuItem("Beat 1 Now", KeyName("beat_one").c_str())) DoAction("beat_one", false);
+        if (ImGui::MenuItem("Beats Earlier (10 ms)", KeyName("nudge_earlier").c_str())) DoAction("nudge_earlier", false);
+        if (ImGui::MenuItem("Beats Later (10 ms)", KeyName("nudge_later").c_str())) DoAction("nudge_later", false);
+        if (ImGui::MenuItem("Half the Tempo", KeyName("tempo_halve").c_str(), false, _tempo.octave > -1)) DoAction("tempo_halve", false);
+        if (ImGui::MenuItem("Double the Tempo", KeyName("tempo_double").c_str(), false, _tempo.octave < 1)) DoAction("tempo_double", false);
+        ImGui::EndMenu();
+    }
     if (ImGui::MenuItem("Save This Combination", KeyName("save").c_str(), false, _on)) DoAction("save", false);
     if (ImGui::MenuItem("Save as a Group", KeyName("group_save").c_str(), false, _on)) DoAction("group_save", false);
     if (ImGui::MenuItem("Fire the Drop", KeyName("drop").c_str(), false, _on)) DoAction("drop", false);
@@ -3960,11 +4266,18 @@ void MixerLab::DrawKeyCard()
                                        {k("post_1") + " - " + k("post_3"), "POSTS 1-3 on / off"},
                                        {k("switch_next") + "  (" + k("switch_prev") + ")", "switch cursor: next (back)"},
                                        {k("switch_flip"), "flip the fold / post under it"}}},
+        {"TEMPO AND PHRASE (everywhere)", {{k("tempo_tap"), "tap the beat (4 taps; the first is beat 1)"},
+                                           {k("tempo_auto"), "forget the taps: the audio's tempo"},
+                                           {k("bar_one"), "bar 1 of the phrase now"},
+                                           {k("beat_one"), "beat 1 of the bar now"},
+                                           {k("nudge_earlier") + "  " + k("nudge_later"), "beats 10 ms earlier / later"},
+                                           {k("beat_back") + "  " + k("beat_on"), "the count a beat back / on"},
+                                           {k("tempo_halve") + "  " + k("tempo_double"), "half / double the tempo"}}},
     };
     std::vector<std::pair<std::string, std::vector<Row>>> right = {
         {"PLAYING", {{k("random"), "random pick (from the set)"},
                      {k("auto"), "auto-cycle on / off"},
-                     {k("auto_mode"), "auto-cycle: seconds / every drop / 2 / 4 drops"},
+                     {k("auto_mode"), "auto-cycle: seconds / 1 2 4 drops / 8 bars / phrase"},
                      {k("drop"), "fire the drop"},
                      {k("save"), "save combination (saved_mixes.txt)"}}},
         {"GROUPS AND SETS", {{"Shift 1 - 9", "group 1-9 in / out of the set"},
@@ -4013,8 +4326,8 @@ void MixerLab::DrawKeyCard()
     }
     ImGui::TextColored(DIM, "With groups on (the set), the slot keys step only through what the set allows. Mouse: click parts in the panel;\n"
                             "hover for what each is. A playlist entry is a named set, groups (A + B) or a pack preset, and moves on after a\n"
-                            "time (4 min), a number of drops (8 drops) or only by the keys (until next). Keys are in keys.txt next to the\n"
-                            "settings file.");
+                            "time (4 min), a number of drops (8 drops), bars or phrases (8 bars, 2 phrases: on the phrase grid, landing on\n"
+                            "bar 1) or only by the keys (until next). Keys are in keys.txt next to the settings file.");
 }
 
 std::vector<std::pair<std::string, std::string>> MixerLab::ShortcutHelp() const
@@ -4034,7 +4347,12 @@ std::vector<std::pair<std::string, std::string>> MixerLab::ShortcutHelp() const
         {"Mixer Lab: Folds 1-6 / Posts 1-3", k("geom_1") + "-" + k("geom_6") + " / " + k("post_1") + "-" + k("post_3")},
         {"Mixer Lab: Switch Cursor / Flip", k("switch_next") + " (" + k("switch_prev") + ") / " + k("switch_flip")},
         {"Mixer Lab: Random / Auto-Cycle / Drop / Save", k("random") + " / " + k("auto") + " / " + k("drop") + " / " + k("save")},
-        {"Mixer Lab: Auto-Cycle Every Few Seconds / Every Drop / Every 2 / 4 Drops", k("auto_mode")},
+        {"Mixer Lab: Auto-Cycle Every Few Seconds / Every Drop / 2 / 4 Drops / 8 Bars / Phrase", k("auto_mode")},
+        {"Tempo: Tap (4 taps) / Back to the Audio", k("tempo_tap") + " / " + k("tempo_auto")},
+        {"Tempo: Bar 1 of the Phrase Now / Beat 1 of the Bar Now", k("bar_one") + " / " + k("beat_one")},
+        {"Tempo: Beats 10 ms Earlier / Later", k("nudge_earlier") + " / " + k("nudge_later")},
+        {"Tempo: The Count a Beat Back / On", k("beat_back") + " / " + k("beat_on")},
+        {"Tempo: Half / Double", k("tempo_halve") + " / " + k("tempo_double")},
         {"Mixer Lab: Group 1-9 In/Out of the Set, Clear", "Shift 1-9, " + k("set_clear")},
         {"Mixer Lab: Solo Previous / Next Group", k("group_solo_prev") + " / " + k("group_solo_next")},
         {"Mixer Lab: Save as Group / Add Part to Group", k("group_save") + " / " + k("group_add")},

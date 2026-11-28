@@ -126,14 +126,14 @@ bogCouture.preloadTextures = true
 
 # The panel (key H; hold H to peek): show it at start, where its top left corner is (0..1 across and down), how
 # big, how see-through. hudCompact = true shows the old few lines of text instead, chosen by hudLines from:
-# preset source motion geoms look palette posts auto lock audio fps keys
+# preset tempo source motion geoms look palette posts auto lock audio fps keys
 bogCouture.hudOnStart = false
 bogCouture.hudX = 0.02
 bogCouture.hudY = 0.03
 bogCouture.hudScale = 1.0
 bogCouture.hudOpacity = 0.80
 bogCouture.hudCompact = false
-bogCouture.hudLines = preset source motion geoms look posts auto lock audio
+bogCouture.hudLines = preset tempo source motion geoms look posts auto lock audio
 
 # The toasts (key T): one quiet line for each key pressed in the lab, fading after about 1.5 s (toastSeconds). Where (0..1 across
 # and down; past the middle across it lines up on its right end), how big, how see-through.
@@ -152,6 +152,21 @@ bogCouture.autoSeconds = 8
 # Auto-cycle on the drop instead: 0 = every autoSeconds, 1 = on every drop, 2 = every second drop, and so on
 # (Shift+C in the lab goes round 0, 1, 2, 4; a named set's auto=drop or auto=2drops wins while it is on)
 bogCouture.autoDrops = 0
+
+# Auto-cycle every N bars instead, on the phrase grid (0 = not by bars): 16 = on bar 1 of every phrase, 8 = bars 1 and
+# 9, 4 = bars 1, 5, 9 and 13, 32 = every other phrase (Shift+C goes round seconds, 1, 2, 4 drops, 8 bars, phrase; a
+# named set's auto=8bars or auto=phrase wins while it is on)
+bogCouture.autoBars = 0
+
+# The beat tracker (tempo, beat, bar and phrase from the audio input; the keys J K - = U O). Every tempo is folded into
+# one octave from tempoLow (120: 120-240, so a half-time 87 counts as 174). tempoOffsetMs shows the beats that much
+# earlier (+) or later (-) than they are heard (the nudge keys move it 10 ms at a time from there).
+bogCouture.tempoLow = 120
+bogCouture.tempoOffsetMs = 0
+
+# In the Mixer Lab: a stronger hit on bar 1 of every phrase (through the capped flash: never more than the flash rule
+# allows) and rising tension (q25) over the last bar of the phrase
+bogCouture.phraseAccents = true
 
 # Auto-cycle picks only from the groups that are on (the set), when any are (R always does)
 bogCouture.autoUsesSet = true

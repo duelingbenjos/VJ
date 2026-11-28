@@ -14,6 +14,8 @@
 // from q24 (the drop count of the shared FRAME engine in build_presets.py), read after every frame through
 // projectm_bc_get_q (our libprojectM patch); auto-cycle can pick on the drop the same way.
 
+#include "BeatTracker.h"
+
 #include <projectM-4/projectM.h>
 #include <projectM-4/playlist.h>
 
@@ -37,8 +39,10 @@ extern "C" void projectm_bc_set_external(int index, double value);    // our lib
 extern "C" void projectm_bc_preload_textures(projectm_handle instance); // our libprojectM patch: load every texture now
 extern "C" double projectm_bc_get_q(projectm_handle instance, int n);   // our libprojectM patch: q1..q32 after the last frame
 extern "C" void projectm_bc_set_output_fbo(projectm_handle instance, unsigned int framebuffer); // our libprojectM patch: where the finished frame goes (0 = the window)
+extern "C" void projectm_bc_set_tempo(int index, double value);       // our libprojectM patch: the beat clock (bt_bpm ... bt_phrasepulse)
 
 struct ImFont;
+struct ImDrawList;
 
 namespace BogCouture {
 
@@ -156,6 +160,7 @@ private:
         bool hasAuto{false};
         double autoSeconds{0};
         int autoDrops{0};       //!< auto=drop: 1, auto=2drops: 2 (0: seconds, or off)
+        int autoBars{0};        //!< auto=8bars: 8, auto=phrase: 16 (0: not by bars)
     };
     /// One entry of a playlist (mixer.py --playlists-json).
     struct PlEntry
@@ -165,11 +170,14 @@ private:
         std::vector<std::string> groups, presets, presetNames;
         double seconds{0};      //!< moves on after this long (0: not by time)
         int drops{0};           //!< moves on after this many drops (0: not by drops)
+        int bars{0};            //!< moves on after this many bars, on the phrase grid (0: not by bars; 16 = a phrase)
+        bool onPhrase{false};   //!< a time rule waits for the next bar 1 ("2 min on the phrase")
         bool ownRule{false};    //!< the rule is on the entry's line (else the playlist's)
         int ruleCol{-1};        //!< where the rule starts on the line
         bool hasAuto{false};    //!< the auto-cycle it brings (its own auto= or its named set's)
         double autoSeconds{0};
         int autoDrops{0};
+        int autoBars{0};
     };
     struct Playlist
     {
@@ -249,6 +257,10 @@ private:
 
     // drops and playlists
     void ReadDrops();
+    void ReadTempo();
+    void TempoAction(const std::string& action);
+    std::string TempoText() const;
+    float DrawBeatDots(ImDrawList* dl, float x, float y, float size, float alpha) const;
     void PlaylistAction(const std::string& action);
     bool PlaylistsReady() const;
     void PlStart(int index, int dir, const std::string& why);
@@ -375,6 +387,19 @@ private:
     int _autoDrops{0};           //!< auto-cycle: 0 every few seconds, N every N drops
     int _autoDropCount{0};
     int _autoDropsCfgSeen{-1};
+
+    // the beat clock (BeatTracker, fed by the audio callback): read once a frame, handed to every preset
+    BogCouture::TempoState _tempo;
+    long _barStarts{0};          //!< bars started since the app started (for the playlist's bar rules)
+    long _plBarsAt{0};           //!< _barStarts when the entry playing started
+    long _plUnitsSeen{0};        //!< bar-rule boundaries passed since the entry started
+    bool _plWaitPhrase{false};   //!< its time is up: moving on at the next bar 1
+    int _autoBars{0};            //!< auto-cycle every N bars (0: not by bars)
+    int _autoBarsCfgSeen{-1};
+    double _tempoLowSeen{-1};
+    double _tempoOffsetSeen{-1e9};
+    double _debugQAt{0};
+    double _accentCheck{0}, _accentQ10{0}; //!< the log line about the bar-1 accent, 0.2 s after bar 1
 
     bool _on{false};
     bool _hudOn{false};

@@ -18,7 +18,7 @@ index cd55339..efc365e 100644
      void PerFrameUpdate();
  
 diff --git a/src/libprojectM/MilkdropPreset/MilkdropShader.cpp b/src/libprojectM/MilkdropPreset/MilkdropShader.cpp
-index fa769d5..b5cc8a3 100644
+index fa769d5..ab5a209 100644
 --- a/src/libprojectM/MilkdropPreset/MilkdropShader.cpp
 +++ b/src/libprojectM/MilkdropPreset/MilkdropShader.cpp
 @@ -13,12 +13,28 @@
@@ -50,7 +50,19 @@ index fa769d5..b5cc8a3 100644
  using libprojectM::MilkdropPreset::MilkdropStaticShaders;
  
  static auto floatRand = []() { return static_cast<float>(rand() % 7381) / 7380.0f; };
-@@ -660,6 +676,19 @@ void MilkdropShader::TranspileHLSLShader(const PresetState& presetState, std::st
+@@ -303,6 +319,11 @@ void MilkdropShader::LoadVariables(const PresetState& presetState, const PerFram
+                                                     presetState.frameQVariables[i + 3]});
+     }
+ 
++    // Bog Couture: the app's beat clock, the same in every preset (Shaders/PresetShaderHeaderGlsl330.inc names them)
++    m_shader.SetUniformFloat4("_bct", {static_cast<float>(BcTempo(0)), static_cast<float>(BcTempo(1)), static_cast<float>(BcTempo(4)), static_cast<float>(BcTempo(5))});   // bpm, phase, barpos, phrasepos
++    m_shader.SetUniformFloat4("_bcu", {static_cast<float>(BcTempo(8)), static_cast<float>(BcTempo(6)), static_cast<float>(BcTempo(10)), static_cast<float>(BcTempo(11))}); // lock, beats, barpulse, phrasepulse
++    m_shader.SetUniformFloat4("_bcv", {static_cast<float>(BcTempo(2)), static_cast<float>(BcTempo(3)), static_cast<float>(BcTempo(9)), static_cast<float>(BcTempo(7))});   // beat, bar, beatpulse, bars
++
+     // Bind all texture and sampler descriptors. This includes the main and blur textures.
+     GLint textureUnit{0};
+     for (auto& desc : m_mainTextureDescriptors)
+@@ -660,6 +681,19 @@ void MilkdropShader::TranspileHLSLShader(const PresetState& presetState, std::st
          sourcePreprocessed.insert(0, samplerDeclaration);
      }
  
@@ -70,7 +82,7 @@ index fa769d5..b5cc8a3 100644
      // Transpile from HLSL (aka preset shader aka DirectX shader) to GLSL (aka OpenGL shader lang)
      // First, parse HLSL into a tree
      if (!parser.Parse("", sourcePreprocessed.c_str(), sourcePreprocessed.size()))
-@@ -685,6 +714,13 @@ void MilkdropShader::TranspileHLSLShader(const PresetState& presetState, std::st
+@@ -685,6 +719,13 @@ void MilkdropShader::TranspileHLSLShader(const PresetState& presetState, std::st
      {
          m_shader.CompileProgram(MilkdropStaticShaders::Get()->GetPresetCompVertexShader(), generator.GetResult());
      }
@@ -85,10 +97,10 @@ index fa769d5..b5cc8a3 100644
  
  void MilkdropShader::UpdateMaxBlurLevel(BlurTexture::BlurLevel requestedLevel)
 diff --git a/src/libprojectM/MilkdropPreset/PerFrameContext.cpp b/src/libprojectM/MilkdropPreset/PerFrameContext.cpp
-index a408e63..7812b00 100644
+index a408e63..5ce47bf 100644
 --- a/src/libprojectM/MilkdropPreset/PerFrameContext.cpp
 +++ b/src/libprojectM/MilkdropPreset/PerFrameContext.cpp
-@@ -6,6 +6,17 @@
+@@ -6,6 +6,35 @@
  #include <iostream>
  #endif
  
@@ -103,10 +115,28 @@ index a408e63..7812b00 100644
 +    }
 +}
 +
++// Bog Couture: the app's beat clock (projectm_bc_set_tempo), the same for every preset, so the count carries on across
++// preset changes: per-frame variables bt_bpm .. bt_phrasepulse, and in the shaders the same names (MilkdropShader).
++static double g_bcTempo[BcTempoCount] = {0};
++static const char* const g_bcTempoNames[BcTempoCount] = {"bt_bpm", "bt_phase", "bt_beat", "bt_bar", "bt_barpos", "bt_phrasepos",
++                                                         "bt_beats", "bt_bars", "bt_lock", "bt_beatpulse", "bt_barpulse",
++                                                         "bt_phrasepulse"};
++extern "C" void projectm_bc_set_tempo(int index, double value)
++{
++    if (index >= 0 && index < BcTempoCount)
++    {
++        g_bcTempo[index] = value;
++    }
++}
++double BcTempo(int index)
++{
++    return index >= 0 && index < BcTempoCount ? g_bcTempo[index] : 0.0;
++}
++
  #define REG_VAR(var) \
      var = projectm_eval_context_register_variable(perFrameCodeContext, #var);
  
-@@ -53,6 +64,10 @@ void PerFrameContext::RegisterBuiltinVariables()
+@@ -53,6 +82,14 @@ void PerFrameContext::RegisterBuiltinVariables()
      REG_VAR(mid_att);
      REG_VAR(treb_att);
      REG_VAR(frame);
@@ -114,10 +144,14 @@ index a408e63..7812b00 100644
 +    {
 +        bcx[i] = projectm_eval_context_register_variable(perFrameCodeContext, ("bcx" + std::to_string(i + 1)).c_str());
 +    }
++    for (int i = 0; i < BcTempoCount; i++)
++    {
++        bct[i] = projectm_eval_context_register_variable(perFrameCodeContext, g_bcTempoNames[i]);
++    }
      REG_VAR(decay);
      REG_VAR(wave_a);
      REG_VAR(wave_r);
-@@ -169,6 +184,10 @@ void PerFrameContext::LoadStateVariables(PresetState& state)
+@@ -169,6 +206,14 @@ void PerFrameContext::LoadStateVariables(PresetState& state)
      *mid_att = static_cast<PRJM_EVAL_F>(state.audioData.midAtt);
      *treb_att = static_cast<PRJM_EVAL_F>(state.audioData.trebAtt);
      *frame = static_cast<PRJM_EVAL_F>(state.renderContext.frame);
@@ -125,21 +159,71 @@ index a408e63..7812b00 100644
 +    {
 +        *bcx[i] = static_cast<PRJM_EVAL_F>(g_bcExternal[i]);
 +    }
++    for (int i = 0; i < BcTempoCount; i++)
++    {
++        *bct[i] = static_cast<PRJM_EVAL_F>(g_bcTempo[i]);
++    }
      for (int q = 0; q < QVarCount; q++)
      {
          *q_vars[q] = q_values_after_init_code[q];
 diff --git a/src/libprojectM/MilkdropPreset/PerFrameContext.hpp b/src/libprojectM/MilkdropPreset/PerFrameContext.hpp
-index aca786b..94c6f97 100644
+index aca786b..dc2486a 100644
 --- a/src/libprojectM/MilkdropPreset/PerFrameContext.hpp
 +++ b/src/libprojectM/MilkdropPreset/PerFrameContext.hpp
-@@ -95,6 +95,7 @@ public:
+@@ -4,6 +4,11 @@
+ 
+ #include <projectm-eval.h>
+ 
++/// Bog Couture: the app's beat clock (projectm_bc_set_tempo): bt_bpm, bt_phase, bt_beat, bt_bar, bt_barpos, bt_phrasepos,
++/// bt_beats, bt_bars, bt_lock, bt_beatpulse, bt_barpulse, bt_phrasepulse (per-frame variables and, in the shaders, defines).
++constexpr int BcTempoCount = 12;
++double BcTempo(int index);
++
+ namespace libprojectM {
+ namespace MilkdropPreset {
+ 
+@@ -95,6 +100,8 @@ public:
      PRJM_EVAL_F* decay{};
      PRJM_EVAL_F* frame{};
      PRJM_EVAL_F* q_vars[QVarCount]{};
 +    PRJM_EVAL_F* bcx[16]{}; //!< Bog Couture: bcx1..bcx16, set by the app (projectm_bc_set_external).
++    PRJM_EVAL_F* bct[BcTempoCount]{}; //!< Bog Couture: bt_bpm .. bt_phrasepulse, the app's beat clock (projectm_bc_set_tempo).
      PRJM_EVAL_F* progress{};
      PRJM_EVAL_F* ob_size{};
      PRJM_EVAL_F* ob_r{};
+diff --git a/src/libprojectM/MilkdropPreset/Shaders/PresetShaderHeaderGlsl330.inc b/src/libprojectM/MilkdropPreset/Shaders/PresetShaderHeaderGlsl330.inc
+index 2838291..53438f1 100644
+--- a/src/libprojectM/MilkdropPreset/Shaders/PresetShaderHeaderGlsl330.inc
++++ b/src/libprojectM/MilkdropPreset/Shaders/PresetShaderHeaderGlsl330.inc
+@@ -34,6 +34,9 @@ uniform float4   _qe;           // q vars
+ uniform float4   _qf;           // q vars
+ uniform float4   _qg;           // q vars
+ uniform float4   _qh;           // q vars bank 8 [q29-q32]
++uniform float4   _bct;          // Bog Couture: the app's beat clock: bpm, phase, barpos, phrasepos
++uniform float4   _bcu;          // Bog Couture: lock, beats, barpulse, phrasepulse
++uniform float4   _bcv;          // Bog Couture: beat, bar, beatpulse, bars
+ 
+ // note: in general, don't use the current time w/the *dynamic* rotations!
+ 
+@@ -118,6 +121,18 @@ uniform float4x3 rot_rand4;
+ #define q30 _qh.y
+ #define q31 _qh.z
+ #define q32 _qh.w
++#define bt_bpm _bct.x
++#define bt_phase _bct.y
++#define bt_barpos _bct.z
++#define bt_phrasepos _bct.w
++#define bt_lock _bcu.x
++#define bt_beats _bcu.y
++#define bt_barpulse _bcu.z
++#define bt_phrasepulse _bcu.w
++#define bt_beat _bcv.x
++#define bt_bar _bcv.y
++#define bt_beatpulse _bcv.z
++#define bt_bars _bcv.w
+ 
+ #define aspect   _c0
+ 
 diff --git a/src/libprojectM/Preset.hpp b/src/libprojectM/Preset.hpp
 index ba06a14..44a3faf 100644
 --- a/src/libprojectM/Preset.hpp

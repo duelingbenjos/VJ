@@ -29,20 +29,43 @@ index 44d2363..ea11e40 100644
      }
  
      poco_information_f2(_logger, R"(Recording audio from device "%s" (ID %?d).)",
+diff --git a/src/AudioCaptureImpl_SDL.cpp b/src/AudioCaptureImpl_SDL.cpp
+index 2b9c2b5..7d12b58 100644
+--- a/src/AudioCaptureImpl_SDL.cpp
++++ b/src/AudioCaptureImpl_SDL.cpp
+@@ -4,6 +4,8 @@
+ 
+ #include <projectM-4/projectM.h>
+ 
++#include "BeatTracker.h"
++
+ AudioCaptureImpl::AudioCaptureImpl()
+     : _requestedSampleCount(projectm_pcm_get_max_samples())
+ {
+@@ -159,4 +161,7 @@ void AudioCaptureImpl::AudioInputCallback(void* userData, unsigned char* stream,
+ 
+     projectm_pcm_add_float(instance->_projectMHandle, reinterpret_cast<float*>(stream), samples,
+                            static_cast<projectm_channels>(instance->_channels));
++
++    // Bog Couture: the beat tracker hears the same audio (tempo, beat, bar and phrase; MixerLab reads it every frame)
++    BogCouture::AppTempo().Feed(reinterpret_cast<float*>(stream), samples, static_cast<int>(instance->_channels), BogCouture::TempoClock());
+ }
 diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
-index 2e814e7..732f89c 100644
+index 2e814e7..b555bf7 100644
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
-@@ -19,6 +19,8 @@ add_executable(projectMSDL WIN32 MACOSX_BUNDLE
+@@ -19,6 +19,10 @@ add_executable(projectMSDL WIN32 MACOSX_BUNDLE
          SDLRenderingWindow.cpp
          SDLRenderingWindow.h
          main.cpp
 +        MixerLab.cpp
 +        MixerLab.h
++        BeatTracker.cpp
++        BeatTracker.h
          projectMSDL.rc
          )
  
-@@ -86,6 +88,7 @@ target_link_libraries(projectMSDL
+@@ -86,6 +90,7 @@ target_link_libraries(projectMSDL
          ProjectMSDL-Notifications
          libprojectM::playlist
          Poco::Util
@@ -580,7 +603,7 @@ index 925c843..91087bd 100644
      {
          if (!_toast->Draw(secondsSinceLastFrame))
 diff --git a/src/gui/SettingsWindow.cpp b/src/gui/SettingsWindow.cpp
-index fa3844d..f101936 100644
+index fa3844d..6da993e 100644
 --- a/src/gui/SettingsWindow.cpp
 +++ b/src/gui/SettingsWindow.cpp
 @@ -53,6 +53,7 @@ void SettingsWindow::Draw()
@@ -600,7 +623,7 @@ index fa3844d..f101936 100644
  
              ImGui::TableNextRow();
              LabelWithTooltip("  Exclusive Mode Resolution",
-@@ -320,6 +321,132 @@ void SettingsWindow::DrawHelpTab() const
+@@ -320,6 +321,148 @@ void SettingsWindow::DrawHelpTab() const
      }
  }
  
@@ -649,8 +672,8 @@ index fa3844d..f101936 100644
 +            LabelWithTooltip("  Compact HUD Lines", "Which lines the compact HUD shows. Source, motion, folds, look, posts and auto only show in the Mixer Lab;\nlock only outside it.");
 +            ImGui::TableSetColumnIndex(1);
 +            {
-+                static const char* items[] = {"preset", "source", "motion", "geoms", "look", "palette", "posts", "auto", "lock", "audio", "fps", "keys"};
-+                std::string current = " " + _userConfiguration->getString("bogCouture.hudLines", "preset source motion geoms look posts auto lock audio") + " ";
++                static const char* items[] = {"preset", "tempo", "source", "motion", "geoms", "look", "palette", "posts", "auto", "lock", "audio", "fps", "keys"};
++                std::string current = " " + _userConfiguration->getString("bogCouture.hudLines", "preset tempo source motion geoms look posts auto lock audio") + " ";
 +                std::string updated;
 +                bool changed = false;
 +                for (const char* item : items)
@@ -712,12 +735,28 @@ index fa3844d..f101936 100644
 +            IntegerSetting("bogCouture.autoDrops", 0, 0, 16);
 +
 +            ImGui::TableNextRow();
++            LabelWithTooltip("  Auto-Cycle Every N Bars", "0: not by bars. 16: auto-cycle picks on bar 1 of every phrase; 8: on bars 1 and 9; 4: bars 1, 5, 9, 13;\n32: every other phrase. Counted from bar 1 of the phrase, which the drops (and K) set.\nShift+C in the lab goes round seconds, 1, 2, 4 drops, 8 bars and every phrase.\nA named set with auto=8bars or auto=phrase uses that instead.");
++            IntegerSetting("bogCouture.autoBars", 0, 0, 64);
++
++            ImGui::TableNextRow();
 +            LabelWithTooltip("  Auto-Cycle Uses the Set", "When groups are on (the set), auto-cycle picks only from them.\nOff: auto-cycle picks from everything (R still uses the set).");
 +            BooleanSetting("bogCouture.autoUsesSet", true);
 +
 +            ImGui::TableNextRow();
 +            LabelWithTooltip("  Warm Up the Lab at Start", "Compiles every Mixer Lab preset when the app starts (a few seconds more of black at start;\nabout 1 s for each lab preset), so changing source in the lab never stops for long.\nWithout it: the first Tab takes about 4 s, a source in a lab preset not used yet about 1 s,\none used before about 0.1 s. Takes effect on the next start.");
 +            BooleanSetting("bogCouture.warmLab", false);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("Tempo: Lowest BPM", "The beat tracker folds every tempo into one octave from here: 120 shows 120-240, so a half-time\n87 counts as 174. U / O (half / double) move it an octave for the tune playing.");
++            DoubleSetting("bogCouture.tempoLow", 120.0, 60.0, 200.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Beat Offset (ms)", "Shows the beats this much earlier (+) or later (-) than they are heard, if the picture lags\nthe music. The nudge keys (- and =) move it 10 ms at a time from here.");
++            DoubleSetting("bogCouture.tempoOffsetMs", 0.0, -200.0, 200.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Phrase Accents in the Lab", "In the Mixer Lab: a stronger hit on bar 1 of each phrase (through the capped flash, never\nmore than the flash rule allows) and rising tension over the last bar of the phrase.");
++            BooleanSetting("bogCouture.phraseAccents", true);
 +
 +            ImGui::TableNextRow();
 +            LabelWithTooltip("Preload All Textures", "Loads every texture at start (about 2 s of black, about 580 MB of graphics memory),\nso changing preset never stops to read a picture file. Takes effect on the next start.");
