@@ -20,6 +20,8 @@ rm -rf "$T/projectM.app"; cp -R "$SRC_APP" "$T/projectM.app"
 # alone did not stop it: once macOS had let one test copy come to the front, every new one did)
 /usr/libexec/PlistBuddy -c "Add :LSBackgroundOnly bool true" "$T/projectM.app/Contents/Info.plist" 2>/dev/null \
   || /usr/libexec/PlistBuddy -c "Set :LSBackgroundOnly true" "$T/projectM.app/Contents/Info.plist"
+# the installed app draws at low resolution (NSHighResolutionCapable false); test copies stay at full Retina, like Steam's
+/usr/libexec/PlistBuddy -c "Set :NSHighResolutionCapable true" "$T/projectM.app/Contents/Info.plist" 2>/dev/null
 codesign --force --deep -s - "$T/projectM.app" 2>/dev/null
 SDL="$T/projectM.app/Contents/PlugIns/libSDL2-2.0.0.dylib"
 for n in glcheck luma fpscount; do

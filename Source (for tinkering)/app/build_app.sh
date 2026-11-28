@@ -131,6 +131,9 @@ copy_libs() {
 }
 
 # plist <app> <bundle id> <version> <oldest macOS> (Homebrew builds its libraries for the macOS it is on)
+# NSHighResolutionCapable is false (28 Nov): full screen then draws at the display's "looks like" size (1792 x 1120 on
+# the 16" MBP) instead of 3072 x 1920, about a third of the pixels, and macOS scales it up. Full Retina was choppy all
+# the time, in the Mixer and the presets. Finder's "Open in Low Resolution" box is gone on this macOS.
 plist() {
   cat > "$1/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
@@ -145,7 +148,7 @@ plist() {
   <key>CFBundleShortVersionString</key><string>$3</string>
   <key>CFBundleVersion</key><string>$3</string>
   <key>LSMinimumSystemVersion</key><string>$4</string>
-  <key>NSHighResolutionCapable</key><true/>
+  <key>NSHighResolutionCapable</key><false/>
   <key>NSMicrophoneUsageDescription</key><string>Bog Couture listens to the mixer to move the visuals with the music.</string>
 </dict></plist>
 EOF
