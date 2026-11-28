@@ -36,6 +36,7 @@
 extern "C" void projectm_bc_set_external(int index, double value);    // our libprojectM patch (bcx1..bcx8)
 extern "C" void projectm_bc_preload_textures(projectm_handle instance); // our libprojectM patch: load every texture now
 extern "C" double projectm_bc_get_q(projectm_handle instance, int n);   // our libprojectM patch: q1..q32 after the last frame
+extern "C" void projectm_bc_set_output_fbo(projectm_handle instance, unsigned int framebuffer); // our libprojectM patch: where the finished frame goes (0 = the window)
 
 struct ImFont;
 

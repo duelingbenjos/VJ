@@ -161,10 +161,10 @@ index ba06a14..44a3faf 100644
      {
          m_filename = filename;
 diff --git a/src/libprojectM/ProjectM.cpp b/src/libprojectM/ProjectM.cpp
-index 88fa014..14f9462 100644
+index 88fa014..6fe0375 100644
 --- a/src/libprojectM/ProjectM.cpp
 +++ b/src/libprojectM/ProjectM.cpp
-@@ -85,6 +85,20 @@ void ProjectM::SetTexturePaths(std::vector<std::string> texturePaths)
+@@ -85,6 +85,25 @@ void ProjectM::SetTexturePaths(std::vector<std::string> texturePaths)
      m_textureManager = std::make_unique<Renderer::TextureManager>(m_textureSearchPaths);
  }
  
@@ -182,14 +182,29 @@ index 88fa014..14f9462 100644
 +    return preset ? preset->BcQVariable(index) : 0.0;
 +}
 +
++void ProjectM::BcSetOutputFramebuffer(unsigned int framebuffer)
++{
++    m_bcOutputFramebuffer = framebuffer;
++}
++
  void ProjectM::ResetTextures()
  {
      m_textureManager = std::make_unique<Renderer::TextureManager>(m_textureSearchPaths);
+@@ -167,7 +186,8 @@ void ProjectM::RenderFrame()
+     m_activePreset->RenderFrame(audioData, renderContext);
+ 
+     // ToDo: Allow external apps to provide a custom target framebuffer.
+-    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
++    // Bog Couture: they can (projectm_bc_set_output_fbo). 0, the window, unless the app set one.
++    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, m_bcOutputFramebuffer);
+     glViewport(0, 0, renderContext.viewportSizeX, renderContext.viewportSizeY);
+ 
+ #ifdef USE_GLES
 diff --git a/src/libprojectM/ProjectM.hpp b/src/libprojectM/ProjectM.hpp
-index b84e293..ca8db6a 100644
+index b84e293..7a1399e 100644
 --- a/src/libprojectM/ProjectM.hpp
 +++ b/src/libprojectM/ProjectM.hpp
-@@ -101,6 +101,14 @@ public:
+@@ -101,6 +101,21 @@ public:
  
      void ResetTextures();
  
@@ -201,14 +216,29 @@ index b84e293..ca8db6a 100644
 +     */
 +    auto BcQVariable(int index) const -> double;
 +
++    /**
++     * @brief Bog Couture: the framebuffer the finished frame is drawn into (0 = the window, the default). The app
++     * renders into its own smaller one this way and scales it up over the whole window. Only the final draw goes here:
++     * the preset's own passes draw into projectM's framebuffers.
++     */
++    void BcSetOutputFramebuffer(unsigned int framebuffer);
++
      void RenderFrame();
  
      void SetBeatSensitivity(float sensitivity);
+@@ -205,6 +220,7 @@ private:
+     int m_frameCount{0}; //!< Rendered frame count since start
+ 
+     bool m_presetLocked{false};         //!< If true, the preset change event will not be sent.
++    unsigned int m_bcOutputFramebuffer{0}; //!< Bog Couture: where the finished frame is drawn (0 = the window).
+     bool m_presetChangeNotified{false}; //!< Stores whether the user has been notified that projectM wants to switch the preset.
+ 
+     std::unique_ptr<PresetFactoryManager> m_presetFactoryManager; //!< Provides access to all available preset factories.
 diff --git a/src/libprojectM/ProjectMCWrapper.cpp b/src/libprojectM/ProjectMCWrapper.cpp
-index d58f123..91471ef 100644
+index d58f123..8933f2b 100644
 --- a/src/libprojectM/ProjectMCWrapper.cpp
 +++ b/src/libprojectM/ProjectMCWrapper.cpp
-@@ -133,6 +133,23 @@ void projectm_reset_textures(projectm_handle instance)
+@@ -133,6 +133,30 @@ void projectm_reset_textures(projectm_handle instance)
      projectMInstance->ResetTextures();
  }
  
@@ -227,6 +257,13 @@ index d58f123..91471ef 100644
 +        return 0.0;
 +    }
 +    return handle_to_instance(instance)->BcQVariable(n - 1);
++}
++
++// Bog Couture: the framebuffer the finished frame is drawn into, from the next frame on (0 = the window). Its size
++// must be the one given to projectm_set_window_size. Call on the thread that renders.
++extern "C" void projectm_bc_set_output_fbo(projectm_handle instance, unsigned int framebuffer)
++{
++    handle_to_instance(instance)->BcSetOutputFramebuffer(framebuffer);
 +}
 +
  void projectm_get_version_components(int* major, int* minor, int* patch)

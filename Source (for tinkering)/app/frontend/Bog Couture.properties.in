@@ -114,6 +114,12 @@ audio.device = X1800
 
 ### Bog Couture settings (the Mixer Lab and its HUD; File > Settings..., the "Mixer Lab & HUD" tab)
 
+# The picture is drawn this many pixels across (the height follows the window's shape) and scaled up to fill the
+# window or the screen; the menu, panel and toasts are drawn on top at full size. macOS's display settings are not
+# touched. 0, or wider than the window, draws at full size (3072 across on the 16" MacBook Pro's screen, which was
+# choppy). The test rig sets 0 (--renderWidth=0), to compare with the Steam build at full size.
+bogCouture.renderWidth = 1400
+
 # Load every texture at start (about 2 s of black, about 580 MB of graphics memory), so changing preset never
 # stops to read a picture file.
 bogCouture.preloadTextures = true

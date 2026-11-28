@@ -482,6 +482,7 @@ void BogCouture::SeedUserConfiguration(const std::string& propertiesFile)
       << "window.waitForVerticalSync = true\n"
       << "window.adaptiveVerticalSync = true\n"
       << "\n# Bog Couture's own (File > Settings..., the Mixer Lab & HUD tab)\n"
+      << "bogCouture.renderWidth = 1400\n"
       << "bogCouture.preloadTextures = " << b("preloadTextures") << "\n"
       << "bogCouture.hudOnStart = " << b("hudOnStart") << "\n"
       << "bogCouture.hudX = " << old["hudX"] << "\n"

@@ -51,7 +51,7 @@ index 2e814e7..732f89c 100644
          SDL2::SDL2main
          OpenGL::$<IF:$<BOOL:${ENABLE_GLES}>,GLES3,GL>
 diff --git a/src/ProjectMSDLApplication.cpp b/src/ProjectMSDLApplication.cpp
-index 3d12e58..d6327d3 100644
+index 3d12e58..614d37d 100644
 --- a/src/ProjectMSDLApplication.cpp
 +++ b/src/ProjectMSDLApplication.cpp
 @@ -5,6 +5,7 @@
@@ -97,7 +97,7 @@ index 3d12e58..d6327d3 100644
          if (!Poco::File(userConfigurationFile).exists())
          {
              Poco::File(userConfigurationDir).createDirectories();
-@@ -233,6 +244,31 @@ void ProjectMSDLApplication::defineOptions(Poco::Util::OptionSet& options)
+@@ -233,6 +244,35 @@ void ProjectMSDLApplication::defineOptions(Poco::Util::OptionSet& options)
      options.addOption(Option("beatSensitivity", "", "Beat sensitivity. Between 0.0 and 2.0. Default 1.0.",
                               false, "<number>", true)
                            .binding("projectM.beatSensitivity", _commandLineOverrides));
@@ -122,6 +122,10 @@ index 3d12e58..d6327d3 100644
 +    options.addOption(Option("labOnStart", "", "Bog Couture: start in the Mixer Lab.",
 +                             false, "<0/1>", true)
 +                          .binding("bogCouture.labOnStart", _commandLineOverrides));
++
++    options.addOption(Option("renderWidth", "", "Bog Couture: draw the picture this many pixels across and scale it up to the window (0 = full size).",
++                             false, "<number>", true)
++                          .binding("bogCouture.renderWidth", _commandLineOverrides));
 +
 +    options.addOption(Option("warmLab", "", "Bog Couture: compile every Mixer Lab preset at start.",
 +                             false, "<0/1>", true)
@@ -200,18 +204,26 @@ index 75894f1..5c6f150 100644
  
      if (key == "projectM.hardCutDuration")
 diff --git a/src/RenderLoop.cpp b/src/RenderLoop.cpp
-index 7d428e0..7f775b5 100644
+index 7d428e0..1a813d5 100644
 --- a/src/RenderLoop.cpp
 +++ b/src/RenderLoop.cpp
-@@ -1,6 +1,7 @@
+@@ -1,6 +1,15 @@
  #include "RenderLoop.h"
  
  #include "FPSLimiter.h"
 +#include "MixerLab.h"
++
++// Bog Couture: GL 3 calls for the smaller render size (our framebuffer and the blit)
++#define GL_SILENCE_DEPRECATION
++#include <OpenGL/gl3.h>
++
++#include <algorithm>
++#include <chrono>
++#include <cmath>
  
  #include "gui/ProjectMGUI.h"
  
-@@ -20,6 +21,7 @@ RenderLoop::RenderLoop()
+@@ -20,6 +29,7 @@ RenderLoop::RenderLoop()
      , _playlistHandle(_projectMWrapper.Playlist())
      , _projectMGui(Poco::Util::Application::instance().getSubsystem<ProjectMGUI>())
      , _userConfig(ProjectMSDLApplication::instance().UserConfiguration())
@@ -219,7 +231,7 @@ index 7d428e0..7f775b5 100644
  {
  }
  
-@@ -32,6 +34,7 @@ void RenderLoop::Run()
+@@ -32,6 +42,7 @@ void RenderLoop::Run()
      notificationCenter.addObserver(_quitNotificationObserver);
  
      _projectMWrapper.DisplayInitialPreset();
@@ -227,17 +239,139 @@ index 7d428e0..7f775b5 100644
  
      while (!_wantsToQuit)
      {
-@@ -41,7 +44,9 @@ void RenderLoop::Run()
+@@ -41,7 +52,11 @@ void RenderLoop::Run()
          PollEvents();
          CheckViewportSize();
          _audioCapture.FillBuffer();
 +        _mixerLab.BeforeRender();
++        BeginScaledFrame();
          _projectMWrapper.RenderFrame();
++        EndScaledFrame();
 +        _mixerLab.AfterRender();
          _projectMGui.Draw();
  
          _sdlRenderingWindow.Swap();
-@@ -258,6 +263,14 @@ void RenderLoop::KeyEvent(const SDL_KeyboardEvent& event, bool down)
+@@ -203,9 +218,41 @@ void RenderLoop::PollEvents()
+ 
+ void RenderLoop::CheckViewportSize()
+ {
+-    int renderWidth;
+-    int renderHeight;
+-    _sdlRenderingWindow.GetDrawableSize(renderWidth, renderHeight);
++    int drawableWidth;
++    int drawableHeight;
++    _sdlRenderingWindow.GetDrawableSize(drawableWidth, drawableHeight);
++
++    // Bog Couture: bogCouture.renderWidth draws the picture that many pixels across (the height to the window's shape)
++    // into our own framebuffer, scaled up over the whole window after each frame; the menu, panel and toasts are drawn
++    // on top at full size. 0, or as wide as the window or wider, draws at full size. A changed value is used once it
++    // has stayed the same for half a second, so dragging its slider does not resize projectM every frame.
++    int wanted = Poco::Util::Application::instance().config().getInt("bogCouture.renderWidth", 1400);
++    auto now = std::chrono::steady_clock::now();
++    if (wanted != _wantedRenderWidth)
++    {
++        _wantedRenderWidth = wanted;
++        _wantedSince = now;
++    }
++    if (_appliedRenderWidth < 0 || std::chrono::duration<double>(now - _wantedSince).count() > 0.5)
++    {
++        _appliedRenderWidth = _wantedRenderWidth;
++    }
++
++    int renderWidth = drawableWidth;
++    int renderHeight = drawableHeight;
++    if (_appliedRenderWidth > 0 && _appliedRenderWidth < drawableWidth && drawableWidth > 0)
++    {
++        renderWidth = std::max(_appliedRenderWidth, 64);
++        renderHeight = std::max(1, static_cast<int>(std::lround(static_cast<double>(renderWidth) * drawableHeight / drawableWidth)));
++    }
++    _scaled = renderWidth != drawableWidth || renderHeight != drawableHeight;
++
++    if (drawableWidth != _drawableWidth || drawableHeight != _drawableHeight)
++    {
++        _drawableWidth = drawableWidth;
++        _drawableHeight = drawableHeight;
++        _projectMGui.UpdateFontSize();
++    }
+ 
+     if (renderWidth != _renderWidth || renderHeight != _renderHeight)
+     {
+@@ -213,10 +260,72 @@ void RenderLoop::CheckViewportSize()
+         _renderWidth = renderWidth;
+         _renderHeight = renderHeight;
+ 
+-        _projectMGui.UpdateFontSize();
++        poco_information_f4(_logger, "Rendering at %?dx%?d, shown at %?dx%?d.", renderWidth, renderHeight, drawableWidth, drawableHeight);
++    }
++
++    // our framebuffer, made or resized to the render size; gone at full size
++    if (_scaled && (_scaledFramebuffer == 0 || _scaledTextureWidth != renderWidth || _scaledTextureHeight != renderHeight))
++    {
++        if (_scaledFramebuffer == 0)
++        {
++            glGenFramebuffers(1, &_scaledFramebuffer);
++            glGenTextures(1, &_scaledTexture);
++        }
++        glBindTexture(GL_TEXTURE_2D, _scaledTexture);
++        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, renderWidth, renderHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
++        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
++        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
++        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
++        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
++        glBindTexture(GL_TEXTURE_2D, 0);
++        glBindFramebuffer(GL_FRAMEBUFFER, _scaledFramebuffer);
++        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, _scaledTexture, 0);
++        GLenum status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
++        glBindFramebuffer(GL_FRAMEBUFFER, 0);
++        _scaledTextureWidth = renderWidth;
++        _scaledTextureHeight = renderHeight;
++        if (status != GL_FRAMEBUFFER_COMPLETE)
++        {
++            poco_error_f1(_logger, "Could not make the framebuffer for the smaller render size (status %?x): drawing at full size.", status);
++            glDeleteFramebuffers(1, &_scaledFramebuffer);
++            glDeleteTextures(1, &_scaledTexture);
++            _scaledFramebuffer = 0;
++            _scaledTexture = 0;
++            _appliedRenderWidth = _wantedRenderWidth = 0;
++            _scaled = false;
++            projectm_set_window_size(_projectMHandle, drawableWidth, drawableHeight);
++            _renderWidth = drawableWidth;
++            _renderHeight = drawableHeight;
++        }
++    }
++    else if (!_scaled && _scaledFramebuffer != 0)
++    {
++        glDeleteFramebuffers(1, &_scaledFramebuffer);
++        glDeleteTextures(1, &_scaledTexture);
++        _scaledFramebuffer = 0;
++        _scaledTexture = 0;
++        _scaledTextureWidth = _scaledTextureHeight = 0;
++    }
++    projectm_bc_set_output_fbo(_projectMHandle, _scaled ? _scaledFramebuffer : 0);
++}
+ 
+-        poco_debug_f2(_logger, "Resized rendering canvas to %?dx%?d.", renderWidth, renderHeight);
++void RenderLoop::BeginScaledFrame()
++{
++    // projectM draws its finished frame into our framebuffer (projectm_bc_set_output_fbo); the clear before it too
++    glBindFramebuffer(GL_FRAMEBUFFER, _scaled ? _scaledFramebuffer : 0);
++    glViewport(0, 0, _renderWidth, _renderHeight);
++}
++
++void RenderLoop::EndScaledFrame()
++{
++    if (_scaled)
++    {
++        glBindFramebuffer(GL_READ_FRAMEBUFFER, _scaledFramebuffer);
++        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
++        glBlitFramebuffer(0, 0, _renderWidth, _renderHeight, 0, 0, _drawableWidth, _drawableHeight, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+     }
++    glBindFramebuffer(GL_FRAMEBUFFER, 0);
++    glViewport(0, 0, _drawableWidth, _drawableHeight);
+ }
+ 
+ void RenderLoop::KeyEvent(const SDL_KeyboardEvent& event, bool down)
+@@ -258,6 +367,14 @@ void RenderLoop::KeyEvent(const SDL_KeyboardEvent& event, bool down)
      }
  
      if (!down)
@@ -253,18 +387,39 @@ index 7d428e0..7f775b5 100644
          return;
      }
 diff --git a/src/RenderLoop.h b/src/RenderLoop.h
-index 9429b1f..bab5f92 100644
+index 9429b1f..398b3ce 100644
 --- a/src/RenderLoop.h
 +++ b/src/RenderLoop.h
-@@ -11,6 +11,7 @@
+@@ -10,7 +10,10 @@
+ #include <Poco/NObserver.h>
  #include <Poco/Notification.h>
  
++#include <chrono>
++
  class ProjectMGUI;
 +class MixerLab;
  
  class RenderLoop
  {
-@@ -94,5 +95,7 @@ protected:
+@@ -90,9 +93,25 @@ protected:
+     int _renderWidth{0};
+     int _renderHeight{0};
+ 
++    // Bog Couture: the smaller render size (bogCouture.renderWidth, see CheckViewportSize)
++    void BeginScaledFrame();
++    void EndScaledFrame();
++    int _drawableWidth{0};                   //!< The window's size in pixels.
++    int _drawableHeight{0};
++    int _wantedRenderWidth{-1};              //!< bogCouture.renderWidth as last read.
++    int _appliedRenderWidth{-1};             //!< The value in use (it waits until a change has settled).
++    std::chrono::steady_clock::time_point _wantedSince{};
++    bool _scaled{false};                     //!< Drawing into _scaledFramebuffer, then scaling it up.
++    unsigned int _scaledFramebuffer{0};
++    unsigned int _scaledTexture{0};
++    int _scaledTextureWidth{0};
++    int _scaledTextureHeight{0};
++
+     ModifierKeyStates _keyStates; //!< Current "pressed" states of modifier keys
  
      Poco::AutoPtr<Poco::Util::AbstractConfiguration> _userConfig; //!< View of the "projectM" configuration subkey in the "user" configuration.
  
@@ -425,7 +580,7 @@ index 925c843..91087bd 100644
      {
          if (!_toast->Draw(secondsSinceLastFrame))
 diff --git a/src/gui/SettingsWindow.cpp b/src/gui/SettingsWindow.cpp
-index fa3844d..b282474 100644
+index fa3844d..f101936 100644
 --- a/src/gui/SettingsWindow.cpp
 +++ b/src/gui/SettingsWindow.cpp
 @@ -53,6 +53,7 @@ void SettingsWindow::Draw()
@@ -445,7 +600,7 @@ index fa3844d..b282474 100644
  
              ImGui::TableNextRow();
              LabelWithTooltip("  Exclusive Mode Resolution",
-@@ -320,6 +321,128 @@ void SettingsWindow::DrawHelpTab() const
+@@ -320,6 +321,132 @@ void SettingsWindow::DrawHelpTab() const
      }
  }
  
@@ -461,6 +616,10 @@ index fa3844d..b282474 100644
 +            ImGui::TableSetupColumn("##choose", ImGuiTableColumnFlags_WidthFixed, 100.0f);
 +            ImGui::TableSetupColumn("##reset", ImGuiTableColumnFlags_WidthFixed, 50.0f);
 +            ImGui::TableSetupColumn("##override", ImGuiTableColumnFlags_WidthFixed, .0f);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("Render Width (pixels)", "The picture is drawn this many pixels across (the height follows the window's shape) and scaled up\nto fill the window or the screen, so it runs smoothly. The menu, panel and toasts stay sharp.\nmacOS's own display settings are not touched. 0, or wider than the window, draws at full size\n(3072 on this Mac's screen). Lower is smoother and softer. Ctrl+click the slider to type a number.\nChanges show half a second after you stop moving it.");
++            IntegerSetting("bogCouture.renderWidth", 1400, 0, 3840);
 +
 +            ImGui::TableNextRow();
 +            LabelWithTooltip("Show the Panel at Start", "The panel (H) shows every part of the Mixer Lab and lets you click them.\nOutside the lab, H shows the preset's name.\nOff by default: with a mirrored screen the crowd sees it.");

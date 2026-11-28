@@ -132,9 +132,12 @@ pm() {
     mkdir -p "$T/settings"; rm -f "$T/settings/"*.properties "$T/settings/"*.ini "$T/settings/keys.txt"*
   fi
   rm -f "$T/shot.req"
+  # our app draws the picture smaller and scales it up (bogCouture.renderWidth, 1400 by default): full size here, to
+  # compare with Steam's. BOG_RENDER_WIDTH=<n> tests another size.
+  local own=(); case "$APP" in */"Bog Couture") own=(--renderWidth="${BOG_RENDER_WIDTH:-0}") ;; esac
   BOG_SHOT_REQ="$T/shot.req" DYLD_INSERT_LIBRARIES="${libs#:}" "$APP" --audioDevice="BlackHole 2ch" --presetPath="$dir" --texturePath="$PACK/textures" \
     --shuffleEnabled=0 --presetDuration=600 --transitionDuration=1 --hardCutsEnabled=0 --fullscreen=0 \
-    --width="$w" --height="$h" ${BOG_MONITOR:+--monitor="$BOG_MONITOR"} "$@" > "$T/run.log" 2>&1 &
+    --width="$w" --height="$h" ${BOG_MONITOR:+--monitor="$BOG_MONITOR"} ${own[@]+"${own[@]}"} "$@" > "$T/run.log" 2>&1 &
   PID=$!
 }
 # play <start seconds> : play the test track into BlackHole only (silent on the speakers), PID in $AP

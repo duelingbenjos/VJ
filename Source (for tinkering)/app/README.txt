@@ -43,6 +43,15 @@ settings window goes back to the value there.
 Our own settings are on the "Mixer Lab & HUD" tab: the panel (on at start, position, size, opacity; or the compact
 HUD of a few text lines instead, and which lines), the toasts (on, position, size, opacity, how long they stay),
 start in the lab, auto-cycle seconds or drops, whether auto-cycle uses only the set, preload textures. Changes show at once.
+RENDER SIZE (28 Nov): the picture is drawn 1400 pixels across (the height follows the window's shape: 1400 x 875 on
+the 16" MBP) and scaled up to fill the window or the screen. The Esc menu, the panel and the toasts are drawn on top
+at full Retina, so they stay sharp. macOS's display settings are not touched. Setting: "Render Width (pixels)" at the
+top of the "Mixer Lab & HUD" tab (bogCouture.renderWidth; 0, or wider than the window, = full size, 3072 across;
+--renderWidth= on the command line). A change shows half a second after the slider stops. Measured in a 3072 x 1920
+window, 71 Kells Wormhole, no frame cap: full size about 57-79 frames a second, 1400 about 100-125.
+(How: our libprojectM patch lets the app give projectM the framebuffer to draw its finished frame into,
+projectm_bc_set_output_fbo; RenderLoop draws into its own one at the render size and blits it up, smoothed.)
+The test rig passes --renderWidth=0, so its pictures and flash counts stay full size like Steam's.
 Audio input: the first input with "X1800" in its name. If there is none, the Mac's default input.
 "Monitor" now counts like projectM: 0 = wherever macOS puts the window, 1 = the first screen, 2 = the second.
 Settings can also be given on the command line, as before: --presetPath= --texturePath= --width= --height=
@@ -213,6 +222,8 @@ OUR PATCH TO LIBPROJECTM (patches/libprojectm-bcx.patch)
     posts 25-48).
   - projectm_bc_preload_textures: loads every texture at start (about 2 s of black; about 580 MB of graphics
     memory), so changing preset never stops to decode a picture file.
+  - projectm_bc_set_output_fbo(handle, framebuffer): where projectM draws the finished frame (0, the window, unless
+    set). The render size above uses it.
   - projectm_bc_get_q(handle, n): q1..q32 of the preset on screen, as its per-frame code left them on the last frame.
     During a soft transition it is the preset being faded in. It reads a copy projectM keeps in the preset, so it is
     safe at any time on the render thread, also during loads (0 if there is no preset). The playlists use q24.
