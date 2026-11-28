@@ -54,7 +54,7 @@ NEEDS = {
     float grid = smoothstep(0.10, 0.02, min(lat, lon * sqrt(max(1.0 - n.y * n.y, 0.0)) * 2.0));
     return (grid * (0.45 + 0.55 * zz) + smoothstep(0.06, 0.0, abs(d2 - 0.96))) * step(d2, 1.0);
 }
-float2 pic_t4(float4 v, float4 an)
+float4 pic_t4r(float4 v, float4 an)
 {
     float2 xw = bc_rot(float2(v.x, v.w), an.x);
     v.x = xw.x;
@@ -68,8 +68,16 @@ float2 pic_t4(float4 v, float4 an)
     float2 xz = bc_rot(float2(v.x, v.z), an.w);
     v.x = xz.x;
     v.z = xz.y;
+    return v;
+}
+float2 pic_p4(float4 v)
+{
     float3 p = v.xyz / (4.0 - v.w);
     return p.xy / (4.5 - p.z) * 6.0;
+}
+float2 pic_t4(float4 v, float4 an)
+{
+    return pic_p4(pic_t4r(v, an));
 }
 float pic_seg(float2 p, float2 a, float2 b)
 {
@@ -376,6 +384,10 @@ s = scol;
 # The tesseract: a four-dimensional cube turned by two quaternions at once, its edges in the colours of i, j, k and
 # the fourth axis. Each kick lurches it about one axis (the next in turn); a snare lights its edges and corners; a drop
 # turns it inside out.
+# 28 Nov: the turn is linear, so it is worked out once, on the four axes (it was 80 four-way turns a pixel, the slowest
+# part in the Mixer); each corner is a sum of the turned axes and each edge adds twice one of them. Only the 32 real
+# edges are drawn (from the corner whose bit is 0); the other 32 were always pushed out of reach and added nothing.
+# Pixels outside the circle round the farthest corner (plus the glow, 0.07) skip the edges: nothing reaches them.
 src("tesseract", "Tesseract", "a four-dimensional cube turning, edges in the colours of i, j and k, lurching on the kick",
     "59 Hamilton's Bridge", ["pic_kaxes", "pic_hamilton", "rot"], """float3 tax = pic_kaxes();
 float4 tan4 = float4(tax.x * 0.55, tax.y * 0.45, tax.z * 0.50, q11 * 0.15 + q23 * 3.0);
@@ -385,25 +397,53 @@ float3 tj3 = float3(1.0, 0.25, 0.70);
 float3 tk3 = float3(1.0, 0.80, 0.20);
 float3 tw3 = float3(0.55, 0.55, 0.75);
 float3 tess = float3(0.0, 0.0, 0.0);
-float tfv = 0.0;
-for (int i = 0; i < 16; i++)
+float4 tr0 = pic_t4r(float4(1.0, 0.0, 0.0, 0.0), tan4);
+float4 tr1 = pic_t4r(float4(0.0, 1.0, 0.0, 0.0), tan4);
+float4 tr2 = pic_t4r(float4(0.0, 0.0, 1.0, 0.0), tan4);
+float4 tr3 = pic_t4r(float4(0.0, 0.0, 0.0, 1.0), tan4);
+float trad = 0.0;
+float tfr = 0.0;
+for (int tri = 0; tri < 16; tri++)
 {
-    float b0 = step(0.5, frac(tfv * 0.5));
-    float b1 = step(0.5, frac(floor(tfv * 0.5) * 0.5));
-    float b2 = step(0.5, frac(floor(tfv * 0.25) * 0.5));
-    float b3 = step(0.5, frac(floor(tfv * 0.125) * 0.5));
-    float4 v4 = float4(b0, b1, b2, b3) * 2.0 - float4(1.0, 1.0, 1.0, 1.0);
-    float2 tP = pic_t4(v4, tan4);
-    float d0 = pic_seg(ttp, tP, pic_t4(v4 + float4(2.0, 0.0, 0.0, 0.0), tan4)) + b0 * 9.0;
-    float d1 = pic_seg(ttp, tP, pic_t4(v4 + float4(0.0, 2.0, 0.0, 0.0), tan4)) + b1 * 9.0;
-    float d2 = pic_seg(ttp, tP, pic_t4(v4 + float4(0.0, 0.0, 2.0, 0.0), tan4)) + b2 * 9.0;
-    float d3 = pic_seg(ttp, tP, pic_t4(v4 + float4(0.0, 0.0, 0.0, 2.0), tan4)) + b3 * 9.0;
-    tess += ti3 * (smoothstep(0.014, 0.005, d0) + 0.18 * smoothstep(0.07, 0.0, d0));
-    tess += tj3 * (smoothstep(0.014, 0.005, d1) + 0.18 * smoothstep(0.07, 0.0, d1));
-    tess += tk3 * (smoothstep(0.014, 0.005, d2) + 0.18 * smoothstep(0.07, 0.0, d2));
-    tess += tw3 * (smoothstep(0.014, 0.005, d3) + 0.18 * smoothstep(0.07, 0.0, d3));
-    tess += float3(1.0, 1.0, 1.0) * smoothstep(0.035, 0.012, length(ttp - tP)) * (0.4 + 0.8 * q19);
-    tfv += 1.0;
+    float4 trw = tr0 * (step(0.5, frac(tfr * 0.5)) * 2.0 - 1.0) + tr1 * (step(0.5, frac(floor(tfr * 0.5) * 0.5)) * 2.0 - 1.0);
+    trw += tr2 * (step(0.5, frac(floor(tfr * 0.25) * 0.5)) * 2.0 - 1.0) + tr3 * (step(0.5, frac(floor(tfr * 0.125) * 0.5)) * 2.0 - 1.0);
+    trad = max(trad, length(pic_p4(trw)));
+    tfr += 1.0;
+}
+if (length(ttp) < trad + 0.08)
+{
+    float tfv = 0.0;
+    for (int i = 0; i < 16; i++)
+    {
+        float b0 = step(0.5, frac(tfv * 0.5));
+        float b1 = step(0.5, frac(floor(tfv * 0.5) * 0.5));
+        float b2 = step(0.5, frac(floor(tfv * 0.25) * 0.5));
+        float b3 = step(0.5, frac(floor(tfv * 0.125) * 0.5));
+        float4 tw = tr0 * (b0 * 2.0 - 1.0) + tr1 * (b1 * 2.0 - 1.0) + tr2 * (b2 * 2.0 - 1.0) + tr3 * (b3 * 2.0 - 1.0);
+        float2 tP = pic_p4(tw);
+        if (b0 < 0.5)
+        {
+            float d0 = pic_seg(ttp, tP, pic_p4(tw + tr0 * 2.0));
+            tess += ti3 * (smoothstep(0.014, 0.005, d0) + 0.18 * smoothstep(0.07, 0.0, d0));
+        }
+        if (b1 < 0.5)
+        {
+            float d1 = pic_seg(ttp, tP, pic_p4(tw + tr1 * 2.0));
+            tess += tj3 * (smoothstep(0.014, 0.005, d1) + 0.18 * smoothstep(0.07, 0.0, d1));
+        }
+        if (b2 < 0.5)
+        {
+            float d2 = pic_seg(ttp, tP, pic_p4(tw + tr2 * 2.0));
+            tess += tk3 * (smoothstep(0.014, 0.005, d2) + 0.18 * smoothstep(0.07, 0.0, d2));
+        }
+        if (b3 < 0.5)
+        {
+            float d3 = pic_seg(ttp, tP, pic_p4(tw + tr3 * 2.0));
+            tess += tw3 * (smoothstep(0.014, 0.005, d3) + 0.18 * smoothstep(0.07, 0.0, d3));
+        }
+        tess += float3(1.0, 1.0, 1.0) * smoothstep(0.035, 0.012, length(ttp - tP)) * (0.4 + 0.8 * q19);
+        tfv += 1.0;
+    }
 }
 s = tess * (0.75 + 0.35 * q19);
 """)
