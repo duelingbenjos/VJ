@@ -128,8 +128,9 @@ and the panel pick which are on.
 
 PALETTES
 A palette recolours the picture after the look and before the posts (so tape noise stays grey): it maps brightness,
-dark to bright, through a few colours. The twelve: original (no change, the default), mono, Causeway, tape blue,
-night green, amber CRT, hypercolour, teletext (hard steps), acid, Kilkenny, closedown, blood. In mixer.py they are
+dark to bright, through a few colours. The twenty-five: original (no change, the default), mono, Causeway, tape blue,
+night green, amber CRT, hypercolour, teletext (hard steps), acid, Kilkenny, closedown, blood, and (28 Nov) Ceefax,
+Spectrum loader, test card, VHS bleed, lipstick, gold & black, pearl, heather, gorse, lichen, holly, UV, laser. In mixer.py they are
 data (PALETTES: the colours, and steps / keep / mix); a parts file can add more. No palette makes any part of the
 picture brighter, so none can add a flash: mixer.py checks every one when it loads, and refuses a palette whose
 colours are too bright for their place. R and C leave the palette alone unless a group in the set names palettes.
