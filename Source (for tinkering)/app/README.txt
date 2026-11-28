@@ -87,6 +87,13 @@ crowd sees whatever is on it). The mouse is an extra. Help > Quick Help > "Bog C
     M          restart this entry                 ;  '        move this entry earlier / later
     Shift+, .  previous / next playlist           Shift+;     take this entry out (it plays on)
 
+  TEMPO AND PHRASE (everywhere, in the lab or not; 28 Nov)
+    J          tap the beat: 4 taps set the tempo   K          bar 1 of the phrase: the beat nearest the press
+               (the first tap is beat 1 of its bar)  Shift+K    beat 1 of the bar now (the bar keeps its number)
+    Shift+J    forget the taps (and U / O): the     -  =       the beats 10 ms earlier / later (if the picture lags)
+               audio's own tempo again               Shift+- =  the count: this beat one earlier / later in the bar
+    U  O       half / double the tempo (174 -> 87 and back)
+
 Outside the lab: L locks the preset, Left / Right go to the previous / next preset, F is fullscreen.
 projectM's own keys are unchanged: N, P, Backspace, R, Y, Space, A, Up, Down, Cmd+F, Cmd+I, Cmd+M, Cmd+C, Cmd+Q, the
 mouse wheel, right click, Shift+click, middle click. In the lab our keys win over A, R and Space; N, P, Backspace, the
@@ -214,17 +221,123 @@ Drops:
   preset (it compares the level with the last few seconds). So a drop that lands right on a preset change can be missed.
 - Space (fire the drop) in the lab counts as a drop too.
 Auto-cycle on the drop:
-- Shift+C goes round: every few seconds, every drop, every 2 drops, every 4 drops (and turns auto-cycle on).
+- Shift+C goes round: every few seconds, every drop, every 2 drops, every 4 drops, every 8 bars, every phrase (and
+  turns auto-cycle on).
 - The settings tab has "Auto-Cycle On Drops" (0 = seconds). A named set may say auto=drop or auto=2drops.
+
+TEMPO, BEAT AND PHRASE (28 Nov)
+The app hears the tempo itself, from the same audio input as projectM (frontend/BeatTracker.cpp: our own code, no
+libraries). It keeps a beat clock - the tempo, where in the beat it is, the beat in the bar (4) and the bar in the
+phrase (16) - and hands every preset the same values, so the count carries on across preset changes and the lab.
+How it hears:
+  - Onsets: the rise in a short spectrum (1024 samples, every 256: 172 a second) in three bands, lows, mids and highs.
+  - Tempo: a comb over 10 s of their autocorrelation (the beat and 2, 3 and 4 beats on), folded into one octave
+    (120-240 BPM, setting "Tempo: Lowest BPM"), leaning a little towards 177: a half-time 87 counts as 174, and the
+    usual traps (4:3 or 3:2 of the tempo, in a riser or a dotted riff) lose. Another tempo takes over only after it has
+    been clearly better for 3 s (8 s for 4:3 / 3:2 / 3:4 / 2:3; 2 s in the first 20 s of a tune), never in a breakdown.
+  - Beat: where in the beat the onsets of the last 8 s pile up; the clock is steered towards it (a tenth of the
+    difference every 0.1 s, faster if it stays out by more than a sixth of a beat for a second). It never runs back.
+  - Breakdowns: with no beat heard (pads, a riser) the clock counts on at the tempo of the last steady 10 s.
+  - Drops and the phrase: bar 1 of the phrase is put on the first bass hit after a breakdown (the bass at least 10 dB
+    down for 3.5 bars or more, then back), and on music starting after a second or more of silence. The clock is put
+    back exactly on that hit. Shorter gaps (a fill, the DJ's bass swap: 1.75-3.5 bars) count as drops in the log but
+    leave the phrase alone. This is the tracker's own drop, separate from the presets' (q24), which the playlists count.
+  - From cold it finds the beat in about 5 s of drums (6-10 s if the music starts in a breakdown).
+The keys (above; in keys.txt as tempo_tap, tempo_auto, bar_one, beat_one, nudge_earlier, nudge_later, beat_back, beat_on,
+tempo_halve, tempo_double, so they can be changed like the others; a keys.txt without them gets them added at its end):
+  - J four times or more, on the beat: the tempo from the taps (a straight line through them), the beat on the last
+    one, beat 1 of the bar on the first. The audio still steers the phase, but the tempo stays within 3% of the taps
+    until Shift+J. U / O halve and double; Shift+J undoes those too.
+  - K on the downbeat you hear: that beat is bar 1 of the phrase (the next drop may move it again). Shift+K: beat 1 of
+    the bar, the bar number stays. Shift+- / Shift+= fix a count that is a beat out.
+  - - and = move the beats 10 ms earlier / later on screen (setting "Beat Offset (ms)" is where they start from).
+  - Each key gives a toast: what it did, the tempo, "bar 3/16" and four dots (the beat in the bar, lit; the first a
+    little bigger on bar 1 of the phrase).
+The readout: the panel's top line (tempo, bar of the phrase, the beat dots; dim while counting on), the compact HUD's
+"tempo" line (hudLines; on by default for new settings files: add "tempo" to an old one in the settings window), the
+Esc menu's Mixer > Tempo and Phrase (every key is there too).
+Settings ("Mixer Lab & HUD" tab): Tempo: Lowest BPM (tempoLow, 120), Beat Offset (ms) (tempoOffsetMs, 0), Phrase
+Accents in the Lab (phraseAccents, on), Auto-Cycle Every N Bars (autoBars, 0).
+The log (~/Library/Logs/Bog Couture.log): "tempo: locked at 165.0 BPM", "tempo: lost the beat (counting on ...)",
+"tempo: 157.8 -> 164.9 BPM", "drop 3, after 8.0 s (5.5 bars) without the bass", "phrase: bar 1 on the drop at 203.688 s,
+beat 512 (... the count was +3 beats off)", "phrase starts (bar 1) at 48.707 s", "phrase accent: fired on bar 1".
+
+What every preset gets (our libprojectM patch, projectm_bc_set_tempo; the same names in per-frame code and shaders):
+    bt_bpm      the tempo (174 until the first beat is found)    bt_lock   0 = no tempo yet, 0.25 = counting on
+    bt_phase    0..1 through the beat                                      through a breakdown, 0.5-1 = heard now
+    bt_beat     1..4, the beat in the bar                         bt_bar    1..16, the bar in the phrase
+    bt_barpos   0..4, beats into the bar                          bt_phrasepos  0..16, bars into the phrase
+    bt_beats    beats since the app started                       bt_bars   bars since bar 1 of the phrase
+    bt_beatpulse, bt_barpulse, bt_phrasepulse   1 on the one frame a beat, a bar, a phrase starts
+In the shaders they are #defines of three new uniforms (_bct, _bcu, _bcv: PresetShaderHeaderGlsl330.inc), like q1-q32,
+so no preset may use these names for its own variables (render.py's lint knows them). Other projectM builds do not have
+them: a preset that reads one only works in this app.
+In the Mixer Lab (mixer.py LAB_FRAME / TEMPO_FRAME, and THE BEAT CLOCK in its contract):
+  - Bar 1 of every phrase hits harder: the capped flash fires on it with half a drop's surge (q23), or joins a kick's
+    flash that lands within 0.08 s of it. To keep the channel free for it, kicks and snares do not take the capped
+    flash in the 0.55 s before bar 1 (they still punch). So it never adds a flash: on the rig (kells / trails / clean,
+    the test track's drop section, 55 s) 88 swings with the accents and 96 without, worst 2 a second both (the limit).
+    The log says "phrase accent: fired on bar 1" (or "joined the kick's flash").
+  - The last bar of the phrase builds: q25 (rush: what shakes and tears) rises over its beats 2-4.
+  - Only while the beat is heard (bt_lock above 0.4), and only with "Phrase Accents in the Lab" on (bcx11).
+  - A new fold, "bar flip" (mixer_parts/tempo.py): the picture mirrored on every other bar and on every beat of the
+    phrase's last bar, the right way round on bar 1. A mirror changes no brightness.
+  - Helpers for parts: mx_beat() (the beat count, stepping on over the first quarter of each beat; the kick count
+    with no tempo), mx_bar() (0..1 through the bar), mx_phrase() (0..1 through the phrase).
+How the pack's 95 presets could use it (not done: they are not rebuilt): their per-frame code could add bt_ terms, e.g.
+move their phrase engine (fx_frame's "newph", every 8 s on a capped flash) onto bt_phrasepulse or bt_barpulse, step
+their scenes (build_presets6.modes) on bar 1 instead of every N flashes, and take the TEMPO_FRAME accent; FRAME's
+isstrobe already has the (1 - btres) hold, which is 0 in every preset that does not set it.
+
+Auto-cycle and playlists on the beat clock:
+  - A named set: auto=8bars, auto=4bars, auto=bar, auto=phrase (= 16 bars), auto=2phrases (32). For example
+        Ceefax night: Ceefax + Closedown globes  auto=phrase
+    N bars pick on the phrase grid, counted from bar 1 of the phrase (which the drops and K set): 16 on bar 1 of every
+    phrase, 8 on bars 1 and 9, 4 on bars 1, 5, 9 and 13, 32 on bar 1 of every other phrase. Shift+C goes round to
+    them too; the settings tab's "Auto-Cycle Every N Bars" is the same for no named set.
+  - A playlist entry (or the playlist's own rule, on its name line): "8 bars", "1 bar", "4 phrases", "1 phrase",
+    "on the phrase" (= 1 phrase), with "or" like the others ("1 drop or 4 phrases"). They move on on the phrase grid
+    too: "N phrases" at the N-th bar 1 after the entry started (an entry that started on bar 1 plays N whole phrases;
+    one started by hand mid-phrase moves on at its N-th bar 1), "8 bars" at bar 1 or 9, a number that does not divide
+    16 (3 bars) at any bar. A time can wait for bar 1: "2 min on the phrase" moves on at the first bar 1 after 2 min.
+    An entry's auto= takes the same values as a set's (auto=4bars). Shift+M goes round 8 bars, 1, 2 and 4 phrases too.
+        Night show:  2 phrases
+            Ceefax night                  4 phrases
+            Night tape + Dark anything    3 min on the phrase    auto=8bars
+            84 Rewind                     1 drop or 4 phrases
+  - mixer.py reads them (python3 mixer.py --groups-json / --playlists-json: auto_bars, and rule bars / phrase).
+  - With no tempo found yet the clock still runs (at 174), so bar rules still move on.
+  - A source in another lab preset takes a preset load (0.1 s if used before), so that change lands that much after bar 1.
+
+Tests (28 Nov; app/tempo_test/run.sh, the tracker's own code offline, fed in 735-sample blocks like the app):
+  - Synthetic tunes with known beats (drum and bass, half-time, gabba; 160, 165, 172, 174, 174.5, 185, 200 BPM; each
+    starting mid-phrase, with two 16-bar breakdowns): tempo within 0.5 BPM every second from 5 s on; beats within
+    0.3-1.5 ms (median); after the first drop every beat's beat-in-bar and bar-in-phrase right (2,901 of 2,901).
+  - Real audio, against an offline reference (each 30 s of the whole recording at once, its own onsets, the tempo
+    whose bars repeat best), where the reference is clear:
+        DJ Taktix - The Way (the rig's track, 165 BPM)   within 1 BPM 100%, within 0.5 BPM 91%
+        Benji_Set.aiff (2 h 16 min, 150-168 BPM)          within 1 BPM 93%, within 2% 95%, no half / double / 3:2
+        culture-nite (1 h 39 min, about 167 BPM)          within 1 BPM 94%, within 2% 96%, no half / double / 3:2
+    The misses are mostly long blends and filtered sections where it counts on at the old tempo while the DJ moves it.
+    The counted beats sit on the onsets: averaged around every counted beat, the onsets peak 10 ms before it (the
+    reference's own 10 ms frames), 2.6-2.9 times their mean.
+  - The phrase on real sets: it re-anchors at every real breakdown's drop (68 in the 2 h set, 49 in the other), but
+    two drops in a row rarely agree on where bar 1 is (a fifth to two fifths of them on a bar boundary): the tunes
+    are mixed at other offsets, and a blend can slip the count by a beat. Inside one tune it holds. So K (bar 1 now)
+    is the key to keep handy; the next real drop moves it again.
+  - In the app on the rig: the tempo found in 6-8 s of the test track, auto=phrase picks landing on "bar 1/16, beat 1"
+    (the log line "auto: ... (bar 1/16, beat 1)"), every tempo key doing what it says, flash counts as above.
 
 OUR PATCH TO LIBPROJECTM (patches/libprojectm-bcx.patch)
   - bcx1..bcx16: sixteen values the app sets from outside (projectm_bc_set_external), which preset per-frame code
     can read. The Mixer Lab uses them to switch parts instantly and to fire the drop (bcx9 and bcx10 carry folds and
-    posts 25-48).
+    posts 25-48; bcx11 is 1 while "Phrase Accents in the Lab" is on).
   - projectm_bc_preload_textures: loads every texture at start (about 2 s of black; about 580 MB of graphics
     memory), so changing preset never stops to decode a picture file.
   - projectm_bc_set_output_fbo(handle, framebuffer): where projectM draws the finished frame (0, the window, unless
     set). The render size above uses it.
+  - projectm_bc_set_tempo(index, value): the beat clock, bt_bpm .. bt_phrasepulse (TEMPO, BEAT AND PHRASE above), per-frame
+    variables and shader defines (uniforms _bct, _bcu, _bcv) in every preset.
   - projectm_bc_get_q(handle, n): q1..q32 of the preset on screen, as its per-frame code left them on the last frame.
     During a soft transition it is the preset being faded in. It reads a copy projectM keeps in the preset, so it is
     safe at any time on the render thread, also during loads (0 if there is no preset). The playlists use q24.
