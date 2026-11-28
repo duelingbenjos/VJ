@@ -3,6 +3,7 @@
 #include "MixerLab.h"
 
 #include "AudioCapture.h"
+#include "ProjectMSDLApplication.h"
 #include "ProjectMWrapper.h"
 #include "SDLRenderingWindow.h"
 
@@ -2705,7 +2706,23 @@ std::string MixerLab::MoodText(bool full) const
     }
     if (r.breakdown) s += "  breakdown";
     int cm = _director.ChapterMood();
-    if (cm >= 0)
+    const bool drives = _config->getBool("moodDrives", false);
+    if (drives && _chapterApplied && _chapterMood >= 0 && !_chapterName.empty())
+    {
+        // the chapter on screen: "dark · Oxblood 1:20" (its mood, when the read is another: "dark 80% · chaotic: Oxblood 1:20")
+        double t = Now() - _chapterAppliedAt;
+        std::string name = (_chapterMood == (r.warm ? r.mood : -1) ? std::string() : std::string(MoodName(_chapterMood)) + ": ") + ChapterShortName();
+        if (r.warm && r.rising < 0 && _chapterMood == r.mood && !full) s = MoodName(r.mood);
+        snprintf(b, sizeof(b), " \xC2\xB7 %s %d:%02d", name.c_str(), static_cast<int>(t) / 60, static_cast<int>(t) % 60);
+        s += b;
+        if (_director.Pending()) s += std::string(" -> ") + MoodName(_director.PendingMood());
+        else if (full && _director.Candidate() >= 0)
+        {
+            snprintf(b, sizeof(b), " (%s for %.0f s)", MoodName(_director.Candidate()), Now() - _director.CandidateSince());
+            s += b;
+        }
+    }
+    else if (cm >= 0)
     {
         double t = Now() - _director.ChapterStart();
         snprintf(b, sizeof(b), "   chapter %s %d:%02d", MoodName(cm), static_cast<int>(t) / 60, static_cast<int>(t) % 60);
@@ -2718,8 +2735,9 @@ std::string MixerLab::MoodText(bool full) const
         }
     }
     if (_frozen) s += "   HELD";
-    if (!_config->getBool("moodDrives", false)) s += "   (log only)";
-    else if (full && !_chapterName.empty()) s += "   " + _chapterName;
+    if (!drives) s += "   (log only)";
+    else if (_plOn) s += "   (the playlist wins)";
+    else if (!_chapterApplied) s += _on ? "   (a chapter on the next bar)" : "   (chapters in the lab)";
     return s;
 }
 
@@ -2745,20 +2763,48 @@ void MixerLab::ReadMood()
         MoodLog(line);
     }
     const bool drives = _config->getBool("moodDrives", false);
+    if (!_drivesInit)
+    {
+        _drivesInit = true;
+        _drivesSeen = drives;
+        if (drives) MoodDrivesChanged(true, true, "the setting, at start");
+    }
+    else if (drives != _drivesSeen) MoodDrivesChanged(drives, false, "a setting changed");
     bool next = _chapterNext;
     _chapterNext = false;
+    // moodDrives is on and what is on screen is not its chapter (it was just turned on, or the last chapter came while
+    // a playlist was playing or outside the lab): a chapter for the mood now, on the next bar, as the next-chapter key
+    // does. The director's chapter (and the shortest-chapter time) starts again from it, so log-only time never counts.
+    if (drives && _wantChapter && !next && _mood.warm && _on && _ready && !_plOn && !_frozen)
+    {
+        next = true;
+        _catchUp = true;
+        _wantChapter = false;
+    }
     DirectorEvent ev = _director.Tick(Now(), _mood, _tempo, next);
     if (ev.kind == DirectorEvent::kSwitch)
     {
+        if (_catchUp)
+        {
+            ev.why = "mood drives chapters came on";
+            ev.byHand = false;
+            _catchUp = false;
+        }
         std::string line = std::string("CHAPTER ") + MoodName(ev.mood) + " (from " + MoodName(ev.from) + "): " + ev.why + "; landed on " + ev.landed;
         bool act = _on && _ready && (drives || ev.byHand) && !_plOn;
         if (act && _frozen)
         {
             _missedChapter = ev.mood;
+            _chapterApplied = false;
             line += "  [the look is held: it comes when it is let go]";
         }
         else if (act) ApplyChapter(ev.mood, ev.why, ev.byHand);
-        else line += !drives ? "  [log only]" : !_on ? "  [not in the lab]" : _plOn ? "  [the playlist is playing]" : "  [the lab is not ready]";
+        else
+        {
+            _chapterApplied = false;
+            if (drives) _wantChapter = true; // it comes when the playlist stops, or in the lab
+            line += !drives ? "  [log only]" : !_on ? "  [not in the lab: it comes in the lab]" : _plOn ? "  [the playlist is playing: it comes when it stops]" : "  [the lab is not ready]";
+        }
         if (!_chapterName.empty() && act && !_frozen) line += "  -> " + _chapterName;
         poco_information(_logger, "mood: " + line);
         MoodLog(line);
@@ -2875,8 +2921,104 @@ void MixerLab::ApplyChapter(int mood, const std::string& why, bool byHand)
         Pick(true, false, true); // the first pick keeps the source or the palette of the look going out
     }
     _calm = false;
+    _chapterApplied = true;
+    _chapterAppliedAt = Now();
+    _wantChapter = false;
     poco_information(_logger, "chapter: " + std::string(MoodName(mood)) + " -> " + _chapterName + " (from " + from + "; " + why + ")");
-    if (byHand) Toast("CHAPTER", std::string(MoodName(mood)) + "  \xC2\xB7 " + _chapterName.substr(_chapterName.find(' ') + 1));
+    if (byHand || _chapterToast) Toast("CHAPTER", std::string(MoodName(mood)) + ": " + ChapterShortName());
+    _chapterToast = false;
+}
+
+std::string MixerLab::ChapterShortName() const
+{
+    // "set Oxblood" -> "Oxblood", "group 2 Beasts" -> "2 Beasts"
+    if (_chapterName.rfind("set ", 0) == 0) return _chapterName.substr(4);
+    if (_chapterName.rfind("group ", 0) == 0) return _chapterName.substr(6);
+    return _chapterName;
+}
+
+void MixerLab::MoodDrivesChanged(bool on, bool start, const std::string& from)
+{
+    // moodDrives changed (the menu, the settings window, a test's "set", or the setting at start). On: a chapter for
+    // the mood now (ReadMood, on the next bar), with a toast; if a playlist is playing it wins, and the toast says so.
+    _drivesSeen = on;
+    if (on)
+    {
+        _wantChapter = true;
+        _chapterToast = true;
+        if (_plOn) Toast("MOOD", "a playlist is playing, it wins (" + KeyName("playlist") + " to stop it)");
+        else if (!_on && !start) Toast("MOOD", "chapters play in the Mixer Lab (" + KeyName("lab") + ")");
+        else if (!_mood.warm && !start) Toast("MOOD", "chapters on: the first when the mood is heard (about " +
+                                                     std::to_string(static_cast<int>(_config->getDouble("moodWindow", 40.0))) + " s of music)");
+        else if (!start) Toast("MOOD", std::string("chapters on: ") + BogCouture::MoodName(_mood.mood) + (_tempo.locked ? ", on the next bar" : ""));
+    }
+    else
+    {
+        _wantChapter = false;
+        _chapterToast = false;
+        if (!start) Toast("MOOD", "chapters off: the mood is only logged");
+    }
+    OpenMoodLog();
+    MoodLog(std::string("mood drives chapters: ") + (on ? "ON" : "off (log only)") + " (" + from + ")" +
+            (on && _plOn ? "; a playlist is playing: it wins, the chapter comes when it stops" : ""));
+    poco_information(_logger, std::string("mood: mood drives chapters ") + (on ? "ON" : "off") + " (" + from + ")");
+}
+
+bool MixerLab::SavedMoodDrives() const
+{
+    // what the settings file says (bogCouture.moodDrives), or the default (off) without one
+    std::string file = Poco::Util::Application::instance().config().getString("app.UserConfigurationFile", "");
+    std::ifstream f(file);
+    std::string line;
+    bool v = false;
+    while (std::getline(f, line))
+    {
+        size_t a = line.find_first_not_of(" \t");
+        if (a == std::string::npos || line.compare(a, 21, "bogCouture.moodDrives") != 0) continue;
+        size_t eq = line.find_first_of("=:", a + 21);
+        if (eq == std::string::npos || line.find_first_not_of(" \t", a + 21) != eq) continue;
+        std::string val = Lower(line.substr(eq + 1));
+        val.erase(0, val.find_first_not_of(" \t"));
+        v = val.rfind("true", 0) == 0 || val.rfind("1", 0) == 0 || val.rfind("yes", 0) == 0 || val.rfind("on", 0) == 0;
+    }
+    return v;
+}
+
+bool MixerLab::SaveMoodDrives(bool on)
+{
+    // writes only the line bogCouture.moodDrives in the settings file (the rest of it as it was), and the same into the
+    // settings window's copy, so its Save Settings keeps it
+    std::string file = Poco::Util::Application::instance().config().getString("app.UserConfigurationFile", "");
+    if (file.empty()) return false;
+    std::vector<std::string> lines;
+    {
+        std::ifstream f(file);
+        std::string line;
+        while (std::getline(f, line)) lines.push_back(line);
+    }
+    std::string want = std::string("bogCouture.moodDrives = ") + (on ? "true" : "false");
+    bool done = false;
+    for (auto& line : lines)
+    {
+        size_t a = line.find_first_not_of(" \t");
+        if (a == std::string::npos || line.compare(a, 21, "bogCouture.moodDrives") != 0) continue;
+        size_t eq = line.find_first_of("=:", a + 21);
+        if (eq == std::string::npos || line.find_first_not_of(" \t", a + 21) != eq) continue;
+        line = want;
+        done = true;
+    }
+    if (!done) lines.push_back(want);
+    std::string tmp = file + ".tmp";
+    {
+        std::ofstream o(tmp);
+        if (!o) return false;
+        for (auto& line : lines) o << line << "\n";
+        if (!o) return false;
+    }
+    if (rename(tmp.c_str(), file.c_str()) != 0) return false;
+    ProjectMSDLApplication::instance().UserConfiguration()->setBool("bogCouture.moodDrives", on);
+    poco_information(_logger, "settings: " + want + " saved in " + file);
+    return true;
 }
 
 void MixerLab::ApplyCalm(bool on)
@@ -3491,15 +3633,25 @@ void MixerLab::PlAdvance(int dir, const std::string& why)
 
 void MixerLab::PlStop(const std::string& why)
 {
+    const bool wasOn = _plOn;
     _plOn = false;
     if (_plLockedByUs && !_on)
     {
         projectm_set_preset_locked(_projectM, Poco::Util::Application::instance().config().getBool("projectM.presetLocked", false));
     }
     _plLockedByUs = false;
+    // nothing of the playlist is left to block the chapters: with moodDrives on, the playlist's look was not a chapter,
+    // so one for the mood comes on the next bar (in the lab)
+    const bool drives = _config->getBool("moodDrives", false) && wasOn;
+    if (drives)
+    {
+        _chapterApplied = false;
+        _wantChapter = true;
+        _chapterToast = true;
+    }
     if (!why.empty())
     {
-        Toast("PLAYLIST", why == "off" ? "off   (what is on screen stays)" : "stopped: " + why);
+        Toast("PLAYLIST", why == "off" ? (drives ? "off   (the mood's chapter comes next)" : "off   (what is on screen stays)") : "stopped: " + why);
         poco_information(_logger, "playlist: " + why);
     }
 }
@@ -4210,6 +4362,7 @@ void MixerLab::PollControl()
         }
         else if (cmd == "action") DoAction(a, false);
         else if (cmd == "set") _config->setString(a, b); // a setting for this run (bogCouture.<a>), e.g. set moodDrives true
+        else if (cmd == "savemood") SaveMoodDrives(a == "true"); // as the menu's Save as Default (writes the settings file)
         else if (cmd == "help" || cmd == "settings" || cmd == "menu")
         {
             auto& gui = Poco::Util::Application::instance().getSubsystem<ProjectMGUI>();
@@ -4591,6 +4744,8 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
         float used = ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x + size;
         float room = panelW - pad - hw - size * 1.5f - tw - size * 1.5f - used;
         std::string moodText = "mood " + MoodText(false);
+        if (ImGui::CalcTextSize(moodText.c_str()).x > room && _chapterApplied && _config->getBool("moodDrives", false) && !_chapterName.empty())
+            moodText = std::string("mood ") + BogCouture::MoodName(_mood.warm ? _mood.mood : -1) + " \xC2\xB7 " + ChapterShortName(); // without the clock
         if (ImGui::CalcTextSize(moodText.c_str()).x > room) moodText = std::string("mood ") + BogCouture::MoodName(_mood.warm ? _mood.mood : -1);
         float mw = ImGui::CalcTextSize(moodText.c_str()).x;
         if (mw <= room)
@@ -4837,11 +4992,20 @@ void MixerLab::DrawMenu()
     if (ImGui::BeginMenu("Mood and Chapters"))
     {
         ImGui::MenuItem(MoodText(true).c_str(), "", false, false);
+        // the toggle is for this run; "Save as Default" writes it in the settings file, so it is on (or off) from launch
         bool drives = _config->getBool("moodDrives", false);
-        if (ImGui::MenuItem("Mood Drives Chapters (this run)", "", drives))
+        bool saved = SavedMoodDrives();
+        if (ImGui::MenuItem("Mood Drives Chapters", drives == saved ? (saved ? "on (saved)" : "off (saved)") : "this run only", drives))
         {
             _config->setBool("moodDrives", !drives);
-            MoodLog(std::string("mood drives chapters: ") + (!drives ? "ON" : "off (log only)") + " (from the menu)");
+            ProjectMSDLApplication::instance().UserConfiguration()->setBool("bogCouture.moodDrives", !drives); // the settings window agrees
+            MoodDrivesChanged(!drives, false, "from the menu, this run");
+        }
+        if (ImGui::MenuItem(drives ? "  Save as Default: On at Launch" : "  Save as Default: Off at Launch", "", false, drives != saved))
+        {
+            bool ok = SaveMoodDrives(drives);
+            Toast("MOOD", ok ? std::string("saved: chapters ") + (drives ? "on" : "off") + " from launch" : "could not save the settings file");
+            MoodLog(std::string("mood drives chapters: ") + (drives ? "on" : "off") + " saved as the default" + (ok ? "" : " (FAILED)"));
         }
         if (ImGui::MenuItem("Next Chapter Now", KeyName("chapter_next").c_str(), false, _on)) DoAction("chapter_next", false);
         if (ImGui::MenuItem("Hold the Look", KeyName("look_hold").c_str(), _frozen)) DoAction("look_hold", false);

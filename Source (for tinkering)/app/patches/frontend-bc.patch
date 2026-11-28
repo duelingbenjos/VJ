@@ -764,7 +764,7 @@ index fa3844d..32cb677 100644
 +            BooleanSetting("bogCouture.phraseAccents", true);
 +
 +            ImGui::TableNextRow();
-+            LabelWithTooltip("Mood Drives Chapters", "The app hears the music's mood over the last 40 s or so (dark, bright, sparse, chaotic, driving),\nDJ changeovers and breakdowns. On: in the Mixer Lab a new mood that holds starts a new chapter, a set\nor group tagged with that mood (mood= in mixer_sets.txt / mixer_groups.txt), on bar 1 when the\nphrase grid can be trusted (else on a bar or a beat); a breakdown holds a calm look.\nOff (the default): it only shows what it hears in the HUD and writes it to the mood log\n(~/Library/Logs, next to the app's log), to compare with your ears.");
++            LabelWithTooltip("Mood Drives Chapters", "The app hears the music's mood over the last 40 s or so (dark, bright, sparse, chaotic, driving),\nDJ changeovers and breakdowns. On: in the Mixer Lab a new mood that holds starts a new chapter, a set\nor group tagged with that mood (mood= in mixer_sets.txt / mixer_groups.txt), on bar 1 when the\nphrase grid can be trusted (else on a bar or a beat); a breakdown holds a calm look.\nOff (the default): it only shows what it hears in the HUD and writes it to the mood log\n(~/Library/Logs, next to the app's log), to compare with your ears.\nTurned on (here, at start, or in the Esc menu: Mixer > Mood and Chapters), a chapter for the mood comes\non the next bar. A playlist that is playing wins; the chapter comes when it stops. Save Settings here,\nor Save as Default in that menu, makes it on from launch.");
 +            BooleanSetting("bogCouture.moodDrives", false);
 +
 +            ImGui::TableNextRow();

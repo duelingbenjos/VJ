@@ -175,6 +175,8 @@ bogCouture.phraseAccents = true
 # mixer_sets.txt / mixer_groups.txt), at least chapterMinMinutes apart unless a changeover (a new chapter of the same
 # mood after chapterMaxMinutes; 0 = never), landing on bar 1 when the phrase grid can be trusted. false (the default):
 # it only shows its read in the HUD and writes it to the mood log (next to the app's log, in ~/Library/Logs).
+# Turned on (here, at start, or in the Esc menu: Mixer > Mood and Chapters, then Save as Default to keep it), the
+# first chapter comes on the next bar once the mood is heard; a playlist that is playing wins until it stops.
 bogCouture.moodDrives = false
 bogCouture.moodWindow = 40
 bogCouture.moodHoldSeconds = 40

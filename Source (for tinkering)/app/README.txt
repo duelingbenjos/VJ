@@ -399,9 +399,20 @@ CHAPTERS ("Mood Drives Chapters", moodDrives: OFF by default, see LOG ONLY FIRST
     auto-cycle waits; on the drop, a new pick from the chapter.
   - The first pick of a new chapter keeps one thing of the look going out: its source if the new set allows it, else
     its palette (a bridge).
-  - The playlist wins: while it plays, chapters are only logged. So does the hold key (\): a chapter that comes
-    while the look is held plays when it is let go.
-  - Not in the lab (a pack preset on screen): logged only.
+  - Turning it on (the Esc menu, the settings window, or moodDrives = true in the settings file at launch) plays a
+    chapter for the mood straight away, on the next bar as Shift+\ does, with a toast: "CHAPTER dark: Oxblood". At
+    launch that is as soon as the mood is heard (one window, 40 s of music). The shortest-chapter time counts from
+    that chapter: time spent log only never counts (28 Nov: Benji turned it on 23 s after a log-only first chapter,
+    and the 4.5 min from that one kept the owls on screen for good).
+  - The playlist wins: while it plays, chapters are only logged. Turning chapters on while one plays says so ("MOOD
+    a playlist is playing, it wins (/ to stop it)"); when it stops (/, or its end), a chapter for the mood comes on the
+    next bar ("PLAYLIST off (the mood's chapter comes next)"), so a stopped playlist leaves nothing on screen that
+    blocks chapters. With chapters off, stopping a playlist leaves what is on screen, as before.
+  - The hold key (\): a chapter that comes while the look is held plays when it is let go.
+  - Not in the lab (a pack preset on screen): logged only; the chapter comes when you go back into the lab (Tab).
+  - The HUD's mood line names the chapter on screen and how long it has played: "mood dark · Oxblood 1:20" (with the
+    read's own mood first when it is another: "mood chaotic 72% · driving: Catwalk at Closing 0:13"). Before one is on
+    screen it says why: "(log only)", "(the playlist wins)", "(chapters in the lab)".
 THE TAG: mood= on a group (mixer_groups.txt) or a named set (mixer_sets.txt), anywhere on its line, the moods it suits
 with commas between them (also heavy = dark, harsh = bright, breakdown or calm = sparse, breakcore = chaotic,
 steady = driving):
@@ -418,7 +429,11 @@ One "session" line each start (the settings), a "read" line every 10 s (the mood
 level, bass and top, kicks / snares / hats a second, noise, tempo and how much of the window it held, irregularity,
 the chapter), and a line for each changeover, breakdown, calm stretch and chapter (with "[log only]" when it only
 would have switched, and where it would have landed). Kept across starts; past 5 MB the old one becomes .1.
-The Esc menu's Mixer > Mood and Chapters has the read, every key, and "Mood Drives Chapters (this run)".
+The Esc menu's Mixer > Mood and Chapters has the read, every key, and "Mood Drives Chapters". Its right-hand side
+says whether what it shows is saved ("on (saved)", "off (saved)") or for this run only ("this run only"); "Save as
+Default: On at Launch" (or Off) under it writes that one line, bogCouture.moodDrives, into the settings file
+(~/Library/Application Support/Bog Couture/Bog Couture.properties) and leaves the rest of the file as it is. The
+settings window's own Save Settings keeps it too. The default stays off.
 Settings ("Mixer Lab & HUD" tab): Mood Drives Chapters (moodDrives, off), Mood Window (s) (moodWindow, 40), A New Mood
 Holds (s) (moodHoldSeconds, 40), Shortest Chapter (min) (chapterMinMinutes, 4.5), Longest Chapter (min)
 (chapterMaxMinutes, 10), No Repeats Tonight (noRepeat, on), A Source Rests (min) (noRepeatMinutes, 20), Intensity
@@ -499,6 +514,17 @@ On the rig (the app, the test track through BlackHole, BOG_CONTROL, groups and s
     turbine, rewind, shockwave + glitch, FF bars, HUD, camcorder: 1. Limit 2.
   - The panel's top line shows the mood before the tempo (only the mood's name when the line is short of room); the
     compact HUD's MOOD line sits under TEMPO.
+  - Turning it on (28 Nov, after Benji's 14:33 test). Benji's case: the lab, the Warm-up playlist on then off (Beasts
+    at night stayed), the first chapter logged "[log only]" at 0:42 of music, moodDrives on 19 s later: "CHAPTER
+    driving: mood drives chapters came on" at once (no beat yet, so at once rather than on a bar), "set Catwalk at
+    Closing", toast "CHAPTER driving: Catwalk at Closing"; the compact HUD read "MOOD chaotic 72% · driving: Catwalk
+    at Closing 0:13". Then the playlist on, chapters off and on again: toast "MOOD a playlist is playing, it wins (/ to
+    stop it)", nothing changed; / stopped it and "set Bag Storm" (chaotic) came 1.2 s later on bar 1 of the phrase.
+    Flashes over the 96 s: worst 2 a second (the limit).
+  - moodDrives = true in the settings file at launch (its own settings folder; moodWindow 20 to be quick): the lab came
+    up, and the first chapter ("set Fireworks on the Nore", bright) landed on a bar 0.9 s after the mood was first
+    heard, 20 s into the music, with its toast. Save as Default (BOG_CONTROL savemood) rewrote only that line of the
+    file. Flashes: worst 0.
 
 PLAYLIST TESTS (27 Nov, the test track through BlackHole, the app driven by BOG_CONTROL)
   - Drops: whole track on one lab set, nothing loading: drops at 0:00.5 (the music starting), 0:12.4, 1:04.4,
@@ -528,6 +554,8 @@ then any tool, e.g. mactest/compilecheck.sh build_presets6.py (mactest/README.tx
 the keyboard focus and keep their own settings (BOG_SETTINGS_DIR=~/Library/Caches/BogCoutureTestOwn/settings).
 Testing the lab without taking the keyboard from whoever is at the Mac: start the app with BOG_CONTROL=<a file> and
 append lines to that file: "key W", "key 1 shift", "keyup H", "action random", "mouse 300 140", "click 300 140"
-(points, inside the window). The app does them as if pressed or clicked. Nothing reads the file without BOG_CONTROL.
+(points, inside the window), "set moodDrives true" (a setting for this run), "savemood true" (the menu's Save as
+Default: writes bogCouture.moodDrives into the settings file, so only with BOG_SETTINGS_DIR). The app does them as if
+pressed or clicked. Nothing reads the file without BOG_CONTROL.
 SDL_MAC_BACKGROUND_APP=1 starts it without taking the keyboard focus. BOG_GROUPS_FILE, BOG_SETS_FILE and
 BOG_PLAYLISTS_FILE point the app (and the mixer.py it runs) at test copies of those files.

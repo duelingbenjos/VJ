@@ -284,6 +284,10 @@ private:
     void MoodLog(const std::string& line);
     std::string MoodText(bool full) const;
     void OpenMoodLog();
+    void MoodDrivesChanged(bool on, bool atStart, const std::string& from);
+    std::string ChapterShortName() const;
+    bool SavedMoodDrives() const;
+    bool SaveMoodDrives(bool on);
 
     // drops and playlists
     void ReadDrops();
@@ -487,6 +491,13 @@ private:
     bool _calm{false};           //!< a breakdown's calm look is on (moodDrives)
     std::string _chapterName;    //!< the set or group the chapter is playing
     int _chapterMood{-1};
+    bool _chapterApplied{false}; //!< the director's chapter is the one on screen (not log only, the playlist, outside the lab)
+    double _chapterAppliedAt{0}; //!< when it was put on screen (the HUD's chapter clock)
+    bool _drivesInit{false};     //!< moodDrives read once (at start)
+    bool _drivesSeen{false};     //!< moodDrives as last seen: a change to on asks for a chapter at once
+    bool _wantChapter{false};    //!< moodDrives is on and no chapter is on screen: one as soon as nothing blocks it
+    bool _chapterToast{false};   //!< the next chapter put on screen gets a toast (the first after moodDrives came on)
+    bool _catchUp{false};        //!< the director's next switch is the one _wantChapter asked for
     double _moodWindowSeen{-1};
     std::ofstream _moodLog;
     std::string _moodLogPath;
