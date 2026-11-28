@@ -1150,6 +1150,12 @@ def lab_all(d):
 # so many bars on the phrase grid (Bog Couture.app's beat clock; landing on bar 1 of the phrase):
 #     Beasts at night: Beasts + Night tape  auto=8        (auto=off, auto=drop, auto=2drops, auto=8bars, auto=phrase,
 #                                                          auto=2phrases)
+# Either may carry a MOOD tag, for Bog Couture.app's mood chapters (its README: MOOD AND CHAPTERS): the moods of music
+# it suits, from dark, bright, sparse, chaotic, driving (also heavy = dark, harsh = bright, breakdown or calm = sparse,
+# breakcore = chaotic, steady = driving), with commas between them:
+#     Ogham CRT: source=ogham,pistons motion=none look=crt mood=dark,driving
+#     Ceefax night: Ceefax + Closedown globes  auto=phrase  mood=sparse
+# A set without one takes its groups' moods. Anywhere on the line; the app only reads it.
 # The app and --group-presets both use these functions (the app through --groups-json).
 # BOG_GROUPS_FILE, BOG_SETS_FILE and BOG_PLAYLISTS_FILE point at other files (the app's tests use them).
 GROUPS_FILE = os.environ.get("BOG_GROUPS_FILE") or os.path.join(HERE, "mixer_groups.txt")
@@ -1158,6 +1164,23 @@ GROUP_SLOTS = {"source": "sources", "sources": "sources", "motion": "motions", "
                "looks": "looks", "folds": "geoms", "fold": "geoms", "geoms": "geoms", "geom": "geoms", "posts": "posts",
                "post": "posts", "palette": "palettes", "palettes": "palettes"}
 PICK_ONE = ("sources", "motions", "looks", "palettes")
+MOODS = ("dark", "bright", "sparse", "chaotic", "driving")
+MOOD_ALIASES = dict(heavy="dark", harsh="bright", breakdown="sparse", calm="sparse", breakcore="chaotic", chaos="chaotic",
+                    steady="driving")
+
+
+def parse_moods(value, problems, where):
+    """'dark, driving' -> ['dark', 'driving'] (aliases folded in, unknown words reported)."""
+    out = []
+    for w in (x.strip().lower() for x in value.split(",")):
+        if not w:
+            continue
+        m = MOOD_ALIASES.get(w, w)
+        if m not in MOODS:
+            problems.append("%s: no mood called %r (dark, bright, sparse, chaotic, driving)" % (where, w))
+        elif m not in out:
+            out.append(m)
+    return out
 TOGGLES = ("geoms", "posts")
 
 
@@ -1215,16 +1238,19 @@ def parse_groups(text):
         if name.lower() in seen:
             problems.append("%s: there is already a group of that name" % where)
         seen.add(name.lower())
-        slots = {}
+        slots, moods = {}, []
         if rest.strip() and not _slot_spans(rest):
             problems.append("%s: expected slot=parts" % where)
         for k, v in _slot_spans(rest):
+            if k.lower() in ("mood", "moods"):
+                moods = parse_moods(v, problems, where)
+                continue
             slot = GROUP_SLOTS.get(k.lower())
             if not slot:
                 problems.append("%s: unknown slot %r (source, motion, look, palette, folds, posts)" % (where, k))
                 continue
             slots[slot] = _resolve(slot, v, problems, where)
-        groups.append(dict(name=name, line=ln, text=line.rstrip("\r"), slots=slots))
+        groups.append(dict(name=name, line=ln, text=line.rstrip("\r"), slots=slots, moods=moods))
     return groups, problems
 
 
@@ -1265,6 +1291,11 @@ def parse_sets(text, groups):
             continue
         name, rest = (x.strip() for x in body.split(":", 1))
         auto = auto_drops = auto_bars = None
+        moods, own_moods = [], False
+        mm = re.search(r"\bmoods?\s*=\s*([A-Za-z, ]*?)\s*(?=\bauto\s*=|$)", rest)
+        if mm:
+            moods, own_moods = parse_moods(mm.group(1), problems, "set %r (line %d)" % (name, ln)), True
+            rest = (rest[:mm.start()] + " " + rest[mm.end():]).rstrip()
         m = re.search(r"\bauto\s*=\s*(\S+)\s*$", rest)
         if m:
             a = parse_auto(m.group(1))
@@ -1280,8 +1311,11 @@ def parse_sets(text, groups):
             (names if g.lower() in byname else missing).append(byname.get(g.lower(), g))
         for g in missing:
             problems.append("set %r (line %d): no group called %r" % (name, ln, g))
+        if not own_moods:                       # a set without its own mood= takes its groups'
+            gm = {g["name"]: g.get("moods", []) for g in groups}
+            moods = [m for m in MOODS if any(m in gm.get(g, []) for g in names)]
         sets.append(dict(name=name, line=ln, text=line.rstrip("\r"), groups=names, missing=missing, auto=auto,
-                         auto_drops=auto_drops, auto_bars=auto_bars))
+                         auto_drops=auto_drops, auto_bars=auto_bars, moods=moods, own_moods=own_moods))
     return sets, problems
 
 
