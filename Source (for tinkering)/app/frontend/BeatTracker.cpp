@@ -659,6 +659,11 @@ void BeatTracker::Anchor(double audioTime, const char* why, bool onTheBeat)
     snprintf(s, sizeof(s), "phrase: bar 1 on the %s at %.3f s, beat %ld (%+.2f off the clock's beat; the count was %s%ld beats off)", why,
              audioTime, k, b - k, shift > 0 ? "+" : "", shift);
     Log(s);
+    if (_anchorSet)
+    {
+        _agree.push_back(shift == 0 ? 2 : Mod(shift, 4) == 0 ? 1 : 0);
+        if (_agree.size() > 6) _agree.pop_front();
+    }
     if (!_anchorSet || shift != 0)
     {
         _anchor = k;
@@ -712,6 +717,11 @@ TempoState BeatTracker::Read(double now)
     st.offsetMs = _lookahead * 1000.0;
     st.octave = _octave;
     st.taps = static_cast<int>(_taps.size());
+    int on1 = 0, onBar = 0;
+    for (int a : _agree) on1 += a == 2, onBar += a >= 1;
+    st.anchorsJudged = static_cast<int>(_agree.size());
+    st.phraseTrust = _agree.empty() ? 0.0 : static_cast<double>(on1) / _agree.size();
+    st.barTrust = _agree.empty() ? 0.0 : static_cast<double>(onBar) / _agree.size();
     return st;
 }
 

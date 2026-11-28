@@ -49,6 +49,11 @@ struct TempoState
     double offsetMs{0};         //!< the performer's nudge (+ = the beats show earlier)
     int octave{0};              //!< halve / double: -1, 0, +1
     int taps{0};                //!< taps in the tap run going on (0: none)
+    // how far the phrase grid can be trusted: of the last few drops (and music starts) after the first, the share that
+    // landed where the count already had bar 1 of the phrase (phraseTrust), or at least a bar line (barTrust)
+    double phraseTrust{0};
+    double barTrust{0};
+    int anchorsJudged{0};       //!< how many drops that is (0..6)
 };
 
 class BeatTracker
@@ -142,6 +147,7 @@ private:
     int _farCount{0};
     long _anchor{0};                      // the beat index of a phrase start (bar 1 beat 1)
     bool _anchorSet{false};
+    std::deque<int> _agree;               // the last drops: 2 = on bar 1 of the phrase, 1 = on a bar line, 0 = neither
     double _pendingAnchor{-1};            // a drop heard before the tempo was: its audio time
     std::string _pendingWhy;
 
