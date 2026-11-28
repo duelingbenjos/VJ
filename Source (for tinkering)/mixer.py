@@ -105,6 +105,20 @@ THE Q-VARIABLES. FRAME (build_presets.py) sets these every frame; they are the o
     q29  tops: how present the highs are (1 with hats going, towards 0 when the tune is filtered down)
     q30  capped flashes since the last drop (0 from the drop to the next flash; 100 and up before the first drop)
     (the envelopes are per frame at 60 fps; FRAME scales them to the real frame rate)
+THE BEAT CLOCK. Bog Couture.app hears the tempo itself (app/frontend/BeatTracker.cpp) and hands every preset the same
+count, so it carries on across preset and lab changes. Parts may read these (shader defines from our libprojectM patch;
+per-frame code has the same names). Bars are 4 beats, phrases 16 bars; bar 1 of the phrase is put on each drop the app
+hears (and on the K key):
+    bt_bpm       the tempo (174 before the first beat is found)     bt_lock  0 no tempo yet, 0.25 counting on through a
+    bt_phase     0..1 through the beat                                       breakdown, 0.5-1 the beat heard now
+    bt_beat      1..4, the beat in the bar                          bt_bar   1..16, the bar in the phrase
+    bt_barpos    0..4, beats into the bar                           bt_phrasepos  0..16, bars into the phrase
+    bt_beats     beats counted since the app started                bt_bars  bars since bar 1 of the phrase (16 = a phrase)
+    bt_beatpulse, bt_barpulse, bt_phrasepulse    1 on the one frame a beat, a bar, a phrase starts
+The helpers mx_beat, mx_bar and mx_phrase (below) ease them. Outside Bog Couture.app these names do not exist: a part
+that reads one only works in our app (the pack's own presets do not use them). The beat clock never changes the
+brightness by itself: a part that flashes on it must go through the capped channel like everything else (LAB_FRAME's
+bar-1 accent does).
 q13-q18, q31 and q32 are not for parts (mixer.py refuses a part that reads one). In the Mix presets build() uses q14
 (the scene), q15 (the scene before) and q16 (the eased mix between them: build_presets6.modes). In the lab they carry
 the app's choices (LAB_FRAME): q31 = bcx2 the source, q32 = bcx3 the motion, q13 = bcx4 the look, q17 = bcx5 folds
@@ -201,6 +215,21 @@ NEEDS = {
 float mx_snares()
 {
     return q20 - q19;
+}
+""",
+    # the beat clock (Bog Couture.app's bt_* values; see THE BEAT CLOCK above). With no tempo yet they fall back on the
+    # kicks (mx_beat) or stay still.
+    "mx_beat": """float mx_beat()
+{
+    return bt_lock > 0.0 ? floor(bt_beats) + smoothstep(0.0, 0.25, frac(bt_beats)) : q2 - q1;
+}
+float mx_bar()
+{
+    return bt_barpos * 0.25;
+}
+float mx_phrase()
+{
+    return bt_phrasepos * 0.0625;
 }
 """,
     "mx_dropwin": """float mx_dropwin(float n)
@@ -816,6 +845,22 @@ def main(only=None):
 # when a slot changes, so changes are instant and the motion's trails carry over. bcx1 is 1 while the lab is on.
 # (A shader's q-variables are 32-bit floats: 24 bits each is all they hold exactly.)
 LAB_FRAME = ["q31=bcx2; q32=bcx3; q13=bcx4; q17=bcx5; q18=bcx6; q14=bcx9; q15=bcx10; q16=bcx8; dpend=max(dpend,above(bcx7,0.5));"]
+# The phrase in the lab (Bog Couture.app's beat clock, bt_*; bcx11 = 1 while the "Phrase Accents in the Lab" setting is
+# on, and only while the beat is heard, bt_lock above 0.4):
+#   bar 1 of each phrase hits harder: the capped flash fires on it with half a drop's surge (q23 = 0.45) - or, if a
+#   kick took the flash within 0.08 s of it, the surge joins that one. One flash either way, inside the flash rule; q24
+#   (the drop count) is not touched. To keep the channel free for it, btres holds kicks and snares off the capped
+#   flash for the 0.55 s before bar 1 (FRAME's isstrobe in build_presets.py multiplies by 1 - btres; nothing else sets
+#   it, so the pack's presets are unchanged). The kicks still punch, at the 55% of a kick inside the window.
+#   the last bar of the phrase builds: q25 (rush, what shakes and tears) rises over its beats 2-4 to 0.8 (the parts
+#   read q25 for movement only, never brightness).
+TEMPO_INIT = ["btpend=-100; btdone=-99;"]
+TEMPO_FRAME = [
+    "btacc=above(bcx11,0.5)*above(bt_lock,0.4); btpend=if(bt_phrasepulse*btacc,time,btpend); btwin=below(time-btpend,0.15)*below(btdone,btpend);",
+    "btfire=btwin*above(time-laststrobe,0.5); btjoin=btwin*below(time-laststrobe,0.08)*(1-btfire);",
+    "laststrobe=if(btfire,time,laststrobe); strobe=max(strobe,btfire); scount=scount+btfire; drop=max(drop,0.45*min(1,btfire+btjoin)); btdone=if(btfire+btjoin,btpend,btdone);",
+    "btfill=btacc*equal(bt_bar,16)*min(1,max(0,(bt_barpos-1)/3)); q9=strobe; q10=scount; q23=drop; q30=scount-sdrop; q25=max(q25,0.8*btfill);",
+    "btres=btacc*equal(bt_bar,16)*above(bt_barpos,4-0.55*bt_bpm/60);"]
 LAB_HIGH = {"q17": "q14", "q18": "q15"}
 LAB_MAX_TOGGLES = 48
 
@@ -996,7 +1041,7 @@ def lab_plan():
         if len(table) > LAB_MAX_TOGGLES:
             raise SystemExit("%d %s: the lab can switch at most %d" % (len(table), slot, LAB_MAX_TOGGLES))
     base_w, base_c = (samplers(x) for x in _shaders(_text("base", "shader_body\n{\n    float3 col = float3(0.0, 0.0, 0.0);\n    ret = col;\n}\n",
-                                                             "shader_body\n{\n    float3 col = float3(0.0, 0.0, 0.0);\n    ret = col;\n}\n", frame=LAB_FRAME)))
+                                                             "shader_body\n{\n    float3 col = float3(0.0, 0.0, 0.0);\n    ret = col;\n}\n", frame=LAB_FRAME + TEMPO_FRAME, init=TEMPO_INIT)))
     mbanks = _banks([(MOTIONS, m) for m in MOTIONS], SAMPLER_BUDGET - units(base_w) + 1, "motion")
     cbanks = _banks([(GEOMS, g) for g in GEOMS] + [(LOOKS, l) for l in LOOKS] + [(POSTS, p) for p in POSTS],
                     SAMPLER_BUDGET - units(base_c) + 1, "comp part")
@@ -1027,7 +1072,7 @@ def lab_presets():
     for k, e in enumerate(lab_plan(), 1):
         w, c = build_lab(S=e["sources"], M=e["motions"], G=e["geoms"], L=e["looks"], P=e["posts"])
         name = "Mixer Lab %02d" % k
-        milk = _text(name, w, c, frame=LAB_FRAME)
+        milk = _text(name, w, c, frame=LAB_FRAME + TEMPO_FRAME, init=TEMPO_INIT)
         e["warp_units"], e["comp_units"] = check_budget(milk, name + " (" + ", ".join(e["sources"]) + ")")
         e["file"] = "lab_%02d.milk" % k
         e["bytes"] = len(milk)
@@ -1101,8 +1146,10 @@ def lab_all(d):
 # off, +name is always on, an unlisted one is always off, "folds=" is all off). A slot left out is filled from the
 # other active groups (see pick()). * is every part, glob patterns match part names (gabba*), !name or !glob leaves
 # parts out. Patterns are matched against the parts there are now, so new parts join a wildcard by themselves.
-# A NAMED SET is a name and the groups active together, with its own auto-cycle: seconds, off, or on the drop:
-#     Beasts at night: Beasts + Night tape  auto=8        (auto=off, auto=drop, auto=2drops)
+# A NAMED SET is a name and the groups active together, with its own auto-cycle: seconds, off, on the drop, or every
+# so many bars on the phrase grid (Bog Couture.app's beat clock; landing on bar 1 of the phrase):
+#     Beasts at night: Beasts + Night tape  auto=8        (auto=off, auto=drop, auto=2drops, auto=8bars, auto=phrase,
+#                                                          auto=2phrases)
 # The app and --group-presets both use these functions (the app through --groups-json).
 # BOG_GROUPS_FILE, BOG_SETS_FILE and BOG_PLAYLISTS_FILE point at other files (the app's tests use them).
 GROUPS_FILE = os.environ.get("BOG_GROUPS_FILE") or os.path.join(HERE, "mixer_groups.txt")
@@ -1182,23 +1229,31 @@ def parse_groups(text):
 
 
 def parse_auto(v):
-    """An auto= value: (seconds, drops), or None if it is not one. off -> (0, None); 8 or 8s -> (8.0, None);
-    drop -> (None, 1); 2drops -> (None, 2)."""
+    """An auto= value: (seconds, drops, bars), or None if it is not one. off -> (0, None, None); 8 or 8s -> (8.0, None,
+    None); drop -> (None, 1, None); 2drops -> (None, 2, None); 8bars -> (None, None, 8); bar -> 1 bar; phrase ->
+    (None, None, 16); 2phrases -> 32 bars. Bars are counted on the phrase grid (see the app's README: 16 = bar 1 of
+    every phrase, 8 = bars 1 and 9)."""
     v = v.strip().lower().replace(" ", "")
     if v in ("off", "0", "no", "none"):
-        return 0.0, None
+        return 0.0, None, None
     m = re.match(r"^(\d+(?:\.\d+)?)(?:s|sec|secs|seconds?)?$", v)
     if m and float(m.group(1)) > 0:
-        return float(m.group(1)), None
+        return float(m.group(1)), None, None
     m = re.match(r"^(\d*)drops?$", v)
     if m and (not m.group(1) or int(m.group(1)) > 0):
-        return None, int(m.group(1) or 1)
+        return None, int(m.group(1) or 1), None
+    m = re.match(r"^(\d*)bars?$", v)
+    if m and (not m.group(1) or int(m.group(1)) > 0):
+        return None, None, int(m.group(1) or 1)
+    m = re.match(r"^(\d*)phrases?$", v)
+    if m and (not m.group(1) or int(m.group(1)) > 0):
+        return None, None, 16 * int(m.group(1) or 1)
     return None
 
 
 def parse_sets(text, groups):
     """The named sets in a mixer_sets.txt text: name, the groups (by name, + between them) and
-    auto=<seconds>/off/drop/<n>drops."""
+    auto=<seconds>/off/drop/<n>drops/<n>bars/phrase/<n>phrases."""
     sets, problems = [], []
     byname = {g["name"].lower(): g["name"] for g in groups}
     for ln, line in enumerate(text.split("\n"), 1):
@@ -1209,14 +1264,14 @@ def parse_sets(text, groups):
             problems.append("mixer_sets.txt line %d: no ':' after the set's name" % ln)
             continue
         name, rest = (x.strip() for x in body.split(":", 1))
-        auto = auto_drops = None
+        auto = auto_drops = auto_bars = None
         m = re.search(r"\bauto\s*=\s*(\S+)\s*$", rest)
         if m:
             a = parse_auto(m.group(1))
             if a is None:
-                problems.append("set %r (line %d): auto= wants seconds, off, drop or 2drops" % (name, ln))
+                problems.append("set %r (line %d): auto= wants seconds, off, drop, 2drops, 8bars or phrase" % (name, ln))
             else:
-                auto, auto_drops = a
+                auto, auto_drops, auto_bars = a
             rest = rest[:m.start()]
         names, missing = [], []
         for g in (x.strip() for x in rest.split("+")):
@@ -1226,7 +1281,7 @@ def parse_sets(text, groups):
         for g in missing:
             problems.append("set %r (line %d): no group called %r" % (name, ln, g))
         sets.append(dict(name=name, line=ln, text=line.rstrip("\r"), groups=names, missing=missing, auto=auto,
-                         auto_drops=auto_drops))
+                         auto_drops=auto_drops, auto_bars=auto_bars))
     return sets, problems
 
 
@@ -1356,9 +1411,12 @@ def groups_json():
 #     a pack preset, by name or glob        84 Rewind      8? *      Rewind (part of a name)
 # then, at the end of the line, how it moves on by itself (the keys always work too):
 #     4 min   90 s   1:30   8 drops   1 drop   2 drops or 3 min (whichever comes first)   until next (keys only)
+#     8 bars   1 phrase   4 phrases   on the phrase (= 1 phrase)   2 min on the phrase (the time, then the next bar 1)
+#   (bars and phrases are Bog Couture.app's beat clock: they move on at a bar on the phrase grid - 8 bars on bar 1 or 9,
+#   phrases on bar 1 - and "N phrases" is the N-th bar 1 after the entry started)
 # A name line may give the rule for entries that give none, and what happens after the last entry:
 #     Warm-up:  2 drops  then stop        (then loop is the default; then <another playlist> goes on to it)
-# An entry may carry auto=<seconds>/off/drop/2drops, the auto-cycle while it plays (a named set brings its own).
+# An entry may carry auto=<seconds>/off/drop/2drops/8bars/phrase, the auto-cycle while it plays (a named set brings its own).
 # set=, groups= or preset= in front of an entry says which it is when a name could be either.
 PLAYLISTS_FILE = os.environ.get("BOG_PLAYLISTS_FILE") or os.path.join(HERE, "mixer_playlists.txt")
 PRESETS_DIR = os.path.join(PACK_ROOT, "Bog Couture", "presets")
@@ -1367,14 +1425,26 @@ _UNITS = {"s": 1, "sec": 1, "secs": 1, "second": 1, "seconds": 1, "m": 60, "min"
 
 
 def parse_rule(text):
-    """How an entry moves on: dict(seconds=<float or None>, drops=<int or None>), both None = only by the keys.
-    None if the text is not a rule."""
+    """How an entry moves on: dict(seconds=<float or None>, drops=<int or None>, bars=<int or None>, phrase=<bool>),
+    all None = only by the keys. bars count on the app's phrase grid (16 = a phrase); phrase = a time rule waits for
+    the next bar 1 ("2 min on the phrase"). None if the text is not a rule."""
     s = re.sub(r"\s+", " ", text.strip().lower())
     if s in ("until next", "until next one", "manual", "keys", "by hand"):
-        return dict(seconds=None, drops=None)
-    out = dict(seconds=None, drops=None)
+        return dict(seconds=None, drops=None, bars=None, phrase=False)
+    out = dict(seconds=None, drops=None, bars=None, phrase=False)
+    if s in ("on the phrase", "next phrase", "the next phrase", "phrase"):
+        out["bars"] = 16
+        return out
+    m = re.match(r"^(.+?) (?:on|then on) the (?:next )?phrase$", s)
+    if m:
+        out["phrase"] = True
+        s = m.group(1).strip()
     for term in s.split(" or "):
         term = term.strip()
+        m = re.match(r"^(?:(\d+) ?)?(bars?|phrases?)$", term)
+        if m and out["bars"] is None and (not m.group(1) or int(m.group(1)) > 0):
+            out["bars"] = int(m.group(1) or 1) * (16 if m.group(2).startswith("phrase") else 1)
+            continue
         m = re.match(r"^(\d+):([0-5]\d)$", term)
         if m and out["seconds"] is None:
             out["seconds"] = int(m.group(1)) * 60.0 + int(m.group(2))
@@ -1392,7 +1462,8 @@ def parse_rule(text):
 
 
 def rule_text(rule):
-    """The rule as the app shows it and writes it back: '4 min', '90 s', '8 drops', '2 drops or 3 min', 'until next'."""
+    """The rule as the app shows it and writes it back: '4 min', '90 s', '8 drops', '2 drops or 3 min', '8 bars',
+    '2 phrases', '3 min on the phrase', 'until next'."""
     def secs(v):
         if v >= 60 and v % 60 == 0:
             return "%d min" % (v // 60)
@@ -1402,9 +1473,12 @@ def rule_text(rule):
     parts = []
     if rule.get("drops"):
         parts.append("1 drop" if rule["drops"] == 1 else "%d drops" % rule["drops"])
+    b = rule.get("bars")
+    if b:
+        parts.append(("1 phrase" if b == 16 else "%d phrases" % (b // 16)) if b % 16 == 0 else ("1 bar" if b == 1 else "%d bars" % b))
     if rule.get("seconds"):
         parts.append(secs(rule["seconds"]))
-    return " or ".join(parts) or "until next"
+    return " or ".join(parts) + (" on the phrase" if rule.get("phrase") and parts else "") if parts else "until next"
 
 
 def _split_rule(body):
@@ -1472,7 +1546,8 @@ def parse_playlists(text, groups, sets, presets):
         w = what.strip()
         if force in (None, "set") and w.lower() in sby:
             s = sby[w.lower()]
-            return "set", dict(set=s["name"], groups=s["groups"], set_auto=s.get("auto"), set_auto_drops=s.get("auto_drops")), \
+            return "set", dict(set=s["name"], groups=s["groups"], set_auto=s.get("auto"), set_auto_drops=s.get("auto_drops"),
+                               set_auto_bars=s.get("auto_bars")), \
                 ("set %r names groups there are not: %s" % (s["name"], ", ".join(s["missing"])) if s.get("missing") else None)
         if force in (None, "groups"):
             parts = [x.strip() for x in w.split("+") if x.strip()]
@@ -1510,10 +1585,10 @@ def parse_playlists(text, groups, sets, presets):
                 then = dict(kind="loop", name=None) if v.lower() in ("loop", "again", "repeat") else \
                     dict(kind="stop", name=None) if v.lower() in ("stop", "end") else dict(kind="playlist", name=v)
                 opts = opts[:m.start()].strip()
-            rule = parse_rule(opts) if opts else dict(seconds=None, drops=None)
+            rule = parse_rule(opts) if opts else dict(seconds=None, drops=None, bars=None, phrase=False)
             if rule is None:
-                problems.append("%s: %r is not a rule (e.g. 4 min, 90 s, 8 drops, until next, then stop)" % (where, opts))
-                rule = dict(seconds=None, drops=None)
+                problems.append("%s: %r is not a rule (e.g. 4 min, 90 s, 8 drops, 8 bars, 2 phrases, until next, then stop)" % (where, opts))
+                rule = dict(seconds=None, drops=None, bars=None, phrase=False)
             if any(p["name"].lower() == name.lower() for p in playlists):
                 problems.append("%s: there is already a playlist of that name" % where)
             cur = dict(name=name, line=ln, text=line, end_line=ln, rule=rule, rule_text=rule_text(rule), then=then,
@@ -1533,7 +1608,7 @@ def parse_playlists(text, groups, sets, presets):
         if m:
             auto = parse_auto(m.group(2))
             if auto is None:
-                problems.append("%s: auto= wants seconds, off, drop or 2drops" % where)
+                problems.append("%s: auto= wants seconds, off, drop, 2drops, 8bars or phrase" % where)
             stripped = body[:m.start()] + " " * (m.end() - m.start()) + body[m.end():]
         force = None
         fm = re.match(r"^\s*(set|groups|preset)\s*=\s*", stripped, re.I)
@@ -1555,15 +1630,16 @@ def parse_playlists(text, groups, sets, presets):
         if own and m and m.start() >= col:
             keep += "  " + body[m.start():m.end()].strip()
         e = dict(line=ln, text=line, what=what, kind=kind, label=what, rule=rule, own_rule=own, rule_text=rule_text(rule),
-                 rule_col=col if own else -1, body=keep, auto=None, auto_drops=None, has_auto=False,
+                 rule_col=col if own else -1, body=keep, auto=None, auto_drops=None, auto_bars=None, has_auto=False,
                  problem=problem, set=None, groups=[], presets=[], preset_names=[])
         e.update(fields)
-        if kind == "set" and (fields.get("set_auto") is not None or fields.get("set_auto_drops") is not None):
-            e.update(has_auto=True, auto=fields.get("set_auto"), auto_drops=fields.get("set_auto_drops"))
+        if kind == "set" and any(fields.get(k) is not None for k in ("set_auto", "set_auto_drops", "set_auto_bars")):
+            e.update(has_auto=True, auto=fields.get("set_auto"), auto_drops=fields.get("set_auto_drops"),
+                     auto_bars=fields.get("set_auto_bars"))
         if auto is not None:                                # the entry's own auto= wins over its set's
-            e.update(has_auto=True, auto=auto[0], auto_drops=auto[1])
-        e.pop("set_auto", None)
-        e.pop("set_auto_drops", None)
+            e.update(has_auto=True, auto=auto[0], auto_drops=auto[1], auto_bars=auto[2])
+        for k in ("set_auto", "set_auto_drops", "set_auto_bars"):
+            e.pop(k, None)
         if kind == "preset" and len(e["preset_names"]) == 1:
             e["label"] = e["preset_names"][0]
         cur["entries"].append(e)
@@ -1632,7 +1708,7 @@ if __name__ == "__main__":
         sys.stdout.write(_text("Mix - %s %s %s%s" % (sc["source"], sc["motion"], sc["look"], pal), w, c))
     elif a[:1] == ["--lab"]:           # the single lab preset holding every part, printed (the (player) app uses it)
         w, c = build_lab()
-        milk = _text("Mixer Lab", w, c, frame=LAB_FRAME)
+        milk = _text("Mixer Lab", w, c, frame=LAB_FRAME + TEMPO_FRAME, init=TEMPO_INIT)
         try:
             check_budget(milk, "the single lab preset (--lab)")
         except SystemExit as e:

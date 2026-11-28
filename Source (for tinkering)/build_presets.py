@@ -168,7 +168,9 @@ FRAME = [
     "q19=snare; q20=sncount; q21=hat; q22=energy; q23=drop; q24=dcount; q25=rush; q26=mid_att; q27=snrnd; q28=hcount; q29=tops;",
     # the one rate-capped full-screen flash channel: kicks, drops and (when kicks are sparse) snares, never closer than 0.5 s
     # A snare only takes the flash when no kick has landed in the last 0.35 s, so kicks keep priority.
-    "isstrobe=min(1,isbeat+issn*hi*above(bgap,0.35)+isdrop)*above(time-laststrobe,0.5);",
+    # btres (only the Mixer Lab sets it, mixer.TEMPO_FRAME: 0 everywhere else) keeps the channel free for the half
+    # second before bar 1 of a phrase, so the lab's bar-1 accent can take it
+    "isstrobe=min(1,isbeat+issn*hi*above(bgap,0.35)+isdrop)*above(time-laststrobe,0.5)*(1-btres);",
     # Kick envelope (q1). Only the kick that owns the capped flash gets full strength; a kick inside the 0.5 s
     # window punches at 55%, which keeps kick-driven brightness changes between flashes small.
     "flash=max(isbeat*(0.55+0.45*isstrobe),flash*pow(0.80,60/max(fps,10)));",

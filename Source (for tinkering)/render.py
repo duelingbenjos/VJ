@@ -54,6 +54,9 @@ void main(){
 }"""
 
 QDECL = "\n".join("uniform float q%d;" % i for i in range(1, 33))
+# Bog Couture.app's beat clock (our libprojectM patch defines these in every preset shader; 0 here, as with no tempo)
+BT_NAMES = "bt_bpm bt_phase bt_beat bt_bar bt_barpos bt_phrasepos bt_beats bt_bars bt_lock bt_beatpulse bt_barpulse bt_phrasepulse".split()
+QDECL += "\n" + "\n".join("uniform float %s;" % n for n in BT_NAMES)
 
 PRELUDE = """#version 330
 #define float2 vec2
@@ -158,7 +161,8 @@ PROJECTM_NAMES = set("""rad ang uv uv_orig hue_shader ret time fps frame progres
 bass_att mid_att treb_att vol_att aspect texsize roam_cos roam_sin slow_roam_cos slow_roam_sin
 mip_x mip_y mip_xy mip_avg blur1_min blur1_max blur2_min blur2_max blur3_min blur3_max
 rand_frame rand_preset lum tex2d tex3d GetMain GetPixel GetBlur1 GetBlur2 GetBlur3
-M_PI M_PI_2 M_INV_PI_2""".split()) | {"q%d" % i for i in range(1, 33)}
+M_PI M_PI_2 M_INV_PI_2""".split()) | {"q%d" % i for i in range(1, 33)} | set("""bt_bpm bt_phase bt_beat bt_bar bt_barpos
+bt_phrasepos bt_beats bt_bars bt_lock bt_beatpulse bt_barpulse bt_phrasepulse""".split())  # Bog Couture.app's beat clock
 TEX_PREFIXES = ("fw", "wf", "fc", "cf", "pw", "wp", "pc", "cp")
 
 
