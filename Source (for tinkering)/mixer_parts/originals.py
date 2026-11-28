@@ -162,12 +162,16 @@ float below = step(0.085, c.y);
 float2 bq = float2(c.x + below * 0.008 * sin(c.y * 120.0 + q11 * 3.0), 0.085 - abs(c.y - 0.085));
 float arch = step(length(float2(bq.x, (bq.y - 0.085) * 1.5)), 0.17);
 float deck = step(-0.15, bq.y) * (1.0 - arch);
-float stone = 0.55 + 0.45 * tex2D(sampler_noise_hq, bq * float2(2.0, 5.0)).x;
-float3 br = lerp(float3(0.20, 0.19, 0.24), float3(0.30, 0.29, 0.35), step(bq.y, -0.135)) * stone * (1.0 - 0.6 * below);
-br *= 0.75 + 0.25 * step(0.06, abs(frac(bq.y * 26.0) - 0.5)) * step(0.03, abs(frac(bq.x * 9.0 + 0.5 * floor(bq.y * 26.0)) - 0.5));
+float stone = 0.72 + 0.28 * tex2D(sampler_noise_hq, bq * float2(2.0, 5.0)).x;
+float3 br = lerp(float3(0.40, 0.38, 0.44), float3(0.46, 0.44, 0.50), step(bq.y, -0.135)) * stone * (1.0 - 0.55 * below);
+br *= 0.40 + 0.60 * step(0.06, abs(frac(bq.y * 26.0) - 0.5)) * step(0.03, abs(frac(bq.x * 9.0 + 0.5 * floor(bq.y * 26.0)) - 0.5));
+float rr = length(float2(bq.x, (bq.y - 0.085) * 1.5));
+float ring = step(rr, 0.215);
+br *= 1.0 + ring * (0.12 * step(0.10, abs(frac(atan2(0.085 - bq.y, bq.x) * 4.14) - 0.5)) - 0.30 * step(0.205, rr));
 float kk = mx_kicks();
 float reveal = saturate((kk - 5.0 * floor(kk / 5.0)) * 0.25 + 0.45 - (c.x + 0.20) * 2.2);
-br += warm * bc_words8((bq - float2(0.0, -0.088)) / float2(0.40, 0.10), 9.0) * (0.25 + 0.9 * reveal) * (1.0 + 0.5 * q19) * (1.0 - 0.5 * below);
+float wd = bc_words8((bq - float2(0.0, -0.088)) / float2(0.40, 0.10), 9.0);
+br = lerp(br, warm * (0.06 + 0.95 * reveal) * (1.0 + 0.4 * q19) * (1.0 - 0.5 * below), wd);
 o += neon * 0.08 * below * (0.5 + 0.5 * sin(c.y * 300.0 + q11 * 2.0));
 o += neon * 0.25 * below * step(0.985 - 0.02 * q21, bc_hash(floor(float2(c.x * 200.0, c.y * 90.0)) + float2(floor(q11 * 6.0), 0.0)));
 s = lerp(o, br, deck);
@@ -545,20 +549,20 @@ for (int i = 0; i < 9; i++)
 }
 float h = bc_hash(cid + float2(3.0, 9.0));
 float h2 = bc_hash(cid + float2(11.0, 5.0));
-float edge = smoothstep(0.06, 0.02, f2 - f1);
+float edge = smoothstep(0.07, 0.025, f2 - f1);
 float2 rp = bc_rot(p, h2 * 3.14);
-float crop = 0.85 + 0.15 * step(0.5, frac(rp.x * (10.0 + 10.0 * h))) * step(0.5, h2);
-float3 green = bc_hsv(0.31 + 0.13 * h, 0.45 + 0.30 * h2, 0.10 + 0.18 * frac(h * 7.0)) * crop;
+float crop = 0.80 + 0.20 * step(0.5, frac(rp.x * (10.0 + 10.0 * h))) * step(0.5, h2);
+float3 green = bc_hsv(0.31 + 0.13 * h, 0.40 + 0.30 * h2, 0.24 + 0.30 * frac(h * 7.0)) * crop;
 float band = lerp(lerp(q3, q26, step(0.34, h)), q6, step(0.67, h));
-float3 neon = bc_hsv(h * 3.0 + q24 * 0.19, 0.9, 0.12 + 0.14 * saturate(band - 0.6)) * crop;
+float3 neon = bc_hsv(h * 3.0 + q24 * 0.19, 0.8, 0.30 + 0.12 * saturate(band - 0.6)) * crop;
 float3 o = lerp(green, neon, neonv);
-o = lerp(o, float3(0.015, 0.02, 0.02) + float3(0.7, 0.8, 1.0) * q21 * 0.5 * step(0.7, bc_hash(cid + float2(q28, 0.0))), edge);
+o = lerp(o, float3(0.008, 0.01, 0.01) + float3(0.7, 0.8, 1.0) * q21 * 0.5 * step(0.7, bc_hash(cid + float2(q28, 0.0))), edge);
 float2 sg = p * 9.0 + (float2(bc_hash(floor(p * 9.0) + float2(q20, 0.0)), bc_hash(floor(p * 9.0) + float2(0.0, q20))) - float2(0.5, 0.5)) * 0.6 * q19;
 float sheep = smoothstep(0.16, 0.08, length(frac(sg) - float2(0.5, 0.5) - (float2(bc_hash(floor(sg)), bc_hash(floor(sg) + float2(5.0, 1.0))) - float2(0.5, 0.5)) * 0.6)) * step(0.80, bc_hash(floor(sg) + float2(9.0, 9.0))) * step(0.55, h2) * (1.0 - edge);
 o = lerp(o, float3(0.50, 0.52, 0.56), sheep * (1.0 - 0.4 * neonv));
 float2 hf = floor(p * 4.0);
 o += float3(1.0, 0.62, 0.22) * smoothstep(0.16, 0.0, length(frac(p * 4.0) - float2(0.5, 0.5))) * step(0.93, bc_hash(hf + float2(4.0, 7.0))) * (1.0 - edge) * (0.6 + 0.4 * sin(q11 * 3.0 + hf.x)) * (1.0 - neonv);
-s = o * (1.0 - 0.45 * smoothstep(0.50, 0.75, tex2D(sampler_noise_hq, p * 0.05 + float2(q11 * 0.006, 0.0)).x) * (1.0 - neonv));
+s = o * (1.0 - 0.35 * smoothstep(0.50, 0.75, tex2D(sampler_noise_hq, p * 0.05 + float2(q11 * 0.006, 0.0)).x) * (1.0 - neonv));
 """)
 
 # ================================================================= 78 Greetings from the Bog

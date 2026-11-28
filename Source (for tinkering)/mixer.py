@@ -41,6 +41,8 @@ and as needed exports, requires, label, about, origin (below). Per slot, what it
                    punch, before any fold), as the fold does.
 Every part may read the q-variables listed below (and texsize, aspect, sampler_main, GetBlur1/2, sampler_noise_lq).
 No part assigns c, uv or u0; a source never sets col, a fold never sets col, a post never sets u.
+Every statement sits on one line (ending in ; { or }): the app rejects a whole Mix or lab preset over one that runs on
+to the next line (split_statements; checked on load, with the part and line).
 
 SCOPING AND EXPORTS. The mixer puts every part in its own { } block, in the Mix presets and in the lab alike, so a
 part's locals are its own and two parts may use the same names (the old per-part prefixes, xrw_, gk_, ..., are no
@@ -118,7 +120,8 @@ Run:  python3 mixer.py                 builds every preset in MIXES into the pac
       python3 mixer.py --list          the parts, a line per slot (--list-json: with label, about, origin, requires)
       python3 mixer.py --lab-all DIR   the Mixer Lab as several presets plus lab.json (what Bog Couture.app uses)
       python3 mixer.py --lab-check     fails if a lab preset would use more texture units than the GPU has, or fails
-                                       the lint (render.py's rules)
+                                       the lint (render.py's rules, and no statement
+                                       running on to the next line)
       python3 mixer.py --groups-json   mixer_groups.txt and mixer_sets.txt, resolved against the parts
       python3 mixer.py --playlists-json [--presets DIR]   mixer_playlists.txt, resolved against the sets and presets
       python3 mixer.py --group-presets one preset per group, into "Mixer groups" (or BOG_OUT)
@@ -562,6 +565,24 @@ def _assigns(code, name):
     return re.search(r"(?<![\w.])%s(?:\.[xyzw]{1,4})?\s*(?:[-+*/]?=)(?!=)" % re.escape(name), code) is not None
 
 
+# A line that ends with none of ; { } (a statement running on to the next line). In the Mix and lab presets the app's
+# shader translator silently rejects the whole preset over one (a worker found it 28 Nov, a lab preset blank); the pack's
+# own presets survive it (93 Wake.exe has one), but the Mixer keeps every statement on one line. Allowed without an
+# ending: blank and comment lines, #-lines, shader_body, else, if/for/while (...) headers and function headers.
+_OPEN_LINE_OK = re.compile(r"(?:shader_body|else|(?:else\s+)?(?:if|for|while)\s*\(.*\)|(?!return\b)(?:\w+\s+)+\w+\s*\(.*\))$")
+
+
+def split_statements(code):
+    """[(line number, line)] for each line of HLSL whose statement runs on to the next line."""
+    code = re.sub(r"/\*.*?\*/", lambda m: "\n" * m.group(0).count("\n"), code, flags=re.S)
+    out = []
+    for i, line in enumerate(code.split("\n"), 1):
+        x = re.sub(r"//.*", "", line).strip()
+        if x and not x.endswith((";", "{", "}")) and not x.startswith("#") and not _OPEN_LINE_OK.match(x):
+            out.append((i, line.strip()))
+    return out
+
+
 def _exported(p):
     return [m.group(1) for m in _DECL.finditer(p.get("exports", ""))]
 
@@ -625,6 +646,9 @@ def _check_parts():
             name = _piece_key(x)[0]
             if name and not name.startswith("sampler_"):
                 helper_fns.setdefault(name, k)
+    for k in NEEDS:
+        for ln, line in split_statements(NEEDS[k]):
+            problems.append("helper %r, line %d: the statement runs on to the next line (keep it on one line): %s" % (k, ln, line[:80]))
     for q in LAB_QS:
         if re.search(r"\b%s\b" % q, helper_text):
             problems.append("a helper in NEEDS reads %s, which belongs to the lab" % q)
@@ -638,6 +662,10 @@ def _check_parts():
             missing = [need for need in p.get("needs", []) if need not in NEEDS]
             for need in missing:
                 problems.append("%s needs %r, which is not in NEEDS" % (what, need))
+            for key in ("exports", "code"):
+                for ln, line in split_statements(p.get(key, "")):
+                    problems.append("%s, %s line %d: the statement runs on to the next line (the app rejects the whole "
+                                    "preset; keep it on one line): %s" % (what, key, ln, line[:80]))
             for q in LAB_QS:
                 if re.search(r"\b%s\b" % q, code + ex):
                     problems.append("%s reads %s, which belongs to the lab (see THE Q-VARIABLES)" % (what, q))
@@ -1579,7 +1607,9 @@ def lint_milk(milk, what):
         exec(src[src.index("BANNED = ["):src.index("class GLW")], ns)
         _LINT = ns["lint_hlsl"]
     w, c = _shaders(milk)
-    return sorted(set(_LINT(what + " [warp]", w) + _LINT(what + " [comp]", c)))
+    split = ["%s [%s]: line %d of the shader runs on to the next line: %s" % (what, side, ln, line[:80])
+             for side, code in (("warp", w), ("comp", c)) for ln, line in split_statements(code)]
+    return sorted(set(_LINT(what + " [warp]", w) + _LINT(what + " [comp]", c) + split))
 
 
 _LINT = None
