@@ -8,7 +8,8 @@ Underneath is libprojectM 4.1.8 (the engine) with our small patch. Nothing comes
 It is built from:
   - projectMSDL (github.com/projectM-visualizer/frontend-sdl2), pinned to tag 2.0.0-pre1 (commit 86885be). This is
     the code of the Steam 2.0.0 build: same menus, same settings window, same keys.
-  - frontend/MixerLab.cpp and .h (ours: the Mixer Lab, the HUD, our keys, the settings file).
+  - frontend/MixerLab.cpp and .h (ours: the Mixer Lab, the HUD, our keys, the settings file), BeatTracker.cpp and .h
+    (tempo, beat and phrase), MoodDetector.cpp and .h (the mood, changeovers, breakdowns and chapters).
   - patches/frontend-bc.patch (ours: hooks those into projectMSDL, plus three small upstream bug fixes, below).
   - libprojectM 4.1.8 with patches/libprojectm-bcx.patch (as before).
 
@@ -93,6 +94,13 @@ crowd sees whatever is on it). The mouse is an extra. Help > Quick Help > "Bog C
     Shift+J    forget the taps (and U / O): the     -  =       the beats 10 ms earlier / later (if the picture lags)
                audio's own tempo again               Shift+- =  the count: this beat one earlier / later in the bar
     U  O       half / double the tempo (174 -> 87 and back)
+
+  MOOD AND CHAPTERS (everywhere, in the lab or not; 28 Nov)
+    Shift+[ ]  fewer / more folds and posts: one off  \          hold the look (no auto-cycle, chapter or playlist
+               / on now, and lighter / fuller picks               change): tap to hold, tap to let go; or keep it
+               from here on                                       held down, and it lets go when you release it
+    Shift+\    the next chapter now (on the next bar) `          what the mood detector hears now (a toast)
+                                                     Shift+`    forget tonight's memory (no repeats): all fresh
 
 Outside the lab: L locks the preset, Left / Right go to the previous / next preset, F is fullscreen.
 projectM's own keys are unchanged: N, P, Backspace, R, Y, Space, A, Up, Down, Cmd+F, Cmd+I, Cmd+M, Cmd+C, Cmd+Q, the
@@ -328,6 +336,95 @@ Tests (28 Nov; app/tempo_test/run.sh, the tracker's own code offline, fed in 735
   - In the app on the rig: the tempo found in 6-8 s of the test track, auto=phrase picks landing on "bar 1/16, beat 1"
     (the log line "auto: ... (bar 1/16, beat 1)"), every tempo key doing what it says, flash counts as above.
 
+MOOD AND CHAPTERS (28 Nov)
+For open decks: a night of DJs, an hour each, mostly 160-200 BPM. The app hears what the music is like, the visuals
+follow it in chapters, and nothing comes round twice. frontend/MoodDetector.cpp (our own code, no libraries) hears the
+same audio as projectM and the beat tracker.
+THE NIGHT'S MEMORY (on by default: "No Repeats Tonight", noRepeat, and "A Source Rests (min)", noRepeatMinutes 20)
+  - Every random pick remembers the night: R, auto-cycle, a playlist's set entry, a chapter's first pick, a pack-preset
+    entry given as a pattern (8?*), a chapter's set. It draws up to 16 different combinations by the set rule (as
+    before), then picks one of them by freshness: a source shown in the last 20 minutes counts for 0.03 just after it
+    left the screen, rising to 1 at 20 minutes (squared, so it stays low for most of that time); a group the same at
+    half the time (and half the effect); a whole combination already shown tonight 0.002 (so never, while there is
+    anything else). Favourites come back, spaced out. A set with one source still plays it (there is nothing else).
+  - What is on screen stays "just seen" while it stays. Starting the app forgets; so does Shift+`.
+  - The log says how many fresh choices each pick had: "auto: ... [intensity 0.61, 9 fresh choices]".
+THE INTENSITY RAMP (on by default: "Intensity Ramp", intensityRamp, and "Ramp Time (min)", rampMinutes 4)
+  - A chapter starts lighter and fills in: each optional fold and post (not the + ones a group always wants) is that
+    much less likely, and at most so many are on: 0.35 (the start: at most one of each), rising to 1 after 4 min (at
+    most two of each; the chance as it was before). Shift+] and Shift+[ move it 0.25 up or down from the ramp (up to
+    1.5: at most four of each, half as likely again), and switch one fold or post on or off at once, from what the set
+    allows (Shift+[ never takes off a + one).
+  - A chapter starts whenever the set changes: V / B, Shift+1..9, [ ], Shift+0, a playlist's set entry, a mood chapter.
+  - Flashes: folds and posts never take the flash past its cap (FRAME's capped flash is shared). Measured on the rig
+    (below), the fullest look Shift+] can make stays within 2 a second.
+THE MOOD (always on; its read shows in the HUD and the mood log)
+  - Every 11.6 ms a short spectrum (2048 samples): five band levels (30-150 Hz, 150-500, 500-2.5k, 2.5-8k, 8-16k),
+    kicks (40-130 Hz), snares (0.8-4 kHz) and hats (7-16 kHz) as jumps in their band's level (6, 9 and 6 dB), how
+    noise-like 3-12 kHz is (spectral flatness). Once a second those go into a window (40 s, "Mood Window (s)").
+  - Levels are against the night: the window's level against the loudest tenth of the last ten minutes. The other
+    values are also judged against the last twenty minutes of windows (their median, and the spread of the middle two
+    thirds), so a night that is all bass still has its darker and brighter stretches. With the beat tracker's tempo:
+    how much of the window it held the beat, how far its tempo wandered, how badly the kicks and snares sit on a
+    sixteenth-note grid.
+  - Five moods, each scored 0..1, the highest wins (another has to lead for 8 s to take over the read):
+        dark      bass heavier than the night's usual, more kicks (and a strong low end anyway)
+        bright    the top end up: hats, noise, distortion
+        sparse    quiet against the night, or few hits: a breakdown, an intro, an ambient stretch
+        chaotic   hits off the grid, more snares than usual, or the tempo will not hold (breakcore, a messy blend)
+        driving   loud and steady, the beat held, leaning no way in particular (what full music is by default)
+  - Breakdowns, over the last 4 s: the bass 10 dB under the night's, hardly any kicks; over when it is back within 6.
+  - DJ changeovers: (1) a gap: 1.5 s or more of near silence (under -55 dB), then music; (2) a tempo jump that holds:
+    the last 20 s against the two minutes before the last 30 s, both steady, more than 3.5% apart and not a half,
+    double or 3:2 (a DJ riding the pitch bit by bit is not one); (3) the sound changing and holding: the last 90 s
+    against the 4 minutes before, in the bands' shares, the level and the noise, far apart for 40 s. After one, three
+    minutes before another can be heard.
+CHAPTERS ("Mood Drives Chapters", moodDrives: OFF by default, see LOG ONLY FIRST)
+  - A chapter is a named set (or a group) tagged with a mood. When the music's mood changes, the next chapter comes
+    from the sets tagged with the new mood (else the groups tagged with it, else any named set), by freshness (a set
+    played in the last 20 minutes counts for less), never the one playing if there is another.
+  - The brakes: a new mood must hold 40 s ("A New Mood Holds (s)"; a few seconds of something else in between do not
+    start the count again; sparse needs 90 s); a chapter stays at least 4.5 min ("Shortest Chapter (min)"), unless a
+    changeover is heard, which starts a new one at once; after 10 min ("Longest Chapter (min)", 0 = never) a new
+    chapter of the same mood.
+  - Where it lands, on the beat clock: on bar 1 of the phrase when the grid has been agreeing with the drops (half or
+    more of the last six drops came where the count already had bar 1); else on a 4-bar line (bars 1, 5, 9, 13) when
+    they at least landed on bar lines, or before there are two drops to judge; else on the next bar. Counting on
+    through a breakdown: the next beat; no tempo yet: at once. A changeover lands on the next bar, the next-chapter key
+    too. If the wanted line does not come in its own length (16.5 bars for bar 1, 4.5 for a 4-bar line, 1.5 for a
+    bar), the next finer one will do. Real mixes rarely agree with the grid (a fifth to two fifths of drops, TEMPO
+    above), so most switches land on a 4-bar line or a bar; the log says which: "landed on bar 9/16, beat 1 (4 bars,
+    after 1.4 s)".
+  - A breakdown inside a chapter is a calm stretch, not a new chapter: the optional folds and posts go off and
+    auto-cycle waits; on the drop, a new pick from the chapter.
+  - The first pick of a new chapter keeps one thing of the look going out: its source if the new set allows it, else
+    its palette (a bridge).
+  - The playlist wins: while it plays, chapters are only logged. So does the hold key (\): a chapter that comes
+    while the look is held plays when it is let go.
+  - Not in the lab (a pack preset on screen): logged only.
+THE TAG: mood= on a group (mixer_groups.txt) or a named set (mixer_sets.txt), anywhere on its line, the moods it suits
+with commas between them (also heavy = dark, harsh = bright, breakdown or calm = sparse, breakcore = chaotic,
+steady = driving):
+    Ogham CRT: source=ogham,pistons,herd,gabbacube motion=none look=crt palette=teletext,original mood=dark,driving
+    Ceefax night: Ceefax + Closedown globes  auto=8  mood=sparse
+A set without its own mood= has its groups' moods. python3 mixer.py --groups-json shows them ("moods"); a word that is
+not a mood is reported like the other problems. With no tags anywhere, a chapter is any named set, by freshness.
+LOG ONLY FIRST
+"Mood Drives Chapters" is off by default. Then nothing changes on screen: the read shows in the HUD (the panel's top
+line, dim, before the tempo; in the compact HUD a MOOD line under TEMPO, or "mood" in hudLines), ` shows it as a
+toast, and everything goes into the mood log, to compare with your ears after a night:
+    ~/Library/Logs/Bog Couture mood.log     (next to the app's log; with BOG_SETTINGS_DIR, in that folder)
+One "session" line each start (the settings), a "read" line every 10 s (the mood and its confidence, every score, the
+level, bass and top, kicks / snares / hats a second, noise, tempo and how much of the window it held, irregularity,
+the chapter), and a line for each changeover, breakdown, calm stretch and chapter (with "[log only]" when it only
+would have switched, and where it would have landed). Kept across starts; past 5 MB the old one becomes .1.
+The Esc menu's Mixer > Mood and Chapters has the read, every key, and "Mood Drives Chapters (this run)".
+Settings ("Mixer Lab & HUD" tab): Mood Drives Chapters (moodDrives, off), Mood Window (s) (moodWindow, 40), A New Mood
+Holds (s) (moodHoldSeconds, 40), Shortest Chapter (min) (chapterMinMinutes, 4.5), Longest Chapter (min)
+(chapterMaxMinutes, 10), No Repeats Tonight (noRepeat, on), A Source Rests (min) (noRepeatMinutes, 20), Intensity
+Ramp (intensityRamp, on), Ramp Time (min) (rampMinutes, 4).
+TESTS: see MOOD TESTS below.
+
 OUR PATCH TO LIBPROJECTM (patches/libprojectm-bcx.patch)
   - bcx1..bcx16: sixteen values the app sets from outside (projectm_bc_set_external), which preset per-frame code
     can read. The Mixer Lab uses them to switch parts instantly and to fire the drop (bcx9 and bcx10 carry folds and
@@ -363,6 +460,45 @@ THREE UPSTREAM BUGS FIXED (they are in the Steam build too)
   - Playback > "Play Next Preset" went back one preset instead. It goes to the next one now.
   - The "Enable Hard Cuts" box in the settings window switched aspect correction instead of hard cuts.
   - The "Exclusive Fullscreen Mode" box saved a setting nothing read (fixed upstream later, in 14e532e).
+
+MOOD TESTS (28 Nov; app/mood_test/run.sh <audio file> [options]: the detector and the director offline, with the beat
+tracker, fed 735 samples at a time like the app; --quiet for the chapters and the summary, --features for a CSV)
+  - Benji_Set.aiff (2 h 16 min) and culture-nite (1 h 39 min) are largely the same night: culture-nite starts about
+    17.5 min into Benji_Set, and the reads there line up minute for minute (the detector gives the same answer for the
+    same music). The test track (DJ Taktix, 4.5 min) is one tune.
+  - The read, a letter a minute (d dark, b bright, s sparse, c chaotic, v driving), Benji_Set:
+        0  bvvvcddcccccssvcscsvvvvvvbvvdddbbbddddsbvbdvvsssvdvvvdvvsccd
+       60  dddvvvvvvvvbdvvbvbbvvvssvssvvbvvvsdddvvcdbcccbddbvbvvsssddsd
+      120  ddvvvvvvvbvvbsbs
+    Reads over the set: driving 40%, dark 21%, sparse 14%, bright 13%, chaotic 13%.
+  - The brakes: the read itself changes about 52 times an hour (after its 8 s steadying); chapters 11.5 an hour on
+    Benji_Set (26 changes; length 1:07 to 8:23, median 5:08) and 10.9 on culture-nite (18; 3:05 to 7:34, median 5:09).
+    With no brakes (a mood holding 5 s, no shortest or longest chapter) the same music makes 54 chapters an hour,
+    median 46 s. Chapter time: driving 32%, dark 21%, chaotic 19%, bright 17%, sparse 11%.
+  - Changeovers heard in Benji_Set: tempo jumps 159.8 -> 152.3 (6:45), 150.7 -> 156.0 (21:24), 157.1 -> 169.1
+    (29:02), 164.8 -> 158.5 (41:32), 166.2 -> 149.9 (1:58:37); in culture-nite the same ones 17.5 min earlier, and the
+    sound changing at 1:16:41 (2.0). No gaps (the recordings are mixed through). Whether these were DJs changing is for
+    Benji's ears; the tempo plot of the set (160, 150, 157, 165-167, then 140) has those steps.
+  - Landings: Benji_Set 3 on bar 1 of the phrase, 8 on a 4-bar line, 14 on a bar, 2 on a beat (the grid rarely agrees
+    with the drops in these mixes, so most degrade to a 4-bar line or a bar); culture-nite 2 / 7 / 6 / 3, 1 at once
+    (before the first tempo).
+  - The test track: driving 60%, bright 23%, chaotic 13%, one chapter (it is shorter than a chapter).
+  - Onsets on the test track (165 BPM): about 2.3 kicks, 4.3 snares, 7 hats a second.
+On the rig (the app, the test track through BlackHole, BOG_CONTROL, groups and sets copied with mood= tags):
+  - "Mood Drives Chapters" on, with 15 s / 1 min / 1.5 min brakes: the first read (dark) came while the look was held,
+    and played as the hold was let go ("set Dark tape", the first pick kept the palette); the next-chapter key landed
+    on the next bar ("set Behind glass", kept the source); "driving held 15 s" landed on bar 1 of the phrase ("set
+    Machine room", kept the palette); "bright held 44 s" on a 4-bar line. The ramp went 0.35 -> 1.00 over its minute
+    (each auto pick logs its intensity). Flashes over the 198 s: worst 1 a second.
+  - Shift+] four times: + twin wormholes, + combination lock, + night grade, + HUD (intensity 0.61, 0.86, 1.11, 1.11);
+    Shift+[ twice took one off each. \ tap / tap, and held down 1.5 s then let go, did what they say; Shift+` cleared
+    the memory; ` showed the read. Flashes: worst 0.
+  - The fullest looks Shift+] can make (mixtest.sh, four folds and four posts): heels / clean / teletext with tape,
+    rewind, ribbons, block shift + tape, closedown, glitch, OSD: worst 0 a second (the same without them: 1); ogham /
+    CRT with turbine, lock, tape, marquee + glitch, news strap, night, tube: 0; gabba / tunnel / Causeway with marquee,
+    turbine, rewind, shockwave + glitch, FF bars, HUD, camcorder: 1. Limit 2.
+  - The panel's top line shows the mood before the tempo (only the mood's name when the line is short of room); the
+    compact HUD's MOOD line sits under TEMPO.
 
 PLAYLIST TESTS (27 Nov, the test track through BlackHole, the app driven by BOG_CONTROL)
   - Drops: whole track on one lab set, nothing loading: drops at 0:00.5 (the music starting), 0:12.4, 1:04.4,
