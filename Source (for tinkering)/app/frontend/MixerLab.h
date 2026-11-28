@@ -13,8 +13,16 @@
 // one after another, each moving on after a time, after a number of drops, or only by the keys. Drops are counted
 // from q24 (the drop count of the shared FRAME engine in build_presets.py), read after every frame through
 // projectm_bc_get_q (our libprojectM patch); auto-cycle can pick on the drop the same way.
+//
+// Mood and chapters (MoodDetector.cpp): the mood of the last 40 s of music (dark, bright, sparse, chaotic, driving), DJ
+// changeovers and breakdowns, read once a frame; the chapter director turns them into chapters (sets or groups tagged
+// mood= in mixer_groups.txt / mixer_sets.txt), with brakes. "Mood Drives Chapters" (moodDrives) is off by default: then
+// it only shows its read in the HUD and writes it to the mood log ("Bog Couture mood.log" next to the app's log).
+// Every random pick has a memory for the night: a source does not come back for noRepeatMinutes (freshness-weighted,
+// so favourites return, spaced out), and a whole combination is never shown twice in a session.
 
 #include "BeatTracker.h"
+#include "MoodDetector.h"
 
 #include <projectM-4/projectM.h>
 #include <projectM-4/playlist.h>
@@ -28,8 +36,10 @@
 #include <array>
 #include <chrono>
 #include <cstdint>
+#include <fstream>
 #include <future>
 #include <map>
+#include <set>
 #include <random>
 #include <string>
 #include <utility>
@@ -151,6 +161,7 @@ private:
         std::string name, text;
         int line{0};
         Spec slots[kSlots];
+        std::vector<int> moods; //!< mood=dark,driving (BogCouture::Mood)
     };
     struct NamedSet
     {
@@ -161,6 +172,7 @@ private:
         double autoSeconds{0};
         int autoDrops{0};       //!< auto=drop: 1, auto=2drops: 2 (0: seconds, or off)
         int autoBars{0};        //!< auto=8bars: 8, auto=phrase: 16 (0: not by bars)
+        std::vector<int> moods; //!< its own mood= or, without one, its groups' moods
     };
     /// One entry of a playlist (mixer.py --playlists-json).
     struct PlEntry
@@ -241,8 +253,8 @@ private:
     void LoadLab(int lab, bool smooth);
 
     // picking
-    Combo PickOnce(const std::vector<int>& active, int& from);
-    void Pick(bool forAuto, bool quiet = false);
+    Combo PickOnce(const std::vector<int>& active, int& from, double intensity = 1.0);
+    void Pick(bool forAuto, bool quiet = false, bool bridge = false);
     void RequiresFix(Combo& c, int slot, int index, bool turnedOn) const;
     std::vector<char> Allowed(int slot) const;
     std::vector<int> ActiveGroups() const;
@@ -254,6 +266,24 @@ private:
     std::string AutoText() const;
     void CycleAutoMode();
     int NamedSetNow() const;
+
+    // the night's memory (no repeats) and the intensity ramp
+    std::string ComboKey(const Combo& c) const;
+    double Freshness(const std::string& key, double cooldown) const;
+    void Remember();
+    void ClearMemory();
+    double Intensity() const;
+    void NewChapterRamp();
+    void MoreLess(int dir);
+
+    // mood and chapters
+    void ReadMood();
+    void MoodAction(const std::string& action);
+    void ApplyChapter(int mood, const std::string& why, bool byHand);
+    void ApplyCalm(bool on);
+    void MoodLog(const std::string& line);
+    std::string MoodText(bool full) const;
+    void OpenMoodLog();
 
     // drops and playlists
     void ReadDrops();
@@ -435,6 +465,33 @@ private:
     double _fps{0};
     double _fpsSince{0};
     int _fpsFrames{0};
+
+    // the night's memory: when each source / group / set / preset was last on screen (Now()), every combination shown
+    std::map<std::string, double> _seenAt;
+    std::set<std::string> _combosSeen;
+    std::string _seenSource, _seenGroup;  //!< what is on screen now (its time is kept fresh while it stays)
+    double _memorySince{0};
+
+    // the intensity ramp: lighter at the start of a chapter, more folds and posts as it goes on
+    double _chapterStart{0};     //!< when the set (the chapter) last changed
+    double _intensityOffset{0};  //!< the more / less keys
+
+    // mood and chapters
+    BogCouture::MoodRead _mood;
+    BogCouture::ChapterDirector _director;
+    bool _chapterNext{false};    //!< the next-chapter key: tell the director on the next frame
+    bool _frozen{false};         //!< the hold key: no auto-cycle, chapter or playlist change touches the look
+    double _holdDownAt{-100};
+    bool _holdHeld{false};
+    int _missedChapter{-1};      //!< a chapter that came while the look was held: played when it is let go
+    bool _calm{false};           //!< a breakdown's calm look is on (moodDrives)
+    std::string _chapterName;    //!< the set or group the chapter is playing
+    int _chapterMood{-1};
+    double _moodWindowSeen{-1};
+    std::ofstream _moodLog;
+    std::string _moodLogPath;
+    double _moodLogAt{0};
+    int _logChangeovers{0};
 
     std::mt19937 _rng;
     Uint64 _startTicks{0};

@@ -151,6 +151,14 @@ beat_back = Shift+-       # the count: this beat is one earlier in the bar (beat
 beat_on = Shift+=         # one later (beat 2 -> 3)
 tempo_halve = U           # half the tempo (174 -> 87)
 tempo_double = O          # double the tempo (87 -> 174)
+
+# ---- mood and chapters (the music's mood picks the next set; everywhere, in the lab or not)
+intensity_less = Shift+[  # fewer folds and posts: one off now, and lighter picks from here on
+intensity_more = Shift+]  # more folds and posts: one on now, and fuller picks from here on
+look_hold = \             # hold the look (no auto-cycle, chapter or playlist change): tap = hold / let go, held down = until released
+chapter_next = Shift+\    # the next chapter now (on the next bar), for the mood the music has now
+mood_show = `             # what the mood detector hears now (a toast)
+memory_reset = Shift+`    # forget tonight's memory: every source and combination is fresh again
 )";
 
 // The tempo keys (keys version 4). A keys.txt without any of them gets this block added at its end.
@@ -167,6 +175,19 @@ beat_on = Shift+=         # one later (beat 2 -> 3)
 tempo_halve = U           # half the tempo (174 -> 87)
 tempo_double = O          # double the tempo (87 -> 174)
 )";
+
+// The mood keys (keys version 5). A keys.txt without any of them gets this block added at its end.
+const char* MOOD_KEYS_BLOCK = R"(
+# ---- added by the app, keys version 5
+# ---- mood and chapters (the music's mood picks the next set; everywhere, in the lab or not)
+intensity_less = Shift+[  # fewer folds and posts: one off now, and lighter picks from here on
+intensity_more = Shift+]  # more folds and posts: one on now, and fuller picks from here on
+look_hold = \             # hold the look (no auto-cycle, chapter or playlist change): tap = hold / let go, held down = until released
+chapter_next = Shift+\    # the next chapter now (on the next bar), for the mood the music has now
+mood_show = `             # what the mood detector hears now (a toast)
+memory_reset = Shift+`    # forget tonight's memory: every source and combination is fresh again
+)";
+const char* MOOD_ACTIONS[] = {"intensity_less", "intensity_more", "look_hold", "chapter_next", "mood_show", "memory_reset"};
 
 // The actions version 3 added, and the version 2 names they replace (a changed keys.txt keeps its own keys for them)
 const char* V3_NEW[] = {"auto_mode", "playlist", "playlist_prev", "playlist_next", "playlist_restart", "playlist_pick_prev",
@@ -186,7 +207,8 @@ const std::vector<std::string> GLOBAL_ACTIONS = {"hud", "peek", "lab", "toasts",
                                                  "playlist_next", "playlist_restart", "playlist_pick_prev", "playlist_pick_next",
                                                  "playlist_add", "playlist_rule", "playlist_up", "playlist_down", "playlist_remove",
                                                  "tempo_tap", "tempo_auto", "bar_one", "beat_one", "nudge_earlier", "nudge_later",
-                                                 "beat_back", "beat_on", "tempo_halve", "tempo_double"};
+                                                 "beat_back", "beat_on", "tempo_halve", "tempo_double",
+                                                 "intensity_less", "intensity_more", "look_hold", "chapter_next", "mood_show", "memory_reset"};
 const char* TEMPO_ACTIONS[] = {"tempo_tap", "tempo_auto", "bar_one", "beat_one", "nudge_earlier", "nudge_later", "beat_back", "beat_on",
                                "tempo_halve", "tempo_double"};
 const std::vector<std::string> PLAYLIST_ACTIONS = {"lock", "next_preset", "prev_preset", "fullscreen"};
@@ -381,6 +403,19 @@ std::string BaseName(const std::string& path)
 }
 
 /// The key as the panel and the key card show it: "Shift+W" -> "Shift W", "Return" stays.
+/// The moods of a group or set in mixer.py's JSON ("moods": ["dark", "driving"]).
+std::vector<int> MoodsOf(Poco::JSON::Object::Ptr x)
+{
+    std::vector<int> out;
+    auto a = x->has("moods") ? x->getArray("moods") : nullptr;
+    for (size_t j = 0; a && j < a->size(); j++)
+    {
+        int m = BogCouture::MoodFromName(a->getElement<std::string>(static_cast<unsigned>(j)));
+        if (m >= 0) out.push_back(m);
+    }
+    return out;
+}
+
 /// A playlist bar rule's unit: N bars move on at every N-th bar of the phrase grid when N divides 16 (8: bars 1 and
 /// 9), at bar 1 when N is a multiple of 16 (phrases), and at any bar otherwise.
 int PlBarUnit(int bars)
@@ -410,6 +445,12 @@ BogCouture::BeatTracker& BogCouture::AppTempo()
 {
     static BeatTracker tracker(44100.0); // projectMSDL records at 44.1 kHz (AudioCaptureImpl_SDL)
     return tracker;
+}
+
+BogCouture::MoodDetector& BogCouture::AppMood()
+{
+    static MoodDetector detector(44100.0);
+    return detector;
 }
 
 double BogCouture::TempoClock()
@@ -709,6 +750,15 @@ void MixerLab::LoadKeys()
             f << TEMPO_KEYS_BLOCK;
             poco_information(_logger, "keys.txt: added the tempo keys (J, Shift+J, K, Shift+K, -, =, Shift+-, Shift+=, U, O) at its end");
         }
+        // keys version 5: the mood keys, the same way
+        any = false;
+        for (auto* a : MOOD_ACTIONS) any = any || have.count(a);
+        if (!any)
+        {
+            std::ofstream f(keysPath, std::ios::app);
+            f << MOOD_KEYS_BLOCK;
+            poco_information(_logger, "keys.txt: added the mood keys (Shift+[, Shift+], \\, Shift+\\, `, Shift+`) at its end");
+        }
     }
     std::map<std::string, std::string> kv;
     {
@@ -853,10 +903,13 @@ bool MixerLab::KeyDown(const SDL_KeyboardEvent& event)
     std::string action;
     if (_on)
     {
-        // in the lab: the panel and lab keys first, then the lab's own, then the rest of ours
-        action = FindAction(k, {"hud", "peek", "lab", "toasts"});
-        if (action.empty()) action = FindAction(k, LabActions());
-        if (action.empty()) action = FindAction(k, GLOBAL_ACTIONS);
+        // in the lab: the panel and lab keys first, then the lab's own, then the rest of ours. A key as it is written
+        // (Shift+] for more) wins over a Shift fallback (Shift+X with nothing on it is X), wherever each is.
+        std::vector<std::string> all = {"hud", "peek", "lab", "toasts"};
+        auto labs = LabActions();
+        all.insert(all.end(), labs.begin(), labs.end());
+        all.insert(all.end(), GLOBAL_ACTIONS.begin(), GLOBAL_ACTIONS.end());
+        action = FindAction(k, all);
     }
     else if (!IsOriginalKey(k.sym)) // outside the lab projectM's own keys (and their Shift versions) stay projectM's
     {
@@ -879,6 +932,15 @@ bool MixerLab::KeyDown(const SDL_KeyboardEvent& event)
 void MixerLab::KeyUp(const SDL_KeyboardEvent& event)
 {
     const SDL_Keysym& k = event.keysym;
+    if (_holdHeld && KeyIs(k, "look_hold", false))
+    {
+        _holdHeld = false;
+        if (_frozen && Now() - _holdDownAt > 0.35)
+        {
+            // held down: the look was held while the key was; let go
+            DoAction("look_hold", false);
+        }
+    }
     if (!_peeking)
     {
         return;
@@ -933,6 +995,8 @@ void MixerLab::DoAction(const std::string& action, bool shift)
     if (action.rfind("playlist", 0) == 0) { PlaylistAction(action); return; }
     for (auto* a : TEMPO_ACTIONS)
         if (action == a) { TempoAction(action); return; }
+    for (auto* a : MOOD_ACTIONS)
+        if (action == a) { MoodAction(action); return; }
     if (action == "lock") { notifications.postNotification(new PlaybackControlNotification(Action::TogglePresetLocked)); return; }
     if (action == "next_preset") { notifications.postNotification(new PlaybackControlNotification(Action::NextPreset, shift)); return; }
     if (action == "prev_preset") { notifications.postNotification(new PlaybackControlNotification(Action::PreviousPreset, shift)); return; }
@@ -1292,6 +1356,7 @@ void MixerLab::ApplyGroupsJson(const std::string& json)
                     }
                 }
             }
+            g.moods = MoodsOf(o);
             groups.push_back(g);
         }
         std::vector<NamedSet> sets;
@@ -1320,6 +1385,7 @@ void MixerLab::ApplyGroupsJson(const std::string& json)
                 ns.hasAuto = true;
                 ns.autoBars = o->getValue<int>("auto_bars");
             }
+            ns.moods = MoodsOf(o);
             sets.push_back(ns);
         }
         std::vector<std::string> problems;
@@ -1619,7 +1685,7 @@ void MixerLab::RequiresFix(Combo& c, int slot, int index, bool turnedOn) const
     }
 }
 
-MixerLab::Combo MixerLab::PickOnce(const std::vector<int>& active, int& from)
+MixerLab::Combo MixerLab::PickOnce(const std::vector<int>& active, int& from, double intensity)
 {
     // The set rule (mixer.py pick() does the same): choose one active group; every slot it specifies is drawn from it;
     // a slot it leaves out from the union of the other active groups that specify it; a slot none specifies stays.
@@ -1670,10 +1736,23 @@ MixerLab::Combo MixerLab::PickOnce(const std::vector<int>& active, int& from)
             int maybe = 0;
             for (size_t i = 0; i < n; i++) if (allowed[i] && !always[i]) maybe++;
             double p = maybe == 0 ? 0.0 : std::min(grouped ? 0.5 : 0.25, 1.0 / maybe);
+            // the intensity (1 = as before): the chance of each optional one scaled by it, and at most so many of them
+            // (0.35, the start of a chapter: at most one; 1: two; 1.5: four). Those the group always wants (+) stay on.
+            p = std::min(0.9, p * std::max(0.0, intensity));
+            int cap = intensity < 0.2 ? 0 : intensity < 0.6 ? 1 : intensity < 1.05 ? 2 : intensity < 1.3 ? 3 : 4;
+            std::vector<int> order;
+            for (size_t i = 0; i < n && i < 48; i++) order.push_back(static_cast<int>(i));
+            std::shuffle(order.begin(), order.end(), _rng);
             c.on[s] = 0;
-            for (size_t i = 0; i < n && i < 48; i++)
+            int optional = 0;
+            for (int i : order)
             {
-                if (always[i] || (allowed[i] && u01(_rng) < p)) c.on[s] |= 1ull << i;
+                if (always[i]) c.on[s] |= 1ull << i;
+                else if (allowed[i] && optional < cap && u01(_rng) < p)
+                {
+                    c.on[s] |= 1ull << i;
+                    optional++;
+                }
             }
         }
     }
@@ -1681,30 +1760,196 @@ MixerLab::Combo MixerLab::PickOnce(const std::vector<int>& active, int& from)
     return c;
 }
 
-void MixerLab::Pick(bool forAuto, bool quiet)
+void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
 {
     std::vector<int> active = ActiveGroups();
     if (forAuto && !quiet && !_config->getBool("autoUsesSet", true)) active.clear();
-    Combo best = _c;
-    int from = -1, bestFrom = -1;
-    for (int tries = 0; tries < 30; tries++) // never the same combination twice in a row, and one a lab preset holds
+    // Candidates by the set rule, then one of them by freshness (the night's memory): a source shown in the last
+    // noRepeatMinutes counts for less the more recently it was on, a group a little the same way, and a whole
+    // combination already shown tonight hardly at all. Never the same combination twice in a row, and one a lab
+    // preset holds. bridge (a chapter's first pick): keep the source, or else the palette, of the look going out.
+    const bool memory = _config->getBool("noRepeat", true);
+    const double cool = std::max(1.0, _config->getDouble("noRepeatMinutes", 20.0)) * 60.0;
+    const double intensity = Intensity();
+    struct Cand
     {
-        Combo c = PickOnce(active, from);
+        Combo c;
+        int from;
+        double w;
+    };
+    std::vector<Cand> cands;
+    std::set<std::string> keys;
+    int from = -1;
+    for (int tries = 0; tries < 48 && cands.size() < 16; tries++)
+    {
+        Combo c = PickOnce(active, from, intensity);
         if (LabFor(c) < 0) continue;
-        best = c;
-        bestFrom = from;
-        if (!(c == _c)) break;
+        if (c == _c) continue;
+        std::string key = ComboKey(c);
+        if (!keys.insert(key).second) continue;
+        double w = 1.0;
+        if (memory)
+        {
+            w *= Freshness("s:" + _parts[kSource][c.sel[kSource]].name, cool);
+            if (from >= 0) w *= std::sqrt(Freshness("g:" + _groups[from].name, cool * 0.5));
+            if (_combosSeen.count(key)) w *= 0.002;
+        }
+        cands.push_back({c, from, w});
+    }
+    Combo best = _c;
+    int bestFrom = -1;
+    std::string bridged;
+    if (!cands.empty())
+    {
+        if (bridge)
+        {
+            std::vector<Cand> keep;
+            for (auto& k : cands)
+                if (k.c.sel[kSource] == _c.sel[kSource]) keep.push_back(k);
+            if (!keep.empty())
+            {
+                cands = keep;
+                bridged = "kept the source";
+            }
+            else
+            {
+                for (auto& k : cands) k.c.sel[kPalette] = _c.sel[kPalette];
+                bridged = "kept the palette";
+            }
+        }
+        double sum = 0;
+        for (auto& k : cands) sum += k.w;
+        double r = std::uniform_real_distribution<double>(0.0, sum)(_rng);
+        size_t i = 0;
+        for (; i + 1 < cands.size() && r > cands[i].w; i++) r -= cands[i].w;
+        best = cands[i].c;
+        bestFrom = cands[i].from;
+    }
+    else if (bridge)
+    {
+        // nothing new in the set (one combination): it stays, which keeps everything
+        bridged = "kept the look";
     }
     _c = best;
-    _fromGroup = bestFrom >= 0 ? _groups[bestFrom].name : "";
+    if (!cands.empty()) _fromGroup = bestFrom >= 0 ? _groups[bestFrom].name : "";
     for (int s = 0; s < kSlots; s++) _scrollTo[s] = true;
     Push();
+    Remember();
     std::string tag = bestFrom >= 0 ? "  (" + GroupTag(bestFrom) + ")" : "";
     std::string what = Label(kSource, _c.sel[kSource]) + " / " + Label(kMotion, _c.sel[kMotion]) + " / " + Label(kLook, _c.sel[kLook]) +
                        (_c.sel[kPalette] > 0 ? " / " + Label(kPalette, _c.sel[kPalette]) : "") + tag;
-    if (quiet) poco_information_f1(_logger, "playlist pick: %s", what);
-    else if (forAuto) poco_information_f3(_logger, "auto: %s (bar %d/16, beat %d)", what, _tempo.barInPhrase + 1, _tempo.beatInBar + 1); // no toast
+    char ib[64];
+    snprintf(ib, sizeof(ib), " [intensity %.2f, %zu fresh choices]", intensity, cands.size());
+    if (!bridged.empty()) what += " (bridge: " + bridged + ")";
+    if (quiet) poco_information(_logger, "playlist pick: " + what + ib);
+    else if (forAuto) poco_information(_logger, Poco::format("auto: %s (bar %d/16, beat %d)%s", what, _tempo.barInPhrase + 1, _tempo.beatInBar + 1, std::string(ib))); // no toast
     else Toast("PICK", what);
+}
+
+// ------------------------------------------------------------------------------------------ the night's memory, intensity
+
+std::string MixerLab::ComboKey(const Combo& c) const
+{
+    std::string k;
+    for (int s = 0; s < kSlots; s++)
+    {
+        if (IsPick(s)) k += (s < kSlots && c.sel[s] < static_cast<int>(_parts[s].size()) ? _parts[s][c.sel[s]].name : "?") + "|";
+        else
+        {
+            for (size_t i = 0; i < _parts[s].size() && i < 48; i++)
+                if (c.on[s] >> i & 1ull) k += _parts[s][i].name + ",";
+            k += "|";
+        }
+    }
+    return k;
+}
+
+double MixerLab::Freshness(const std::string& key, double cooldown) const
+{
+    // 1 for something not shown tonight (or longer ago than the cooldown); rising from 0.03 just after it was on
+    auto i = _seenAt.find(key);
+    if (i == _seenAt.end()) return 1.0;
+    double a = std::min(1.0, std::max(0.0, Now() - i->second) / cooldown);
+    return 0.03 + 0.97 * a * a;
+}
+
+void MixerLab::Remember()
+{
+    if (_c.sel[kSource] < 0 || _c.sel[kSource] >= static_cast<int>(_parts[kSource].size())) return;
+    double now = Now();
+    _seenSource = _parts[kSource][_c.sel[kSource]].name;
+    _seenGroup = _fromGroup;
+    _seenAt["s:" + _seenSource] = now;
+    if (!_seenGroup.empty()) _seenAt["g:" + _seenGroup] = now;
+    _combosSeen.insert(ComboKey(_c));
+}
+
+void MixerLab::ClearMemory()
+{
+    _seenAt.clear();
+    _combosSeen.clear();
+    _memorySince = Now();
+    if (_on) Remember();
+    poco_information(_logger, "memory: cleared (every source, group, set, preset and combination is fresh again)");
+}
+
+double MixerLab::Intensity() const
+{
+    // the ramp: from 0.35 at the start of a chapter (the set changing) to 1 after rampMinutes; the more / less keys
+    // move it from there (0 .. 1.5)
+    double base = 1.0;
+    if (_config->getBool("intensityRamp", true))
+    {
+        double ramp = std::max(0.1, _config->getDouble("rampMinutes", 4.0)) * 60.0;
+        base = 0.35 + 0.65 * std::min(1.0, std::max(0.0, Now() - _chapterStart) / ramp);
+    }
+    return std::max(0.0, std::min(1.5, base + _intensityOffset));
+}
+
+void MixerLab::NewChapterRamp()
+{
+    _chapterStart = Now();
+}
+
+void MixerLab::MoreLess(int dir)
+{
+    _intensityOffset = std::max(-1.0, std::min(0.75, _intensityOffset + 0.25 * dir));
+    std::string what;
+    if (_on && _ready)
+    {
+        // one fold or post on (more) or off (less) at once, from what the set allows
+        std::vector<std::pair<int, int>> pool;
+        std::vector<int> active = ActiveGroups();
+        int g = -1;
+        for (size_t k = 0; k < _groups.size(); k++)
+            if (_groups[k].name == _fromGroup) g = static_cast<int>(k);
+        for (int s : {kGeom, kPost})
+        {
+            std::vector<char> allowed = Allowed(s);
+            for (size_t i = 0; i < _parts[s].size() && i < 48; i++)
+            {
+                bool on = _c.on[s] >> i & 1ull;
+                bool always = g >= 0 && _groups[g].slots[s].given && i < _groups[g].slots[s].always.size() && _groups[g].slots[s].always[i];
+                if (dir > 0 && !on && allowed[i]) pool.push_back({s, static_cast<int>(i)});
+                if (dir < 0 && on && !always) pool.push_back({s, static_cast<int>(i)});
+            }
+        }
+        if (!pool.empty())
+        {
+            auto pk = pool[_rng() % pool.size()];
+            if (dir > 0) _c.on[pk.first] |= 1ull << pk.second;
+            else _c.on[pk.first] &= ~(1ull << pk.second);
+            RequiresFix(_c, pk.first, pk.second, dir > 0);
+            Push();
+            Remember();
+            what = std::string(dir > 0 ? "+ " : "- ") + Label(pk.first, pk.second) + "   ";
+        }
+        else what = dir > 0 ? "(the set allows no more)   " : "(nothing more to take off)   ";
+    }
+    char b[64];
+    snprintf(b, sizeof(b), "intensity %.2f", Intensity());
+    Toast(dir > 0 ? "MORE" : "LESS", what + b);
+    poco_information(_logger, std::string("intensity: ") + (dir > 0 ? "more" : "less") + ", " + what + b);
 }
 
 void MixerLab::SetPart(int slot, int index)
@@ -1845,6 +2090,7 @@ void MixerLab::ToggleGroup(int g)
     if (g < 0 || g >= static_cast<int>(_groups.size())) return;
     _groupOn[g] = !_groupOn[g];
     _targetGroup = g;
+    NewChapterRamp();
     _shownGroup = _groupOn[g] ? g : _shownGroup;
     int ns = NamedSetNow();
     Toast("SET", SetText() + (ns >= 0 ? "   = " + _sets[ns].name : ""));
@@ -1863,6 +2109,7 @@ void MixerLab::SoloGroup(int dir)
     _groupOn.assign(_groups.size(), 0);
     _groupOn[g] = 1;
     _targetGroup = _shownGroup = g;
+    NewChapterRamp();
     Toast("SOLO", GroupTag(g));
 }
 
@@ -1870,6 +2117,7 @@ void MixerLab::ClearSet()
 {
     _groupOn.assign(_groups.size(), 0);
     _recalledSet = -1;
+    NewChapterRamp();
     Toast("SET", "everything");
 }
 
@@ -1897,6 +2145,7 @@ void MixerLab::RecallSet(int dir)
         _autoDropCount = 0;
         autoText = _autoCycle ? "   auto " + AutoText() : "   auto off";
     }
+    NewChapterRamp();
     Toast("SET", ns.name + ":  " + SetText() + autoText);
 }
 
@@ -2171,6 +2420,7 @@ void MixerLab::BeforeRender()
         if (_autoBars > 0) _autoDrops = 0;
     }
     ReadTempo();
+    ReadMood();
     CheckFiles();
     PollControl();
     if (!_plPending.empty() && PlaylistsReady())
@@ -2183,11 +2433,25 @@ void MixerLab::BeforeRender()
     // a drop on the last frame (ReadDrops): the playlist moves on first; auto-cycle counts it if it did not
     bool drop = _dropNow;
     _dropNow = false;
-    bool plMoved = PlTick();
+    bool plMoved = _frozen ? false : PlTick(); // the look held: the playlist waits too
 
     if (_on && _ready)
     {
-        if (_autoCycle && _autoDrops > 0)
+        // the night's memory: what is on screen stays "just seen" while it stays
+        static double lastSeen = 0;
+        if (now - lastSeen >= 1.0)
+        {
+            lastSeen = now;
+            if (!_seenSource.empty()) _seenAt["s:" + _seenSource] = now;
+            if (!_seenGroup.empty()) _seenAt["g:" + _seenGroup] = now;
+            int ns = NamedSetNow();
+            if (ns >= 0) _seenAt["set:" + _sets[ns].name] = now;
+        }
+        if (_frozen || _calm)
+        {
+            // the look held (the hold key), or a breakdown's calm look (moodDrives): no auto-cycle
+        }
+        else if (_autoCycle && _autoDrops > 0)
         {
             if (drop && !plMoved && ++_autoDropCount >= _autoDrops)
             {
@@ -2389,6 +2653,303 @@ void MixerLab::TempoAction(const std::string& action)
     if (action.rfind("nudge", 0) == 0) snprintf(b, sizeof(b), "   (%+.0f ms)", _tempo.offsetMs + (action == "nudge_earlier" ? 10 : -10));
     Toast("TEMPO", what + b); // DrawToast adds the live tempo, bar and beat dots to a TEMPO toast
     poco_information_f1(_logger, "tempo key: %s", action);
+}
+
+// ------------------------------------------------------------------------------------------ mood and chapters
+
+void MixerLab::OpenMoodLog()
+{
+    // next to the app's own log (~/Library/Logs; the test rig's settings folder with BOG_SETTINGS_DIR), kept across
+    // starts: each start adds a "session" line. Past 5 MB the old one is kept as .1.
+    if (_moodLog.is_open()) return;
+    std::string dir;
+    auto& app = Poco::Util::Application::instance();
+    std::string main = app.config().getString("logging.channels.file.path", "");
+    if (BogCouture::SettingsDirOverridden() || main.empty()) dir = BogCouture::SupportDir();
+    else dir = main.substr(0, main.find_last_of('/') + 1);
+    _moodLogPath = dir + app.config().getString("application.baseName", "Bog Couture") + " mood.log";
+    struct stat st{};
+    if (stat(_moodLogPath.c_str(), &st) == 0 && st.st_size > 5 * 1024 * 1024) rename(_moodLogPath.c_str(), (_moodLogPath + ".1").c_str());
+    _moodLog.open(_moodLogPath, std::ios::app);
+    char b[220];
+    snprintf(b, sizeof(b), "==== session: mood drives chapters %s; window %.0f s, a new mood holds %.0f s, chapters %.1f-%.1f min, no repeats %s (%.0f min)",
+             _config->getBool("moodDrives", false) ? "ON" : "off (log only)", _config->getDouble("moodWindow", 40.0),
+             _config->getDouble("moodHoldSeconds", 40.0), _config->getDouble("chapterMinMinutes", 4.5), _config->getDouble("chapterMaxMinutes", 10.0),
+             _config->getBool("noRepeat", true) ? "on" : "off", _config->getDouble("noRepeatMinutes", 20.0));
+    MoodLog(b);
+    poco_information(_logger, "mood: logging to " + _moodLogPath);
+}
+
+void MixerLab::MoodLog(const std::string& line)
+{
+    if (!_moodLog.is_open()) return;
+    time_t t = time(nullptr);
+    char ts[32];
+    strftime(ts, sizeof(ts), "%Y-%m-%d %H:%M:%S", localtime(&t));
+    _moodLog << ts << "  " << line << "\n";
+    _moodLog.flush();
+}
+
+std::string MixerLab::MoodText(bool full) const
+{
+    using namespace BogCouture;
+    const MoodRead& r = _mood;
+    std::string s;
+    char b[160];
+    if (!r.warm) s = "listening...";
+    else
+    {
+        if (r.rising >= 0) snprintf(b, sizeof(b), "%s, %s rising", MoodName(r.mood), MoodName(r.rising));
+        else snprintf(b, sizeof(b), "%s %.0f%%", MoodName(r.mood), r.confidence * 100);
+        s = b;
+    }
+    if (r.breakdown) s += "  breakdown";
+    int cm = _director.ChapterMood();
+    if (cm >= 0)
+    {
+        double t = Now() - _director.ChapterStart();
+        snprintf(b, sizeof(b), "   chapter %s %d:%02d", MoodName(cm), static_cast<int>(t) / 60, static_cast<int>(t) % 60);
+        s += b;
+        if (_director.Pending()) s += std::string(" -> ") + MoodName(_director.PendingMood());
+        else if (full && _director.Candidate() >= 0)
+        {
+            snprintf(b, sizeof(b), " (%s for %.0f s)", MoodName(_director.Candidate()), Now() - _director.CandidateSince());
+            s += b;
+        }
+    }
+    if (_frozen) s += "   HELD";
+    if (!_config->getBool("moodDrives", false)) s += "   (log only)";
+    else if (full && !_chapterName.empty()) s += "   " + _chapterName;
+    return s;
+}
+
+void MixerLab::ReadMood()
+{
+    using namespace BogCouture;
+    auto& md = AppMood();
+    double win = std::max(20.0, std::min(120.0, _config->getDouble("moodWindow", 40.0)));
+    if (win != _moodWindowSeen)
+    {
+        _moodWindowSeen = win;
+        md.SetWindow(win);
+    }
+    _director.config.holdSeconds = std::max(5.0, _config->getDouble("moodHoldSeconds", 40.0));
+    _director.config.sparseHold = std::max(_director.config.holdSeconds, 90.0);
+    _director.config.minChapter = std::max(0.0, _config->getDouble("chapterMinMinutes", 4.5)) * 60.0;
+    _director.config.maxChapter = std::max(0.0, _config->getDouble("chapterMaxMinutes", 10.0)) * 60.0;
+    _mood = md.Update(TempoClock(), _tempo);
+    OpenMoodLog();
+    for (auto& line : md.TakeLog())
+    {
+        poco_information(_logger, "mood: " + line);
+        MoodLog(line);
+    }
+    const bool drives = _config->getBool("moodDrives", false);
+    bool next = _chapterNext;
+    _chapterNext = false;
+    DirectorEvent ev = _director.Tick(Now(), _mood, _tempo, next);
+    if (ev.kind == DirectorEvent::kSwitch)
+    {
+        std::string line = std::string("CHAPTER ") + MoodName(ev.mood) + " (from " + MoodName(ev.from) + "): " + ev.why + "; landed on " + ev.landed;
+        bool act = _on && _ready && (drives || ev.byHand) && !_plOn;
+        if (act && _frozen)
+        {
+            _missedChapter = ev.mood;
+            line += "  [the look is held: it comes when it is let go]";
+        }
+        else if (act) ApplyChapter(ev.mood, ev.why, ev.byHand);
+        else line += !drives ? "  [log only]" : !_on ? "  [not in the lab]" : _plOn ? "  [the playlist is playing]" : "  [the lab is not ready]";
+        if (!_chapterName.empty() && act && !_frozen) line += "  -> " + _chapterName;
+        poco_information(_logger, "mood: " + line);
+        MoodLog(line);
+    }
+    else if (ev.kind == DirectorEvent::kCalmOn || ev.kind == DirectorEvent::kCalmOff)
+    {
+        bool on = ev.kind == DirectorEvent::kCalmOn;
+        bool act = drives && _on && _ready && !_frozen && !_plOn;
+        std::string line = std::string(on ? "calm: a breakdown inside the " : "calm over: the drop, back to the ") + MoodName(ev.mood) + " chapter" +
+                           (act ? "" : "  [log only]");
+        if (act || (!on && _calm)) ApplyCalm(on);
+        MoodLog(line);
+        poco_information(_logger, "mood: " + line);
+    }
+    if (_mood.changeover) _logChangeovers++;
+    // every 10 s: the read, in full
+    if (_mood.warm && Now() - _moodLogAt >= 10.0)
+    {
+        _moodLogAt = Now();
+        const MoodFeatures& f = _mood.f;
+        char b[600];
+        snprintf(b, sizeof(b),
+                 "read %-7s %3.0f%%%s  [dark %.2f bright %.2f sparse %.2f chaotic %.2f driving %.2f]  level %+.1f dB  bass %.1f top %.1f  "
+                 "kicks %.1f snares %.1f hats %.1f /s  noise %.2f  tempo %.1f (held %.0f%%)  irregular %.2f%s  chapter %s %d:%02d%s",
+                 MoodName(_mood.mood), _mood.confidence * 100,
+                 _mood.rising >= 0 ? (std::string(" (") + MoodName(_mood.rising) + " rising)").c_str() : "", _mood.scores[0], _mood.scores[1], _mood.scores[2], _mood.scores[3], _mood.scores[4],
+                 f.loudRel, f.bass, f.high, f.kicks, f.snares, f.hats, f.noise, f.bpm, f.lockFrac * 100, f.irregular,
+                 _mood.breakdown ? "  BREAKDOWN" : "", MoodName(_director.ChapterMood()),
+                 _director.ChapterMood() < 0 ? 0 : static_cast<int>(Now() - _director.ChapterStart()) / 60,
+                 _director.ChapterMood() < 0 ? 0 : static_cast<int>(Now() - _director.ChapterStart()) % 60,
+                 _frozen ? "  (look held)" : "");
+        MoodLog(b);
+    }
+}
+
+void MixerLab::ApplyChapter(int mood, const std::string& why, bool byHand)
+{
+    using namespace BogCouture;
+    // the sets tagged with the mood (their own mood= or their groups'), else the groups tagged with it, else any named
+    // set, by freshness (a set played lately comes back less); not the one playing, if there is another
+    const double cool = std::max(1.0, _config->getDouble("noRepeatMinutes", 20.0)) * 60.0;
+    const bool memory = _config->getBool("noRepeat", true);
+    int cur = NamedSetNow();
+    struct C
+    {
+        int set, group;
+        double w;
+    };
+    std::vector<C> pool;
+    auto has = [&](const std::vector<int>& v) { return std::find(v.begin(), v.end(), mood) != v.end(); };
+    for (size_t i = 0; i < _sets.size(); i++)
+        if (has(_sets[i].moods)) pool.push_back({static_cast<int>(i), -1, memory ? Freshness("set:" + _sets[i].name, cool) : 1.0});
+    std::string from = "sets tagged " + std::string(MoodName(mood));
+    if (pool.empty())
+    {
+        for (size_t g = 0; g < _groups.size(); g++)
+            if (has(_groups[g].moods)) pool.push_back({-1, static_cast<int>(g), memory ? Freshness("chg:" + _groups[g].name, cool) : 1.0});
+        from = "groups tagged " + std::string(MoodName(mood));
+    }
+    if (pool.empty())
+    {
+        for (size_t i = 0; i < _sets.size(); i++) pool.push_back({static_cast<int>(i), -1, memory ? Freshness("set:" + _sets[i].name, cool) : 1.0});
+        from = "any named set (none tagged " + std::string(MoodName(mood)) + ")";
+    }
+    if (pool.size() > 1)
+    {
+        std::vector<C> others;
+        for (auto& p : pool)
+            if (!(p.set >= 0 && p.set == cur) && !(p.group >= 0 && ActiveGroups() == std::vector<int>{p.group})) others.push_back(p);
+        if (!others.empty()) pool = others;
+    }
+    _chapterMood = mood;
+    if (pool.empty())
+    {
+        _chapterName = "(no named sets: a fresh look from the set on)";
+        NewChapterRamp();
+        Pick(true, false, true);
+    }
+    else
+    {
+        double sum = 0;
+        for (auto& p : pool) sum += p.w;
+        double r = std::uniform_real_distribution<double>(0.0, sum)(_rng);
+        size_t i = 0;
+        for (; i + 1 < pool.size() && r > pool[i].w; i++) r -= pool[i].w;
+        const C& pk = pool[i];
+        _groupOn.assign(_groups.size(), 0);
+        if (pk.set >= 0)
+        {
+            const NamedSet& ns = _sets[pk.set];
+            for (auto& n : ns.groups)
+                for (size_t g = 0; g < _groups.size(); g++)
+                    if (Lower(_groups[g].name) == Lower(n)) _groupOn[g] = 1;
+            _recalledSet = pk.set;
+            if (ns.hasAuto)
+            {
+                _autoCycle = ns.autoSeconds > 0 || ns.autoDrops > 0 || ns.autoBars > 0;
+                _autoDrops = ns.autoDrops;
+                _autoBars = ns.autoBars;
+            }
+            _chapterName = "set " + ns.name;
+            _seenAt["set:" + ns.name] = Now();
+        }
+        else
+        {
+            _groupOn[pk.group] = 1;
+            _recalledSet = -1;
+            _chapterName = "group " + _groups[pk.group].name;
+            _seenAt["chg:" + _groups[pk.group].name] = Now();
+        }
+        _lastAuto = Now();
+        _autoDropCount = 0;
+        NewChapterRamp();
+        Pick(true, false, true); // the first pick keeps the source or the palette of the look going out
+    }
+    _calm = false;
+    poco_information(_logger, "chapter: " + std::string(MoodName(mood)) + " -> " + _chapterName + " (from " + from + "; " + why + ")");
+    if (byHand) Toast("CHAPTER", std::string(MoodName(mood)) + "  \xC2\xB7 " + _chapterName.substr(_chapterName.find(' ') + 1));
+}
+
+void MixerLab::ApplyCalm(bool on)
+{
+    // a breakdown inside a chapter (moodDrives): the look loses its optional folds and posts and auto-cycle waits;
+    // on the drop, a new pick from the chapter
+    if (on == _calm) return;
+    _calm = on;
+    if (!_on || !_ready) return;
+    if (on)
+    {
+        int g = -1;
+        for (size_t k = 0; k < _groups.size(); k++)
+            if (_groups[k].name == _fromGroup) g = static_cast<int>(k);
+        for (int s : {kGeom, kPost})
+            for (size_t i = 0; i < _parts[s].size() && i < 48; i++)
+            {
+                bool always = g >= 0 && _groups[g].slots[s].given && i < _groups[g].slots[s].always.size() && _groups[g].slots[s].always[i];
+                if (!always) _c.on[s] &= ~(1ull << i);
+            }
+        RequiresFix(_c, -1, -1, true);
+        Push();
+    }
+    else
+    {
+        Pick(true);
+        _lastAuto = Now();
+    }
+}
+
+void MixerLab::MoodAction(const std::string& action)
+{
+    if (action == "intensity_more") { MoreLess(+1); return; }
+    if (action == "intensity_less") { MoreLess(-1); return; }
+    if (action == "look_hold")
+    {
+        _holdDownAt = Now();
+        _holdHeld = true;
+        _frozen = !_frozen;
+        if (!_frozen && _missedChapter >= 0 && _on)
+        {
+            int m = _missedChapter;
+            _missedChapter = -1;
+            ApplyChapter(m, "came while the look was held", false);
+        }
+        Toast("HOLD", _frozen ? "the look is held (" + KeyName("look_hold") + " again, or let go if held down)" : "let go");
+        poco_information(_logger, std::string("hold: ") + (_frozen ? "the look is held" : "let go"));
+        return;
+    }
+    if (action == "chapter_next")
+    {
+        if (!_on)
+        {
+            Toast("CHAPTER", "in the lab only (" + KeyName("lab") + ")");
+            return;
+        }
+        _chapterNext = true;
+        _frozen = false;
+        Toast("CHAPTER", std::string("next: ") + BogCouture::MoodName(_mood.warm ? _mood.mood : _director.ChapterMood()) + (_tempo.locked ? ", on the next bar" : ""));
+        return;
+    }
+    if (action == "mood_show")
+    {
+        Toast("MOOD", MoodText(true));
+        return;
+    }
+    if (action == "memory_reset")
+    {
+        ClearMemory();
+        Toast("MEMORY", "cleared: every source and combination is fresh again");
+        MoodLog("memory cleared by hand");
+        return;
+    }
 }
 
 // ------------------------------------------------------------------------------------------ drops and playlists
@@ -2824,6 +3385,7 @@ bool MixerLab::PlPlay(const PlEntry& e, int index, const std::string& why)
         _lastAuto = Now();
         _autoDropCount = 0;
         _plLockedByUs = false;
+        NewChapterRamp();
         Pick(true, true); // a combination from the set, now
         if (!_on) EnterLab(); // from a preset: one load, with the app's transition
         else Push();          // in the lab: at once (a source in another lab preset loads it with the next frame)
@@ -2834,8 +3396,18 @@ bool MixerLab::PlPlay(const PlEntry& e, int index, const std::string& why)
     else if (e.kind == "preset")
     {
         if (e.presets.empty()) return skip("no preset of that name");
-        size_t pick = _rng() % e.presets.size();
+        // one of the matches, by freshness (the night's memory: a preset shown lately comes back less)
+        size_t pick = 0;
+        {
+            const double cool = std::max(1.0, _config->getDouble("noRepeatMinutes", 20.0)) * 60.0;
+            std::vector<double> w;
+            double sum = 0;
+            for (auto& p : e.presets) sum += w.emplace_back(_config->getBool("noRepeat", true) ? Freshness("p:" + p, cool) : 1.0);
+            double r = std::uniform_real_distribution<double>(0.0, sum)(_rng);
+            for (; pick + 1 < w.size() && r > w[pick]; pick++) r -= w[pick];
+        }
         std::string file = e.presets[pick];
+        _seenAt["p:" + file] = Now();
         name = pick < e.presetNames.size() ? e.presetNames[pick] : file;
         int at = -1;
         uint32_t size = projectm_playlist_size(_playlist);
@@ -3313,7 +3885,9 @@ void MixerLab::DrawHud(ImFont* font)
 void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
 {
     std::vector<std::string> lines;
-    std::istringstream items(_config->getString("hudLines", "preset tempo source motion geoms look posts auto lock audio"));
+    std::string hudLines = _config->getString("hudLines", "preset tempo source motion geoms look posts auto lock audio");
+    std::istringstream items(hudLines);
+    const bool hasMood = (" " + hudLines + " ").find(" mood ") != std::string::npos;
     std::string item;
     auto& app = Poco::Util::Application::instance();
     auto bits = [&](int s) {
@@ -3330,7 +3904,12 @@ void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
     while (items >> item)
     {
         if (item == "preset") lines.push_back(_on ? ">MIXER LAB   " + SetText() : "PRESET  " + _currentPreset);
-        else if (item == "tempo") lines.push_back("\x01TEMPO   " + TempoText() + "   "); // the beat dots follow it
+        else if (item == "tempo")
+        {
+            lines.push_back("\x01TEMPO   " + TempoText() + "   "); // the beat dots follow it
+            if (!hasMood) lines.push_back("MOOD    " + MoodText(false)); // the mood's read goes with the tempo, unless asked for on its own
+        }
+        else if (item == "mood") lines.push_back("MOOD    " + MoodText(false));
         else if (!_on)
         {
             if (item == "lock") lines.push_back(std::string("LOCK    ") + (projectm_get_preset_locked(_projectM) ? "on" : "off"));
@@ -3598,7 +4177,7 @@ void MixerLab::PollControl()
 {
     // BOG_CONTROL=<file>: test commands, one a line, read as they are appended (for testing without taking the keyboard
     // or the mouse from whoever is at the Mac). key <SDL key name> [shift] / keyup <name> / action <keys.txt action> /
-    // mouse <x> <y> / click <x> <y> (points, in the window).
+    // mouse <x> <y> / click <x> <y> (points, in the window) / set <setting> <value> (bogCouture.<setting>, this run only).
     if (_controlFile.empty()) return;
     ImGuiIO& io = ImGui::GetIO();
     if (_releaseMouse > 0 && --_releaseMouse == 0) io.AddMouseButtonEvent(0, false);
@@ -3630,6 +4209,7 @@ void MixerLab::PollControl()
             else KeyUp(ev);
         }
         else if (cmd == "action") DoAction(a, false);
+        else if (cmd == "set") _config->setString(a, b); // a setting for this run (bogCouture.<a>), e.g. set moodDrives true
         else if (cmd == "help" || cmd == "settings" || cmd == "menu")
         {
             auto& gui = Poco::Util::Application::instance().getSubsystem<ProjectMGUI>();
@@ -4006,14 +4586,31 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
         // the beat: tempo, bar of the phrase, the beat in the bar (dots)
         std::string tempoText = TempoText();
         float tw = ImGui::CalcTextSize(tempoText.c_str()).x + size * 2.8f;
-        ImGui::SameLine(std::max(ImGui::GetCursorPosX() + size, panelW - pad - hw - size * 1.5f - tw));
+        // the mood's read, just before it (dim: in the log only, unless "Mood Drives Chapters" is on). Where the line is
+        // short of room: only the mood, or nothing (the tooltip on the tempo has it too)
+        float used = ImGui::GetItemRectMax().x - ImGui::GetWindowPos().x + size;
+        float room = panelW - pad - hw - size * 1.5f - tw - size * 1.5f - used;
+        std::string moodText = "mood " + MoodText(false);
+        if (ImGui::CalcTextSize(moodText.c_str()).x > room) moodText = std::string("mood ") + BogCouture::MoodName(_mood.warm ? _mood.mood : -1);
+        float mw = ImGui::CalcTextSize(moodText.c_str()).x;
+        if (mw <= room)
+        {
+            ImGui::SameLine(panelW - pad - hw - size * 1.5f - tw - size * 1.5f - mw);
+            ImGui::TextColored(_config->getBool("moodDrives", false) ? INK : DIM, "%s", moodText.c_str());
+        }
+        if (mw <= room && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
+            ImGui::SetTooltip("what the music sounds like over the last %.0f s, and the chapter it makes\n%s\n%s / %s fewer / more folds and posts, %s hold the look, %s next chapter",
+                              _config->getDouble("moodWindow", 40.0), MoodText(true).c_str(), KeyName("intensity_less").c_str(),
+                              KeyName("intensity_more").c_str(), KeyName("look_hold").c_str(), KeyName("chapter_next").c_str());
+        ImGui::SameLine(std::max(ImGui::GetCursorPosX() + size * 1.5f, panelW - pad - hw - size * 1.5f - tw));
         {
             ImVec2 at = ImGui::GetCursorScreenPos();
             ImGui::TextColored(_tempo.locked ? INK : DIM, "%s", tempoText.c_str());
             DrawBeatDots(ImGui::GetWindowDrawList(), at.x + ImGui::CalcTextSize(tempoText.c_str()).x + size * 0.3f, at.y, size,
                          std::min(1.0f, opacity * 1.2f));
             if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
-                ImGui::SetTooltip("the beat the app hears (bar of the 16-bar phrase; the drops put bar 1 on themselves)\n%s tap (4 taps), %s bar 1 now, %s / %s nudge, %s / %s half / double",
+                ImGui::SetTooltip("the beat the app hears (bar of the 16-bar phrase; the drops put bar 1 on themselves)\nmood: %s\n%s tap (4 taps), %s bar 1 now, %s / %s nudge, %s / %s half / double",
+                                  MoodText(true).c_str(),
                                   KeyName("tempo_tap").c_str(), KeyName("bar_one").c_str(), KeyName("nudge_earlier").c_str(),
                                   KeyName("nudge_later").c_str(), KeyName("tempo_halve").c_str(), KeyName("tempo_double").c_str());
         }
@@ -4237,6 +4834,23 @@ void MixerLab::DrawMenu()
         if (ImGui::MenuItem("Double the Tempo", KeyName("tempo_double").c_str(), false, _tempo.octave < 1)) DoAction("tempo_double", false);
         ImGui::EndMenu();
     }
+    if (ImGui::BeginMenu("Mood and Chapters"))
+    {
+        ImGui::MenuItem(MoodText(true).c_str(), "", false, false);
+        bool drives = _config->getBool("moodDrives", false);
+        if (ImGui::MenuItem("Mood Drives Chapters (this run)", "", drives))
+        {
+            _config->setBool("moodDrives", !drives);
+            MoodLog(std::string("mood drives chapters: ") + (!drives ? "ON" : "off (log only)") + " (from the menu)");
+        }
+        if (ImGui::MenuItem("Next Chapter Now", KeyName("chapter_next").c_str(), false, _on)) DoAction("chapter_next", false);
+        if (ImGui::MenuItem("Hold the Look", KeyName("look_hold").c_str(), _frozen)) DoAction("look_hold", false);
+        if (ImGui::MenuItem("More Folds and Posts", KeyName("intensity_more").c_str())) DoAction("intensity_more", false);
+        if (ImGui::MenuItem("Fewer Folds and Posts", KeyName("intensity_less").c_str())) DoAction("intensity_less", false);
+        if (ImGui::MenuItem("What the Mood Detector Hears", KeyName("mood_show").c_str())) DoAction("mood_show", false);
+        if (ImGui::MenuItem("Forget Tonight's Memory", KeyName("memory_reset").c_str())) DoAction("memory_reset", false);
+        ImGui::EndMenu();
+    }
     if (ImGui::MenuItem("Save This Combination", KeyName("save").c_str(), false, _on)) DoAction("save", false);
     if (ImGui::MenuItem("Save as a Group", KeyName("group_save").c_str(), false, _on)) DoAction("group_save", false);
     if (ImGui::MenuItem("Fire the Drop", KeyName("drop").c_str(), false, _on)) DoAction("drop", false);
@@ -4273,6 +4887,11 @@ void MixerLab::DrawKeyCard()
                                            {k("nudge_earlier") + "  " + k("nudge_later"), "beats 10 ms earlier / later"},
                                            {k("beat_back") + "  " + k("beat_on"), "the count a beat back / on"},
                                            {k("tempo_halve") + "  " + k("tempo_double"), "half / double the tempo"}}},
+        {"MOOD AND CHAPTERS", {{k("intensity_less") + "  " + k("intensity_more"), "fewer / more folds and posts"},
+                               {k("look_hold"), "hold the look (tap; or hold the key down)"},
+                               {k("chapter_next"), "next chapter now (on the bar)"},
+                               {k("mood_show"), "what the mood detector hears"},
+                               {k("memory_reset"), "forget tonight's memory (no repeats)"}}},
     };
     std::vector<std::pair<std::string, std::vector<Row>>> right = {
         {"PLAYING", {{k("random"), "random pick (from the set)"},
@@ -4353,6 +4972,9 @@ std::vector<std::pair<std::string, std::string>> MixerLab::ShortcutHelp() const
         {"Tempo: Beats 10 ms Earlier / Later", k("nudge_earlier") + " / " + k("nudge_later")},
         {"Tempo: The Count a Beat Back / On", k("beat_back") + " / " + k("beat_on")},
         {"Tempo: Half / Double", k("tempo_halve") + " / " + k("tempo_double")},
+        {"Mood: Fewer / More Folds and Posts", k("intensity_less") + " / " + k("intensity_more")},
+        {"Mood: Hold the Look / Next Chapter", k("look_hold") + " / " + k("chapter_next")},
+        {"Mood: What It Hears / Forget Tonight's Memory", k("mood_show") + " / " + k("memory_reset")},
         {"Mixer Lab: Group 1-9 In/Out of the Set, Clear", "Shift 1-9, " + k("set_clear")},
         {"Mixer Lab: Solo Previous / Next Group", k("group_solo_prev") + " / " + k("group_solo_next")},
         {"Mixer Lab: Save as Group / Add Part to Group", k("group_save") + " / " + k("group_add")},

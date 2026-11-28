@@ -67,7 +67,8 @@ git -C "$FE" checkout -q -f "$FE_COMMIT"
 git -C "$FE" clean -qfd
 git -C "$FE" submodule update -q --init --recursive
 git -C "$FE" apply "$HERE/patches/frontend-bc.patch"
-cp "$HERE/frontend/MixerLab.cpp" "$HERE/frontend/MixerLab.h" "$HERE/frontend/BeatTracker.cpp" "$HERE/frontend/BeatTracker.h" "$FE/src/"
+cp "$HERE/frontend/MixerLab.cpp" "$HERE/frontend/MixerLab.h" "$HERE/frontend/BeatTracker.cpp" "$HERE/frontend/BeatTracker.h" \
+   "$HERE/frontend/MoodDetector.cpp" "$HERE/frontend/MoodDetector.h" "$FE/src/"
 printf '#define BC_PACK_ROOT "%s"\n' "$(printf '%s' "$PACKROOT" | sed 's/[\\"]/\\&/g')" > "$FE/src/BogCouturePack.h"
 fresh "$W/build-frontend"
 "$CMAKE" -S "$FE" -B "$W/build-frontend" "${GEN[@]}" -DCMAKE_BUILD_TYPE=Release \

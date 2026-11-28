@@ -30,31 +30,34 @@ index 44d2363..ea11e40 100644
  
      poco_information_f2(_logger, R"(Recording audio from device "%s" (ID %?d).)",
 diff --git a/src/AudioCaptureImpl_SDL.cpp b/src/AudioCaptureImpl_SDL.cpp
-index 2b9c2b5..7d12b58 100644
+index 2b9c2b5..8764ba8 100644
 --- a/src/AudioCaptureImpl_SDL.cpp
 +++ b/src/AudioCaptureImpl_SDL.cpp
-@@ -4,6 +4,8 @@
+@@ -4,6 +4,9 @@
  
  #include <projectM-4/projectM.h>
  
 +#include "BeatTracker.h"
++#include "MoodDetector.h"
 +
  AudioCaptureImpl::AudioCaptureImpl()
      : _requestedSampleCount(projectm_pcm_get_max_samples())
  {
-@@ -159,4 +161,7 @@ void AudioCaptureImpl::AudioInputCallback(void* userData, unsigned char* stream,
+@@ -159,4 +162,9 @@ void AudioCaptureImpl::AudioInputCallback(void* userData, unsigned char* stream,
  
      projectm_pcm_add_float(instance->_projectMHandle, reinterpret_cast<float*>(stream), samples,
                             static_cast<projectm_channels>(instance->_channels));
 +
 +    // Bog Couture: the beat tracker hears the same audio (tempo, beat, bar and phrase; MixerLab reads it every frame)
 +    BogCouture::AppTempo().Feed(reinterpret_cast<float*>(stream), samples, static_cast<int>(instance->_channels), BogCouture::TempoClock());
++    // ... and the mood detector (the mood of the last 40 s, changeovers, breakdowns)
++    BogCouture::AppMood().Feed(reinterpret_cast<float*>(stream), samples, static_cast<int>(instance->_channels), BogCouture::TempoClock());
  }
 diff --git a/src/CMakeLists.txt b/src/CMakeLists.txt
-index 2e814e7..b555bf7 100644
+index 2e814e7..6ad20a3 100644
 --- a/src/CMakeLists.txt
 +++ b/src/CMakeLists.txt
-@@ -19,6 +19,10 @@ add_executable(projectMSDL WIN32 MACOSX_BUNDLE
+@@ -19,6 +19,12 @@ add_executable(projectMSDL WIN32 MACOSX_BUNDLE
          SDLRenderingWindow.cpp
          SDLRenderingWindow.h
          main.cpp
@@ -62,10 +65,12 @@ index 2e814e7..b555bf7 100644
 +        MixerLab.h
 +        BeatTracker.cpp
 +        BeatTracker.h
++        MoodDetector.cpp
++        MoodDetector.h
          projectMSDL.rc
          )
  
-@@ -86,6 +90,7 @@ target_link_libraries(projectMSDL
+@@ -86,6 +92,7 @@ target_link_libraries(projectMSDL
          ProjectMSDL-Notifications
          libprojectM::playlist
          Poco::Util
@@ -603,7 +608,7 @@ index 925c843..91087bd 100644
      {
          if (!_toast->Draw(secondsSinceLastFrame))
 diff --git a/src/gui/SettingsWindow.cpp b/src/gui/SettingsWindow.cpp
-index fa3844d..6da993e 100644
+index fa3844d..32cb677 100644
 --- a/src/gui/SettingsWindow.cpp
 +++ b/src/gui/SettingsWindow.cpp
 @@ -53,6 +53,7 @@ void SettingsWindow::Draw()
@@ -623,7 +628,7 @@ index fa3844d..6da993e 100644
  
              ImGui::TableNextRow();
              LabelWithTooltip("  Exclusive Mode Resolution",
-@@ -320,6 +321,148 @@ void SettingsWindow::DrawHelpTab() const
+@@ -320,6 +321,184 @@ void SettingsWindow::DrawHelpTab() const
      }
  }
  
@@ -672,7 +677,7 @@ index fa3844d..6da993e 100644
 +            LabelWithTooltip("  Compact HUD Lines", "Which lines the compact HUD shows. Source, motion, folds, look, posts and auto only show in the Mixer Lab;\nlock only outside it.");
 +            ImGui::TableSetColumnIndex(1);
 +            {
-+                static const char* items[] = {"preset", "tempo", "source", "motion", "geoms", "look", "palette", "posts", "auto", "lock", "audio", "fps", "keys"};
++                static const char* items[] = {"preset", "tempo", "mood", "source", "motion", "geoms", "look", "palette", "posts", "auto", "lock", "audio", "fps", "keys"};
 +                std::string current = " " + _userConfiguration->getString("bogCouture.hudLines", "preset tempo source motion geoms look posts auto lock audio") + " ";
 +                std::string updated;
 +                bool changed = false;
@@ -759,12 +764,48 @@ index fa3844d..6da993e 100644
 +            BooleanSetting("bogCouture.phraseAccents", true);
 +
 +            ImGui::TableNextRow();
++            LabelWithTooltip("Mood Drives Chapters", "The app hears the music's mood over the last 40 s or so (dark, bright, sparse, chaotic, driving),\nDJ changeovers and breakdowns. On: in the Mixer Lab a new mood that holds starts a new chapter, a set\nor group tagged with that mood (mood= in mixer_sets.txt / mixer_groups.txt), on bar 1 when the\nphrase grid can be trusted (else on a bar or a beat); a breakdown holds a calm look.\nOff (the default): it only shows what it hears in the HUD and writes it to the mood log\n(~/Library/Logs, next to the app's log), to compare with your ears.");
++            BooleanSetting("bogCouture.moodDrives", false);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Mood Window (s)", "How much music the mood is heard over (20-120 s).");
++            DoubleSetting("bogCouture.moodWindow", 40.0, 20.0, 120.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  A New Mood Holds (s)", "A new mood has to hold this long before it starts a chapter (a sparse one at least 90 s:\na breakdown is a calm stretch inside the chapter, not a new one).");
++            DoubleSetting("bogCouture.moodHoldSeconds", 40.0, 5.0, 180.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Shortest Chapter (min)", "A chapter stays at least this long, unless a DJ changeover is heard (a gap, a tempo jump,\nor the sound changing and holding), which may start the next one at once.");
++            DoubleSetting("bogCouture.chapterMinMinutes", 4.5, 0.0, 30.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Longest Chapter (min)", "After this long, a new chapter of the same mood (on the phrase). 0: never.");
++            DoubleSetting("bogCouture.chapterMaxMinutes", 10.0, 0.0, 60.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("No Repeats Tonight", "Every random pick (R, auto-cycle, playlists, chapters) remembers the night: a source does not\ncome back for the minutes below (it gets likelier as they pass, so favourites return, spaced out),\nand a whole combination is never shown twice. Shift+` forgets; so does starting the app.");
++            BooleanSetting("bogCouture.noRepeat", true);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  A Source Rests (min)", "How long a source (and, for chapters, a set) rests after it was on screen.");
++            DoubleSetting("bogCouture.noRepeatMinutes", 20.0, 1.0, 120.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("Intensity Ramp", "A chapter (the set changing) starts lighter, with fewer folds and posts, and picks more of them\nas it goes on, within what the set allows. Shift+[ and Shift+] take one off / put one on and\nmove the level from there.");
++            BooleanSetting("bogCouture.intensityRamp", true);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Ramp Time (min)", "How long the ramp takes to reach the set's full intensity.");
++            DoubleSetting("bogCouture.rampMinutes", 4.0, 0.5, 30.0);
++
++            ImGui::TableNextRow();
 +            LabelWithTooltip("Preload All Textures", "Loads every texture at start (about 2 s of black, about 580 MB of graphics memory),\nso changing preset never stops to read a picture file. Takes effect on the next start.");
 +            BooleanSetting("bogCouture.preloadTextures", true);
 +
 +            ImGui::EndTable();
 +        }
-+        ImGui::TextWrapped("The Mixer Lab's keys are in keys.txt, next to the settings file (Help > Quick Help has the key card). mixer.py's path is the setting bogCouture.mixer; the lab presets are made into bogCouture.labDir (~/Library/Caches/Bog Couture/Mixer Lab). Groups: mixer_groups.txt, named sets: mixer_sets.txt, playlists: mixer_playlists.txt, all next to mixer.py.");
++        ImGui::TextWrapped("The Mixer Lab's keys are in keys.txt, next to the settings file (Help > Quick Help has the key card). mixer.py's path is the setting bogCouture.mixer; the lab presets are made into bogCouture.labDir (~/Library/Caches/Bog Couture/Mixer Lab). Groups: mixer_groups.txt, named sets: mixer_sets.txt, playlists: mixer_playlists.txt, all next to mixer.py. Moods: mood=dark,driving on a group or a named set.");
 +        ImGui::EndTabItem();
 +    }
 +}
