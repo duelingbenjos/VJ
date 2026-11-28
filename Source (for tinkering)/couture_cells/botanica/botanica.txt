@@ -1,0 +1,18 @@
+# The Mixer's "botanica" source: one line per species, in the order they come round. Each line names a colour cell in
+# this folder (made by photo_tools/couture_cut.swift: "couture_cut colour <photo> <cell.png>", from a public-domain or
+# CC0 photograph or botanical plate; list it in "ARTWORK SOURCES.txt"), then what it is. Up to 32 lines.
+# After adding or changing a line: python3 make_sheets.py (in couture_cells), then build the Mixer as usual.
+oak_leaf.png      oak leaf (Quercus robur)
+ash_leaf.png      ash leaf (Fraxinus excelsior)
+lavender.png      lavender sprig (Lavandula)
+oak_sprig.png     oak sprig with acorns (Quercus robur)
+hawthorn_blossom.png  hawthorn blossom, the fairy tree (Crataegus monogyna)
+holly_leaves.png  holly leaves (Ilex aquifolium)
+foxglove.png      foxglove spire (Digitalis purpurea)
+gorse.png         gorse in flower (Ulex europaeus)
+heather.png       heather (Calluna vulgaris)
+mistletoe.png     mistletoe sprig (Viscum album)
+hawthorn_haws.png hawthorn haws (Crataegus monogyna)
+holly_berries.png holly berries (Ilex aquifolium)
+foxglove_bells.png foxglove bells (Digitalis purpurea)
+mistletoe_berries.png mistletoe berries (Viscum album)

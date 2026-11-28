@@ -189,5 +189,48 @@ whistle                                      CC0            File:Whistle-5855 - 
 glow sticks                                  Public domain  File:Knicklichter.jpg
 balloons                                     Public domain  File:InflatableBalloons.jpg
 
+The Mixer's couture sources (28 November 2026; mixer_parts/couture.py: tara, lipstick, bags, botanica, dandelion, lichen). Fetched that
+day from Wikimedia Commons, each listed as CC0 or public domain; cut out by "Source (for tinkering)/photo_tools/
+couture_cut.swift" and trace_plus.swift into the cells in "Source (for tinkering)/couture_cells", tiled into
+textures/bc_couture.png (grey) and textures/bc_botanica.png (colour) by couture_cells/make_sheets.py. The bags' own
+printing (a shop's name and an Esperanto motto on the paper bag, a supermarket's logo on the carrier) was painted
+out with the plain bag around it; the slogans printed on them in the Mixer come from SLOGANS.txt.
+What it is in the pack                       Licence        Source
+Tara Brooch, front (ring and pin)            Public domain  https://commons.wikimedia.org/wiki/File:Tara_Brooch_Anderson_1881b_Fig_12_scotlandinearlyc00anderich_0044.jpg
+  (Joseph Anderson, "Scotland in Early Christian Times", 1881, fig. 12)
+Tara Brooch, back (ring and pin)             Public domain  https://commons.wikimedia.org/wiki/File:Tara_Brooch_Anderson_1881b_Fig_13_scotlandinearlyc00anderich_0045.jpg
+  (the same book, fig. 13)
+lipstick in its case (the brown one at the   CC0            https://commons.wikimedia.org/wiki/File:DifferentColorsOfLipsticks.JPG
+  front, middle)
+paper shopping bag                           CC0            https://commons.wikimedia.org/wiki/File:Esperanto_paper_bag_-_Oomoto_shop_in_Kameoka.jpg
+plastic carrier bag                          CC0            https://commons.wikimedia.org/wiki/File:Igelitov%C3%A1_ta%C5%A1ka_Hypernova.jpg
+black plastic bag                            CC0            https://commons.wikimedia.org/wiki/File:Black_plastic_bag_on_brown_wooden_table.jpg
+oak leaf and oak sprig with acorns           CC0            https://commons.wikimedia.org/wiki/File:Zomereik_Ch%C3%AAne_commun_Quercus_robur_L._(titel_op_object)_Fleurs_dessin%C3%A9es_d%27apr%C3%A8s_nature_(..)_(serietitel),_RP-P-1909-4232.jpg
+  (Quercus robur, stipple engraving after G. van Spaendonck, Rijksmuseum RP-P-1909-4232)
+ash leaf (Fraxinus excelsior, watercolour,   CC0            https://commons.wikimedia.org/wiki/File:Naturalis_Biodiversity_Center_-_L.2096587_-_Anoniem_-_Fraxinus_excelsior_Linnaeus_-_Artwork.jpeg
+  Naturalis Biodiversity Center L.2096587)
+lavender sprig                               Public domain  https://commons.wikimedia.org/wiki/File:Lavandula_Macro.JPG
+
+Nature, added the same night (Benji's picks: hawthorn, holly, foxglove, gorse, heather, mistletoe as more botanica
+species; dandelion clocks and lichen/moss as sources of their own: textures/bc_dandelion.png, textures/bc_lichen.png).
+The lichen and moss are square crops of the photographs, not cut out.
+What it is in the pack                       Licence        Source
+hawthorn blossom                             CC0            https://commons.wikimedia.org/wiki/File:20140407Crataegus_monogyna5.jpg
+hawthorn haws                                CC0            https://commons.wikimedia.org/wiki/File:%D0%93%D0%BB%D0%BE%D0%B3%D0%B8%D0%BD%D0%BA%D0%B8_(Crataegus_monogyna)_1.jpg
+holly leaves                                 CC0            https://commons.wikimedia.org/wiki/File:20200318Ilex_aquifolium.jpg
+holly berries                                CC0            https://commons.wikimedia.org/wiki/File:Ilex_aquifolium_L._JdP.jpg
+foxglove spire                               CC0            https://commons.wikimedia.org/wiki/File:Digitalis_purpurea_140940240.jpg
+foxglove bells                               CC0            https://commons.wikimedia.org/wiki/File:Dedalera_01.jpg
+gorse in flower                              CC0            https://commons.wikimedia.org/wiki/File:Gorse_flowers.JPG
+heather                                      CC0            https://commons.wikimedia.org/wiki/File:Calluna_vulgaris_ENBLA10.jpg
+mistletoe sprig                              CC0            https://commons.wikimedia.org/wiki/File:20170919Viscum_album1.jpg
+mistletoe berries                            Public domain  https://commons.wikimedia.org/wiki/File:Mistletoe_Berries_Uk.jpg
+dandelion clock on its stem                  CC0            https://commons.wikimedia.org/wiki/File:Seed_head_close-up.jpg
+dandelion clock                              CC0            https://commons.wikimedia.org/wiki/File:Regrat_lu%C4%8Dka_-_Taraxacum_officinale_(1).JPG
+lichen, leafy, close up                      CC0            https://commons.wikimedia.org/wiki/File:Lichen,_Trillium_Trail,_2022-03-30,_01.jpg
+lichens on a dead branch                     CC0            https://commons.wikimedia.org/wiki/File:Macro_shot_of_lichens_on_dead_branch.jpg
+star moss                                    CC0            https://commons.wikimedia.org/wiki/File:Star-shaped_moss_close-up,_Charlesbourg,_Quebec_City.jpg
+moss carpet                                  CC0            https://commons.wikimedia.org/wiki/File:Moss,_close-up,_Portland_Japanese_Garden.jpg
+
 Everything else in the textures folder is original: drawn by the texture scripts, or set in fonts that come
 with macOS (make_words.swift, make_glyphs.swift, make_signs.swift, make_bogtext.swift).
