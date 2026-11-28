@@ -1469,16 +1469,18 @@ void MixerLab::EnterLab()
     Poco::NotificationCenter::defaultCenter().postNotification(new UpdateWindowTitleNotification);
 }
 
-void MixerLab::LeaveLab(bool playNext)
+void MixerLab::LeaveLab(bool backToPreset)
 {
     _on = false;
     _loadedLab = -1;
     Push();
     projectm_set_preset_locked(_projectM, Poco::Util::Application::instance().config().getBool("projectM.presetLocked", false));
     poco_information(_logger, "Mixer Lab off");
-    if (playNext)
+    if (backToPreset)
     {
-        projectm_playlist_play_next(_playlist, false);
+        // back to the preset that was playing before the lab (the lab loads its presets past the playlist, so the
+        // playlist is still on it). It used to play the next one, so Tab out of the lab looked like a preset change.
+        projectm_playlist_set_position(_playlist, projectm_playlist_get_position(_playlist), false);
     }
     Poco::NotificationCenter::defaultCenter().postNotification(new UpdateWindowTitleNotification);
 }
@@ -1488,7 +1490,7 @@ void MixerLab::ToggleLab()
     if (_on)
     {
         LeaveLab(true);
-        Toast("PLAYLIST", "back to the presets");
+        Toast("PLAYLIST", "back to where you were");
     }
     else
     {

@@ -224,7 +224,7 @@ private:
     // the lab
     void Push() const;
     void EnterLab();
-    void LeaveLab(bool playNext);
+    void LeaveLab(bool backToPreset);
     void ToggleLab();
     int LabFor(const Combo& c) const;
     bool LabHas(int lab, const Combo& c) const;
