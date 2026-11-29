@@ -318,6 +318,12 @@ private:
     std::string ChapterShortName() const;
     bool SavedMoodDrives() const;
     bool SaveMoodDrives(bool on);
+    bool SaveSetting(const std::string& key, const std::string& value); //!< one line of the settings file (bogCouture.<key>)
+
+    // random rows: which rows a random pick (R, auto-cycle, playlists, chapters, encounters) changes; the rest are locked
+    void SetRow(int slot, bool rolls, bool toast);
+    void AllRowsOn();
+    std::string LockedText() const; //!< "SOURCE, PALETTE" ("" when every row rolls)
 
     // drops and playlists
     void ReadDrops();
@@ -546,6 +552,10 @@ private:
     std::string _moodLogPath;
     double _moodLogAt{0};
     int _logChangeovers{0};
+
+    // random rows (bogCouture.randomLocked): true = a random pick re-rolls the row, false = locked (it keeps its part)
+    bool _rollRow[kSlots]{};
+    int _rowCursor{0};           //!< the row the random-row keys act on (Y moves it, Shift+Y flips it)
 
     std::mt19937 _rng;
     Uint64 _startTicks{0};

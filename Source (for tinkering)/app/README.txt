@@ -114,10 +114,15 @@ crowd sees whatever is on it). The mouse is an extra. Help > Quick Help > "Bog C
     Shift+R    an encounter now: somebody from the cast in one of the places, to suit the mood
     Shift+T    a callback now: a cast member from earlier tonight comes back, somewhere it has not been
 
+  RANDOM ROWS (in the lab; 29 Nov): which rows a random pick changes
+    Y          the highlight to the next row (SOURCE, MOTION, FOLDS, LOOK, PALETTE, POSTS, BACK, BACK STYLE, SWAP,
+               BACK COLOUR, round); the toast says which and whether it is on, e.g. "RANDOM  BACK on"
+    Shift+Y    that row: on (random picks change it) / locked (it keeps its part): "RANDOM  SOURCE locked"
+
 Outside the lab: L locks the preset, Left / Right go to the previous / next preset, F is fullscreen (in the lab they
 are the back layer's and the palette's). Up and Down stay projectM's everywhere; Shift+Up and Shift+Down are ours in the lab.
 projectM's own keys are unchanged: N, P, Backspace, R, Y, Space, A, Up, Down, Cmd+F, Cmd+I, Cmd+M, Cmd+C, Cmd+Q, the
-mouse wheel, right click, Shift+click, middle click. In the lab our keys win over A, R and Space; N, P, Backspace, the
+mouse wheel, right click, Shift+click, middle click. In the lab our keys win over A, R, Y and Space; N, P, Backspace, the
 wheel and the menu's preset items leave the lab for the playlist. Esc and every Cmd key are always projectM's.
 None of our keys work while you type in a box. No F-keys (the Touch Bar has none).
 The keys live in ~/Library/Application Support/Bog Couture/keys.txt: one "action = key" a line, Shift+X for a shifted
@@ -198,9 +203,11 @@ under it; the compact HUD gets a BACK line whenever a back is on):
   back's colours turned round the grey axis: the opposite hue at the same brightness); faded (washed out, nearly grey).
 - The intensity ramp brings the back in as a chapter builds: faint (about 70%) at a chapter's start, full once the
   ramp is up ("The Ramp Brings the Back In", backRamp, on by default; off = always full).
-- R, auto-cycle, chapters and playlists leave the back as it is unless a group in the set names back slots (as with
-  palettes), so every group and set you have works exactly as before. The night's memory covers the back too (a back
-  rests like a source does, a little less), and a pick avoids putting a source behind itself.
+- R, auto-cycle, chapters and playlists change the back like any other row (RANDOM ROWS, below): from the backs the
+  set's groups name, or, where none names one, from every back, none included: about two picks in five have no back
+  ("Random Back None Share", randomBackNoneShare 0.4). BACK STYLE, SWAP and BACK COLOUR only change when there is a
+  back. Lock BACK (Y to it, Shift+Y) to keep the back as it is, as before 29 Nov. The night's memory covers the back
+  too (a back rests like a source does, a little less), and a pick avoids putting a source behind itself.
 - In groups (mixer_groups.txt), the same syntax as the other slots: lists, globs, !, and back=none for "no back":
       back=  backstyle=  backswap=  backpal=     (also backs=, backstyles=, backcolour=)
   Lines to paste:
@@ -242,6 +249,36 @@ under it; the compact HUD gets a BACK line whenever a back is on):
   which kells already is on its own (mixer.py's flash notes). In the app, 2 minutes of lab with backs, swaps and
   lab preset loads: at most 2. The swap is a 1.6 s iris wipe, never a cut.
 
+RANDOM ROWS (29 Nov)
+Every row of the lab can be on or locked. A random pick (R, auto-cycle, a playlist's set entries, a chapter's picks,
+the set's fill-ins around an encounter) changes the rows that are on and leaves a locked row as it is.
+- The rows: SOURCE, MOTION, FOLDS, LOOK, PALETTE, POSTS, BACK, BACK STYLE, SWAP, BACK COLOUR. All on by default.
+- Groups and sets still decide what each row may be; the rows only decide which rows change. A row that is on but that
+  no group in the set names (or every row, with no groups on) is picked from all its parts. So with every row on and
+  no groups, R changes the palette and the back too; lock PALETTE and BACK for R as it was before 29 Nov.
+- BACK: none about randomBackNoneShare of the time (0.4, "Random Back None Share" in the settings tab, or the slider in
+  the menu), whenever none is allowed (a group that names backs without none always gives one).
+- Encounters still set who, where and how when they name them (a locked SOURCE can be a cast member for one pick);
+  a locked row the encounter does not name stays, and a locked LOOK is not swapped for a readable one. After an
+  encounter, the next plain pick puts the back as it was before it, as always.
+- Locking every row: R says "every row is locked" and nothing changes.
+- Keys: Y moves the highlight through the rows, Shift+Y flips the highlighted one; each says so in a toast
+  ("RANDOM  BACK on", "RANDOM  SOURCE locked"). Both are in keys.txt (random_row_next, random_row_toggle); a keys.txt
+  without them gets them added at its end (keys version 8). Y is projectM's shuffle key outside the lab.
+- The panel: click a column's title to lock it or put it back on. A locked title is dim with [L] in front; the
+  highlighted row's title is underlined. The compact HUD has a LOCKED line naming the locked rows, and [L] after each
+  locked row's line.
+- The Esc menu: Mixer > Random Rows, a box per row (ticked = on), All On, and the back's none share.
+- Saved at once in the settings file: bogCouture.randomLocked = the locked rows (source motion folds look palette posts
+  back backstyle backswap backpal; empty = all on). The log says "random rows: ..." and every pick's line ends with
+  "locked: ..." while any row is.
+- Tested on the rig (29 Nov, control file, own settings folder): with every row on and no groups, 40 R presses gave
+  25 different backs and 16 with none (0.40); with SOURCE locked by the keys, 20 R presses kept the source, and with
+  SOURCE and PALETTE locked from the settings file, 60 kept both and 25 had no back (0.42); auto-cycle (every 2 s, 13
+  picks) kept the locked rows; a click on SOURCE's title flipped it; a keys.txt of version 7 got the two keys added.
+  Flashes stayed at 2 a second or under, except where a pick put the teletext look with the pressure or Chladni
+  motion (4-6 a second in mixtest.sh, whatever the palette or the rows): a pairing of parts, not of this.
+
 GROUPS AND NAMED SETS
 A group is a handful of parts that work together: "Source (for tinkering)/mixer_groups.txt", one a line, e.g.
     Night tape: motion=trails,melt look=nightvis folds=+tape posts=tape
@@ -252,7 +289,8 @@ A group is a handful of parts that work together: "Source (for tinkering)/mixer_
   leaves one out. Wildcards are matched against the parts there are now, so new parts join by themselves.
 - The set is the groups that are on (Shift+1..9, or the boxes in the panel). R and C pick like this: one group of the
   set at random; every slot it names comes from it; a slot it leaves out comes from the other groups in the set that
-  name it; a slot nobody names stays as it is. Never the same combination twice running. With the set on, Q/W, A/S,
+  name it; a slot nobody names comes from all its parts (a locked row, RANDOM ROWS below, stays as it is). Never the
+  same combination twice running. With the set on, Q/W, A/S,
   Z/X and E step only through what the set allows. No groups on: everything, as before.
 - The tape post needs the tape fold: switching the post on switches the fold on too (in picks and by hand).
 - In the panel: tick the box to put a group in the set; click its name to see its parts marked in teal; "< " marks the
@@ -309,8 +347,9 @@ cast keeps turning up: a cast member seen in one place comes back 10-25 minutes 
       ("A Cast Member Rests (min)", castRestMinutes; its callback excepted), the place rests a little. When everything
       that fits is resting, it is a plain pick instead. The front never goes behind itself.
     - it lands on the beat clock like any other pick (auto-cycle's bars, drops or seconds; a chapter's line).
-  The next pick that is not an encounter puts the back back as it was before (none, for sets that never name one), so
-  the sets play exactly as they did between encounters. Changing the back by hand keeps your back.
+  The next pick that is not an encounter puts the back back as it was before (none, for sets that never name one) and
+  then rolls the back rows that are on (RANDOM ROWS), so a locked back comes back as you left it. Changing the back by
+  hand keeps your back.
 - CALLBACKS. A cast member's encounter books its callback 10-25 minutes on ("Callback After (min)" 10, "Callback At
   Most (min)" 25): at the first pick after that, it comes back in a place it has not been tonight (an encounter of
   its that suits the mood; else any of its encounters; else its own self dropped into a mood-suiting encounter, in a

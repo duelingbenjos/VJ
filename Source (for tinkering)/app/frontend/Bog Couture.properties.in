@@ -210,6 +210,13 @@ bogCouture.castRestMinutes = 20
 bogCouture.callbackMinMinutes = 10
 bogCouture.callbackMaxMinutes = 25
 
+# Random rows (Mixer > Random Rows, Y / Shift+Y, or click a column's title in the panel): which rows a random pick (R,
+# auto-cycle, playlists, chapters, encounters) changes. randomLocked names the rows it leaves alone (source motion
+# folds look palette posts back backstyle backswap backpal); empty = every row changes. The app writes this line
+# itself whenever a row is locked or put back. With BACK on, about randomBackNoneShare of the picks have no back.
+bogCouture.randomLocked =
+bogCouture.randomBackNoneShare = 0.4
+
 # Auto-cycle picks only from the groups that are on (the set), when any are (R always does)
 bogCouture.autoUsesSet = true
 

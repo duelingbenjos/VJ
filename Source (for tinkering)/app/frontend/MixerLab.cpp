@@ -55,8 +55,8 @@ const char* DEFAULT_KEYS = R"(# Bog Couture keys. One "action = key" per line. K
 # Delete this file to get the defaults back. (If an older keys.txt was replaced, it was kept as keys.txt.v1 or .v2.)
 #
 # projectM's own keys always keep their meaning outside the Mixer Lab: Esc (the menu), A, N, P, R, Y, Space,
-# Backspace, Up, Down, and every Cmd key (Cmd+F, Cmd+I, Cmd+M, Cmd+Q...). In the lab, the lab's keys win over A, R
-# and Space. None of these keys work while you are typing in a box.
+# Backspace, Up, Down, and every Cmd key (Cmd+F, Cmd+I, Cmd+M, Cmd+Q...). In the lab, the lab's keys win over A, R,
+# Y and Space. None of these keys work while you are typing in a box.
 # keys version 3
 
 # ---- everywhere
@@ -174,7 +174,20 @@ back_colour = Shift+Down  # the back's colour: the same, darker, complementary, 
 # ---- cast and encounters (in the lab; mixer_encounters.txt): who meets where
 encounter_now = Shift+R   # an encounter now: somebody from the cast in one of the places, to suit the mood
 callback_now = Shift+T    # a callback now: a cast member from earlier tonight comes back, somewhere new
+
+# ---- random rows (in the lab): which rows a random pick changes (R, auto-cycle, playlists, chapters, encounters)
+random_row_next = Y       # the highlight to the next row (SOURCE, MOTION, FOLDS ... BACK COLOUR); a toast says which
+random_row_toggle = Shift+Y   # that row: changed by random picks, or locked (it keeps its part)
 )";
+
+// The random-row keys (keys version 8). A keys.txt without any of them gets this block added at its end.
+const char* RANDOM_ROW_KEYS_BLOCK = R"(
+# ---- added by the app, keys version 8
+# ---- random rows (in the lab): which rows a random pick changes (R, auto-cycle, playlists, chapters, encounters)
+random_row_next = Y       # the highlight to the next row (SOURCE, MOTION, FOLDS ... BACK COLOUR); a toast says which
+random_row_toggle = Shift+Y   # that row: changed by random picks, or locked (it keeps its part)
+)";
+const char* RANDOM_ROW_ACTIONS[] = {"random_row_next", "random_row_toggle"};
 
 // The encounter keys (keys version 7). A keys.txt without any of them gets this block added at its end.
 const char* ENCOUNTER_KEYS_BLOCK = R"(
@@ -262,6 +275,7 @@ std::vector<std::string> LabActions()
                                   "group_save", "group_add", "set_prev", "set_next", "set_save"};
     for (auto* b : BACK_ACTIONS) a.push_back(b);
     for (auto* b : ENCOUNTER_ACTIONS) a.push_back(b);
+    for (auto* b : RANDOM_ROW_ACTIONS) a.push_back(b);
     for (int i = 1; i <= 6; i++) a.push_back("geom_" + std::to_string(i));
     for (int i = 1; i <= 3; i++) a.push_back("post_" + std::to_string(i));
     for (int i = 1; i <= 9; i++) a.push_back("group_" + std::to_string(i));
@@ -695,6 +709,33 @@ void MixerLab::initialize(Poco::Util::Application& app)
     if (const char* f = getenv("BOG_PLAYLISTS_FILE")) _playlistsFile = f;
     if (const char* f = getenv("BOG_ENCOUNTERS_FILE")) _encountersFile = f;
     _hudOn = _config->getBool("hudOnStart", false);
+    // random rows: every row rolls, except those named in bogCouture.randomLocked (source, motion, folds, look, palette,
+    // posts, back, backstyle, backswap, backpal)
+    for (int s = 0; s < kSlots; s++) _rollRow[s] = true;
+    {
+        std::string locked = _config->getString("randomLocked", "");
+        for (char& ch : locked) if (ch == ',') ch = ' ';
+        std::istringstream in(locked);
+        std::string w;
+        while (in >> w)
+        {
+            w = Lower(w);
+            bool found = false;
+            for (int s = 0; s < kSlots; s++)
+            {
+                std::string title = Lower(SLOT_TITLE[s]);
+                title.erase(std::remove(title.begin(), title.end(), ' '), title.end());
+                if (w == SLOT_GROUPKEY[s] || w == SLOT_JSON[s] || w == title || (s == kGeom && w == "geoms") ||
+                    (s == kBackSwap && w == "swap") || (s == kBackPal && w == "backcolor"))
+                {
+                    _rollRow[s] = false;
+                    found = true;
+                }
+            }
+            if (!found) poco_warning_f1(_logger, "settings: randomLocked: no row called %s", w);
+        }
+        if (!LockedText().empty()) poco_information(_logger, "random rows: locked " + LockedText());
+    }
     if (const char* control = getenv("BOG_CONTROL")) _controlFile = control;
 
     // The lab presets are made ahead of time; only remade (in the background) when mixer.py or its parts changed.
@@ -827,6 +868,15 @@ void MixerLab::LoadKeys()
             std::ofstream f(keysPath, std::ios::app);
             f << ENCOUNTER_KEYS_BLOCK;
             poco_information(_logger, "keys.txt: added the encounter keys (Shift+R, Shift+T) at its end");
+        }
+        // keys version 8: the random-row keys, the same way
+        any = false;
+        for (auto* a : RANDOM_ROW_ACTIONS) any = any || have.count(a);
+        if (!any)
+        {
+            std::ofstream f(keysPath, std::ios::app);
+            f << RANDOM_ROW_KEYS_BLOCK;
+            poco_information(_logger, "keys.txt: added the random-row keys (Y, Shift+Y) at its end");
         }
     }
     std::map<std::string, std::string> kv;
@@ -1069,6 +1119,15 @@ void MixerLab::DoAction(const std::string& action, bool shift)
     if (action == "lock") { notifications.postNotification(new PlaybackControlNotification(Action::TogglePresetLocked)); return; }
     if (action == "next_preset") { notifications.postNotification(new PlaybackControlNotification(Action::NextPreset, shift)); return; }
     if (action == "prev_preset") { notifications.postNotification(new PlaybackControlNotification(Action::PreviousPreset, shift)); return; }
+    if (action == "random_row_next")
+    {
+        // the highlight to the next row; the toast says what it is and how to flip it
+        _rowCursor = (_rowCursor + 1) % kSlots;
+        Toast("RANDOM", std::string(SLOT_TITLE[_rowCursor]) + (_rollRow[_rowCursor] ? " on" : " locked") + "   (" +
+                            KeyName("random_row_toggle") + (_rollRow[_rowCursor] ? ": lock it)" : ": random again)"));
+        return;
+    }
+    if (action == "random_row_toggle") { SetRow(_rowCursor, !_rollRow[_rowCursor], true); return; }
 
     if (!_on)
     {
@@ -1812,18 +1871,21 @@ void MixerLab::RequiresFix(Combo& c, int slot, int index, bool turnedOn) const
 MixerLab::Combo MixerLab::PickOnce(const std::vector<int>& active, int& from, double intensity)
 {
     // The set rule (mixer.py pick() does the same): choose one active group; every slot it specifies is drawn from it;
-    // a slot it leaves out from the union of the other active groups that specify it; a slot none specifies stays.
-    // With no group active, everything is drawn from all the parts.
+    // a slot it leaves out from the union of the other active groups that specify it. Random rows: only the rows that
+    // are on are drawn at all (a locked row keeps its part), and a row that is on but that no group specifies (or every
+    // row, with no group active) is drawn from all its parts: the back from every back, none included (BackNoneShare).
+    // With no back, its style, swap and colour stay as they are.
     Combo c = _c;
     from = active.empty() ? -1 : active[_rng() % active.size()];
     for (int s = 0; s < kSlots; s++)
     {
+        if (!_rollRow[s]) continue;                                  // locked
+        if (s > kBack && IsBackSlot(s) && c.sel[kBack] <= 0) continue; // no back: nothing to style
         size_t n = _parts[s].size();
         std::vector<char> allowed(n, 0), always(n, 0);
         bool grouped = true;
         if (from < 0)
         {
-            if (s == kPalette || IsBackSlot(s)) continue; // with no group on, colours and the back stay as they are (a group may ask)
             allowed.assign(n, 1);
             grouped = false;
         }
@@ -1846,7 +1908,11 @@ MixerLab::Combo MixerLab::PickOnce(const std::vector<int>& active, int& from, do
                     always[i] = always[i] || sp.always[i];
                 }
             }
-            if (!any) continue;
+            if (!any)
+            {
+                allowed.assign(n, 1); // no group in the set names this row: any of its parts
+                grouped = false;
+            }
         }
         DrawSlot(c, s, allowed, always, grouped, intensity);
     }
@@ -1860,7 +1926,17 @@ void MixerLab::DrawSlot(Combo& c, int s, const std::vector<char>& allowed, const
     // always-on ones, and each optional one by chance (PickOnce; the encounters use it for the slots they give)
     std::uniform_real_distribution<double> u01(0.0, 1.0);
     size_t n = std::min(_parts[s].size(), std::min(allowed.size(), always.size()));
-    if (IsPick(s))
+    if (s == kBack)
+    {
+        // the back: none (0) about randomBackNoneShare of the time when none is allowed, else one of the others
+        std::vector<int> pool;
+        for (size_t i = 1; i < n; i++) if (allowed[i]) pool.push_back(static_cast<int>(i));
+        bool none = n > 0 && allowed[0];
+        double share = std::max(0.0, std::min(1.0, _config->getDouble("randomBackNoneShare", 0.4)));
+        if (none && (pool.empty() || u01(_rng) < share)) c.sel[s] = 0;
+        else if (!pool.empty()) c.sel[s] = pool[_rng() % pool.size()];
+    }
+    else if (IsPick(s))
     {
         std::vector<int> pool;
         for (size_t i = 0; i < n; i++) if (allowed[i]) pool.push_back(static_cast<int>(i));
@@ -1947,6 +2023,13 @@ void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
         if (sameTwice) w *= 0.05;
         cands.push_back({c, from, w});
     }
+    if (cands.empty() && std::none_of(std::begin(_rollRow), std::end(_rollRow), [](bool b) { return b; }))
+    {
+        // every row locked: nothing for a random pick to change
+        if (!forAuto && !quiet) Toast("RANDOM", "every row is locked (" + KeyName("random_row_toggle") + ", or Mixer > Random Rows)");
+        else poco_information(_logger, "pick: every row is locked, nothing changed");
+        return;
+    }
     Combo best = _c;
     int bestFrom = -1;
     std::string bridged;
@@ -1967,6 +2050,14 @@ void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
                 for (auto& k : cands) k.c.sel[kPalette] = _c.sel[kPalette];
                 bridged = "kept the palette";
             }
+        }
+        if (_rollRow[kBack])
+        {
+            // the back's none share holds whatever the memory did to the weights (a back that was on rests; none never does)
+            double wn = 0, wb = 0, share = std::max(0.0, std::min(1.0, _config->getDouble("randomBackNoneShare", 0.4)));
+            for (auto& k : cands) (k.c.sel[kBack] == 0 ? wn : wb) += k.w;
+            if (wn > 0 && wb > 0)
+                for (auto& k : cands) k.w *= k.c.sel[kBack] == 0 ? share / wn : (1.0 - share) / wb;
         }
         double sum = 0;
         for (auto& k : cands) sum += k.w;
@@ -1990,12 +2081,17 @@ void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
     std::string what = Label(kSource, _c.sel[kSource]) + " / " + Label(kMotion, _c.sel[kMotion]) + " / " + Label(kLook, _c.sel[kLook]) +
                        (_c.sel[kPalette] > 0 ? " / " + Label(kPalette, _c.sel[kPalette]) : "") +
                        (_c.sel[kBack] > 0 ? "  over " + Label(kBack, _c.sel[kBack]) + " (" + Label(kBackStyle, _c.sel[kBackStyle]) + ")" : "") + tag;
-    char ib[64];
-    snprintf(ib, sizeof(ib), " [intensity %.2f, %zu fresh choices]", intensity, cands.size());
+    char ibuf[64];
+    snprintf(ibuf, sizeof(ibuf), " [intensity %.2f, %zu fresh choices", intensity, cands.size());
+    std::string ib = std::string(ibuf) + (LockedText().empty() ? "" : ", locked: " + LockedText()) + "]";
     if (!bridged.empty()) what += " (bridge: " + bridged + ")";
     if (quiet) poco_information(_logger, "playlist pick: " + what + ib);
-    else if (forAuto) poco_information(_logger, Poco::format("auto: %s (bar %d/16, beat %d)%s", what, _tempo.barInPhrase + 1, _tempo.beatInBar + 1, std::string(ib))); // no toast
-    else Toast("PICK", what);
+    else if (forAuto) poco_information(_logger, Poco::format("auto: %s (bar %d/16, beat %d)%s", what, _tempo.barInPhrase + 1, _tempo.beatInBar + 1, ib)); // no toast
+    else
+    {
+        poco_information(_logger, "pick: " + what + ib);
+        Toast("PICK", what);
+    }
 }
 
 // ------------------------------------------------------------------------------------------ cast and encounters
@@ -2138,7 +2234,7 @@ bool MixerLab::PickEncounter(int mode, bool forAuto, bool quiet)
                     if (e.g.slots[s].given) DrawSlot(c, s, e.g.slots[s].allowed, e.g.slots[s].always, true, intensity * 0.6);
                 // a look that keeps who and where legible, unless the encounter names its own (the LED and knit looks
                 // turned most pairings to mush on the rig, 29 Nov): one of the set's readable looks, else clean
-                if (!e.g.slots[kLook].given && !readable[c.sel[kLook]])
+                if (!e.g.slots[kLook].given && _rollRow[kLook] && !readable[c.sel[kLook]]) // (a locked look stays)
                 {
                     std::vector<int> ok;
                     for (size_t i = 0; i < readable.size(); i++)
@@ -3424,22 +3520,30 @@ bool MixerLab::SaveMoodDrives(bool on)
 {
     // writes only the line bogCouture.moodDrives in the settings file (the rest of it as it was), and the same into the
     // settings window's copy, so its Save Settings keeps it
+    return SaveSetting("moodDrives", on ? "true" : "false");
+}
+
+bool MixerLab::SaveSetting(const std::string& key, const std::string& value)
+{
+    // one line, bogCouture.<key>, in the settings file (the rest of it as it was), and the same into the settings
+    // window's copy, so its Save Settings keeps it. The test rig's runs write their own folder's file (BOG_SETTINGS_DIR).
     std::string file = Poco::Util::Application::instance().config().getString("app.UserConfigurationFile", "");
     if (file.empty()) return false;
+    const std::string name = "bogCouture." + key;
     std::vector<std::string> lines;
     {
         std::ifstream f(file);
         std::string line;
         while (std::getline(f, line)) lines.push_back(line);
     }
-    std::string want = std::string("bogCouture.moodDrives = ") + (on ? "true" : "false");
+    std::string want = name + " = " + value;
     bool done = false;
     for (auto& line : lines)
     {
         size_t a = line.find_first_not_of(" \t");
-        if (a == std::string::npos || line.compare(a, 21, "bogCouture.moodDrives") != 0) continue;
-        size_t eq = line.find_first_of("=:", a + 21);
-        if (eq == std::string::npos || line.find_first_not_of(" \t", a + 21) != eq) continue;
+        if (a == std::string::npos || line.compare(a, name.size(), name) != 0) continue;
+        size_t eq = line.find_first_of("=:", a + name.size());
+        if (eq == std::string::npos || line.find_first_not_of(" \t", a + name.size()) != eq) continue;
         line = want;
         done = true;
     }
@@ -3452,9 +3556,45 @@ bool MixerLab::SaveMoodDrives(bool on)
         if (!o) return false;
     }
     if (rename(tmp.c_str(), file.c_str()) != 0) return false;
-    ProjectMSDLApplication::instance().UserConfiguration()->setBool("bogCouture.moodDrives", on);
+    ProjectMSDLApplication::instance().UserConfiguration()->setString(name, value);
     poco_information(_logger, "settings: " + want + " saved in " + file);
     return true;
+}
+
+// ------------------------------------------------------------------------------------------ random rows
+
+std::string MixerLab::LockedText() const
+{
+    std::vector<std::string> v;
+    for (int s = 0; s < kSlots; s++)
+        if (!_rollRow[s]) v.push_back(SLOT_TITLE[s]);
+    return Join(v, ", ");
+}
+
+void MixerLab::SetRow(int slot, bool rolls, bool toast)
+{
+    // a row on (random picks change it) or locked (it keeps its part); saved in the settings file at once
+    if (slot < 0 || slot >= kSlots) return;
+    _rollRow[slot] = rolls;
+    _rowCursor = slot;
+    std::vector<std::string> locked;
+    for (int s = 0; s < kSlots; s++)
+        if (!_rollRow[s]) locked.push_back(SLOT_GROUPKEY[s]);
+    std::string value = Join(locked, " ");
+    _config->setString("randomLocked", value);
+    bool saved = SaveSetting("randomLocked", value);
+    poco_information(_logger, std::string("random rows: ") + SLOT_TITLE[slot] + (rolls ? " on" : " locked") + "; locked now: " +
+                                  (LockedText().empty() ? "none" : LockedText()) + (saved ? "" : " (not saved: no settings file)"));
+    if (toast) Toast("RANDOM", std::string(SLOT_TITLE[slot]) + (rolls ? " on" : " locked"));
+}
+
+void MixerLab::AllRowsOn()
+{
+    for (int s = 0; s < kSlots; s++) _rollRow[s] = true;
+    _config->setString("randomLocked", "");
+    SaveSetting("randomLocked", "");
+    poco_information(_logger, "random rows: all on");
+    Toast("RANDOM", "every row on");
 }
 
 void MixerLab::ApplyCalm(bool on)
@@ -4491,6 +4631,7 @@ void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
             t += (_c.on[s] >> i & 1ull ? "[" + _parts[s][i].label + "] " : "");
         return t.empty() ? std::string("-") : t;
     };
+    auto lk = [&](int s) { return _rollRow[s] ? std::string() : std::string(" [L]"); }; // a locked row
     if (_plOn && !_playlists.empty())
     {
         lines.push_back(">PLAYLIST " + _playlists[_plList].name + "  " + (_plGap ? std::string("-") : PlTag(_plIndex)) + "  " + _plCur.label +
@@ -4502,6 +4643,8 @@ void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
         {
             lines.push_back(_on ? ">MIXER LAB   " + SetText() : "PRESET  " + _currentPreset);
             if (_on && _encOn) lines.push_back(std::string(_encCallback ? ">CALLBACK " : ">ENCOUNTER ") + _encName); // cast and encounters
+            if (_on && !LockedText().empty()) // random rows: the ones a random pick leaves alone
+                lines.push_back("LOCKED  " + LockedText() + "   (" + KeyName("random_row_next") + " / " + KeyName("random_row_toggle") + ")");
         }
         else if (item == "tempo")
         {
@@ -4515,14 +4658,14 @@ void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
             else if (item == "audio") lines.push_back("AUDIO   " + app.getSubsystem<AudioCapture>().AudioDeviceName());
             else if (item == "fps") lines.push_back("FPS     " + std::to_string(static_cast<int>(std::lround(_fps))));
         }
-        else if (item == "source") lines.push_back("SOURCE  " + Label(kSource, _c.sel[kSource]) + "   (" + KeyName("source_prev") + "/" + KeyName("source_next") + ")");
-        else if (item == "motion") lines.push_back("MOTION  " + Label(kMotion, _c.sel[kMotion]) + "   (" + KeyName("motion_prev") + "/" + KeyName("motion_next") + ")");
-        else if (item == "geoms") lines.push_back("FOLDS   " + bits(kGeom) + "  (" + KeyName("geom_1") + "..)");
-        else if (item == "look") lines.push_back("LOOK    " + Label(kLook, _c.sel[kLook]) + "   (" + KeyName("look_prev") + "/" + KeyName("look_next") + ")");
-        else if (item == "palette") lines.push_back("PALETTE " + Label(kPalette, _c.sel[kPalette]) + "   (" + KeyName("palette_prev") + "/" + KeyName("palette_next") + ")");
-        else if (item == "posts") lines.push_back("POSTS   " + bits(kPost) + "  (" + KeyName("post_1") + "..)");
+        else if (item == "source") lines.push_back("SOURCE  " + Label(kSource, _c.sel[kSource]) + lk(kSource) + "   (" + KeyName("source_prev") + "/" + KeyName("source_next") + ")");
+        else if (item == "motion") lines.push_back("MOTION  " + Label(kMotion, _c.sel[kMotion]) + lk(kMotion) + "   (" + KeyName("motion_prev") + "/" + KeyName("motion_next") + ")");
+        else if (item == "geoms") lines.push_back("FOLDS   " + bits(kGeom) + lk(kGeom) + "  (" + KeyName("geom_1") + "..)");
+        else if (item == "look") lines.push_back("LOOK    " + Label(kLook, _c.sel[kLook]) + lk(kLook) + "   (" + KeyName("look_prev") + "/" + KeyName("look_next") + ")");
+        else if (item == "palette") lines.push_back("PALETTE " + Label(kPalette, _c.sel[kPalette]) + lk(kPalette) + "   (" + KeyName("palette_prev") + "/" + KeyName("palette_next") + ")");
+        else if (item == "posts") lines.push_back("POSTS   " + bits(kPost) + lk(kPost) + "  (" + KeyName("post_1") + "..)");
         else if (item == "back")
-            lines.push_back("BACK    " + Label(kBack, _c.sel[kBack]) +
+            lines.push_back("BACK    " + Label(kBack, _c.sel[kBack]) + lk(kBack) +
                             (_c.sel[kBack] > 0 ? "  \xC2\xB7 " + Label(kBackStyle, _c.sel[kBackStyle]) +
                                                      (_c.sel[kBackSwap] > 0 ? " \xC2\xB7 swap " + Label(kBackSwap, _c.sel[kBackSwap]) : "") +
                                                      (_c.sel[kBackPal] > 0 ? " \xC2\xB7 " + Label(kBackPal, _c.sel[kBackPal]) : "")
@@ -5110,7 +5253,7 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
         rows = std::max(4, static_cast<int>((maxH - pad * 2 - headerH - colHeadH - stripH) / rowH));
         for (int s = 0; s < kSlots; s++)
         {
-            float w = ImGui::CalcTextSize(SLOT_TITLE[s]).x + size * 4.5f;
+            float w = ImGui::CalcTextSize((std::string("[L] ") + SLOT_TITLE[s]).c_str()).x + size * 4.5f; // room for the lock
             for (auto& p : _parts[s]) w = std::max(w, ImGui::CalcTextSize(p.label.c_str()).x + size * (IsPick(s) ? 1.2f : 2.4f) +
                                                          (s == kPalette ? size * 2.6f : 0.0f));
             if (_edit.active) w += size * 2.2f;
@@ -5257,13 +5400,34 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
             KeyName("backstyle_next"),
             KeyName("back_swap"),
             KeyName("back_colour")};
+        // a column's title is its random-row switch: click it to lock the row (dim, [L]: random picks leave it alone)
+        // or put it back on. The row the keys act on (Y / Shift+Y) is underlined.
+        auto title = [&](int s) {
+            bool rolls = _rollRow[s];
+            std::string t = std::string(rolls ? "" : "[L] ") + SLOT_TITLE[s];
+            ImVec2 tsz = ImGui::CalcTextSize(t.c_str());
+            ImGui::PushStyleColor(ImGuiCol_Text, rolls ? ACCENT : Alpha(DIM, 0.8f));
+            ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0, 0, 0, 0));
+            ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(1, 1, 1, 0.14f));
+            ImGui::PushStyleColor(ImGuiCol_HeaderActive, Alpha(ACCENT, 0.35f));
+            if (ImGui::Selectable((t + "##rowtitle").c_str(), false, ImGuiSelectableFlags_None, tsz)) SetRow(s, !rolls, true);
+            ImGui::PopStyleColor(4);
+            ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+            if (s == _rowCursor)
+                ImGui::GetWindowDrawList()->AddLine(ImVec2(a.x, b.y + 1), ImVec2(b.x, b.y + 1), ImGui::GetColorU32(Alpha(rolls ? ACCENT : DIM, 0.7f)),
+                                                    std::max(1.0f, size * 0.07f));
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
+                ImGui::SetTooltip(rolls ? "%s: random picks change it (R, auto-cycle, playlists, chapters, encounters)\nclick to lock it (%s moves the highlight, %s flips it)"
+                                        : "%s: locked, random picks leave it as it is\nclick to let random picks change it again (%s moves the highlight, %s flips it)",
+                                  SLOT_TITLE[s], KeyName("random_row_next").c_str(), KeyName("random_row_toggle").c_str());
+        };
         for (int s = 0; s < kSlots; s++)
         {
             if (stacked(s)) continue;
             float cw = width[s] * static_cast<float>(sub[s]);
             ImGui::BeginGroup();
             ImGui::PushID(s);
-            ImGui::TextColored(ACCENT, "%s", SLOT_TITLE[s]);
+            title(s);
             ImGui::SameLine();
             if (_edit.active && _edit.set < 0)
             {
@@ -5292,7 +5456,7 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
                 for (int t : {kBackSwap, kBackPal})
                 {
                     ImGui::PushID(t);
-                    ImGui::TextColored(ACCENT, "%s", SLOT_TITLE[t]);
+                    title(t);
                     ImGui::SameLine();
                     ImGui::TextColored(DIM, "%s", keys[t].c_str());
                     DrawColumn(t, cw, static_cast<float>(_parts[t].size()) * rowH, 1, rowH);
@@ -5505,6 +5669,31 @@ void MixerLab::DrawMenu()
         }
         ImGui::EndMenu();
     }
+    if (ImGui::BeginMenu("Random Rows"))
+    {
+        // which rows a random pick changes; a row left unticked is locked (kept as it is). Saved in the settings file.
+        ImGui::MenuItem("Rows random picks change (unticked: locked)", "", false, false);
+        for (int s = 0; s < kSlots; s++)
+        {
+            bool v = _rollRow[s];
+            if (ImGui::Checkbox(SLOT_TITLE[s], &v)) SetRow(s, v, true);
+            if (s == kPost) ImGui::Separator(); // then the back layer's four
+        }
+        ImGui::Separator();
+        if (ImGui::MenuItem("All On", "", false, !LockedText().empty())) AllRowsOn();
+        float share = static_cast<float>(_config->getDouble("randomBackNoneShare", 0.4));
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9);
+        if (ImGui::SliderFloat("Back: None Share", &share, 0.0f, 1.0f, "%.2f"))
+        {
+            _config->setDouble("randomBackNoneShare", share); // this run (the settings window's Save Settings keeps it)
+            ProjectMSDLApplication::instance().UserConfiguration()->setDouble("bogCouture.randomBackNoneShare", share);
+        }
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
+            ImGui::SetTooltip("With BACK on, how many random picks have no back at all (0.4: about two in five)");
+        std::string keys = KeyName("random_row_next") + " next row, " + KeyName("random_row_toggle") + " flip it";
+        ImGui::MenuItem(keys.c_str(), "", false, false);
+        ImGui::EndMenu();
+    }
     if (ImGui::MenuItem("Random Combination", KeyName("random").c_str())) DoAction("random", false);
     if (ImGui::MenuItem("Auto-Cycle", KeyName("auto").c_str(), _autoCycle)) DoAction("auto", false);
     if (ImGui::MenuItem("Auto-Cycle: Seconds / 1 2 4 Drops / 8 Bars / Phrase", KeyName("auto_mode").c_str())) DoAction("auto_mode", false);
@@ -5602,6 +5791,9 @@ void MixerLab::DrawKeyCard()
                      {k("auto_mode"), "auto-cycle: seconds / 1 2 4 drops / 8 bars / phrase"},
                      {k("drop"), "fire the drop"},
                      {k("save"), "save combination (saved_mixes.txt)"}}},
+        {"RANDOM ROWS (which rows a random pick changes)", {{k("random_row_next"), "highlight the next row (a toast says which)"},
+                                                            {k("random_row_toggle"), "that row: changed by random / locked"},
+                                                            {"click a title", "the same, in the panel ([L] = locked)"}}},
         {"GROUPS AND SETS", {{"Shift 1 - 9", "group 1-9 in / out of the set"},
                              {k("set_clear"), "clear the set (everything)"},
                              {k("group_solo_prev") + "  " + k("group_solo_next"), "solo previous / next group"},
@@ -5673,6 +5865,7 @@ std::vector<std::pair<std::string, std::string>> MixerLab::ShortcutHelp() const
         {"Mixer Lab: Back Swap / Back Colour (round)", k("back_swap") + " / " + k("back_colour")},
         {"Mixer Lab: Random / Auto-Cycle / Drop / Save", k("random") + " / " + k("auto") + " / " + k("drop") + " / " + k("save")},
         {"Mixer Lab: Encounter Now / Callback Now", k("encounter_now") + " / " + k("callback_now")},
+        {"Mixer Lab: Random Rows: Next Row / Lock or Unlock It", k("random_row_next") + " / " + k("random_row_toggle")},
         {"Mixer Lab: Auto-Cycle Every Few Seconds / Every Drop / 2 / 4 Drops / 8 Bars / Phrase", k("auto_mode")},
         {"Tempo: Tap (4 taps) / Back to the Audio", k("tempo_tap") + " / " + k("tempo_auto")},
         {"Tempo: Bar 1 of the Phrase Now / Beat 1 of the Bar Now", k("bar_one") + " / " + k("beat_one")},

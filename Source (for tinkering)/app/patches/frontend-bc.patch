@@ -628,7 +628,7 @@ index fa3844d..32cb677 100644
  
              ImGui::TableNextRow();
              LabelWithTooltip("  Exclusive Mode Resolution",
-@@ -320,6 +321,212 @@ void SettingsWindow::DrawHelpTab() const
+@@ -320,6 +321,216 @@ void SettingsWindow::DrawHelpTab() const
      }
  }
  
@@ -826,6 +826,10 @@ index fa3844d..32cb677 100644
 +            ImGui::TableNextRow();
 +            LabelWithTooltip("  Callback At Most (min)", "The latest a callback comes (it waits for the next pick).");
 +            DoubleSetting("bogCouture.callbackMaxMinutes", 25.0, 0.5, 180.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("Random Back None Share", "With BACK on in Mixer > Random Rows (the default), how many random picks have no back at all:\n0.4 = about two in five. The back's style, swap and colour only change when there is a back.");
++            DoubleSetting("bogCouture.randomBackNoneShare", 0.4, 0.0, 1.0);
 +
 +            ImGui::TableNextRow();
 +            LabelWithTooltip("Preload All Textures", "Loads every texture at start (about 2 s of black, about 580 MB of graphics memory),\nso changing preset never stops to read a picture file. Takes effect on the next start.");
