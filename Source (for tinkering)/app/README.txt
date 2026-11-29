@@ -102,7 +102,16 @@ crowd sees whatever is on it). The mouse is an extra. Help > Quick Help > "Bog C
     Shift+\    the next chapter now (on the next bar) `          what the mood detector hears now (a toast)
                                                      Shift+`    forget tonight's memory (no repeats): all fresh
 
-Outside the lab: L locks the preset, Left / Right go to the previous / next preset, F is fullscreen.
+  THE BACK LAYER (in the lab; 29 Nov): the arrows are the back
+    Left Right       BACK back / on (the first is none: the scene as it always was)
+    Shift+Left Right jump: none / the slogan boards / the next family of sources
+    L  (Shift+L)     BACK STYLE on (back): depth, window, tv in the room, silhouette, wallpaper, double exposure,
+                     peek, diptych, giant
+    Shift+Up         SWAP, round: still / on the drop / on bar 1 / both
+    Shift+Down       BACK COLOUR, round: same / darker / complementary / faded
+
+Outside the lab: L locks the preset, Left / Right go to the previous / next preset, F is fullscreen (in the lab they
+are the back layer's and the palette's). Up and Down stay projectM's everywhere; Shift+Up and Shift+Down are ours in the lab.
 projectM's own keys are unchanged: N, P, Backspace, R, Y, Space, A, Up, Down, Cmd+F, Cmd+I, Cmd+M, Cmd+C, Cmd+Q, the
 mouse wheel, right click, Shift+click, middle click. In the lab our keys win over A, R and Space; N, P, Backspace, the
 wheel and the menu's preset items leave the lab for the playlist. Esc and every Cmd key are always projectM's.
@@ -118,7 +127,8 @@ and the panel pick which are on.
 - What happens underneath. One preset cannot hold every part any more: a shader may use 16 textures at most (this
   Mac's Radeon, and Apple silicon), and every part makes the shader longer to compile. So "mixer.py --lab-all" makes
   the lab as several presets, into ~/Library/Caches/Bog Couture/Mixer Lab, with lab.json listing what each holds.
-  Each holds a run of up to 8 sources (as many as fit in 16 textures) and every motion, fold, look, palette and post.
+  Each holds a run of up to 8 sources (as many as fit in 16 textures) and every motion, fold, look, palette and post,
+  and (29 Nov) a bank of up to 11 backs with every back style (THE BACK LAYER, below).
   If the folds, looks and posts ever need more than 16 textures between them, they are split in two the same way.
   Changing a motion, fold, look, palette or post is instant. Changing to a source in another lab preset loads that
   preset, then the picture carries on from the last frame. How long that takes (27 Nov, this Mac, 31 real sources):
@@ -131,7 +141,7 @@ and the panel pick which are on.
   Tab, and every few seconds while the lab is on (in the background; one preset load when it is done).
 - "python3 mixer.py --lab-check" counts every lab preset's textures and fails if one is over 16.
 - The panel (H). One column per slot: SOURCE, MOTION, FOLDS, LOOK, PALETTE (each with its colours drawn small),
-  POSTS, and GROUPS. What is on is yellow; the
+  POSTS, BACK, BACK STYLE (with SWAP and BACK COLOUR under it), and GROUPS. What is on is yellow; the
   switch cursor (E) has a yellow outline. Click a part to pick it, or switch it on or off. Hover over a part for what it
   is and which preset it came from. Long lists wrap into a second column, or scroll. The strip at the bottom: auto,
   random, save, drop, save as a group, the audio input (all clickable). The panel is off at start. Hold H to peek.
@@ -149,6 +159,82 @@ Spectrum loader, test card, VHS bleed, lipstick, gold & black, pearl, heather, g
 data (PALETTES: the colours, and steps / keep / mix); a parts file can add more. No palette makes any part of the
 picture brighter, so none can add a flash: mixer.py checks every one when it loads, and refuses a palette whose
 colours are too bright for their place. R and C leave the palette alone unless a group in the set names palettes.
+
+THE BACK LAYER (29 Nov; mixer_parts/backdrop.py)
+Benji: "a little bit flat... we need another layer behind, which would allow us to bring in source images, source
+slogans in another way... allowing more room for humor in the composition". So a scene can hold a second picture
+behind the first, in four more slots (all pick one; the panel shows BACK, and BACK STYLE with SWAP and BACK COLOUR
+under it; the compact HUD gets a BACK line whenever a back is on):
+- BACK: none (the scene exactly as before; the default), a slogan board, or any source. The heavy ones (hopf, gimbal,
+  tesseract, julia: loops of 16-52 steps a pixel) are not offered as backs.
+  The SLOGAN BOARDS set only the approved lines of SLOGANS.txt (one per visit, moved on by a drop, as everywhere; no
+  new words, never "bog"), typeset in the world's styles:
+      board_ttx     big teletext double-height blocks on a blue band, a new teletext colour on each drop
+      board_neon    bent neon tube (white-hot core, coloured glass, halo) on a dark brick wall, humming with the hats
+      board_knit    knitted into a bottle-green jumper in cream stitches, with bands of red diamonds
+      board_enamel  a chipped enamel sign with rivets and a white inset line (blue, green or red; new on each drop)
+      board_chalk   grainy chalk on a smudged blackboard, the ghost of an old line rubbed out above it
+- BACK STYLE, how the two go together:
+      depth         the back smaller, slower, softened and dimmed, pulling away on the kick as the front punches in
+      window        the front keyed out where it is dark, the back through its gaps, a dark rim round the cut
+      tv            the back on an old telly in a lower corner of the scene (scanlines, glare, the red standby light);
+                    only the bright parts of the front pass in front of it
+      silhouette    the front as a dark cut-out with a thin rim of light, over the back lit bright
+      wallpaper     the back tiled small, a half-drop repeat crawling slowly, woven like fabric
+      double        double exposure: the two screened together, the back drifting and turning on its own
+      peek          the back only through tears on the snare, glitch cells on the hats, a ring running out on each
+                    capped flash and a slash on the drop
+      diptych       split screen, the front centred in its pane, the back in the other; the split jumps on every beat
+      giant         the back huge, dim and turning slowly, a colossus over the scene
+- SWAP: still, drop, phrase (bar 1 of the phrase, while the beat is heard) or both. Front and back trade places in an
+  iris wipe from the middle over 1.6 s (never a cut): the back source comes to the front at full size, and the front,
+  with its motion, folds and look, goes into the back's place (into the telly, the other pane, the wallpaper...).
+  Never twice within 2 s (the app puts bar 1 on every drop). Set it back to still and they trade back.
+- BACK COLOUR: the palette colours both layers together. same; dark (the back at half brightness); complement (the
+  back's colours turned round the grey axis: the opposite hue at the same brightness); faded (washed out, nearly grey).
+- The intensity ramp brings the back in as a chapter builds: faint (about 70%) at a chapter's start, full once the
+  ramp is up ("The Ramp Brings the Back In", backRamp, on by default; off = always full).
+- R, auto-cycle, chapters and playlists leave the back as it is unless a group in the set names back slots (as with
+  palettes), so every group and set you have works exactly as before. The night's memory covers the back too (a back
+  rests like a source does, a little less), and a pick avoids putting a source behind itself.
+- In groups (mixer_groups.txt), the same syntax as the other slots: lists, globs, !, and back=none for "no back":
+      back=  backstyle=  backswap=  backpal=     (also backs=, backstyles=, backcolour=)
+  Lines to paste:
+      Saint before the weather: source=saints motion=none look=clean back=ttxweather backstyle=tv,depth
+      Heels over the Causeway: source=heels look=clean,causeway back=landmarks backstyle=depth,giant backswap=drop
+      Handbag in the Good Room: source=bags motion=none back=goodroom backstyle=window,depth backpal=same,dark
+      Owl over teletext: source=owls look=crt,clean back=ttx* backstyle=depth,double,diptych
+      Brooch and a slogan: source=tara motion=none back=board_* backstyle=depth,giant,tv
+      Slogan peeks: source=* back=board_* backstyle=peek,diptych backswap=both mood=chaotic
+      Ceefax wallpaper: back=ttx*,errortext backstyle=wallpaper backpal=faded,complement
+  A group with only back slots (the last one) puts a back under whatever the other groups in the set pick.
+  G (save as group) writes the back slots only when a back is on; Return writes back=... into saved_mixes.txt, and
+  python3 mixer.py --emit / --saved / --group-presets understand them.
+- How it runs: the back is a source run a second time, in the comp shader, at the place the style gives it (no
+  feedback), and only where the style shows it (inside the telly, in the other pane, in peek's tears). Its sheets share
+  the comp shader's 16 textures with the folds, looks and posts, so the lab is now the runs of front sources x the
+  banks of backs (up to 11 backs a bank, the boards in every bank): 35 lab presets. Changing to a back in another
+  bank is one lab preset load, like a source in another run. bcx12-16 carry the back's choices; every q was taken, so
+  backdrop.py packs them into q13 and q16 with the look and the palette (exact in 24 bits).
+- What it costs (29 Nov, this Mac, the rig, front = tara, 60 fps cap): at the app's own 1400-wide render every back
+  held the full rate, the same as the front alone (front 58.7 fps, worst frame 22 ms; with a back 58.1-59.1 fps, worst
+  21.9-22.9 ms: Ceefax depth, saints depth, neon board, Ceefax telly, landmarks giant, Good Room window). As a stress
+  test at full Retina size (3840 wide, the Mac throttled to a CPU limit of 20 within seconds) the front alone did 24-34
+  fps and the same backs 15-19: a back adds about a third to a half to the frame's shader time there. So keep Render
+  Width at 1400 (or lower it if a hot night drags). The back's source only runs where it shows (the telly, the other
+  pane, peek's tears, and nowhere the front is too bright to see through); the heavy sources are left out. Uncapped
+  fps could not be measured: the Mac throttles within seconds of it.
+- Compiling: a lab preset whose back bank has not been used yet since the app started waits for the driver to
+  compile its bigger comp shader: about 10 s to the first frame on this Mac (a lab preset of before: about 5 s; both
+  with the texture preload). After that it is cached (0.1 s). There are 5 back banks, so before a gig turn on
+  "Warm Up the Lab at Start": everything is compiled while the app starts (about a minute more at start) and no
+  back change waits after that. Backs in the bank already loaded, and "none", never wait.
+- Flashes (mactest flash measurement, 2 a second allowed): the brooch over a Ceefax page in all nine styles 0 (peek
+  was 2 with a hole on each capped flash; it is now a thin ring running out, 0); the pairings (saint and Ceefax in the
+  telly and the window, heels over the Causeway, handbags over the Good Room, the owl over teletext, every slogan
+  board, the complementary colour) 0-1; the swaps on the drop (silhouette, window) 0; kells under double exposure 2,
+  which kells already is on its own (mixer.py's flash notes). In the app, 2 minutes of lab with backs, swaps and
+  lab preset loads: at most 2. The swap is a 1.6 s iris wipe, never a cut.
 
 GROUPS AND NAMED SETS
 A group is a handful of parts that work together: "Source (for tinkering)/mixer_groups.txt", one a line, e.g.
