@@ -15,6 +15,9 @@
 // usage: make_bogtext <bc_ttx.png> [<bc_ttx2.png>]   (the second sheet, a page per preset for 86-100, is further down)
 import AppKit
 
+// The date in every page header. Benji will set this to the gig's own day and date (up to 14 characters; it sits in columns 20-33, e.g. "Sat 12 Dec").
+let HEADER_DATE = "Wed 25 Nov"
+
 let CW = 6, CH = 10, COLS = 40, ROWS = 25, PW = 240, PH = 250
 var AW = 960, AH = 750          // the sheet being drawn: bc_ttx first, then bc_ttx2 (960 x 1500)
 let palette: [Character: (UInt8, UInt8, UInt8)] = ["k": (0, 0, 0), "r": (255, 0, 0), "g": (0, 255, 0), "y": (255, 255, 0),
@@ -87,7 +90,7 @@ func art(_ page: Int, col: Int, row: Int, _ lines: [String], _ colours: [Charact
         } }
     } }
 }
-func header(_ page: Int) { line(page, 0, "{w}P{t6}{y}ERRORTEXT{t20}{w}Wed 25 Nov{t34}{y}:{t37}/") }
+func header(_ page: Int) { line(page, 0, "{w}P{t6}{y}ERRORTEXT{t20}{w}\(HEADER_DATE){t34}{y}:{t37}/") }
 func fastext(_ page: Int) { line(page, 24, "{r}News {t10}{g}Weather {t21}{y}Sport {t32}{c}Acid") }
 func page(_ n: Int, _ rows: [Int: String]) { header(n); for (r, t) in rows { line(n, r, t) }; fastext(n) }
 
@@ -100,7 +103,7 @@ page(0, [5: "{y}   THE BROWN MOUNTAIN'S OWN TELETEXT",
          9: "{w}SPORT{t14}{y}200{t19}{w}TV TONIGHT{t34}{y}300", 10: "{w}ACID{t14}{y}303{t19}{w}SUBTITLES{t34}{y}888",
          12: "{R}{w}{f} NEW! {s}{K}{r} RAVE WARNINGS IN FORCE {y}p160",
          14: "{c}Mammy finds glowsticks in Good Room", 15: "{c}200 BPM limit comes in on the N17", 16: "{c}Council puts up NO MINK signs",
-         18: "{g}IN TONIGHT? {w}Put the kettle on and", 19: "{w}press {y}HOLD{w}. We'll do the rest.",
+         18: "{g}IN TONIGHT? {w}Press {y}HOLD{w}.",
          21: "{m}Errortext is updated whenever the lad", 22: "{m}gets back from the shop."])
 for (i, ch) in "ERRORTEXT".enumerated() {
     art(0, col: 2 + i * 4, row: 1, block[ch]!, ["#": ["c", "y", "g"][i % 3]], scale: 2)
@@ -108,12 +111,12 @@ for (i, ch) in "ERRORTEXT".enumerated() {
 
 // ---- P101 news
 page(1, [1: "{B}{y}{d} NEWS HEADLINES{t36}1/1",
-         4: "{w}GLOWSTICKS FOUND IN GOOD ROOM", 5: "{c}Mammy \"not angry, just disappointed\"",
+         4: "{w}GLOWSTICKS FOUND IN GOOD ROOM", 5: "{c}Mammy: \"Whose are these?\"",
          7: "{w}200 BPM LIMIT FOR THE N17", 8: "{c}Gabber drivers face penalty points",
-         10: "{w}IRON AGE MAN \"WAS AT EVERY RAVE\"", 11: "{c}Carbon dating: he had a great night",
+         10: "{w}IRON AGE MAN FOUND NEAR GOWRAN", 11: "{c}Gardai not looking for anyone",
          13: "{w}IMMERSION LEFT ON SINCE 1997", 14: "{c}Family to be told \"in stages\"",
          16: "{w}NO MINK: SIGNS GO UP NATIONWIDE", 17: "{c}Mink say they were never asked",
-         19: "{w}ROUND TOWER WAS A SPEAKER STACK", 20: "{c}Monks \"liked it loud\", say experts",
+         19: "{w}ST CANICE'S ROUND TOWER CLOSED", 20: "{c}Ladder being looked at",
          22: "{y}{f}MORE FOLLOWS{s} {w}when we find the remote"])
 
 // ---- P160 weather: the map is drawn in blocks; rain, lightning and the regional figures are added live by the shader
@@ -134,7 +137,7 @@ art(2, col: 9, row: 7, [".#.", "###", ".#."], ["#": "y"], scale: 2)
 
 // ---- P200 sport
 page(3, [1: "{G}{k}{d} SPORT{t36}1/3",
-         4: "{y}HURLING  {w}Full time", 5: "{w}Gabber Gaels{t16}{c}3-16", 6: "{w}Amen Breaks{t16}{c}2-18", 7: "{g}One in it. Ref escorted from field.",
+         4: "{y}HURLING  {w}Full time", 5: "{w}Tullaroan{t16}{c}3-16", 6: "{w}Mooncoin{t16}{c}2-18", 7: "{g}One in it. Ref escorted from field.",
          9: "{y}TUG O' WAR", 10: "{w}Culchies {c}2  {w}Jackeens {c}1",
          12: "{y}ROAD BOWLING", 13: "{w}Postponed {c}(rave on the road)",
          15: "{y}SOUNDSYSTEM LEAGUE{t27}{w}P  W  Pts", 16: "{w}1 Sideways Rain Sound{t27}{c}8  7   21", 17: "{w}2 The Good Room Posse{t27}{c}8  6   18",
@@ -144,9 +147,9 @@ page(3, [1: "{G}{k}{d} SPORT{t36}1/3",
 // ---- P300 TV
 page(4, [1: "{M}{w}{d} TV TONIGHT{t36}1/2",
          4: "{y}KILKENNY ONE", 5: "{w}6.01 {c}The Bells (hardcore mix)", 6: "{w}6.02 {c}News, Weather and Jungle", 7: "{w}7.00 {c}Farm Diary: Silage Special",
-         8: "{w}8.00 {c}Spin the Wheel: Spud Night", 9: "{w}9.30 {c}The Very Late Rave Show", 10: "{w}1.50 {c}Closedown. Anthem (200 BPM)",
-         12: "{y}KILKENNY TWO", 13: "{w}7.30 {c}Home and Astray", 14: "{w}8.00 {c}Top of the Pots", 15: "{w}9.00 {c}FILM: The Turf Accountant",
-         16: "{t5}{g}A man. A mountain. A breakbeat.", 17: "{w}11.30{c}Know Your Mink",
+         8: "{w}8.00 {c}Spin the Wheel: Spud Night", 9: "{w}9.30 {c}The Late Show", 10: "{w}1.50 {c}Closedown. Anthem (200 BPM)",
+         12: "{y}KILKENNY TWO", 13: "{w}7.30 {c}Soap (Australian)", 14: "{w}8.00 {c}The Charts", 15: "{w}9.00 {c}FILM: The Turf Accountant",
+         16: "{t5}{g}(1979) A bookie in Callan.", 17: "{w}11.30{c}Know Your Mink",
          19: "{m}SUBTITLES p888 {w}on all programmes", 20: "{w}except the ones in Irish."])
 
 // ---- P500 lotto and markets: the six numbers (row 6, double height) and the level bars (rows 21-22) are drawn live
@@ -154,8 +157,8 @@ page(5, [1: "{R}{y}{d} KILKENNY LOTTO{t36}1/1",
          4: "{w}TONIGHT'S NUMBERS {c}(all in BPM)",
          9: "{c}Jackpot: {y}one bag of spuds", 10: "{c}No winner. {w}Rolls over: two bags.",
          12: "{C}{k} MARKETS",
-         13: "{w}Turf{t16}{g}up 3p", 14: "{w}Silage{t16}{r}down a bit", 15: "{w}Butter{t16}{y}steady since 400 BC",
-         16: "{w}Glowsticks{t16}{g}up, way up", 17: "{w}Wellies{t16}{y}unchanged", 18: "{w}Tea{t16}{g}{f}STRONG",
+         13: "{w}Turf{t16}{g}up 3p", 14: "{w}Silage{t16}{r}down a bit", 15: "{w}Butter{t16}{y}steady",
+         16: "{w}Glowsticks{t16}{g}up 4p", 17: "{w}Wellies{t16}{y}unchanged", 18: "{w}Tea{t16}{g}{f}STRONG",
          20: "{m}Sound levels in your area:"])
 
 // ---- P112 status red
@@ -164,14 +167,14 @@ for r in 1..<24 { line(6, r, "{R} ") }
 for (r, t) in [2: "{R}{y}{d}{f}        STATUS RED: RAVE", 5: "{R}{w}   A RAVE WARNING IS IN EFFECT FOR", 6: "{R}{w}   THE FOLLOWING COUNTIES:",
                8: "{R}{y}{d}             ALL OF THEM", 11: "{R}{w}   Heavy bass and sideways rain.", 12: "{R}{w}   Gusts of 200 BPM, 220 on hills.",
                14: "{R}{w}   DO NOT MAKE UNNECESSARY TEA.", 15: "{R}{w}   Secure your wellies.", 16: "{R}{w}   Check on elderly ravers.",
-               19: "{R}{y}{f}  THIS IS NOT A DRILL. IT'S A BREAK.", 22: "{R}{w}   Issued by Errortext"] { line(6, r, t) }
+               19: "{R}{y}{f}          THIS IS NOT A DRILL.", 22: "{R}{w}   Issued by Errortext"] { line(6, r, t) }
 fastext(6)
 
 // ---- subtitles: a dark grey box (so the shader can tell box from nothing) with the caption centred in it
-let captions = ["[BASS INTENSIFIES]", "[AMEN BREAK]", "[KICK DRUM, RELENTLESS]", "[A WHISTLE, SOMEWHERE]", "[MAMMY SHOUTS IN IRISH]", "[HE'S PLAYING IT AGAIN]",
-                "[GABBER IN THE DISTANCE]", "[INAUDIBLE ROARING]", "[SILENCE, BUT MENACING]", "[SHEEP, DISTANT]", "[TEA IS OFFERED]", "[A KETTLE BOILS]",
-                "[SNARE ROLL. BRACE.]", "[TENSION]", "[OH NO]", "[HERE IT COMES]", "[THE DROP]", "[SCENES]", "[ABSOLUTE SCENES]", "[THE ROOF: GONE]",
-                "# jungle continues #", "[SUB-BASS YOU CAN'T HEAR ON THIS]", "[APPLAUSE FROM ONE MAN]", "[LAUGHS IN CULCHIE]"]
+let captions = ["[BASS]", "[AMEN BREAK]", "[KICK DRUM, RELENTLESS]", "[A WHISTLE, SOMEWHERE]", "[MAMMY SHOUTS IN IRISH]", "[HE'S PLAYING IT AGAIN]",
+                "[GABBER IN THE DISTANCE]", "[INAUDIBLE ROARING]", "[SILENCE]", "[SHEEP, DISTANT]", "[TEA IS OFFERED]", "[A KETTLE BOILS]",
+                "[SNARE ROLL. BRACE.]", "[TENSION]", "[OH NO]", "[HERE IT COMES]", "[THE DROP]", "[SCENES]", "[ABSOLUTE SCENES]", "[CHEERING]",
+                "# jungle continues #", "[SUB-BASS YOU CAN'T HEAR ON THIS]", "[APPLAUSE FROM ONE MAN]", "[LAUGHTER AT THE BACK]"]
 for (i, cap) in captions.enumerated() {
     let start = (COLS - cap.count - 2) / 2
     line(8 + i / 12, (i % 12) * 2, "{t\(start)}{X}{\(["w", "y", "c", "g"][i % 4])}{d} \(cap) {K}")
@@ -253,7 +256,7 @@ func drawPages2() {
             11: "{w}TV TONIGHT{t14}{y}300{t19}{w}THE CHARTS{t34}{y}302",
             13: "{R}{w}{f} NEW! {s}{K}{g} TONIGHT'S HAND IS ON {y}p400",
             15: "{c}Rave confirmed for the Brown Mountain", 16: "{c}Immersion on in Freshford since 1997", 17: "{c}Man drops penny. Search continues.",
-            19: "{g}IN TONIGHT? {w}Put the kettle on and", 20: "{w}press {y}HOLD{w}. We'll do the rest.",
+            19: "{g}IN TONIGHT? {w}Press {y}HOLD{w}.",
             22: "{m}Errortext is updated whenever the lad", 23: "{m}gets back from the shop."],
         "{r}News {t10}{g}Weather {t21}{y}Sport {t32}{c}Cards")
     for (i, ch) in "ERRORTEXT".enumerated() { art(0, col: 2 + i * 4, row: 1, block[ch]!, ["#": ["c", "y", "g"][i % 3]], scale: 2) }
@@ -319,10 +322,9 @@ func drawPages2() {
 
     // ---- 9 P201 the table: the form blocks (cols 35-39) are live
     var table: [Int: String] = [1: "{G}{k}{d} SPORT: TABLE{t35}2/3", 4: "{y}SOUNDSYSTEM LEAGUE{t25}{w}P  W PTS FORM",
-                                17: "{y}LEADERS {w}play {c}Callan Hi-Fi {w}tonight", 19: "{m}Relegation: whoever unplugs the urn",
-                                21: "{g}SURE G'WAN {w}- the league motto"]
+                                17: "{y}LEADERS {w}play {c}Callan Hi-Fi {w}tonight", 19: "{m}Relegation: whoever unplugs the urn"]
     let teams: [(String, String)] = [("Sideways Rain Sound", "9  8  24"), ("The Good Room Posse", "9  7  21"), ("Thomastown Sound", "9  6  18"),
-                                     ("Callan Hi-Fi", "9  6  18"), ("Coalface Sound", "9  5  15"), ("The Kettle Collective", "9  4  12"),
+                                     ("Callan Hi-Fi", "9  6  18"), ("Coalface Sound", "9  5  15"), ("Kettle Sound", "9  4  12"),
                                      ("Mooncoin Dub Club", "9  3   9"), ("Immersion Crew", "9  2   6"), ("Piltown Pressure", "9  1   3"),
                                      ("Gowran Bass Society", "9  0   0")]
     for (i, t) in teams.enumerated() { table[6 + i] = "{w}\(i + 1 < 10 ? " " : "")\(i + 1) {c}\(t.0){t25}{w}\(t.1)" }
@@ -337,17 +339,17 @@ func drawPages2() {
     // ---- 11 P300 TV, KILKENNY ONE: one programme a row so the NOW bar can work down them
     pg2(11, [1: "{M}{w}{d} TV TONIGHT: KILKENNY ONE{t35}1/3",
              4: "{w}6.00{t6}{c}The Bells (hardcore mix)", 5: "{w}6.01{t6}{c}News, Weather and Jungle", 6: "{w}6.30{t6}{c}Live from the Brown Mountain",
-             7: "{w}7.00{t6}{c}Farm Diary: Silage Special", 8: "{w}7.30{t6}{c}Spin the Wheel: Spud Night", 9: "{w}8.30{t6}{c}Home and Astray",
-             10: "{w}9.00{t6}{c}FILM: The Turf Accountant", 11: "{w}10.40{t6}{c}The Very Late Rave Show", 12: "{w}12.10{t6}{c}Know Your Mink",
+             7: "{w}7.00{t6}{c}Farm Diary: Silage Special", 8: "{w}7.30{t6}{c}Spin the Wheel: Spud Night", 9: "{w}8.30{t6}{c}Soap (Australian)",
+             10: "{w}9.00{t6}{c}FILM: The Turf Accountant", 11: "{w}10.40{t6}{c}The Late Show", 12: "{w}12.10{t6}{c}Know Your Mink",
              13: "{w}12.40{t6}{c}Sheepdog Trials (highlights)", 14: "{w}1.20{t6}{c}Weather for the Afters", 15: "{w}1.50{t6}{c}Closedown: Anthem (200 BPM)",
-             17: "{g}FILM: {w}A man. A mountain. A breakbeat.", 19: "{m}SUBTITLES p888 {w}on most programmes",
+             17: "{g}FILM: {w}(1979) A bookie in Callan.", 19: "{m}SUBTITLES p888 {w}on most programmes",
              21: "{y}Kilkenny Two {w}p301  {y}Top of the Pots {w}p302"],
         "{r}KK Two {t10}{g}Radio {t21}{y}Charts {t32}{c}Index")
 
     // ---- 12 P301 KILKENNY TWO and the radio: the meters (cols 33-39, rows 15-18) are live
     pg2(12, [1: "{M}{w}{d} TV TONIGHT: KILKENNY TWO{t35}2/3",
-             4: "{w}7.00{t6}{c}Cartoons (the good ones)", 5: "{w}7.30{t6}{c}Top of the Pots", 6: "{w}8.00{t6}{c}Handball: the Replay",
-             7: "{w}9.00{t6}{c}Who Wants to Be a Thousandaire", 8: "{w}10.00{t6}{c}The Rave Report", 9: "{w}11.00{t6}{c}Sheepdog Trials (live)",
+             4: "{w}7.00{t6}{c}Cartoons (the good ones)", 5: "{w}7.30{t6}{c}The Charts", 6: "{w}8.00{t6}{c}Handball: the Replay",
+             7: "{w}9.00{t6}{c}Bingo (live from Callan)", 8: "{w}10.00{t6}{c}The Rave Report", 9: "{w}11.00{t6}{c}Sheepdog Trials (live)",
              10: "{w}12.30{t6}{c}Test card, with music",
              13: "{Y}{k} RADIO TONIGHT", 15: "{w}SPIN 103{t12}{c}Jungle till six", 16: "{w}FM 10MORE{t12}{c}The Gabber Hour",
              17: "{w}KILKENNY FM{t12}{c}Death notices", 18: "{w}CALLAN CB{t12}{c}Yer man, the van",
@@ -392,9 +394,9 @@ func drawPages2() {
 
     // ---- 16 P182 lost property: rows 17-22 are left for the sheep
     pg2(16, [1: "{Y}{k}{d} TRAVEL: LOST PROPERTY{t35}3/3", 4: "{w}Handed in at Thomastown station:",
-             6: "{c}One penny {w}(claimed by four men)", 7: "{c}A coat {w}(not the one you're thinking)", 8: "{c}Seventeen lighters",
+             6: "{c}One penny {w}(claimed by four men)", 7: "{c}A coat {w}(black, large)", 8: "{c}Seventeen lighters",
              9: "{c}A hurley {w}(Callan, by the looks)", 10: "{c}One glowstick, still going", 11: "{c}A flask of tea, still warm",
-             12: "{c}Somebody's reception", 13: "{c}A sheep {w}(it has since left)",
+             12: "{c}A phone charger", 13: "{c}A sheep {w}(it has since left)",
              15: "{y}DID ANYONE SEE MY PENNY?", 23: "{m}Open 9 till 5. Closed for the rave."],
         "{r}Roads {t10}{g}Trains {t21}{y}Boats {t32}{c}Index")
 
@@ -403,15 +405,15 @@ func drawPages2() {
         ("ARIES", "21 MAR-19 APR", "Someone will ask you for a lift home.", "Say nothing."),
         ("TAURUS", "20 APR-20 MAY", "A cup of scald will change your life.", "Or your evening, anyway."),
         ("GEMINI", "21 MAY-20 JUN", "Two of you turn up. Only one of you", "has the tickets."),
-        ("CANCER", "21 JUN-22 JUL", "Stick the heating on fer a bit.", "You've earned it."),
+        ("CANCER", "21 JUN-22 JUL", "Stick the heating on fer a bit.", ""),
         ("LEO", "23 JUL-22 AUG", "All eyes on you on the dancefloor.", "It's the coat."),
         ("VIRGO", "23 AUG-22 SEP", "You will find a penny. It is not", "his penny."),
-        ("LIBRA", "23 SEP-22 OCT", "Balance: one tea, one rave, one tea.", "Then bed."),
-        ("SCORPIO", "23 OCT-21 NOV", "Revenge is a dish best served at", "200 BPM."),
-        ("SAGITTARIUS", "22 NOV-21 DEC", "A long journey. Sure it's only down", "the road. Bring a coat."),
-        ("CAPRICORN", "22 DEC-19 JAN", "Hard work pays off. Get stuck in.", "Then get stuck in again."),
-        ("AQUARIUS", "20 JAN-18 FEB", "You will lose reception in the", "far field. Embrace it."),
-        ("PISCES", "19 FEB-20 MAR", "The salmon says go home at a", "reasonable hour. Don't.")]
+        ("LIBRA", "23 SEP-22 OCT", "One tea. Then bed.", ""),
+        ("SCORPIO", "23 OCT-21 NOV", "Someone owes you a tenner.", "Leave it."),
+        ("SAGITTARIUS", "22 NOV-21 DEC", "You'll be offered a lift. Sure it's", "only down the road."),
+        ("CAPRICORN", "22 DEC-19 JAN", "You will be asked to stack chairs.", ""),
+        ("AQUARIUS", "20 JAN-18 FEB", "You will lose reception in the", "far field. Walk back up."),
+        ("PISCES", "19 FEB-20 MAR", "Your lift is going at two.", "")]
     for k in 0..<3 {
         var rows: [Int: String] = [1: "{M}{y}{d} HOROSCOPES{t35}\(k + 1)/3"]
         for j in 0..<4 {
@@ -435,7 +437,7 @@ func drawPages2() {
              8: "{w}3rd{t6}{c}Table 2{t16}{w}190  {c}a naggin", 9: "{w}Last{t6}{c}Table 6{t16}{w} 41  {c}a lecture",
              11: "{y}TWENTY-FIVE: THE RULES", 12: "{w}The five of trumps is the best card,", 13: "{w}then the jack, then the ace of hearts.",
              14: "{w}If you can follow suit, you must.", 15: "{w}If you don't, you reneged.", 16: "{w}If you reneged, leave the hall.",
-             18: "{c}Tea and sandwiches after. Raffle.", 20: "{g}SURE LOOK, IT'S GRAND {w}- the dealer",
+             18: "{c}Tea and sandwiches after. Raffle.",
              22: "{m}Tonight's hand {w}p400"],
         "{r}Deal {t10}{g}Hold {t21}{y}Fold {t32}{c}Index")
 

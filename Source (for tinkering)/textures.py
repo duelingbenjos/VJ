@@ -452,7 +452,7 @@ def icon_perfume(c):
     c.poly([(0.38, 0.33), (0.40, 0.14), (0.60, 0.14), (0.62, 0.33)], fill=255)
     c.poly([(0.42, 0.30), (0.435, 0.17), (0.565, 0.17), (0.58, 0.30)], fill=180)
     f = ImageFont.truetype(F["cardo"], int(0.052 * c.N))
-    txt = "EAU DE PEAT"
+    txt = ""  # was EAU DE PEAT (cut in the 29 Nov on-screen text audit; the pack's bc_fashion cell is a photo now)
     tw = c.d.textlength(txt, font=f)
     c.d.text((0.5 * c.N - tw / 2, 0.615 * c.N), txt, font=f, fill=0)
 
@@ -507,22 +507,24 @@ def tracked_text(draw_w, draw_h, text, font_path, tracking=0.0, fill=255):
     return im
 
 
+# Cells 1-7, 11, 12 and 14 were reworded or cut in the on-screen text audit (29 Nov 2026). The pack's bc_words.png has
+# them redrawn on the Mac by make_words.swift (its `patches`), in Mac fonts; "" leaves a cell black.
 WORDS = [
     ("MAISON DU BOG", "cardo", 0.22),
-    ("HAUTE TURF", "thin", 0.35),
-    ("DRUID COUTURE", "anton", 0.06),
-    ("GABBER-À-PORTER", "archivo", 0.02),
-    ("SPRING/SUMMER SAMHAIN", "cardo", 0.12),
-    ("PARIS · MILANO · BALLYJAMESDUFF", "medium", 0.10),
-    ("BREAKCORE BOUTIQUE", "anton", 0.08),
-    ("Sláinte, Darling", "chorus", 0.0),
+    ("AUTUMN/WINTER", "thin", 0.35),
+    ("MADE IN CALLAN", "anton", 0.06),
+    ("", "archivo", 0.02),
+    ("AUTUMN/WINTER COLLECTION", "cardo", 0.12),
+    ("KILKENNY", "medium", 0.10),
+    ("ALTERATIONS WHILE U WAIT", "anton", 0.08),
+    ("", "chorus", 0.0),
     ("COLLECTION BRIGID", "cardo", 0.25),
     ("180 BPM IN HEELS", "archivo", 0.02),
     ("NEWGRANGE FASHION WEEK", "black", 0.04),
-    ("Céilí Atelier", "cardo_i", 0.02),
-    ("EAU DE PEAT", "cardo", 0.30),
+    ("NEW SEASON IN", "cardo_i", 0.02),
+    ("", "cardo", 0.30),
     ("WINTER SOLSTICE SALE", "anton", 0.06),
-    ("DRESS CODE: DRUIDIC", "thin", 0.18),
+    ("DRESS CODE: SMART", "thin", 0.18),
     ("AMEN BREAK & CO.", "cardo", 0.16),
 ]
 
@@ -531,6 +533,8 @@ def words_atlas():
     cw, ch = 1024, 256
     A = Image.new("L", (cw * 2, ch * 8), 0)
     for i, (txt, font, tr) in enumerate(WORDS):
+        if not txt:
+            continue
         im = tracked_text(int(cw * 0.90 * SS), int(ch * 0.62 * SS), txt, F[font], tracking=tr)
         im = im.resize((int(cw * 0.90), int(ch * 0.62)), Image.LANCZOS)
         cell = Image.new("L", (cw, ch), 0)
@@ -570,10 +574,10 @@ def user_placeholders(knot, celtic, fashion):
     t = tracked_text(800, 90, "EST. 3200 BC", F["cardo"], 0.3)
     b.paste(tint(t, (255, 255, 255)), (112, 890), t)
     outs.append(b)
-    # 4: car + HAUTE TURF
+    # 4: car + AUTUMN/WINTER (was HAUTE TURF; the pack's user4.png is now a photo, see ARTWORK SOURCES)
     car = cellof(fashion, 2)
     b = tint(car, (120, 255, 200))
-    t = tracked_text(900, 120, "HAUTE TURF", F["thin"], 0.35)
+    t = tracked_text(900, 120, "AUTUMN/WINTER", F["thin"], 0.35)
     b.paste(tint(t, (255, 255, 255)), (62, 140), t)
     outs.append(b)
     return outs

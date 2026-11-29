@@ -31,7 +31,7 @@ from build_presets7a import H_NUM, H_STR, H_EIRE
 V7.PRESETS.clear()                    # this file builds only its own presets
 
 H_TVW = atlas_fn("tvwords", 2, 8)     # 0 PAUSE 1 FF 2 SLOW 3 Wild Kilkenny 4 PICK A CARD 5 IS THIS YOUR CARD? 6 TOWN FORECASTS
-#                                       7 JET STREAM 8 LIGHTNING 9 MARKETS 10 ELECTED 11 QUOTA 12 COUNT 13 in a flash of genius
+#                                       7 JET STREAM 8 LIGHTNING 9 MARKETS 10 ELECTED 11 QUOTA 12 COUNT 13 Broom Bridge, 16 October 1843
 #                                       14 THE COUNT 15 LIVE
 H_TOWNS = atlas_fn("tvtowns", 2, 8)   # sixteen towns of County Kilkenny, and the Brown Mountain (12)
 H_PUCA = atlas_fn("puca", 4, 2)       # the puca's forms, cut from photographs: 0 hare 1 stag 2 raven 3 swan 4 owl 5 ram 6 horse 7 goat

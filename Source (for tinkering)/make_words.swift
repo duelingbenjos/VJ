@@ -5,8 +5,8 @@
 //   bc_words5..13   the lines listed below (8 rows each)
 //   bc_words14      lines added in the 26 Nov 2026 review
 //   bc_slogans      THE APPROVED SLOGANS, read from SLOGANS.txt at the pack root (24 rows, up to 48 lines)
-//   bc_words3       redraws only the cells listed in `patches` on top of the existing sheet (the rest of that sheet
-//                   was drawn by textures3.py on Linux)
+//   bc_words3, bc_words   redraw only the cells listed in `patches` on top of the existing sheet (the rest of those
+//                   sheets was drawn by textures3.py and textures.py on Linux)
 // The slogans and the patched cells are fitted the way textures.py fitted the Vol. 1-4 sheets (the ink of
 // the letters inside 90% x 62% of the cell, centred), so they sit where the old lines sat.
 // usage: make_words <textures folder> [SLOGANS.txt]     (default: the SLOGANS.txt two folders above the textures)
@@ -28,9 +28,9 @@ let sheets: [(String, [(String, [String])])] = [
                    ("HELLO TO ALL IN BALLYJAMESDUFF", felt), ("PLAY", osd), ("REWIND", osd), ("THE TURF DEN", telly)]),
     ("bc_words6", [("Rave Away, Rave Away, Rave Away", snell), ("Sail Away, Mammy", zap), ("Theme from Harry's Rave", lumi), ("The Hooded Raver", lumi),
                    ("Caribbean Brew", zap), ("Only Time (and 174 BPM)", snell), ("Watermark Wellies", papy), ("Shepherd Moons, Sheep Below", snell),
-                   ("A Day Without Rain? Unlikely", papy), ("Celtic Twilight Zone", lumi), ("Now That's What I Call Mist", papy), ("In a Lifetime of Bass", snell),
-                   ("Magical Ring Road", lumi), ("Dúlamán Dancefloor", zap), ("Orinoco Floor", snell), ("Macalla Macarena", papy)]),
-    ("bc_words7", [("Dear Errortext,", hand), ("I wish to complain about the bass", hand), ("Yours, Disgusted of Drumshanbo", hand), ("P.S. More gabber please", note),
+                   ("A Day Without Rain? Unlikely", papy), ("", lumi), ("Now That's What I Call Mist", papy), ("In a Lifetime of Bass", snell),
+                   ("", lumi), ("Dúlamán Dancefloor", zap), ("Orinoco Floor", snell), ("Macalla Macarena", papy)]),
+    ("bc_words7", [("Dear Errortext,", hand), ("I wish to complain about the bass", hand), ("Yours, P. Brennan, Urlingford", hand), ("P.S. More gabber please", note),
                    ("Yer man says turn it up", note), ("Why is there no mink?", hand), ("Is the immersion on?", note), ("Lovely programme altogether", typer),
                    ("First time writer, long time raver", typer), ("Please play the one that goes dum dum dum", hand), ("Sir, the bodhrán was too quiet", typer),
                    ("Enclosed: postal order for 20p", note), ("Keep up the good work, lads", hand), ("Too much rave. Not enough turf.", typer),
@@ -46,7 +46,7 @@ let sheets: [(String, [(String, [String])])] = [
                    ("REC", osd), ("Greetings from", snell), ("KILKENNY", impact), ("TRACKING", osd)]),
     // Vol. 8: 10 = screens and telly, 11 = home and toys, 12 = parish and place, 13 = the overflow from all three
     ("bc_words10", [("IT COULD BE YOU", round), ("TWO FAT LADIES", felt), ("LEGS ELEVEN", felt), ("FULL HOUSE!", telly),
-                    ("EYES DOWN", chalk), ("BREAKING BEAT", futura), ("LIVE FROM THE BROWN MOUNTAIN", futura), ("MORE TO FOLLOW AT 174", helv),
+                    ("EYES DOWN", chalk), ("NEWSFLASH", futura), ("LIVE FROM THE BROWN MOUNTAIN", futura), ("MORE TO FOLLOW AT 174", helv),
                     ("CONNECTING AT 200 BPM", helv), ("UNDER CONSTRUCTION", impact), ("YOU'VE GOT POST", helv), ("Wake.exe is not responding", helv),
                     ("It is now safe to stick the heating on", helv), ("A fatal exception has occurred at the afters", osd),
                     ("DJ YER MAN - IMMERSION ON (CALLAN MIX)", osd), ("BARN CAM 2 - LIVE", osd)]),
@@ -76,7 +76,7 @@ for (name, lines) in sheets {
     NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
     let g = NSGraphicsContext.current!.cgContext
     g.setFillColor(CGColor(red: 0, green: 0, blue: 0, alpha: 1)); g.fill(CGRect(x: 0, y: 0, width: 2048, height: 2048))
-    for (i, (txt, fonts)) in lines.enumerated() {
+    for (i, (txt, fonts)) in lines.enumerated() where !txt.isEmpty {     // "" leaves the cell black
         var font = NSFont.boldSystemFont(ofSize: 150), found = false
         for n in fonts { if let f = NSFont(name: n, size: 150) { font = f; found = true; break } }
         if !found { print("\(name): none of \(fonts) installed, using the system font for: \(txt)") }
@@ -102,6 +102,7 @@ func pickFont(_ names: [String], _ size: CGFloat) -> NSFont {
 func cellPixels(_ txt: String, _ fonts: [String], fitW: CGFloat = 0.90, fitH: CGFloat = 0.62, track: CGFloat = 0.03) -> [UInt8] {
     let w = Int(CW), h = Int(CH)
     var buf = [UInt8](repeating: 0, count: w * h)
+    if txt.isEmpty { return buf }                  // "" leaves the cell black
     let font = pickFont(fonts, 200)
     let attrs: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: NSColor.white, .kern: track * 200]
     let lines = txt.components(separatedBy: "\n").map { CTLineCreateWithAttributedString(NSAttributedString(string: $0, attributes: attrs)) }
@@ -149,14 +150,22 @@ func place(_ sheet: inout [UInt8], _ sw: Int, _ i: Int, _ cell: [UInt8]) {
 }
 let dir = CommandLine.arguments[1]
 
-// bc_words3: cells redrawn on top of the sheet textures3.py drew (4 and 5 were bog finds, 8 and 11 weather lines)
-let patches: [(String, [(Int, String, [String])])] = [
-    ("bc_words3", [(4, "DUG UP IN GOWRAN", ["Baskerville-Bold"]), (5, "IRON AGE BUTTER · C. 400 BC", ["AvenirNext-DemiBold", "Helvetica-Bold"]),
-                   (8, "FIERCE MILD", ["Arial-Black"]), (11, "I'M SURE THE WIND HAD CUT\nTHE BOLLOCKS OFF YOU", impact)])]
+// Cells redrawn on top of sheets drawn on Linux (textures.py, textures3.py), as (cell, line, fonts, tracking); "" blanks a cell.
+//   bc_words3: 4 and 5 were bog finds, 8 and 11 weather lines; 3, 9 and 15 from the on-screen text audit (29 Nov 2026)
+//   bc_words:  the fashion-house lines of 08, reworded or cut in the same audit. Tracking as textures.py had it.
+let patches: [(String, [(Int, String, [String], CGFloat)])] = [
+    ("bc_words3", [(3, "MIND THE GOOD CUPS", ["Apple-Chancery"], 0.0),
+                   (4, "DUG UP IN GOWRAN", ["Baskerville-Bold"], 0.03), (5, "IRON AGE BUTTER · C. 400 BC", ["AvenirNext-DemiBold", "Helvetica-Bold"], 0.03),
+                   (8, "FIERCE MILD", ["Arial-Black"], 0.03), (9, "DRY FOR NOW", ["Baskerville-Italic"], 0.03),
+                   (11, "I'M SURE THE WIND HAD CUT\nTHE BOLLOCKS OFF YOU", impact, 0.03), (15, "AUTHORISED PERSONS ONLY", ["Arial-Black"], 0.02)]),
+    ("bc_words", [(1, "AUTUMN/WINTER", ["HelveticaNeue-Thin"], 0.35), (2, "MADE IN CALLAN", impact, 0.06), (3, "", impact, 0.0),
+                  (4, "AUTUMN/WINTER COLLECTION", ["Baskerville"], 0.12), (5, "KILKENNY", ["HelveticaNeue-Medium"], 0.10),
+                  (6, "ALTERATIONS WHILE U WAIT", impact, 0.08), (7, "", impact, 0.0), (11, "NEW SEASON IN", ["Baskerville-Italic"], 0.02),
+                  (12, "", impact, 0.0), (14, "DRESS CODE: SMART", ["HelveticaNeue-Thin"], 0.18)])]
 for (name, cells) in patches {
     var (buf, w, h) = readGray(dir + "/" + name + ".png")
     precondition(w == 2048 && h == 2048, "\(name): unexpected size")
-    for (i, t, f) in cells { place(&buf, w, i, cellPixels(t, f, fitH: t.contains("\n") ? 0.80 : 0.62)) }
+    for (i, t, f, tr) in cells { place(&buf, w, i, cellPixels(t, f, fitH: t.contains("\n") ? 0.80 : 0.62, track: tr)) }
     writeGray(buf, w, h, dir + "/" + name + ".png")
 }
 

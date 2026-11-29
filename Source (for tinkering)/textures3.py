@@ -604,8 +604,10 @@ def placard(txt1, txt2, font="archivo"):
     return draw
 
 
-PLACARDS = [placard("TURF'S", "UP"), placard("MAMMY", "SAYS BED"), placard("JUNGLIST", "GRANNY"), placard("PUT THE", "KETTLE ON"),
-            placard("AMEN,", "LADS"), placard("HARDCORE", "CÉILÍ"), placard("BRING BACK", "THE BOG"), placard("MORE BASS", "MAMMY")]
+# The PLACARDS list in SLOGANS.txt (pack root); the pack's bc_sdf_rave cells 8-15 are redrawn from it on the Mac by
+# `make_sdf.swift placards`. Kept the same here so a rerun can't bring back the old ones (one said BOG).
+PLACARDS = [placard("CUP OF", "SCALD"), placard("AMEN,", "LADS"), placard("ANY", "CRAIC?"), placard("SURE", "G'WAN"),
+            placard("HUP OUT", "OF IT"), placard("FIERCE", "MILD"), placard("LET'S", "GO"), placard("HOW MUCH IS", "A TAXI?")]
 
 # ---------------------------------------------------------------- SDF machinery
 
@@ -685,23 +687,25 @@ if __name__ == "__main__":
     main()
 
 
+# What the pack shows. make_words.swift redraws cells 3, 4, 5, 8, 9, 11 and 15 on the Mac (its `patches`); this list
+# matches it so a rerun here draws the same lines (on-screen text audit, 29 Nov 2026: no "bog" on screen).
 WORDS3 = [
     ("DID YOU LEAVE THE IMMERSION ON?", "black", 0.02),
     ("THE GOOD ROOM", "cardo", 0.25),
     ("SAVE IT FOR VISITORS", "cardo_i", 0.04),
-    ("SPUDS, DARLING", "chorus", 0.0),
-    ("FOUND IN A BOG", "cardo", 0.22),
-    ("BOG BUTTER · C. 400 BC", "medium", 0.10),
+    ("MIND THE GOOD CUPS", "chorus", 0.0),
+    ("DUG UP IN GOWRAN", "cardo", 0.22),
+    ("IRON AGE BUTTER · C. 400 BC", "medium", 0.10),
     ("CARBON DATED: FRESH", "thin", 0.18),
     ("MIND THE PEAT", "anton", 0.08),
-    ("FOUR SEASONS IN ONE DAY", "black", 0.03),
-    ("SOFT DAY, THANK GOD", "cardo_i", 0.03),
+    ("FIERCE MILD", "black", 0.03),
+    ("DRY FOR NOW", "cardo_i", 0.03),
     ("STATUS RED: RAVE", "archivo", 0.03),
-    ("SIDEWAYS RAIN SOUNDSYSTEM", "anton", 0.05),
+    ("I'M SURE THE WIND HAD CUT THE BOLLOCKS OFF YOU", "anton", 0.05),
     ("PLEASE WAIT · BUFFERING", "medium", 0.10),
     ("INSERT DISK 2", "archivo", 0.04),
     ("HARD HAT AREA", "anton", 0.10),
-    ("HEALTH & SAFETY HARDCORE", "black", 0.02),
+    ("AUTHORISED PERSONS ONLY", "black", 0.02),
 ]
 
 

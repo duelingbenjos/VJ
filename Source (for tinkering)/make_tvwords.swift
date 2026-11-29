@@ -13,7 +13,7 @@ let sheets: [(String, [(String, [String])])] = [
     ("bc_tvwords", [("PAUSE", osd), ("FF", osd), ("SLOW", osd), ("Wild Kilkenny", snell),
                     ("PICK A CARD", didot), ("IS THIS YOUR CARD?", didot), ("TOWN FORECASTS", futura), ("JET STREAM", futura),
                     ("LIGHTNING", futura), ("MARKETS", helv), ("ELECTED", impact), ("QUOTA", helv),
-                    ("COUNT", helv), ("in a flash of genius", bask), ("THE COUNT", telly), ("LIVE", helv)]),
+                    ("COUNT", helv), ("Broom Bridge, 16 October 1843", bask), ("THE COUNT", telly), ("LIVE", helv)]),
     ("bc_tvtowns", [("CALLAN", futura), ("THOMASTOWN", futura), ("GOWRAN", futura), ("CASTLECOMER", futura),
                     ("GRAIGUENAMANAGH", futura), ("INISTIOGE", futura), ("BENNETTSBRIDGE", futura), ("FRESHFORD", futura),
                     ("URLINGFORD", futura), ("MOONCOIN", futura), ("PILTOWN", futura), ("KILKENNY", futura),
