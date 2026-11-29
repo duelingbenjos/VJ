@@ -123,13 +123,22 @@ q13-q18, q31 and q32 are not for parts (mixer.py refuses a part that reads one).
 (the scene), q15 (the scene before) and q16 (the eased mix between them: build_presets6.modes). In the lab they carry
 the app's choices (LAB_FRAME): q31 = bcx2 the source, q32 = bcx3 the motion, q13 = bcx4 the look, q17 = bcx5 folds
 1-24 and q14 = bcx9 folds 25-48 (a bit each), q18 = bcx6 posts 1-24 and q15 = bcx10 posts 25-48, q16 = bcx8 the
-palette; bcx7 fires the drop, bcx1 is 1 while the lab is on.
+palette; bcx7 fires the drop, bcx1 is 1 while the lab is on. Since 29 Nov q13 and q16 also carry the BACK layer's
+choices (bcx12-16, packed with the look and the palette: mixer_parts/backdrop.py), and the lab reads the look and the
+palette from them as bkx_look and bkx_pal.
+
+THE BACK LAYER (29 Nov, mixer_parts/backdrop.py): a second picture behind the first. Four more pick-one slots: BACK
+(none, the slogan boards, or a source not in BACK_HEAVY), BACK STYLE (how the two go together), BACK SWAP (when they
+trade places) and BACK COLOUR. The back is a source run a second time in the comp shader, after the look and before the
+palette; a source needs nothing new to be a back. scene(..., back=, backstyle=, backswap=, backpal=) and the groups'
+back=, backstyle=, backswap=, backpal= take them; back="none" (the default) builds exactly what it built before.
 
 Adding a part: put an entry in a mixer_parts/*.py file (see _load_parts below and mixer_parts/_example.txt), or in
 SOURCES / MOTIONS / GEOMS / LOOKS / POSTS / PALETTES here. Then run --lab-check (texture budget and the lint), build it
 into a test preset (--emit), and measure it on the rig (mactest: compilecheck.sh, check.sh, flash.sh).
 
 Run:  python3 mixer.py                 builds every preset in MIXES into the pack
+      python3 mixer.py --emit source=tara back=ttxweather backstyle=depth   one combination as a preset, printed
       python3 mixer.py "Mix Grid"      builds the grid presets (one per source, a scene per look) for contact sheets
       python3 mixer.py --list          the parts, a line per slot (--list-json: with label, about, origin, requires)
       python3 mixer.py --lab-all DIR   the Mixer Lab as several presets plus lab.json (what Bog Couture.app uses)
@@ -552,6 +561,10 @@ def check_palette(name):
 #   about     one line: what it looks like
 #   origin    the pack preset(s) it was taken from
 PART_KEYS = {"code", "needs", "exports", "requires", "label", "about", "origin"}
+# The BACK layer (mixer_parts/backdrop.py, 29 Nov 2026): its slogan boards, styles, swaps and colours, and the code that
+# puts it into the lab and the Mix presets. Filled by the parts files like the tables above.
+BOARDS, BACKSTYLES, BACKSWAPS, BACKPALS, BACKDROP = {}, {}, {}, {}, {}
+PARTS_LOADED = []       # the parts files read (their mtimes go into lab.json, so the app sees an edit to one)
 
 
 def _load_parts():
@@ -567,8 +580,11 @@ def _load_parts():
         spec = importlib.util.spec_from_file_location("mixer_parts_" + fn[:-3], os.path.join(d, fn))
         mod = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(mod)
+        PARTS_LOADED.append(os.path.join(d, fn))
         for tname, table in (("NEEDS", NEEDS), ("NEED_DEPS", NEED_DEPS), ("SOURCES", SOURCES), ("MOTIONS", MOTIONS),
-                             ("GEOMS", GEOMS), ("LOOKS", LOOKS), ("POSTS", POSTS), ("PALETTES", PALETTES)):
+                             ("GEOMS", GEOMS), ("LOOKS", LOOKS), ("POSTS", POSTS), ("PALETTES", PALETTES),
+                             ("BOARDS", BOARDS), ("BACKSTYLES", BACKSTYLES), ("BACKSWAPS", BACKSWAPS),
+                             ("BACKPALS", BACKPALS), ("BACKDROP", BACKDROP)):
             for k, v in getattr(mod, tname, {}).items():
                 if k in table and table[k] is not v and table[k] != v:
                     raise SystemExit("mixer_parts/%s: %s %r is already defined" % (fn, tname, k))
@@ -579,6 +595,9 @@ _load_parts()
 assert list(PALETTES)[0] == "original"
 for _p in PALETTES:
     check_palette(_p)
+# BACK: none, the slogan boards, then the sources light enough to run twice a frame (mixer_parts/backdrop.py)
+BACKS = BACKDROP["back_table"]()
+BACK_SLOTS = ("backs", "backstyles", "backswaps", "backpals")
 
 CODE_SLOTS = (("sources", SOURCES), ("motions", MOTIONS), ("geoms", GEOMS), ("looks", LOOKS), ("posts", POSTS))
 # the scene's own names (declared by build() and build_lab()), which no part may declare again
@@ -726,11 +745,26 @@ def _check_parts():
                 problems.append("%s uses %d textures of its own (%s); a %s may use %d" % (what, len(own), ", ".join(sorted(own)), slot[:-1], MAX_OWN_SHEETS[slot]))
     if problems:
         raise SystemExit("mixer parts break the contract:\n  " + "\n  ".join(problems))
+    BACKDROP["check"]()
 
 
 # ---------------------------------------------------------------- putting a preset together
-def scene(source, motion="none", geoms=(), look="clean", posts=(), palette="original"):
-    return dict(source=source, motion=motion, geoms=list(geoms), look=look, posts=list(posts), palette=palette)
+def scene(source, motion="none", geoms=(), look="clean", posts=(), palette="original", back="none", backstyle=None,
+          backswap=None, backpal=None):
+    return dict(source=source, motion=motion, geoms=list(geoms), look=look, posts=list(posts), palette=palette, back=back,
+                backstyle=backstyle or list(BACKSTYLES)[0], backswap=backswap or list(BACKSWAPS)[0],
+                backpal=backpal or list(BACKPALS)[0])
+
+
+def _has_back(sc):
+    return sc.get("back", "none") != "none"
+
+
+def back_frame(scenes):
+    """(init, per-frame lines) a list of scenes needs for its back layers' swaps (none without a swap)."""
+    if any(_has_back(sc) and sc.get("backswap", "still") != "still" for sc in scenes):
+        return list(BACKDROP["mix_init"]), list(BACKDROP["mix_frame"])
+    return [], []
 
 
 def _scope(code):
@@ -764,6 +798,7 @@ def build(scenes, punch=0.05, vig=0.5):
         _check_scene(sc)
     wparts = [p for sc in scenes for p in (SOURCES[sc["source"]], MOTIONS[sc["motion"]])]
     cparts = [p for sc in scenes for p in [GEOMS[g] for g in sc["geoms"]] + [LOOKS[sc["look"]]] + [POSTS[q] for q in sc["posts"]]]
+    cparts += [p for sc in scenes if _has_back(sc) for p in BACKDROP["parts_for"]([sc["back"]], [sc["backstyle"]])]
     weight = (lambda k: "m%d" % k) if n > 1 else (lambda k: "1.0")
     warp = _needs(wparts) + "shader_body\n{\n" + C0 + (MODEW(n) if n > 1 else "") + "    float3 acc = float3(0.0, 0.0, 0.0);\n"
     for k, sc in enumerate(scenes):
@@ -776,9 +811,12 @@ def build(scenes, punch=0.05, vig=0.5):
     for k, sc in enumerate(scenes):
         bright = _uses_bright(sc["geoms"])
         pal = palette_code(sc.get("palette", "original"))
+        bk = _has_back(sc)
         body = "    float2 u = u0;\n    float3 col = float3(0.0, 0.0, 0.0);\n" + ("    float bright = 1.0;\n" if bright else "") + \
+            (BACKDROP["mix_decode"](sc) + BACKDROP["pre"]([sc["backstyle"]]) if bk else "") + \
             "".join(_part(GEOMS[g]) for g in sc["geoms"]) + _part(LOOKS[sc["look"]]) + ("    col *= bright;\n" if bright else "") + \
-            (_scope(pal) if pal else "") + "".join(_part(POSTS[q]) for q in sc["posts"])
+            (BACKDROP["mix"]([sc["back"]], [sc["backstyle"]]) if bk else "") + \
+            (_scope(pal) if pal else "") + (BACKDROP["post"] if bk else "") + "".join(_part(POSTS[q]) for q in sc["posts"])
         comp += _block(weight(k), body, n)
     comp += """    float2 vc = (uv - float2(0.5, 0.5)) * aspect.xy;
     float3 col = acc * (1.0 - %.2f * dot(vc, vc));
@@ -861,6 +899,10 @@ TEMPO_FRAME = [
     "laststrobe=if(btfire,time,laststrobe); strobe=max(strobe,btfire); scount=scount+btfire; drop=max(drop,0.45*min(1,btfire+btjoin)); btdone=if(btfire+btjoin,btpend,btdone);",
     "btfill=btacc*equal(bt_bar,16)*min(1,max(0,(bt_barpos-1)/3)); q9=strobe; q10=scount; q23=drop; q30=scount-sdrop; q25=max(q25,0.8*btfill);",
     "btres=btacc*equal(bt_bar,16)*above(bt_barpos,4-0.55*bt_bpm/60);"]
+# everything a lab preset runs per frame: the slot choices, the phrase, and the back layer's swap (backdrop.LAB_FRAME,
+# which also packs the back's choices into q13 and q16 after LAB_FRAME set them)
+LAB_FRAME_ALL = LAB_FRAME + TEMPO_FRAME + BACKDROP["lab_frame"]
+LAB_INIT_ALL = TEMPO_INIT + BACKDROP["lab_init"]
 LAB_HIGH = {"q17": "q14", "q18": "q15"}
 LAB_MAX_TOGGLES = 48
 
@@ -887,24 +929,34 @@ def _toggle(q, k, p):
     return p.get("exports", "") + "    if (%s)\n    {\n%s    }\n" % (_bit(q, k), _indent(p["code"]))
 
 
-def build_lab(punch=0.05, vig=0.5, S=None, M=None, G=None, L=None, P=None):
-    """The lab preset's shaders. With no lists: every part (--lab). Otherwise only the named parts (--lab-all)."""
+def build_lab(punch=0.05, vig=0.5, S=None, M=None, G=None, L=None, P=None, B=None):
+    """The lab preset's shaders. With no lists: every part (--lab). Otherwise only the named parts (--lab-all).
+    B: the backs it holds (mixer_parts/backdrop.py; "none" is always there): every style, swap and colour comes with
+    them. q13 and q16 carry the back's choices packed with the look and the palette (backdrop.LAB_DECODE)."""
     S, M, G, L, P = [list(t) if x is None else list(x) for x, t in
                      ((S, SOURCES), (M, MOTIONS), (G, GEOMS), (L, LOOKS), (P, POSTS))]
+    B = [n for n in BACKS if n == "none" or B is None or n in B]
+    ST = list(BACKSTYLES)
     gi, pi = list(GEOMS), list(POSTS)
     warp = _needs([SOURCES[n] for n in S] + [MOTIONS[n] for n in M]) + "shader_body\n{\n" + C0 + \
         "    float3 s = float3(0.0, 0.0, 0.0);\n" + _chain("q31", S, SOURCES) + \
         "    float3 col = s;\n" + _chain("q32", M, MOTIONS) + "    ret = col;\n}\n"
     bright = _uses_bright(G)
-    comp = _needs([GEOMS[n] for n in G] + [LOOKS[n] for n in L] + [POSTS[n] for n in P]) + "shader_body\n{\n" + \
+    back = len(B) > 1
+    comp = _needs([GEOMS[n] for n in G] + [LOOKS[n] for n in L] + [POSTS[n] for n in P] +
+                  (BACKDROP["parts_for"](B, ST) if back else [])) + "shader_body\n{\n" + BACKDROP["lab_decode"] + \
         "    float2 u0 = (uv - float2(0.5, 0.5)) / (1.0 + %.3f * q1) + float2(0.5, 0.5);\n    float2 u = u0;\n" % punch + \
-        ("    float bright = 1.0;\n" if bright else "")
+        ("    float bright = 1.0;\n" if bright else "") + (BACKDROP["pre"](ST) if back else "")
     for g in G:
         comp += _toggle("q17", gi.index(g), GEOMS[g])
-    comp += "    float3 col = float3(0.0, 0.0, 0.0);\n" + _chain("q13", L, LOOKS) + ("    col *= bright;\n" if bright else "")
+    comp += "    float3 col = float3(0.0, 0.0, 0.0);\n" + _chain("bkx_look", L, LOOKS) + ("    col *= bright;\n" if bright else "")
+    if back:
+        comp += BACKDROP["mix"](B, ST)
     pals = [n for n in PALETTES if n != "original"]
     if pals:
-        comp += "    if (q16 > 0.5)\n    {\n" + _indent(_chain("q16", pals, {n: dict(code=palette_code(n)) for n in PALETTES})) + "    }\n"
+        comp += "    if (bkx_pal > 0.5)\n    {\n" + _indent(_chain("bkx_pal", pals, {n: dict(code=palette_code(n)) for n in PALETTES})) + "    }\n"
+    if back:
+        comp += BACKDROP["post"]
     for q in P:
         comp += _toggle("q18", pi.index(q), POSTS[q])
     comp += """    float2 vc = (uv - float2(0.5, 0.5)) * aspect.xy;
@@ -936,14 +988,20 @@ def parse_combo(args):
     g, p = sp(kv.get("geoms")), sp(kv.get("posts"))
     c = requires_fix(dict(sources=kv.get("source", list(SOURCES)[0]), motions=kv.get("motion", "none"), geoms=list(g),
                           looks=kv.get("look", "clean"), posts=list(p), palettes=kv.get("palette", "original")))
+    bk = {s: kv.get(s[:-1]) for s in BACK_SLOTS}         # back=, backstyle=, backswap=, backpal=
+    for s, v in bk.items():
+        if v is not None and v not in dict(SLOTS)[s]:
+            raise SystemExit("no %s called %r (python3 mixer.py --list)" % (s[:-1], v))
     return scene(c["sources"], c["motions"], g + [x for x in c["geoms"] if x not in g], c["looks"],
-                 p + [x for x in c["posts"] if x not in p], c["palettes"])         # in the order given, the added ones last
+                 p + [x for x in c["posts"] if x not in p], c["palettes"], bk["backs"] or "none", bk["backstyles"],
+                 bk["backswaps"], bk["backpals"])         # in the order given, the added ones last
 
 
 SAVED = os.path.join(os.path.dirname(os.path.abspath(__file__)), "saved_mixes.txt")
 HERE = os.path.dirname(os.path.abspath(__file__))
 PACK_ROOT = os.path.dirname(HERE)
-SLOTS = (("sources", SOURCES), ("motions", MOTIONS), ("geoms", GEOMS), ("looks", LOOKS), ("posts", POSTS), ("palettes", PALETTES))
+SLOTS = (("sources", SOURCES), ("motions", MOTIONS), ("geoms", GEOMS), ("looks", LOOKS), ("posts", POSTS), ("palettes", PALETTES),
+         ("backs", BACKS), ("backstyles", BACKSTYLES), ("backswaps", BACKSWAPS), ("backpals", BACKPALS))
 
 
 # ---------------------------------------------------------------- texture units (the sampler budget)
@@ -1041,7 +1099,7 @@ def lab_plan():
         if len(table) > LAB_MAX_TOGGLES:
             raise SystemExit("%d %s: the lab can switch at most %d" % (len(table), slot, LAB_MAX_TOGGLES))
     base_w, base_c = (samplers(x) for x in _shaders(_text("base", "shader_body\n{\n    float3 col = float3(0.0, 0.0, 0.0);\n    ret = col;\n}\n",
-                                                             "shader_body\n{\n    float3 col = float3(0.0, 0.0, 0.0);\n    ret = col;\n}\n", frame=LAB_FRAME + TEMPO_FRAME, init=TEMPO_INIT)))
+                                                             "shader_body\n{\n    float3 col = float3(0.0, 0.0, 0.0);\n    ret = col;\n}\n", frame=LAB_FRAME_ALL, init=LAB_INIT_ALL)))
     mbanks = _banks([(MOTIONS, m) for m in MOTIONS], SAMPLER_BUDGET - units(base_w) + 1, "motion")
     cbanks = _banks([(GEOMS, g) for g in GEOMS] + [(LOOKS, l) for l in LOOKS] + [(POSTS, p) for p in POSTS],
                     SAMPLER_BUDGET - units(base_c) + 1, "comp part")
@@ -1060,19 +1118,51 @@ def lab_plan():
         runs.append(run)
         for run in runs:
             for cb in cbanks:
-                plan.append(dict(sources=run, motions=[n for t, n in mb], palettes=list(PALETTES),
-                                 geoms=[n for t, n in cb if t is GEOMS], looks=[n for t, n in cb if t is LOOKS],
-                                 posts=[n for t, n in cb if t is POSTS]))
+                for bb in _back_banks(cb, base_c):
+                    plan.append(dict(sources=run, motions=[n for t, n in mb], palettes=list(PALETTES),
+                                     geoms=[n for t, n in cb if t is GEOMS], looks=[n for t, n in cb if t is LOOKS],
+                                     posts=[n for t, n in cb if t is POSTS], backs=bb, backstyles=list(BACKSTYLES),
+                                     backswaps=list(BACKSWAPS), backpals=list(BACKPALS)))
     return plan
+
+
+# The BACK layer's sources run in the comp shader, so they share its texture units with the folds, looks and posts. The
+# backs are split into banks like the front's sources: "none" and the slogan boards in every bank, then the other backs
+# first fit in --list order, as many as fit the comp budget beside the comp bank, at most LAB_MAX_BACKS (each adds to the comp
+# shader the driver compiles). Every bank is paired with every run of front sources, so any front goes with any back;
+# a back in another bank costs one lab preset load, as a source in another run does.
+LAB_MAX_BACKS = int(os.environ.get("BOG_LAB_BACKS") or 11)
+
+
+def _back_banks(cb, base_c):
+    fixed = [base_c] + [_part_samplers(t, n) for t, n in cb] + \
+        [samplers(_needs(BACKDROP["parts_for"]([n for n in BACKS if n in BOARDS], list(BACKSTYLES))) +
+                  "".join(BACKS[n]["code"] for n in BACKS if n in BOARDS))]
+    every = ["none"] + [n for n in BACKS if n in BOARDS]
+    banks = []
+    for n in BACKS:                   # first fit, in --list order: each back into the first bank it fits
+        if n in every:
+            continue
+        x = _part_samplers(BACKS, n)
+        if units(*(fixed + [x])) > SAMPLER_BUDGET:
+            raise SystemExit("back %r does not fit the comp shader's sampler budget (%d units)" % (n, units(*(fixed + [x]))))
+        for b in banks:
+            if len(b) < LAB_MAX_BACKS and units(*(fixed + [_part_samplers(BACKS, m) for m in b] + [x])) <= SAMPLER_BUDGET:
+                b.append(n)
+                break
+        else:
+            banks.append([n])
+    order = list(BACKS)
+    return [every + sorted(b, key=order.index) for b in banks or [[]]]
 
 
 def lab_presets():
     """[(file name, .milk text, plan entry)] for every lab preset, each checked against the budget."""
     out = []
     for k, e in enumerate(lab_plan(), 1):
-        w, c = build_lab(S=e["sources"], M=e["motions"], G=e["geoms"], L=e["looks"], P=e["posts"])
+        w, c = build_lab(S=e["sources"], M=e["motions"], G=e["geoms"], L=e["looks"], P=e["posts"], B=e["backs"])
         name = "Mixer Lab %02d" % k
-        milk = _text(name, w, c, frame=LAB_FRAME + TEMPO_FRAME, init=TEMPO_INIT)
+        milk = _text(name, w, c, frame=LAB_FRAME_ALL, init=LAB_INIT_ALL)
         e["warp_units"], e["comp_units"] = check_budget(milk, name + " (" + ", ".join(e["sources"]) + ")")
         e["file"] = "lab_%02d.milk" % k
         e["bytes"] = len(milk)
@@ -1099,6 +1189,7 @@ def _inputs():
         if f and os.path.abspath(f).startswith(HERE + os.sep) and f.endswith(".py"):
             files.add(os.path.abspath(f))
     files.add(os.path.abspath(__file__))
+    files.update(os.path.abspath(f) for f in PARTS_LOADED)
     return [dict(path=f, mtime_ns=str(os.stat(f).st_mtime_ns)) for f in sorted(files)]
 
 
@@ -1162,8 +1253,12 @@ GROUPS_FILE = os.environ.get("BOG_GROUPS_FILE") or os.path.join(HERE, "mixer_gro
 SETS_FILE = os.environ.get("BOG_SETS_FILE") or os.path.join(HERE, "mixer_sets.txt")
 GROUP_SLOTS = {"source": "sources", "sources": "sources", "motion": "motions", "motions": "motions", "look": "looks",
                "looks": "looks", "folds": "geoms", "fold": "geoms", "geoms": "geoms", "geom": "geoms", "posts": "posts",
-               "post": "posts", "palette": "palettes", "palettes": "palettes"}
-PICK_ONE = ("sources", "motions", "looks", "palettes")
+               "post": "posts", "palette": "palettes", "palettes": "palettes",
+               # the BACK layer (mixer_parts/backdrop.py)
+               "back": "backs", "backs": "backs", "backstyle": "backstyles", "backstyles": "backstyles",
+               "backswap": "backswaps", "backswaps": "backswaps", "backpal": "backpals", "backpals": "backpals",
+               "backcolour": "backpals", "backcolor": "backpals"}
+PICK_ONE = ("sources", "motions", "looks", "palettes", "backs", "backstyles", "backswaps", "backpals")
 MOODS = ("dark", "bright", "sparse", "chaotic", "driving")
 MOOD_ALIASES = dict(heavy="dark", harsh="bright", breakdown="sparse", calm="sparse", breakcore="chaotic", chaos="chaotic",
                     steady="driving")
@@ -1247,7 +1342,8 @@ def parse_groups(text):
                 continue
             slot = GROUP_SLOTS.get(k.lower())
             if not slot:
-                problems.append("%s: unknown slot %r (source, motion, look, palette, folds, posts)" % (where, k))
+                problems.append("%s: unknown slot %r (source, motion, look, palette, folds, posts, back, backstyle, backswap, "
+                                "backpal)" % (where, k))
                 continue
             slots[slot] = _resolve(slot, v, problems, where)
         groups.append(dict(name=name, line=ln, text=line.rstrip("\r"), slots=slots, moods=moods))
@@ -1356,10 +1452,12 @@ def pick(groups, active, current, rng):
     geoms=[..], posts=[..])."""
     combo = dict(current, geoms=list(current["geoms"]), posts=list(current["posts"]))
     combo.setdefault("palettes", "original")
+    for slot in BACK_SLOTS:
+        combo.setdefault(slot, list(dict(SLOTS)[slot])[0])
     g = rng.choice(active) if active else None
     for slot, table in SLOTS:
         if g is None:
-            if slot == "palettes":
+            if slot == "palettes" or slot in BACK_SLOTS:     # colours and the back change only when a group asks
                 continue
             spec, grouped = dict(allowed=list(table), always=[]), False
         elif slot in groups[g]["slots"]:
@@ -1384,7 +1482,14 @@ def pick(groups, active, current, rng):
 
 
 def _key(c):
-    return (c["sources"], c["motions"], c["looks"], c.get("palettes", "original"), tuple(c["geoms"]), tuple(c["posts"]))
+    return (c["sources"], c["motions"], c["looks"], c.get("palettes", "original"), tuple(c["geoms"]), tuple(c["posts"])) + \
+        tuple(c.get(s, "") for s in BACK_SLOTS)
+
+
+def _combo_scene(c):
+    """pick()'s combination as a scene."""
+    return scene(c["sources"], c["motions"], c["geoms"], c["looks"], c["posts"], c["palettes"], c.get("backs", "none"),
+                 c.get("backstyles"), c.get("backswaps"), c.get("backpals"))
 
 
 def group_presets(only=None):
@@ -1401,7 +1506,7 @@ def group_presets(only=None):
         if only and not any(o.lower() in g["name"].lower() for o in only):
             continue
         rng = random.Random(zlib.crc32(g["name"].encode("utf-8")))
-        state, _ = pick(groups, [], dict(sources=None, motions=None, looks=None, palettes="original", geoms=[], posts=[]), rng)
+        state, _ = pick(groups, [], dict(sources=None, motions=None, looks=None, palettes="original", geoms=[], posts=[], backs="none"), rng)
         scenes, keys = [], set()
         for attempt in range(60):
             if len(scenes) >= 8:
@@ -1410,12 +1515,13 @@ def group_presets(only=None):
             state = c
             if _key(c) in keys:
                 continue
-            sc = scene(c["sources"], c["motions"], c["geoms"], c["looks"], c["posts"], c["palettes"])
+            sc = _combo_scene(c)
             w, cc = build(scenes + [sc])
             n = len(scenes) + 1
             mi, mf = modes(n, 12) if n > 1 else ([], [])
+            bi, bf = back_frame(scenes + [sc])
             try:
-                check_budget(_text("x", w, cc, frame=mf, init=mi), "group %r" % g["name"])
+                check_budget(_text("x", w, cc, frame=mf + bf, init=mi + bi), "group %r" % g["name"])
             except SystemExit as e:
                 if not scenes:
                     raise
@@ -1425,8 +1531,9 @@ def group_presets(only=None):
             keys.add(_key(c))
         w, cc = build(scenes)
         mi, mf = modes(len(scenes), 12) if len(scenes) > 1 else ([], [])
+        bi, bf = back_frame(scenes)
         name = "Group - " + re.sub(r'[\\/:*?"<>|]', "_", g["name"])
-        paths.append(write_preset(name, w, cc, frame_extra=mf, init_extra=mi, finish="light"))
+        paths.append(write_preset(name, w, cc, frame_extra=mf + bf, init_extra=mi + bi, finish="light"))
     return paths
 
 
@@ -1739,10 +1846,12 @@ if __name__ == "__main__":
         sc = parse_combo(a[1:])
         w, c = build([sc])
         pal = "" if sc["palette"] == "original" else " " + sc["palette"]
-        sys.stdout.write(_text("Mix - %s %s %s%s" % (sc["source"], sc["motion"], sc["look"], pal), w, c))
+        bi, bf = back_frame([sc])
+        bk = " over %s %s" % (sc["back"], sc["backstyle"]) if _has_back(sc) else ""
+        sys.stdout.write(_text("Mix - %s %s %s%s%s" % (sc["source"], sc["motion"], sc["look"], pal, bk), w, c, frame=bf, init=bi))
     elif a[:1] == ["--lab"]:           # the single lab preset holding every part, printed (the (player) app uses it)
         w, c = build_lab()
-        milk = _text("Mixer Lab", w, c, frame=LAB_FRAME + TEMPO_FRAME, init=TEMPO_INIT)
+        milk = _text("Mixer Lab", w, c, frame=LAB_FRAME_ALL, init=LAB_INIT_ALL)
         try:
             check_budget(milk, "the single lab preset (--lab)")
         except SystemExit as e:
@@ -1754,7 +1863,8 @@ if __name__ == "__main__":
             raise SystemExit("usage: mixer.py --lab-all <folder>   (or BOG_OUT=<folder>)")
         labs, changed = lab_all(d)
         for f, milk, e in labs:
-            print("%s  warp %2d / comp %2d units  %6d bytes  %s" % (f, e["warp_units"], e["comp_units"], e["bytes"], ", ".join(e["sources"])))
+            print("%s  warp %2d / comp %2d units  %6d bytes  %s  | back: %s" % (f, e["warp_units"], e["comp_units"], e["bytes"], ", ".join(e["sources"]),
+                                                                          ", ".join(b for b in e["backs"] if b != "none" and b not in BOARDS) or "boards"))
         print("%d lab presets (%d rewritten) in %s; the budget is %d texture units" % (len(labs), changed, d, SAMPLER_BUDGET))
     elif a[:1] == ["--lab-check"]:     # texture units and the lint of every lab preset; fails if one is over or fails the lint
         labs = lab_presets()
@@ -1782,7 +1892,10 @@ if __name__ == "__main__":
             sc = parse_combo(line.split())
             w, c = build([sc])
             pal = "" if sc["palette"] == "original" else " " + sc["palette"]
-            print(write_preset("Mix %02d - %s %s %s%s" % (i + 1, sc["source"], sc["motion"], sc["look"], pal), w, c, finish="light"))
+            bi, bf = back_frame([sc])
+            bk = " over %s" % sc["back"] if _has_back(sc) else ""
+            print(write_preset("Mix %02d - %s %s %s%s%s" % (i + 1, sc["source"], sc["motion"], sc["look"], pal, bk), w, c,
+                               frame_extra=bf, init_extra=bi, finish="light"))
     else:
         for p in main(a or None):
             print(p)
