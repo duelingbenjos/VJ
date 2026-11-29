@@ -232,5 +232,38 @@ lichens on a dead branch                     CC0            https://commons.wiki
 star moss                                    CC0            https://commons.wikimedia.org/wiki/File:Star-shaped_moss_close-up,_Charlesbourg,_Quebec_City.jpg
 moss carpet                                  CC0            https://commons.wikimedia.org/wiki/File:Moss,_close-up,_Portland_Japanese_Garden.jpg
 
+The Mixer's Harry Clarke sources (29 November 2026; mixer_parts/clarke.py: clarkewin, clarkefig, clarkepan). Harry
+Clarke (1889-1931): his work is in the public domain. Each file below was listed on Wikimedia Commons as CC0 or
+public domain, the photograph as well as the work (no CC-BY or CC-BY-SA photographs); author and licence checked on
+each file page. The windows are crops of the photographs, levelled, not cut out and not cut into panes: every lead
+line is Clarke's ("Source (for tinkering)/photo_tools/clarke_sheet.swift"); the figures are cut out of the plates
+by couture_cut.swift. Inscriptions, names and captions in the glass and the plates are cropped off. Cells in
+"Source (for tinkering)/clarke_cells", tiled into textures/bc_clarke.png by clarke_cells/make_sheets.py.
+What it is in the pack                       Licence        Source
+St Patrick (panel 0)                         CC0            https://commons.wikimedia.org/wiki/File:Harry_Clarke,_Saint_Patrick_(detail)_(1925).jpg
+  (photo: Beloved female saints (Wikimedia user), 1925 window)
+a saint in a red hood, St Mary's, Dingle (1) Public domain  https://commons.wikimedia.org/wiki/File:Harry_Clarke_Stained_Glass_Windows_(Dingle).JPG
+  (photo: Coeil (Wikimedia user), released as PD-self)
+St Brigid with a church and an oak leaf (2)  CC0            https://commons.wikimedia.org/wiki/File:Harry_Clarke,_St._Brigid_(1915).png
+  (photo: Beloved female saints, 1915 window; the lettering below her is cropped off)
+St Dymphna and her companions (3)            CC0            https://commons.wikimedia.org/wiki/File:Harry_Clarke_and_The_Tower_of_Glass_Studio,_stained_glass_window_of_St._Dymphna_(1925).jpg
+  (photo: Beloved female saints, 1925; the name at the top and the border are cropped off)
+the Geneva Window: St Brigid (4)             CC0            https://commons.wikimedia.org/wiki/File:Harry_Clarke,_The_Geneva_Window_(1927-30).png
+  (photo: Beloved female saints; the quotation panel is cropped off)
+Geneva: the lovers, knight, sleepers (5-7)   Public domain  https://commons.wikimedia.org/wiki/File:Geneva_Window_(1930)_Wolfsonian.jpg
+  (photo by the uploader at the Wolfsonian-FIU; PD-US-expired, PD-old-70; three crops, every quotation panel left out)
+Sacred Heart chapel, three lights (whole 0)  Public domain  https://commons.wikimedia.org/wiki/File:Harryclarkesacred123.JPG
+  (photo: Harsiem (Wikimedia user), released as PD-self)
+the Clontarf window (whole 1)                CC0            https://commons.wikimedia.org/wiki/File:Clontarf_%26_Scots_Church_Window.png
+  (photo: ClontarfChurch (Wikimedia user), Harry Clarke memorial window, 1920)
+Ligeia (figure 0)                            Public domain  https://commons.wikimedia.org/wiki/File:Harry_Clarke_Ligeia.jpg
+  (Poe, Tales of Mystery and Imagination (1923 colour plate); PD-Art, PD-old-auto-expired)
+The Tell-Tale Heart (figure 1)               Public domain  https://commons.wikimedia.org/wiki/File:Clarke-TellTaleHeart.jpeg
+  (Poe, Tales of Mystery and Imagination (1923); PD-old)
+a plate from Poe's Tales (figure 2)          Public domain  https://commons.wikimedia.org/wiki/File:Harry_Clarke_Poe_Tales_of_Mystery_and_Imagination_1.jpg
+  (Poe, Tales of Mystery and Imagination (1919); PD-Art, PD-old-auto-expired)
+The Elf Hill dancers (figure 3)              Public domain  https://commons.wikimedia.org/wiki/File:Fairy_Tales_by_Hans_Andersen_(Harry_Clarke).jpg
+  (Andersen, Fairy Tales (1916); PD-old)
+
 Everything else in the textures folder is original: drawn by the texture scripts, or set in fonts that come
 with macOS (make_words.swift, make_glyphs.swift, make_signs.swift, make_bogtext.swift).

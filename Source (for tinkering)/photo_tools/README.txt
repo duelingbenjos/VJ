@@ -19,3 +19,5 @@ trace_plus.swift is trace.swift with five switches, set as environment variables
 maskgen.swift makes those masks: "poly" (a polygon in fractions of the photo) or "lum" (brighter than a threshold,
 optionally inside a polygon). rgbatlas.swift crops colour photographs into a colour atlas (the stained-glass saints).
 make_sdf.swift's "masks" mode turns the silhouettes into the distance-field twin (bc_ph_landsdf.png).
+clarke_sheet.swift crops photographs of stained glass into levelled colour cells (whole panes kept, so the lead lines
+are the artist's own; MASK= blacks out a wall round a window) and tiles them into a sheet (clarke_cells/make_sheets.py).
