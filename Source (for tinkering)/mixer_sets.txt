@@ -5,3 +5,31 @@
 #
 # An example to start from:
 Beasts at night: Beasts + Night tape  auto=8
+Set 2: Beasts + Dark anything  auto=off
+Set 3: Dark anything + puca tunnel clean + globes none clean + globes none clean 2 + globes none clean 3 + globes none hexmarquee + globes none hexmarquee 2 + globes none hexmarquee 3 + globes none hexmarquee 4 + globes none hexmarquee 5 + julia none hexmarquee + julia none hexmarquee 2 + tesseract none hexled + tesseract none clean + tesseract none hologram + pistons none hologram + pistons none crt + ogham none crt 2  auto=off
+Ceefax night: Ceefax + Closedown globes  auto=8  mood=sparse
+Behind glass: Creatures behind glass + Heels on tape + Ogham CRT  auto=drop  mood=dark
+Machine room: Deck on phosphor + Gabba clean + Puca and silage  auto=8  mood=driving
+All moods: Ceefax + Closedown globes + Creatures behind glass + Heels on tape + Deck on phosphor + Puca and silage + Gabba clean + Ogham CRT  auto=8
+
+# Chapters (28 Nov) - mood= tags drive them when Mood Drives Chapters is on (an hour of open decks: 2-4 per mood,
+# most for driving and dark). Their groups are at the end of mixer_groups.txt; the names can show on screen.
+# driving: a new pick on every phrase
+Catwalk at Closing: Catwalk heels + Gold handbags + Heels on tape  auto=phrase  mood=driving
+Card Tunnel: Deck on phosphor + Suit board  auto=phrase  mood=driving
+Gabba Factory: Gabba clean + Pistons and gears  auto=phrase  mood=driving
+Kilkenny Night Drive: Kilkenny by night + Ceefax  auto=phrase  mood=driving
+# dark: every 8 bars
+Things in the Dark: Owls in the dark + Creatures behind glass  auto=8bars  mood=dark
+Saints and Scholars: Stained glass + Ogham CRT  auto=8bars  mood=dark
+Oxblood: Oxblood couture + Heels on tape  auto=8bars  mood=dark
+# bright: every 8 bars or phrase
+Ceefax in Colour: Ceefax brights + Ceefax  auto=8bars  mood=bright
+Fireworks on the Nore: Fireworks and sunsets + Kilkenny by night  auto=phrase  mood=bright
+Gorse and Gilt: Gilt and gorse + Gold handbags  auto=8bars  mood=bright
+# chaotic: every 4 bars, or every bar
+Bag Storm: Storm of bags + bags fractal nightvis + Catwalk heels  auto=4bars  mood=chaotic
+Hazard Tape: Gabba breakcore + Pistons and gears  auto=bar  mood=chaotic
+# sparse: every two phrases
+Small Hours: Moon and seed + Closedown globes  auto=2phrases  mood=sparse
+The Good Room: Good room + Stained glass  auto=2phrases  mood=sparse

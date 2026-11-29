@@ -1,0 +1,635 @@
+ON SCREEN TEXT: EVERY WORD THE VISUALS CAN SHOW
+=============================================
+Audit, 29 November 2026. Read only: nothing was changed. Every string that can reach the screen, grouped by
+where it shows, with the file and line it is set in. Nearly all of it is baked into textures, so the file and
+line are the drawing script's. To change a line, edit it there and rerun that script (each script's header says
+how).
+
+The question for every line: would someone at the gig think a machine wrote it?
+
+TAGS
+  [KEEP]    reads like a person wrote it. Leave it.
+  [FLAG]    smells written-by-AI or too pleased with itself. The reason and a plainer line (or "cut") follow.
+  [UNUSED]  drawn into a texture but not shown by any of the 95 presets or the Mixer now (its preset was cut).
+            It only matters if that preset comes back. The worst of them are still flagged in the note.
+  [BENJI]   your own words (SLOGANS.txt APPROVED list and placards). Listed so the audit is complete, not judged.
+  [TOAST]   app text that only you should see (section 9). It can reach the crowd on the mirrored screen.
+
+"Used by" names the preset (file number) or the Mixer part that shows the line.
+
+
+1. ERRORTEXT, THE FIRST SHEET (bc_ttx.png)
+------------------------------------------
+File: make_bogtext.swift. Used by 53 Errortext P100 and 54 Errortext Wall (pages 0-6), 67 Errortext 888 (the
+captions), and as the taped-over or background telly in 15 Causeway Errortext, 84 Rewind, 88 Weather Chart,
+89 Breaking Beat, 103 Fast Forward, 118 Jet Stream.
+
+Every page
+  [KEEP]  "ERRORTEXT" (the header, and the big mosaic logo on P100)                            L90, L105
+  [FLAG]  "Wed 25 Nov" in every header                                                         L90
+          Reason: not an AI tell, but it is a fixed date. A real set showed tonight's date.
+          Try: the gig's own day and date.
+  [KEEP]  fastext row "News  Weather  Sport  Acid"                                              L91
+
+P100 index (page 0)
+  [KEEP]  "THE BROWN MOUNTAIN'S OWN TELETEXT"                                                  L98
+  [KEEP]  the index: NEWS 101, LOTTO 500, WEATHER 160, MARKETS 500, SPORT 200, TV TONIGHT 300,
+          ACID 303, SUBTITLES 888                                                              L99-100
+  [KEEP]  "NEW!  RAVE WARNINGS IN FORCE  p160"                                                 L101
+  [KEEP]  "Mammy finds glowsticks in Good Room"  (the Mammy lines are still waiting on your yes)  L102
+  [KEEP]  "200 BPM limit comes in on the N17"                                                  L102
+  [KEEP]  "Council puts up NO MINK signs"                                                      L102
+  [FLAG]  "IN TONIGHT? Put the kettle on and / press HOLD. We'll do the rest."                 L103-104
+          Reason: "We'll do the rest" is advert copy, a slogan's rhythm.
+          Try: "IN TONIGHT? Press HOLD."
+  [KEEP]  "Errortext is updated whenever the lad / gets back from the shop."                   L104
+
+P101 news (page 1)
+  [KEEP]  "NEWS HEADLINES  1/1"                                                                L110
+  [KEEP]  "GLOWSTICKS FOUND IN GOOD ROOM"                                                      L111
+  [FLAG]  "Mammy "not angry, just disappointed""                                               L111
+          Reason: a stock phrase everybody knows. It reads like a ready-made joke.
+          Try: "Mammy: "Whose are these?""
+  [KEEP]  "200 BPM LIMIT FOR THE N17" / "Gabber drivers face penalty points"                    L112
+  [FLAG]  "IRON AGE MAN "WAS AT EVERY RAVE"" / "Carbon dating: he had a great night"           L113
+          Reason: this is the old-thing-was-secretly-a-rave pun, the genre you dropped from the slogans.
+          The second line is a punchline.
+          Try: "IRON AGE MAN FOUND NEAR GOWRAN" / "Gardai not looking for anyone"
+  [KEEP]  "IMMERSION LEFT ON SINCE 1997" / "Family to be told "in stages""                     L114
+  [KEEP]  "NO MINK: SIGNS GO UP NATIONWIDE" / "Mink say they were never asked"                 L115
+  [FLAG]  "ROUND TOWER WAS A SPEAKER STACK" / "Monks "liked it loud", say experts"             L116
+          Reason: the same was-secretly-a-rave genre.
+          Try: "ST CANICE'S ROUND TOWER CLOSED" / "Ladder being looked at"
+  [KEEP]  "MORE FOLLOWS when we find the remote"                                               L117
+
+P160 weather (page 2)
+  [KEEP]  "WEATHER" / "TONIGHT" / "Sideways rain from the / west. Heavy bass later."           L120-121
+  [KEEP]  "STATUS RED: RAVE"                                                                   L122
+  [KEEP]  "WEST/EAST/NORTH/SOUTH  ... BPM gusting / BPM, grand / BPM, wellies / BPM, mild"     L123-124
+  [KEEP]  "OUTLOOK" / "Fierce mild, thank God." / "Further outbreaks of / jungle from the Atlantic."  L125
+  [KEEP]  "Pollen low  Glowsticks high  Mink no"                                               L126
+  [KEEP]  "Farm forecast p161  Sea area Callan p162"                                           L126
+
+P200 sport (page 3)
+  [KEEP]  "SPORT 1/3" / "HURLING  Full time"                                                   L136-137
+  [FLAG]  "Gabber Gaels 3-16" / "Amen Breaks 2-18"                                             L137
+          Reason: pun team names. Two in a row is a stack.
+          Try: real-sounding clubs: "Tullaroan 3-16" / "Mooncoin 2-18"
+  [KEEP]  "One in it. Ref escorted from field."                                                L137
+  [KEEP]  "TUG O' WAR  Culchies 2  Jackeens 1"                                                 L138
+  [KEEP]  "ROAD BOWLING  Postponed (rave on the road)"                                         L139
+  [KEEP]  "SOUNDSYSTEM LEAGUE": Sideways Rain Sound, The Good Room Posse, Thomastown Sound,
+          Immersion Crew                                                                       L140-141
+  [KEEP]  "Tonight: Callan v Thomastown, 11pm"                                                 L142
+
+P300 TV (page 4)
+  [KEEP]  "TV TONIGHT" / "KILKENNY ONE"                                                        L145-146
+  [KEEP]  "6.01 The Bells (hardcore mix)"                                                      L146
+  [KEEP]  "6.02 News, Weather and Jungle"                                                      L146
+  [KEEP]  "7.00 Farm Diary: Silage Special"                                                    L146
+  [KEEP]  "8.00 Spin the Wheel: Spud Night"                                                    L147
+  [FLAG]  "9.30 The Very Late Rave Show"                                                       L147
+          Reason: a pun on the Late Late Show. It winks.
+          Try: "9.30 The Late Show"
+  [KEEP]  "1.50 Closedown. Anthem (200 BPM)"                                                   L147
+  [KEEP]  "KILKENNY TWO"                                                                       L148
+  [FLAG]  "7.30 Home and Astray"                                                               L148
+          Reason: a pun on a real show's name.
+          Try: "7.30 Soap (Australian)"
+  [FLAG]  "8.00 Top of the Pots"                                                               L148
+          Reason: mild pun. It is also P302's name, so if you like it keep it, but only the one.
+          Try: keep it, or "8.00 The Charts"
+  [KEEP]  "9.00 FILM: The Turf Accountant"                                                     L148
+  [FLAG]  "A man. A mountain. A breakbeat."                                                    L149
+          Reason: a neat triplet, a movie-poster tagline. The most AI-sounding line on the teletext.
+          Try: "(1979) A bookie in Callan. Some bad language."
+  [KEEP]  "11.30 Know Your Mink"                                                               L149
+  [KEEP]  "SUBTITLES p888 on all programmes / except the ones in Irish."                       L150
+
+P500 lotto and markets (page 5)
+  [KEEP]  "KILKENNY LOTTO" / "TONIGHT'S NUMBERS (all in BPM)"                                  L153-154
+  [KEEP]  "Jackpot: one bag of spuds" / "No winner. Rolls over: two bags."                     L155
+  [KEEP]  "MARKETS" / "Turf up 3p" / "Silage down a bit"                                       L156-157
+  [FLAG]  "Butter steady since 400 BC"                                                         L157
+          Reason: too clever (it leans on bog butter; the joke explains itself if you know).
+          Try: "Butter steady"
+  [FLAG]  "Glowsticks up, way up"                                                              L158
+          Reason: chatty. A markets page doesn't talk like that.
+          Try: "Glowsticks up 4p"
+  [KEEP]  "Wellies unchanged" / "Tea STRONG"                                                   L158
+  [KEEP]  "Sound levels in your area:"                                                         L159
+
+P112 status red (page 6, every drop in 53 and 54)
+  [KEEP]  "STATUS RED: RAVE"                                                                   L164
+  [KEEP]  "A RAVE WARNING IS IN EFFECT FOR / THE FOLLOWING COUNTIES: / ALL OF THEM"            L164-165
+  [KEEP]  "Heavy bass and sideways rain." / "Gusts of 200 BPM, 220 on hills."                  L165
+  [KEEP]  "DO NOT MAKE UNNECESSARY TEA." / "Secure your wellies." / "Check on elderly ravers."  L166
+  [FLAG]  "THIS IS NOT A DRILL. IT'S A BREAK."                                                 L167
+          Reason: a pun punchline (drill, break). The first sentence is funnier on its own.
+          Try: "THIS IS NOT A DRILL."
+  [KEEP]  "Issued by Errortext"                                                                L167
+
+Subtitles (pages 8 and 9; 67 Errortext 888)                                                    L171-174
+  [FLAG]  "[BASS INTENSIFIES]"          Reason: the "[X intensifies]" internet meme.     Try: "[BASS]"
+  [KEEP]  "[AMEN BREAK]"
+  [KEEP]  "[KICK DRUM, RELENTLESS]"
+  [KEEP]  "[A WHISTLE, SOMEWHERE]"
+  [KEEP]  "[MAMMY SHOUTS IN IRISH]"     (a Mammy line)
+  [KEEP]  "[HE'S PLAYING IT AGAIN]"
+  [KEEP]  "[GABBER IN THE DISTANCE]"
+  [KEEP]  "[INAUDIBLE ROARING]"
+  [FLAG]  "[SILENCE, BUT MENACING]"     Reason: the "but menacing" meme.                Try: "[SILENCE]"
+  [KEEP]  "[SHEEP, DISTANT]"
+  [KEEP]  "[TEA IS OFFERED]"
+  [KEEP]  "[A KETTLE BOILS]"
+  [KEEP]  "[SNARE ROLL. BRACE.]"
+  [KEEP]  "[TENSION]"
+  [KEEP]  "[OH NO]"
+  [KEEP]  "[HERE IT COMES]"
+  [KEEP]  "[THE DROP]"
+  [KEEP]  "[SCENES]"
+  [KEEP]  "[ABSOLUTE SCENES]"
+  [FLAG]  "[THE ROOF: GONE]"            Reason: meme cadence.                           Try: "[CHEERING]"
+  [KEEP]  "# jungle continues #"
+  [KEEP]  "[SUB-BASS YOU CAN'T HEAR ON THIS]"
+  [KEEP]  "[APPLAUSE FROM ONE MAN]"
+  [FLAG]  "[LAUGHS IN CULCHIE]"         Reason: the "laughs in X" meme.                 Try: "[LAUGHTER AT THE BACK]"
+
+Song-contest scoreboard (page 10)
+  [UNUSED] "RAVEOVISION SONG CONTEST", the ten countries, "Voting by the lads in the chipper"  L181-185
+          (Douze Points is cut. RAVEOVISION is a pun; if it comes back, call it "SONG CONTEST".)
+
+
+2. ERRORTEXT, THE PAGE-A-PRESET SHEET (bc_ttx2.png)
+--------------------------------------------------
+File: make_bogtext.swift, drawPages2(). Used by 86-100 (the Errortext pages) and the Mixer's six Errortext
+sources (mixer_parts/pictures.py: Errortext news, weather, sport, TV, travel, horoscopes).
+
+P100 index (page 0, 86)
+  [KEEP]  "THE BROWN MOUNTAIN'S OWN TELETEXT"                                                  L250
+  [KEEP]  the index: NEWS 101, TRAVEL 180, WEATHER 160, HOROSCOPES 190, SPORT 200, TONIGHT'S HAND 400,
+          RACING 202, WHIST DRIVE 401, TV TONIGHT 300, THE CHARTS 302                          L251-253
+  [KEEP]  "NEW!  TONIGHT'S HAND IS ON p400"                                                    L254
+  [KEEP]  "Rave confirmed for the Brown Mountain"                                              L255
+  [KEEP]  "Immersion on in Freshford since 1997"                                               L255
+  [KEEP]  "Man drops penny. Search continues."                                                 L255
+  [FLAG]  "IN TONIGHT? Put the kettle on and / press HOLD. We'll do the rest."                 L256
+          Reason and Try: as on the first sheet (L103).
+  [KEEP]  "Errortext is updated whenever the lad / gets back from the shop."                   L257
+  [KEEP]  fastext "News  Weather  Sport  Cards"                                                L258
+
+P101 news, four stories (pages 1-4, 87)
+  [KEEP]  "RAVE CONFIRMED FOR / THE BROWN MOUNTAIN" and its story: "Organisers have confirmed /
+          tonight's event goes ahead / despite the weather. / Buses leave Callan, / Thomastown and
+          Gowran at / nine. "Sure it's only down / the road," said a driver. / "Twenty minutes max." /
+          Bring a coat."                                                                       L263-265
+  [KEEP]  "IMMERSION ON IN / FRESHFORD SINCE 1997": "The immersion in a house / outside Freshford has
+          been / on since 1997, Errortext / can reveal. / "The water is lovely," / said a neighbour.
+          "You'd / make a cup of scald off / the tap." / Family to be told / in stages."            L266-268
+  [KEEP]  "MAN DROPS PENNY: / SEARCH CONTINUES": "A man at the Brown / Mountain says he dropped / his
+          penny shortly after / ten o'clock last night. / "I dropped my penny," he / told Errortext.
+          "Did / anyone see my penny?" / A gull is helping gardai / with their enquiries."         L269-271
+  [KEEP]  "SHEEP BLOCK ROAD / OUTSIDE INISTIOGE": "Traffic was held up for / forty minutes outside /
+          Inistioge last night when / a flock of sheep refused / to move off the road. / "They had
+          right of way," / said a garda. "Fierce / mild night for it." / No one was injured."      L272-273
+  [KEEP]  "MORE FOLLOWS when we find the remote"                                               L276
+  [KEEP]  fastext "Next  Sport  Weather  Index"                                                L278
+
+P160-P162 weather (pages 5-7, 95)
+  [KEEP]  "Rain with a chance of tea / spreading from the west. / Heavy bass later."           L283
+  [KEEP]  the five towns with BPM: KILKENNY, CALLAN, THOMASTOWN, CASTLECOMER, BROWN MOUNTAIN    L284-285
+  [KEEP]  "OUTLOOK" / "Fierce mild. Further / outbreaks of jungle from / the Atlantic overnight."  L286
+  [KEEP]  "Towns p161  Outlook p162"                                                           L287
+  [KEEP]  "Pollen low  Glowsticks high  Tea yes"                                               L288
+  [KEEP]  fastexts "Towns Outlook Farm Index", "Map Outlook Farm Index", "Map Towns Farm Index"  L289, L300, L307
+  [KEEP]  "WEATHER: TOWNS" / "TOWN  SKY  BPM  WIND"                                            L293
+  [BENJI] "I'M SURE THE WIND HAD CUT THE / BOLLOCKS OFF YOU."                                  L294
+  [KEEP]  the fourteen towns and skies: Kilkenny Rain, Callan Tea, Thomastown Fierce mild,
+          Castlecomer Sideways, Gowran Drizzle, Graiguenamanagh Grand, Inistioge Fog, sheep,
+          Freshford Mild, Ballyragget Lasers, Urlingford Rain, Mooncoin Sun, briefly, Piltown Tea,
+          Bennettsbridge Wet, Brown Mountain Glowsticks                                        L295-298
+  [KEEP]  "WEATHER: OUTLOOK" / "FRI SAT SUN MON TUE"                                           L303
+  [KEEP]  "SEA AREA CALLAN Choppy. Then grand."                                                L305
+  [KEEP]  "FARM Silage weather. Get stuck in."                                                 L305
+  [KEEP]  "FIERCE MILD for the time of year."                                                  L306
+  [KEEP]  "Map p160  Towns p161"                                                               L306
+
+P200-P202 sport (pages 8-10, 96)
+  [KEEP]  "SPORT: LATEST" / "HURLING County senior, latest scores"                             L310
+  [KEEP]  the six results, Callan v Thomastown and the rest                                    L311-313
+  [KEEP]  "ROAD BOWLING Postponed (rave on road)"                                              L314
+  [KEEP]  "TUG O' WAR Callan 2 Thomastown 1"                                                   L314
+  [KEEP]  "CAMOGIE Mooncoin 3-11 Freshford 2-09"                                               L315
+  [KEEP]  "HANDBALL Lost. Check the hedge."                                                    L315
+  [KEEP]  "Gowran replay Tuesday, if ref is found"                                             L316
+  [KEEP]  "HUP OUT OF IT - the crowd, all evening"                                             L316
+  [KEEP]  "Racing from Gowran Park p202"                                                       L317
+  [KEEP]  fastexts "Table Racing Hurling Index", "Latest Racing Hurling Index", "Latest Table Cards Index"
+                                                                                               L318, L329, L335
+  [KEEP]  "SPORT: TABLE" / "SOUNDSYSTEM LEAGUE  P W PTS FORM"                                  L321
+  [KEEP]  "LEADERS play Callan Hi-Fi tonight"                                                  L322
+  [KEEP]  "Relegation: whoever unplugs the urn"                                                L322
+  [FLAG]  "SURE G'WAN - the league motto"                                                      L323
+          Reason: a slogan bolted on with a label so it can be on the page. "Motto" is the writer
+          showing their hand.
+          Try: cut, or "SURE G'WAN" on its own.
+  [KEEP]  teams: Sideways Rain Sound, The Good Room Posse, Thomastown Sound, Callan Hi-Fi, Coalface
+          Sound, Mooncoin Dub Club, Immersion Crew, Piltown Pressure, Gowran Bass Society        L324-327
+  [FLAG]  "The Kettle Collective"                                                              L325
+          Reason: "Collective" is the one curated-brand word in the table.
+          Try: "Kettle Sound"
+  [KEEP]  "RACING: GOWRAN PARK" / "9.40 The Brown Mountain Handicap" / "2m 4f. Soft, getting softer."  L332
+  [BENJI] runners: HUP OUT OF IT, SURE G'WAN, GET STUCK IN, TAKE THE GAMBLE, CLASS, TRAIN!!!     L333-334
+
+P300-P302 TV (pages 11-13, 97)
+  [KEEP]  "TV TONIGHT: KILKENNY ONE"                                                           L338
+  [KEEP]  6.00 The Bells (hardcore mix), 6.01 News, Weather and Jungle, 6.30 Live from the Brown
+          Mountain, 7.00 Farm Diary: Silage Special, 7.30 Spin the Wheel: Spud Night, 9.00 FILM: The
+          Turf Accountant, 12.10 Know Your Mink, 12.40 Sheepdog Trials (highlights), 1.20 Weather for
+          the Afters, 1.50 Closedown: Anthem (200 BPM)                                         L339-342
+  [FLAG]  "8.30 Home and Astray"                     Reason and Try: as L148.                 L340
+  [FLAG]  "10.40 The Very Late Rave Show"            Reason and Try: as L147.                 L341
+  [FLAG]  "FILM: A man. A mountain. A breakbeat."    Reason and Try: as L149.                 L343
+  [KEEP]  "SUBTITLES p888 on most programmes"                                                  L343
+  [KEEP]  "Kilkenny Two p301  Top of the Pots p302"                                            L344
+  [KEEP]  fastexts "KK Two Radio Charts Index", "KK One Radio Charts Index", "KK One KK Two Radio Index"
+                                                                                               L345, L355, L364
+  [KEEP]  "TV TONIGHT: KILKENNY TWO"                                                           L348
+  [KEEP]  7.00 Cartoons (the good ones), 8.00 Handball: the Replay, 11.00 Sheepdog Trials (live),
+          12.30 Test card, with music                                                          L349-351
+  [FLAG]  "7.30 Top of the Pots"                     Reason and Try: as L148.                 L349
+  [FLAG]  "9.00 Who Wants to Be a Thousandaire"
+          Reason: a pun on a real quiz show's name.
+          Try: "9.00 Bingo (live from Callan)"                                                 L350
+  [KEEP]  "10.00 The Rave Report"                                                              L350
+  [KEEP]  "RADIO TONIGHT"                                                                      L352
+  [KEEP]  "SPIN 103 Jungle till six", "FM 10MORE The Gabber Hour", "KILKENNY FM Death notices",
+          "CALLAN CB Yer man, the van"                                                         L352-353
+  [KEEP]  "ADVERTISEMENT SALE ON IN GUINEYS"                                                   L354
+  [KEEP]  "TOP OF THE POTS" / "TW LW TITLE"                                                    L358
+  [KEEP]  "NUMBER ONE DJ Yer Man, third week." / "Class."                                      L359
+  [KEEP]  "NEW AT 4 MC Coalface"                                                               L360
+  [KEEP]  "Charts compiled in the chipper"                                                     L360
+  [KEEP]  chart: IMMERSION ON (the rest are approved slogans)                                  L361
+  [BENJI] chart: HUP OUT OF IT, 20 MINUTES MAX, ANY BRIQUETTES GOIN?, CUP OF SCALD, SAIL N RAIL,
+          YEA?, FIERCE MILD, WHERE THE FUCK AM I?, LOVELY DAY, MUM, I'M AT A RAVE              L361-362
+
+P180-P182 travel (pages 14-16, 98)
+  [KEEP]  "TRAVEL: ROADWATCH" and the map's towns: CASTLECOMER, KILKENNY, GOWRAN, CALLAN,
+          THOMASTOWN, MOONCOIN                                                                 L373-375
+  [KEEP]  "N78 Tractor. Hold back."                                                            L376
+  [KEEP]  "N76 Sheep near Callan. They have right of way."                                     L376-377
+  [KEEP]  "M9 Moving well."                                                                    L377
+  [KEEP]  "N10 Caravan. Settle in."                                                            L377-378
+  [KEEP]  "BROWN MOUNTAIN Car park full since nine."                                           L378
+  [BENJI] "HOW MUCH IS A TAXI?"                                                                L379
+  [KEEP]  fastext "Trains Lost Buses Index"                                                    L382
+  [KEEP]  "TRAVEL: DEPARTURES" / "TRAINS FROM THOMASTOWN PLAT"                                 L385
+  [KEEP]  21:12 KILKENNY ON TIME, 21:40 BALLYRAGGET DELAYED, 22:05 MOONCOIN ON TIME           L386-387
+  [KEEP]  "23:59 THE BROWN MOUNTAIN 3 TRAIN!!!"                                                L387
+  [KEEP]  "22:30 THE BOAT BOARDING", "06:00 THE BOAT HOME MAYBE"                               L388
+  [KEEP]  "BUSES", 23:00 CALLAN, 23:15 GOWRAN, 03:00 HOME (statuses are approved slogans)       L389-390
+  [KEEP]  fastexts "Roads Lost Boats Index", "Roads Trains Boats Index"                        L391, L399
+  [KEEP]  "TRAVEL: LOST PROPERTY" / "Handed in at Thomastown station:"                         L394
+  [KEEP]  "One penny (claimed by four men)"                                                    L395
+  [FLAG]  "A coat (not the one you're thinking)"
+          Reason: winks at the reader.
+          Try: "A coat (black, large)"                                                         L395
+  [KEEP]  "Seventeen lighters"                                                                 L395
+  [KEEP]  "A hurley (Callan, by the looks)"                                                    L396
+  [KEEP]  "One glowstick, still going"                                                         L396
+  [KEEP]  "A flask of tea, still warm"                                                         L396
+  [FLAG]  "Somebody's reception"
+          Reason: whimsical and abstract; the only lost item you can't hand in.
+          Try: "A phone charger"                                                               L397
+  [KEEP]  "A sheep (it has since left)"                                                        L397
+  [BENJI] "DID ANYONE SEE MY PENNY?"                                                           L398
+  [KEEP]  "Open 9 till 5. Closed for the rave."                                                L398
+
+P190 horoscopes (pages 17-19, 99)                                                              L403-414
+  [KEEP]  "HOROSCOPES", the twelve sign names and dates, "Lucky BPM"
+  [KEEP]  ARIES "Someone will ask you for a lift home. / Say nothing."
+  [KEEP]  TAURUS "A cup of scald will change your life. / Or your evening, anyway."
+  [KEEP]  GEMINI "Two of you turn up. Only one of you / has the tickets."
+  [FLAG]  CANCER "Stick the heating on fer a bit. / You've earned it."
+          Reason: "You've earned it" is uplift, self-care talk.
+          Try: "Stick the heating on fer a bit. / Then turn it off again."
+  [KEEP]  LEO "All eyes on you on the dancefloor. / It's the coat."
+  [KEEP]  VIRGO "You will find a penny. It is not / his penny."
+  [FLAG]  LIBRA "Balance: one tea, one rave, one tea. / Then bed."
+          Reason: a neat triplet.
+          Try: "One tea. Then bed."
+  [FLAG]  SCORPIO "Revenge is a dish best served at / 200 BPM."
+          Reason: a twisted proverb, written to be quoted.
+          Try: "Someone owes you a tenner. / Leave it."
+  [FLAG]  SAGITTARIUS "A long journey. Sure it's only down / the road. Bring a coat."
+          Reason: "journey" is on the banned list.
+          Try: "You'll be offered a lift. Sure it's / only down the road."
+  [FLAG]  CAPRICORN "Hard work pays off. Get stuck in. / Then get stuck in again."
+          Reason: motivational.
+          Try: "You will be asked to stack chairs."
+  [FLAG]  AQUARIUS "You will lose reception in the / far field. Embrace it."
+          Reason: "embrace" is on the banned list.
+          Try: "You will lose reception in the / far field. Walk back up."
+  [FLAG]  PISCES "The salmon says go home at a / reasonable hour. Don't."
+          Reason: the one-word reversal ("Don't.") is a stock comic beat.
+          Try: "The salmon says your lift is / going at two."
+  [KEEP]  fastext "Next Cards Sport Index"                                                     L423
+
+P400-P401 cards (pages 20-21, 100)
+  [KEEP]  "TONIGHT'S HAND" / "DEALER: yer man from Gowran"                                     L427
+  [KEEP]  "POT: bags of spuds"                                                                 L428
+  [BENJI] "TAKE THE GAMBLE?"  "IT COULD BE YOU"                                                L428
+  [KEEP]  "Whist drive results p401"                                                           L429
+  [KEEP]  fastext "Deal Hold Fold Index"                                                       L430, L440
+  [KEEP]  "WHIST DRIVE RESULTS" / "CALLAN PARISH HALL, FRIDAY"                                 L433
+  [KEEP]  1st Table 4 212 a ham, 2nd Table 9 198 a box of biscuits, 3rd Table 2 190 a naggin,
+          Last Table 6 41 a lecture                                                            L434-435
+  [KEEP]  "TWENTY-FIVE: THE RULES" and its five lines, ending "If you reneged, leave the hall."  L436-437
+  [KEEP]  "Tea and sandwiches after. Raffle."                                                  L438
+  [FLAG]  "SURE LOOK, IT'S GRAND - the dealer"
+          Reason: the slogan-with-a-label again (as L323). One of these is fine; two is a pattern.
+          Try: keep this one and cut "the league motto", or cut both.                          L438
+  [KEEP]  "Tonight's hand p400"                                                                L439
+
+Live strings the shaders paste in (pages 22-23)                                                L443-454
+  [KEEP]  "N E W S F L A S H", "SCENES AT THE BROWN MOUNTAIN"
+  [KEEP]  "NOTHING. FOLD.", "A PAIR. HOLD THEM.", "TWO PAIR", "THREE OF A KIND", "FULL HOUSE", "ROYAL FLUSH!!!"
+  [BENJI] "TEA WITH A CHANCE OF RAIN", "RAIN WITH A CHANCE OF TEA", "FIERCE MILD", "STICK THE HEATING ON FER A BIT"
+  [KEEP]  "AND THEY'RE OFF", "PHOTO FINISH", "RESULT: 1st", "HELD", "NOW", "NEXT", "CALLAN",
+          "THOMASTOWN", "GOAL!!!", "NOW ON KILKENNY ONE", "HOROSCOPES", "LIVE"
+
+
+3. LETTERING SHEETS DRAWN ON THE MAC (bc_words5 to bc_words14, bc_slogans)
+-------------------------------------------------------------------------
+File: make_words.swift. Sixteen lines a sheet, cells 0-15 in order.
+
+bc_words5, 90s telly (L25-28)
+  [UNUSED] AFTER SCHOOL RAVE, DON'T TOUCH THAT DIAL, BACK AFTER THE BELLS, ANSWERS ON A POSTCARD,
+          COMPETITION TIME!, YOU'VE WON A TRACKSUIT, MAMMY, WE'RE ON THE TELLY, CLOSEDOWN, STOP THE LIGHTS!,
+          IRELAND: DOUZE POINTS, THE TURF DEN
+  [UNUSED] HELLO TO ALL IN BALLYJAMESDUFF (if it comes back: Ballyjamesduff is in Cavan. Use a Kilkenny town.)
+  [KEEP]  "NORMAL SERVICE WILL NOT RESUME"   (80 Closedown)                                    L27
+          A note, not a flag: the real caption, "NORMAL SERVICE WILL RESUME SHORTLY", might land better
+          at 3 a.m. because it's real. Your call.
+  [KEEP]  "WE APOLOGISE FOR THE BASS"        (80 Closedown)                                    L27
+  [KEEP]  "PLAY", "REWIND"  (84 Rewind, 103 Fast Forward, Mixer post "tape")                   L28
+
+bc_words6, Celtic mist sleeves (L29-32)
+  [FLAG]  "Celtic Twilight Zone"             (79 Book of Kells Rave)                           L31
+          Reason: stacked pun (Celtic Twilight + Twilight Zone).
+          Try: cut. The page is better with no lettering, like Rave Away now.
+  [FLAG]  "Magical Ring Road"                (79 Book of Kells Rave)                           L32
+          Reason: pun on an Enya title.
+          Try: cut.
+  [UNUSED] the other fourteen (Rave Away, Rave Away, Rave Away; Sail Away, Mammy; Theme from Harry's
+          Rave; The Hooded Raver; Caribbean Brew; Only Time (and 174 BPM); Watermark Wellies; Shepherd
+          Moons, Sheep Below; A Day Without Rain? Unlikely; Now That's What I Call Mist; In a Lifetime of
+          Bass; Dúlamán Dancefloor; Orinoco Floor; Macalla Macarena). Every one is a pun. Leave them off.
+
+bc_words7, viewers' letters (L33-37)
+  [KEEP]  "Dear Errortext,"                  (66 Stamp Album, 78 Greetings)                    L33
+  [FLAG]  "Yours, Disgusted of Drumshanbo"   (66 Stamp Album)                                  L33
+          Reason: "Disgusted of Tunbridge Wells" is a stock British gag, and Drumshanbo is in Leitrim.
+          Try: "Yours, P. Brennan, Urlingford"
+  [KEEP]  "Yer man says turn it up"          (72 Rain on the Window)                           L34
+  [KEEP]  "Is the immersion on?"             (72 Rain on the Window)                           L34
+  [KEEP]  "Lovely programme altogether"      (78 Greetings)                                    L34
+  [KEEP]  "Keep up the good work, lads"      (78 Greetings)                                    L36
+  [KEEP]  "A big hello to all in the hospital" (78 Greetings)                                  L37
+  [UNUSED] I wish to complain about the bass; P.S. More gabber please; Why is there no mink?; Please play
+          the one that goes dum dum dum; Sir, the bodhrán was too quiet; Enclosed: postal order for 20p;
+          Signed, A Concerned Mink
+  [UNUSED] "First time writer, long time raver" (a stock-phrase swap: flag it if it comes back)
+  [UNUSED] "Too much rave. Not enough turf." (parallel phrasing: flag it if it comes back)
+
+bc_words8, quotes and the banknote (L38-43)
+  [KEEP]  "i² = j² = k² = ijk = −1"          (59 Hamilton's Bridge, 121 Flash of Genius, Mixer: Broom
+          Bridge, Hamilton in chalk, Slerp cubes). The real formula, the best kind of text.     L41
+  [UNUSED] the literary parodies: I have nothing to declare but my BPM; We are all in the gutter...
+          lasers; I can resist everything except the drop; Tread softly because you tread on my rave;
+          I will arise and go now, and go to the afters; yes I said yes I will Yes; Errors are the portals
+          of discovery; What music they make!; Listen to them, the children of the night; Short skirts,
+          strong boots and a subwoofer; The Liberator of the Dancefloor; A Modest Proposal: more bass
+          (all quotable on purpose, so they're the riskiest thing in the pack if any comes back)
+  [UNUSED] CENTRAL BANK OF THE BROWN MOUNTAIN, TWO HUNDRED BPM, LEGAL TENDER FOR ALL RAVES (the Joyce
+          tenner, cut at the Denon test)
+
+bc_words9, post and tape (L44-46)
+  [KEEP]  "ÉIRE", "200"                      (66 Stamp Album, Mixer: Stamp album)              L44
+  [KEEP]  "PAR AVION"                        (66 Stamp Album)                                  L44
+  [KEEP]  "KILKENNY ONE"                     (67 Errortext 888, 80 Closedown)                  L45
+  [KEEP]  "REC"                              (Mixer post "camcorder")                          L46
+  [KEEP]  "Greetings from", "KILKENNY"       (78 Greetings, Mixer: Big-letter postcard)        L46
+  [UNUSED] CALLAN POST, POSTBAG, RETURN TO SENDER, GUNGE!, SOD & CLOD, Rave Mashup, do not tape over,
+          SIDE A, TRACKING
+
+bc_words10, screens (L48-52)
+  [FLAG]  "BREAKING BEAT"                    (89 Breaking Beat, 119 Newsroom)                  L49
+          Reason: pun on breaking news; the strap is the one line every viewer reads.
+          Try: "NEWSFLASH" (the teletext already uses it)
+  [KEEP]  "LIVE FROM THE BROWN MOUNTAIN"     (89, 119, Mixer: news screen)                     L49
+  [KEEP]  "MORE TO FOLLOW AT 174"            (89 Breaking Beat)                                L49
+  [KEEP]  "Wake.exe is not responding"       (93 Wake.exe)                                     L50
+  [KEEP]  "It is now safe to stick the heating on" (93 Wake.exe)                               L51
+  [KEEP]  "A fatal exception has occurred at the afters" (93 Wake.exe)                         L51
+  [KEEP]  "BARN CAM 2 - LIVE"                (90 Owl Cam)                                      L52
+  [UNUSED] TWO FAT LADIES, LEGS ELEVEN, FULL HOUSE!, EYES DOWN, CONNECTING AT 200 BPM, UNDER
+          CONSTRUCTION, YOU'VE GOT POST, DJ YER MAN - IMMERSION ON (CALLAN MIX)
+  [BENJI] IT COULD BE YOU (cell 0, unused)
+
+bc_words11, home and toys (L53-56)
+  [KEEP]  "HYPERCOLOUR", "PURE NEW WOOL"     (102 Aran Hypercolour)                            L56
+  [UNUSED] HAPPY BIRTHDAY MAMMY, PAPER JAM, TRAMORE '91, Bundoran, raining, Untitled - Rave Paint,
+          Save changes to the afters?, FEED ME SPUDS, Maith thú!, See me., An-mhaith!, I must not rave in
+          class, ASSORTED BISCUITS, THE SECOND LAYER, IT'S A SEWING KIT
+
+bc_words12, parish and place (L57-60)
+  [UNUSED] the whole sheet (OPEN LATE, CHIPPER ... MALIN HEAD: GALE 8). No preset uses it. Its made-up
+          places (BALLYGOBACKWARDS 7, BACK OF BEYOND 12) break the Kilkenny rule if it comes back.
+
+bc_words13, overflow (L61-64)
+  [KEEP]  "RAIN. THEN MORE RAIN."            (88 Weather Chart)                                L61
+  [BENJI] "RAIN WITH A CHANCE OF TEA"        (88 Weather Chart)                                L61
+  [UNUSED] UP THE PARISH, FOR 200 POINTS, WHAT IS A MINK?, RAVIO fx-200BPM, RELAX YOUR EYES, DO NOT
+          TOUCH THE GLASS, GROOVY, WILD ATLANTIC RAVE, Galway Bay, THE TEAPOT, THE MINK, THE HARP,
+          SALT & VINEGAR?, ADMIT ONE
+
+bc_words14, the 26 Nov lines (L66-70)
+  [KEEP]  "KEEP 'ER LIT"                     (73 Fireworks)                                    L67
+  [BENJI] "DJ YER MAN - ROLL THE BASS", "DJ YER MAN - ROLLS AHEAD", "DJ YER MAN - OOPS I DROPPED THE
+          BASS", "DJ YER MAN - QUIT PLAYING GAMES WITH MY DONK" (92 Bogamp). The last is still the
+          unconfirmed one: you said "quite".                                                   L69-70
+  [UNUSED] Muppet Christmas Carol, Captain Pugwash, Zig and Zag, Rave Mashup, TAKE THE GAMBLE, I must
+          not drink tea in class, ERRORTEXT
+
+bc_slogans: the APPROVED list in SLOGANS.txt (pack root)
+  Used by 11, 13, 18-21, 23, 32, 33, 36, 38-40, 42, 45, 46, 58, 119, 122-124 and the Mixer (Slogan canyon,
+  Silage monogram, Ogham rain, Salmon sunset, Suit marquee, the couture sources).
+  [BENJI] all 41 lines, ANY CRAIC to I'M SURE THE WIND HAD CUT THE BOLLOCKS OFF YOU.
+          Two notes, not flags. ANY CRAIC is the only "craic" on screen. That's fine because it's yours,
+          but it's the word the crowd will be most wary of. SILAGE & SEQUINS is alliterative and reads
+          more like a tagline than the others. It went in with the first list on 26 Nov, so check it is
+          one of yours.
+
+
+4. LETTERING SHEETS DRAWN ON LINUX (bc_words, bc_words3)
+-------------------------------------------------------
+bc_words, the fashion house (textures.py L510-527). 08 Maison du Bog works through all sixteen; 52
+Screensaver at Newgrange shows cell 0; 06 Runway at Newgrange shows cell 10.
+  [KEEP]  "MAISON DU BOG"   (allowed by you; the only "BOG" on screen)                         L511
+  [FLAG]  "HAUTE TURF"                Reason: pun.                       Try: "AUTUMN/WINTER"  L512
+  [FLAG]  "DRUID COUTURE"             Reason: pun-tagline.               Try: "MADE IN CALLAN"  L513
+  [FLAG]  "GABBER-À-PORTER"           Reason: stacked pun (prêt-à-porter). Try: cut           L514
+  [FLAG]  "SPRING/SUMMER SAMHAIN"     Reason: alliteration plus a wink (Samhain is autumn).
+                                      Try: "AUTUMN/WINTER COLLECTION"                         L515
+  [FLAG]  "PARIS · MILANO · BALLYJAMESDUFF"  Reason: the town is in Cavan.
+                                      Try: "PARIS · MILANO · PILTOWN"                          L516
+  [FLAG]  "BREAKCORE BOUTIQUE"        Reason: alliterative tagline.      Try: "ALTERATIONS WHILE U WAIT"  L517
+  [FLAG]  "Sláinte, Darling"          Reason: tourist Irish word plus fashion pun. Try: cut   L518
+  [KEEP]  "COLLECTION BRIGID"                                                                  L519
+  [KEEP]  "180 BPM IN HEELS"                                                                   L520
+  [KEEP]  "NEWGRANGE FASHION WEEK"                                                             L521
+  [FLAG]  "Céilí Atelier"             Reason: fashion-word pun.          Try: "NEW SEASON IN"  L522
+  [FLAG]  "EAU DE PEAT"               Reason: pun.                       Try: cut              L523
+  [KEEP]  "WINTER SOLSTICE SALE"                                                               L524
+  [FLAG]  "DRESS CODE: DRUIDIC"       Reason: alliterative pun.          Try: "DRESS CODE: SMART"  L525
+  [KEEP]  "AMEN BREAK & CO."                                                                   L526
+
+bc_words3 (textures3.py L688-705, with cells 4, 5, 8 and 11 redrawn by make_words.swift L154-155)
+Used by 22 The Good Room (cells 0-3), 24 Landmarks in Weather (8-11), 25 Y2K Industrial Meltdown (12-15).
+  [KEEP]  "DID YOU LEAVE THE IMMERSION ON?"                                                    textures3.py L689
+  [KEEP]  "THE GOOD ROOM"                                                                      L690
+  [KEEP]  "SAVE IT FOR VISITORS"                                                               L691
+  [FLAG]  "SPUDS, DARLING"            Reason: fashion pun, and it sits next to three real lines.
+                                      Try: "MIND THE GOOD CUPS"                                L692
+  [BENJI] "FIERCE MILD"               (make_words.swift L155, over the old cell 8)
+  [FLAG]  "SOFT DAY, THANK GOD"       Reason: a postcard Irish phrase, the nearest thing to a cliché here.
+                                      Try: "DRY FOR NOW"                                       L698
+  [KEEP]  "STATUS RED: RAVE"                                                                   L699
+  [BENJI] "I'M SURE THE WIND HAD CUT / THE BOLLOCKS OFF YOU"  (make_words.swift L155, over cell 11)
+  [KEEP]  "PLEASE WAIT · BUFFERING"                                                            L701
+  [KEEP]  "INSERT DISK 2"                                                                      L702
+  [KEEP]  "HARD HAT AREA"                                                                      L703
+  [FLAG]  "HEALTH & SAFETY HARDCORE"  Reason: alliterative pun.          Try: "AUTHORISED PERSONS ONLY"  L704
+  [UNUSED] DUG UP IN GOWRAN, IRON AGE BUTTER · C. 400 BC (make_words.swift L154), CARBON DATED: FRESH,
+          MIND THE PEAT (cells 4-7, Bog Finds, cut)
+  A trap, not a string: textures3.py itself still says FOUND IN A BOG, BOG BUTTER · C. 400 BC (L693-694)
+  and FOUR SEASONS IN ONE DAY (L697, on the not-allowed list). make_words.swift paints over them. If anyone
+  reruns textures3.py, they come back.
+
+
+5. THE TELLY VARIANTS AND THE TOWNS (bc_tvwords, bc_tvtowns)
+-----------------------------------------------------------
+File: make_tvwords.swift.
+  [KEEP]  "PAUSE", "FF", "SLOW"              (103 Fast Forward, Mixer post "tape")             L13
+  [KEEP]  "Wild Kilkenny"                    (103 Fast Forward)                                L13
+  [KEEP]  "LIGHTNING"                        (118 Jet Stream)                                  L15
+  [KEEP]  "MARKETS"                          (119 Newsroom)                                    L15
+  [FLAG]  "in a flash of genius"             (121 Flash of Genius)                             L16
+          Reason: tries to be the quote under the portrait.
+          Try: "Broom Bridge, 16 October 1843" (the day he carved it; it's true, and plain)
+  [KEEP]  "LIVE"                             (119 Newsroom)                                    L16
+  [UNUSED] PICK A CARD, IS THIS YOUR CARD?, TOWN FORECASTS, JET STREAM, ELECTED, QUOTA, COUNT, THE COUNT
+  [KEEP]  the sixteen towns: CALLAN, THOMASTOWN, GOWRAN, CASTLECOMER, GRAIGUENAMANAGH, INISTIOGE,
+          BENNETTSBRIDGE, FRESHFORD, URLINGFORD, MOONCOIN, PILTOWN, KILKENNY, BROWN MOUNTAIN,
+          BALLYRAGGET, KELLS, JOHNSTOWN  (119 Newsroom)                                        L17-20
+
+
+6. SIGNS, PLACARDS, CARDS
+-------------------------
+  [KEEP]  "200" / "BPM" speed sign           (44 N17 Night Drive)       make_signs.swift L63-64
+  [KEEP]  "NO MINK"                          (48 No Mink)               make_signs.swift L81
+  [BENJI] the eight placards (CUP OF / SCALD ... HOW MUCH IS / A TAXI?)  (26 Neo-Rave Ceili)
+          SLOGANS.txt PLACARDS, drawn by make_sdf.swift L157-169
+  [KEEP]  "A", "K", "Q", "J" and the suits   (the card presets)         make_sdf.swift L152-154
+
+
+7. WORDS SPELLED LIVE FROM THE GLYPH SHEET (bc_glyphs)
+-----------------------------------------------------
+Letters picked one by one in the shader (make_glyphs.swift draws the font). Decoded from the builders:
+  [KEEP]  "SPINAMP"                          (92 Bogamp)                build_presets7a.py L727
+  [KEEP]  "200 KBPS"                         (92 Bogamp)                build_presets7a.py L758
+  [KEEP]  "WAKE.EXE"                         (93 Wake.exe)              build_presets7a.py L840
+  [KEEP]  "OK"                               (93 Wake.exe)              build_presets7a.py L850
+  [KEEP]  "EIREOS"                           (93 Wake.exe)              build_presets7a.py L872, L900
+  [KEEP]  digits, clocks, counters, scores, lotto balls (88, 89, 90, 92, 93, 118, 119)
+  [UNUSED] "CATS" v "THEM" (Sunday Pitch), "DIAL-UP", "CANCEL" (Dial-Up)   build_presets7a.py L292-293, L624, L640
+
+
+8. PRESET AND PART NAMES
+------------------------
+Not drawn by any preset, but projectM and our HUD can put them on screen (H, the PRESET line, and any toast
+that names a preset or a Mixer part).
+  [FLAG]  preset names with "Bog" in them: 08 Maison du Bog, 28 Saint of the Bog, 73 Fireworks over the Bog,
+          78 Greetings from the Bog, 92 Bogamp, and the "Bog Couture - " in front of every file name.
+          Reason: you kept file names out of the ban, which is fine, but on the mirrored screen the PRESET
+          line and the playlist toasts show them to the room.
+          Try: keep the HUD off when the crowd can see the laptop. (Changing the names is your call.)
+  [KEEP]  the Mixer's part names (Tara Brooch, Heel storm, Ogham rain, Errortext news and the rest:
+          mixer_parts/*.py) are plain labels
+
+
+9. THE APP'S OWN TEXT (YOU ONLY, ON THE MIRRORED SCREEN). LOWER PRIORITY
+-----------------------------------------------------------------------
+File: app/frontend/MixerLab.cpp. 81 Toast() calls, one quiet line each, label then value. All [TOAST], all
+plain and functional. None reads as written by AI.
+
+  Labels and how many calls use each: PLAYLIST 27, SET 7, MOOD 7, GROUP 6, CHAPTER 3, SETS 2, NAME 2,
+  GROUP SAVED 2, AUTO 2, and one each of TOASTS, TEXTURES, TEMPO, SOLO, SET SAVED, SAVED, RULE, PICK, MIXER,
+  MIXER LAB, MEMORY, LAB, HOLD, DROP, AUDIO, plus the per-slot ones (SOURCE, MOTION, FOLD, LOOK, PALETTE,
+  POST, FOLD >, POST >) and PRESET / SET from L3535-3591.
+
+  A sample, so you can judge the voice:
+  [TOAST] "PLAYLIST  back to where you were"                                                   L1636
+  [TOAST] "MEMORY  cleared: every source and combination is fresh again"                       L3091
+  [TOAST] "SET  no groups yet (G saves one)"                                                   L2104
+  [TOAST] "MOOD  a playlist is playing, it wins (... to stop it)"                              L2949
+  [TOAST] "HOLD  the look is held (... again, or let go if held down)"                         L3067
+  [TOAST] "PLAYLIST  mixer.py could not read the groups (see the log)"                         L2384
+  [TOAST] "TEXTURES  can't with ...: dropped"                                                  L1571
+  [TOAST] "DROP" (empty value: shows on every drop you fire)                                   L2541
+
+  The HUD (L4058-4079): PRESET, >MIXER LAB, MOOD, LOCK, AUDIO, FPS, SOURCE, MOTION, FOLDS, LOOK, PALETTE,
+  POSTS. The panel (L4445-4869): SETS, MIXER LAB, GROUPS, PLAYLIST, RENAME SET, EDIT GROUP, NEW GROUP, AUTO,
+  RANDOM, SAVE, DROP, AS GROUP, AUDIO, and the key sheet headings (EVERYWHERE, MOOD AND CHAPTERS, PLAYING,
+  GROUPS AND SETS: L5032-5066). The settings tab (patches/frontend-bc.patch L638-720) is plain.
+
+  What the crowd could catch: preset names with "Bog" (section 8), your own group, set and playlist names
+  (they go into toasts exactly as you typed them), the audio device's name, and the Esc menu if it is opened
+  on the projector. Nothing in the toasts themselves is a problem.
+
+
+SUMMARY
+-------
+Strings counted: 903 (one per line of text: a teletext row, a texture cell, a caption, a toast).
+  643 on screen in the 95 presets or the Mixer now (bc_ttx 124, bc_ttx2 369, the lettering sheets 89,
+      the slogans 41, signs, placards, cards and glyph words 20; some overlap with the slogans)
+  150 drawn but unused now ([UNUSED]: in a texture, but nothing in the set shows them)
+  110 app text, for you only ([TOAST]: 81 toasts, 12 HUD lines, 13 panel labels, 4 key-sheet headings)
+  and the 95 preset names, which the HUD and the toasts can show
+Flagged: 64. That is 59 on-screen lines plus the 5 preset names with "Bog" in them. It comes to 58
+  different texts; the other 6 are the same lines again on the second teletext sheet.
+Your own lines (APPROVED slogans, placards, the SPINAMP titles, the chart and the race runners): about 85.
+Keep: about 500, nearly everything else that is on screen.
+
+Most of it is fine. The teletext is the strongest part because most of it is information: road numbers,
+scores, a whist drive with "a ham" as first prize. The flags cluster in four places: the horoscopes, the
+fashion-house sheet, the meme captions, and the few pun show titles.
+
+The ten worst, worst first:
+   1. "A man. A mountain. A breakbeat."  make_bogtext.swift L149 and L343 (P300 TV, both sheets)
+   2. "Revenge is a dish best served at / 200 BPM."  make_bogtext.swift L410 (P190, Scorpio)
+   3. "A long journey. ..."  make_bogtext.swift L411 (P190, Sagittarius: a banned word)
+   4. "... far field. Embrace it."  make_bogtext.swift L413 (P190, Aquarius: a banned word)
+   5. "Hard work pays off. Get stuck in. / Then get stuck in again."  make_bogtext.swift L412 (Capricorn)
+   6. "THIS IS NOT A DRILL. IT'S A BREAK."  make_bogtext.swift L167 (P112 status red, every drop in 53/54)
+   7. "GABBER-À-PORTER", "EAU DE PEAT", "HAUTE TURF" and the rest of the fashion puns  textures.py L512-525
+      (08 Maison du Bog shows all sixteen)
+   8. "IRON AGE MAN "WAS AT EVERY RAVE"" / "Carbon dating: he had a great night"  make_bogtext.swift L113,
+      and "ROUND TOWER WAS A SPEAKER STACK" / "Monks "liked it loud""  L116 (P101 news)
+   9. "Celtic Twilight Zone", "Magical Ring Road"  make_words.swift L31-32 (79 Book of Kells Rave)
+  10. "[BASS INTENSIFIES]", "[SILENCE, BUT MENACING]", "[LAUGHS IN CULCHIE]"  make_bogtext.swift L171-174
+      (67 Errortext 888: internet meme formats)
+  Close behind: "Balance: one tea, one rave, one tea." (L409), "in a flash of genius" (make_tvwords.swift
+  L16), "We'll do the rest." (L104, L257), "BREAKING BEAT" (make_words.swift L49).

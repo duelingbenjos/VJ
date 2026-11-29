@@ -12,3 +12,302 @@
 Night tape: motion=trails,melt look=nightvis folds=+tape posts=tape
 Beasts: source=puca,owl*,stampede*
 Dark anything: source=* motion=tunnel,melt look=*,!teletext palette=original,tapeblue,closedown,blood
+chase tunnel causeway: source=chase motion=tunnel look=causeway palette=original folds=+tape posts=+tape
+puca tunnel clean: source=puca motion=tunnel look=clean palette=teletext folds= posts=
+globes none clean: source=globes motion=none look=clean palette=teletext folds= posts=
+globes none clean 2: source=globes motion=none look=clean palette=teletext folds= posts=+osd,+tube,+closedown,+tvbezels,+hud
+globes none clean 3: source=globes motion=none look=clean palette=teletext folds= posts=+night,+tvbezels,+hud
+globes none hexmarquee: source=globes motion=none look=hexmarquee palette=teletext folds= posts=+night,+tvbezels,+hud
+globes none hexmarquee 2: source=globes motion=none look=hexmarquee palette=teletext folds=+shockwave posts=+night,+tvbezels,+hud
+globes none hexmarquee 3: source=globes motion=none look=hexmarquee palette=teletext folds=+rewind posts=+night,+tvbezels,+hud
+globes none hexmarquee 4: source=globes motion=none look=hexmarquee palette=teletext folds=+rewind posts=+night,+tvbezels,+hud
+globes none hexmarquee 5: source=globes motion=none look=hexmarquee palette=teletext folds=+rewind,+marquee posts=+night,+tvbezels,+hud
+julia none hexmarquee: source=julia motion=none look=hexmarquee palette=teletext folds=+rewind,+marquee posts=+night,+tvbezels,+hud
+julia none hexmarquee 2: source=julia motion=none look=hexmarquee palette=teletext folds=+rewind,+marquee posts=+night,+tube
+tesseract none hexled: source=tesseract motion=none look=hexled palette=teletext folds=+rewind,+marquee posts=+night,+tube
+tesseract none clean: source=tesseract motion=none look=clean palette=teletext folds=+turbine posts=+night,+tube
+tesseract none hologram: source=tesseract motion=none look=hologram palette=teletext folds=+turbine posts=+night,+tube
+pistons none hologram: source=pistons motion=none look=hologram palette=teletext folds=+turbine posts=+night,+tube
+pistons none crt: source=pistons motion=none look=crt palette=teletext folds=+turbine posts=+night,+tube
+pistons none crt 2: source=pistons motion=none look=crt palette=teletext folds=+tape,+turbine posts=+tape,+newsstrap
+ogham none crt: source=ogham motion=none look=crt palette=teletext folds=+tape,+turbine posts=+tape,+newsstrap
+ogham none crt 2: source=ogham motion=none look=crt palette=teletext folds=+tape,+turbine posts=+tape,+glitch
+ogham none crt 3: source=ogham motion=none look=crt palette=teletext folds=+turbine posts=+glitch
+ogham none crt 4: source=ogham motion=none look=crt palette=original folds=+lock posts=+glitch
+gabbacube none crt: source=gabbacube motion=none look=crt palette=teletext folds=+lock posts=+glitch
+herd none crt: source=herd motion=none look=crt palette=teletext folds=+lock posts=+glitch
+herd none crt 2: source=herd motion=none look=crt palette=teletext folds=+lock posts=+glitch
+herd none hologram: source=herd motion=none look=hologram palette=teletext folds=+rewind posts=+glitch
+herd none hologram 2: source=herd motion=none look=hologram palette=teletext folds=+kells,+rewind posts=+glitch
+herd none hologram 3: source=herd motion=none look=hologram palette=teletext folds=+wormhole,+lock,+rewind posts=+glitch
+herd none hologram 4: source=herd motion=none look=hologram palette=teletext folds=+ribbons posts=+glitch
+puca none hologram: source=puca motion=none look=hologram palette=teletext folds=+ribbons posts=+glitch
+julia none hexmarquee 3: source=julia motion=none look=hexmarquee palette=teletext folds=+ribbons posts=+glitch
+julia none hexmarquee 4: source=julia motion=none look=hexmarquee palette=hypercolour folds=+ribbons posts=+glitch
+salmon none clean: source=salmon motion=none look=clean palette=hypercolour folds=+ribbons posts=+glitch
+salmon none clean 2: source=salmon motion=none look=clean palette=hypercolour folds=+ribbons posts=+glitch
+heels none clean: source=heels motion=none look=clean palette=hypercolour folds=+ribbons posts=+glitch
+heels none clean 2: source=heels motion=none look=clean palette=teletext folds=+ribbons posts=+glitch
+heels none clean 3: source=heels motion=none look=clean palette=tapeblue folds=+ribbons posts=+glitch
+heels none clean 4: source=heels motion=none look=clean palette=kilkenny folds=+ribbons posts=+glitch
+heels none clean 5: source=heels motion=none look=clean palette=blood folds=+ribbons posts=+glitch
+heels none clean 6: source=heels motion=none look=clean palette=blood folds=+tape,+ribbons posts=+tape,+closedown
+heels none clean 7: source=heels motion=none look=clean palette=blood folds=+tape,+rewind,+ribbons posts=+tape,+closedown
+heels none clean 8: source=heels motion=none look=clean palette=teletext folds=+tape,+rewind,+ribbons posts=+tape,+closedown
+heels melt clean: source=heels motion=melt look=clean palette=teletext folds=+tape,+rewind,+ribbons posts=+tape,+closedown
+heels trails clean: source=heels motion=trails look=clean palette=teletext folds= posts=+closedown
+heels trails clean 2: source=heels motion=trails look=clean palette=causeway folds=+blockshift posts=+closedown
+heels trails clean 3: source=heels motion=trails look=clean palette=causeway folds=+ffwd,+blockshift posts=+closedown
+heels chladni clean: source=heels motion=chladni look=clean palette=causeway folds=+blockshift posts=+closedown
+deck phosphor crt: source=deck motion=phosphor look=crt palette=original folds=+fourway,+blockshift posts=+closedown
+deck phosphor crt 2: source=deck motion=phosphor look=crt palette=original folds=+fourway,+blockshift posts=+closedown
+deck phosphor crt 3: source=deck motion=phosphor look=crt palette=original folds=+turbine,+fourway,+blockshift posts=+closedown
+deck phosphor crt 4: source=deck motion=phosphor look=crt palette=original folds=+fourway,+blockshift posts=+closedown
+deck phosphor crt 5: source=deck motion=phosphor look=crt palette=original folds=+lock,+blockshift posts=+closedown
+deck phosphor crt 6: source=deck motion=phosphor look=crt palette=original folds=+lock,+marquee,+blockshift posts=+closedown
+deck phosphor crt 7: source=deck motion=phosphor look=crt palette=original folds=+spiralkal posts=+closedown
+deck phosphor crt 8: source=deck motion=phosphor look=crt palette=original folds=+spiralkal posts=+closedown,+newsstrap
+deck phosphor crt 9: source=deck motion=phosphor look=crt palette=original folds=+wallpaper posts=+closedown,+newsstrap
+deck phosphor crt 10: source=deck motion=phosphor look=crt palette=original folds=+wallpaper,+tworing posts=+closedown,+newsstrap
+deck phosphor leaded: source=deck motion=phosphor look=leaded palette=original folds=+twins posts=
+pistons phosphor leaded: source=pistons motion=phosphor look=leaded palette=original folds=+blockshift posts=
+ttxnews none clean: source=ttxnews motion=none look=clean palette=original folds=+blockshift posts=
+ttxnews none clean 2: source=ttxnews motion=none look=clean palette=nightgreen folds=+turbine,+blockshift posts=
+ttxnews none clean 3: source=ttxnews motion=none look=clean palette=nightgreen folds=+turbine,+wallpaper posts=
+ttxweather none clean: source=ttxweather motion=none look=clean palette=original folds=+wallpaper posts=
+ttxweather none clean 2: source=ttxweather motion=none look=clean palette=original folds=+rewind,+wallpaper posts=
+ttxweather none clean 3: source=ttxweather motion=none look=clean palette=original folds=+lock,+rewind,+wallpaper posts=+osd,+tvbezels
+ttxweather none clean 4: source=ttxweather motion=none look=clean palette=original folds= posts=+osd,+tvbezels
+ttxnews none clean 4: source=ttxnews motion=none look=clean palette=original folds= posts=+osd,+tvbezels
+ttxnews none clean 5: source=ttxnews motion=none look=clean palette=original folds= posts=+osd,+hud
+ttxnews none clean 6: source=ttxnews motion=none look=clean palette=hypercolour folds= posts=+osd,+hud
+ttxtv none clean: source=ttxtv motion=none look=clean palette=hypercolour folds= posts=+osd,+hud
+ttxweather none clean 5: source=ttxweather motion=none look=clean palette=hypercolour folds= posts=+osd,+hud
+ttxweather none clean 6: source=ttxweather motion=none look=clean palette=hypercolour folds= posts=+osd,+closedown
+ttxsport none clean: source=ttxsport motion=none look=clean palette=hypercolour folds= posts=+osd,+closedown
+ttxsport none clean 2: source=ttxsport motion=none look=clean palette=hypercolour folds= posts=+osd,+closedown
+ttxsport none clean 3: source=ttxsport motion=none look=clean palette=hypercolour folds=+tape posts=+osd,+closedown
+ttxsport none clean 4: source=ttxsport motion=none look=clean palette=hypercolour folds=+tape,+pause posts=+osd,+closedown
+ttxsport staircase clean: source=ttxsport motion=staircase look=clean palette=hypercolour folds=+tape,+pause posts=+osd,+closedown
+ttxsport staircase clean 2: source=ttxsport motion=staircase look=clean palette=hypercolour folds=+tape,+pause posts=+osd,+closedown
+ttxsport staircase clean 3: source=ttxsport motion=staircase look=clean palette=teletext folds=+tape,+pause posts=+osd,+closedown
+ttxsport staircase clean 4: source=ttxsport motion=staircase look=clean palette=teletext folds=+tape,+pause posts=+osd,+closedown
+ttxsport chladni clean: source=ttxsport motion=chladni look=clean palette=teletext folds=+tape,+pause posts=+osd,+closedown
+ttxsport fractal clean: source=ttxsport motion=fractal look=clean palette=teletext folds=+tape,+pause posts=+osd,+closedown
+ttxsport beam clean: source=ttxsport motion=beam look=clean palette=teletext folds=+tape,+pause posts=+osd,+closedown
+ttxsport beam clean 2: source=ttxsport motion=beam look=clean palette=acid folds=+tape,+blockshift posts=+osd,+closedown
+ttxsport beam clean 3: source=ttxsport motion=beam look=clean palette=acid folds=+tape,+marquee,+blockshift posts=+osd,+closedown
+ttxsport beam clean 4: source=ttxsport motion=beam look=clean palette=acid folds=+tape,+marquee,+blockshift posts=+osd,+closedown,+tvbezels
+ttxsport beam clean 5: source=ttxsport motion=beam look=clean palette=acid folds=+tape,+marquee,+blockshift posts=+osd,+closedown,+tvbezels,+hud
+ttxtv beam clean: source=ttxtv motion=beam look=clean palette=acid folds=+tape,+marquee,+blockshift posts=+osd,+closedown,+tvbezels,+hud
+ttxtv none clean 2: source=ttxtv motion=none look=clean palette=acid folds=+tape,+marquee,+blockshift posts=+osd
+ttxtv none clean 3: source=ttxtv motion=none look=clean palette=acid folds=+tape,+marquee,+blockshift posts=+camcorder
+ttxtv none clean 4: source=ttxtv motion=none look=clean palette=acid folds=+tape,+marquee,+blockshift posts=+camcorder
+ttxtv none clean 5: source=ttxtv motion=none look=clean palette=teletext folds=+tape,+marquee,+blockshift posts=+camcorder
+ttxtv none clean 6: source=ttxtv motion=none look=clean palette=teletext folds=+tape,+lock,+marquee,+blockshift posts=+camcorder
+ttxtv tunnel clean: source=ttxtv motion=tunnel look=clean palette=teletext folds=+tape,+lock,+marquee,+blockshift posts=+camcorder
+ttxtv tunnel clean 2: source=ttxtv motion=tunnel look=clean palette=teletext folds=+tape,+lock,+marquee,+blockshift posts=+camcorder,+newsstrap
+ttxtv tunnel clean 3: source=ttxtv motion=tunnel look=clean palette=closedown folds=+tape,+lock,+marquee,+blockshift posts=+camcorder,+newsstrap
+ttxtv tunnel clean 4: source=ttxtv motion=tunnel look=clean palette=nightgreen folds=+tape,+lock,+marquee,+blockshift posts=+camcorder,+newsstrap
+ttxtv tunnel clean 5: source=ttxtv motion=tunnel look=clean palette=nightgreen folds=+tape,+lock,+marquee,+blockshift posts=+ffbars
+ttxtv tunnel clean 6: source=ttxtv motion=tunnel look=clean palette=teletext folds=+tape,+lock,+marquee,+blockshift posts=+ffbars
+ttxtv liquid clean: source=ttxtv motion=liquid look=clean palette=teletext folds=+tape,+lock,+marquee,+blockshift posts=+ffbars
+ttxtv liquid clean 2: source=ttxtv motion=liquid look=clean palette=teletext folds=+tape,+twins,+lock,+marquee,+blockshift posts=+ffbars
+ttxtv liquid clean 3: source=ttxtv motion=liquid look=clean palette=teletext folds=+tape,+twins,+blockshift posts=+ffbars
+ttxtv liquid clean 4: source=ttxtv motion=liquid look=clean palette=teletext folds=+tape,+twins posts=+ffbars
+ttxtv liquid clean 5: source=ttxtv motion=liquid look=clean palette=teletext folds=+tape posts=+ffbars
+ttxtv liquid clean 6: source=ttxtv motion=liquid look=clean palette=teletext folds=+kaleido posts=+ffbars
+ttxtv liquid clean 7: source=ttxtv motion=liquid look=clean palette=teletext folds= posts=+ffbars
+ttxtv phosphor clean: source=ttxtv motion=phosphor look=clean palette=teletext folds= posts=+ffbars
+ttxtravel phosphor clean: source=ttxtravel motion=phosphor look=clean palette=teletext folds= posts=+ffbars
+ttxtravel none clean: source=ttxtravel motion=none look=clean palette=teletext folds=+kaleido posts=+ffbars
+ttxtravel none clean 2: source=ttxtravel motion=none look=clean palette=teletext folds= posts=+ffbars
+ttxtravel none clean 3: source=ttxtravel motion=none look=clean palette=teletext folds= posts=+ffbars
+ttxtravel none clean 4: source=ttxtravel motion=none look=clean palette=teletext folds= posts=+ffbars
+ttxtravel none clean 5: source=ttxtravel motion=none look=clean palette=teletext folds= posts=+ffbars,+tvbezels,+glitch
+ttxtravel none clean 5: source=ttxtravel motion=none look=clean palette=teletext folds= posts=+ffbars,+glitch
+ttxtravel none clean 6: source=ttxtravel motion=none look=clean palette=teletext folds= posts=+ffbars,+tube,+glitch
+ttxtravel none causeway: source=ttxtravel motion=none look=causeway palette=teletext folds= posts=+ffbars,+tube,+glitch
+ttxtravel none causeway 2: source=ttxtravel motion=none look=causeway palette=teletext folds= posts=+ffbars,+tube,+glitch
+ttxtravel none causeway 3: source=ttxtravel motion=none look=causeway palette=teletext folds=+rewind posts=+ffbars,+tube,+glitch
+ttxweather none causeway: source=ttxweather motion=none look=causeway palette=teletext folds=+rewind posts=+ffbars,+tube,+glitch
+ttxtv none causeway: source=ttxtv motion=none look=causeway palette=teletext folds=+rewind posts=+ffbars,+tube,+glitch
+ttxtv none hologram: source=ttxtv motion=none look=hologram palette=teletext folds=+rewind posts=+ffbars,+tube,+glitch
+ttxtv none hologram 2: source=ttxtv motion=none look=hologram palette=teletext folds=+rewind posts=+osd,+ffbars
+ttxtv none hologram 3: source=ttxtv motion=none look=hologram palette=teletext folds=+rewind posts=+osd,+ffbars
+murmur none hologram: source=murmur motion=none look=hologram palette=teletext folds=+rewind posts=+osd,+ffbars
+murmur none hologram 2: source=murmur motion=none look=hologram palette=teletext folds=+rewind,+marquee,+tvwall posts=+osd,+ffbars
+murmur none hologram 3: source=murmur motion=none look=hologram palette=teletext folds=+rewind,+marquee,+tvwall posts=+osd,+ffbars
+murmur none hologram 4: source=murmur motion=none look=hologram palette=teletext folds=+turbine,+stompkal posts=
+murmur none hologram 5: source=murmur motion=none look=hologram palette=teletext folds=+stompkal posts=
+heels none hologram: source=heels motion=none look=hologram palette=teletext folds=+stompkal posts=
+heels none hologram 2: source=heels motion=none look=hologram palette=teletext folds=+fourway,+rewind,+marquee,+stompkal posts=
+heels none hologram 3: source=heels motion=none look=hologram palette=teletext folds=+rewind,+marquee posts=
+heels none hologram 4: source=heels motion=none look=hologram palette=causeway folds=+rewind,+marquee posts=
+heels phosphor hologram: source=heels motion=phosphor look=hologram palette=causeway folds= posts=
+owlflight tunnel hologram: source=owlflight motion=tunnel look=hologram palette=causeway folds=+turbine posts=
+owlflight tunnel hologram 2: source=owlflight motion=tunnel look=hologram palette=original folds=+turbine posts=
+gabba tunnel hologram: source=gabba motion=tunnel look=hologram palette=original folds= posts=
+puca pressure clean: source=puca motion=pressure look=clean palette=teletext folds= posts=
+puca pressure clean 2: source=puca motion=pressure look=clean palette=teletext folds=+rewind posts=
+puca pressure clean 3: source=puca motion=pressure look=clean palette=teletext folds=+rewind posts=
+puca pressure clean 4: source=puca motion=pressure look=clean palette=teletext folds=+tape,+fourway,+rewind posts=
+puca pressure clean 5: source=puca motion=pressure look=clean palette=teletext folds=+fourway posts=
+puca staircase clean: source=puca motion=staircase look=clean palette=teletext folds= posts=
+puca jetstream clean: source=puca motion=jetstream look=clean palette=teletext folds= posts=
+puca beam clean: source=puca motion=beam look=clean palette=teletext folds=+marquee,+ribbons,+crtcurve posts=
+puca tilemelt clean: source=puca motion=tilemelt look=clean palette=teletext folds=+marquee,+ribbons,+crtcurve posts=
+puca tilemelt clean 2: source=puca motion=tilemelt look=clean palette=teletext folds=+ribbons,+crtcurve posts=
+silage tilemelt clean: source=silage motion=tilemelt look=clean palette=teletext folds=+ribbons,+crtcurve posts=
+silage tilemelt clean 2: source=silage motion=tilemelt look=clean palette=teletext folds=+ribbons,+crtcurve posts=
+silage tilemelt clean 3: source=silage motion=tilemelt look=clean palette=teletext folds=+turbine,+ribbons,+crtcurve posts=
+silage tilemelt clean 4: source=silage motion=tilemelt look=clean palette=teletext folds=+rewind,+ribbons,+crtcurve posts=
+silage tilemelt clean 5: source=silage motion=tilemelt look=clean palette=teletext folds=+rewind,+ribbons,+crtcurve posts=
+silage tilemelt knit: source=silage motion=tilemelt look=knit palette=teletext folds=+rewind,+ribbons,+crtcurve posts=
+silage tilemelt clean 6: source=silage motion=tilemelt look=clean palette=original folds=+rewind,+ribbons,+crtcurve posts=
+silage fractal clean: source=silage motion=fractal look=clean palette=original folds=+rewind,+ribbons,+crtcurve posts=
+silage fractal clean 2: source=silage motion=fractal look=clean palette=hypercolour folds=+rewind,+ribbons,+crtcurve posts=+glitch
+silage fractal clean 3: source=silage motion=fractal look=clean palette=hypercolour folds=+crtcurve posts=+glitch
+gabba none clean: source=gabba motion=none look=clean palette=teletext folds= posts=
+gabba none clean 2: source=gabba motion=none look=clean palette=teletext folds=+rewind posts=
+gabba none clean 3: source=gabba motion=none look=clean palette=teletext folds=+marquee posts=
+gabba tunnel clean: source=gabba motion=tunnel look=clean palette=teletext folds=+marquee posts=
+gabba tunnel clean 2: source=gabba motion=tunnel look=clean palette=teletext folds=+turbine,+marquee posts=
+gabba tunnel leaded: source=gabba motion=tunnel look=leaded palette=teletext folds=+turbine,+marquee posts=
+gabba tunnel clean 3: source=gabba motion=tunnel look=clean palette=teletext folds=+turbine,+marquee posts=
+globes none clean 4: source=globes motion=none look=clean palette=teletext folds= posts=
+globes meltdown clean: source=globes motion=meltdown look=clean palette=teletext folds= posts=
+globes jetstream clean: source=globes motion=jetstream look=clean palette=teletext folds= posts=
+globes beam clean: source=globes motion=beam look=clean palette=teletext folds= posts=
+gabba beam clean: source=gabba motion=beam look=clean palette=teletext folds=+marquee posts=
+gabba fractal clean: source=gabba motion=fractal look=clean palette=teletext folds=+marquee posts=
+gabba tilemelt clean: source=gabba motion=tilemelt look=clean palette=teletext folds=+marquee posts=
+gabba phosphor causeway: source=gabba motion=phosphor look=causeway palette=teletext folds=+marquee posts=
+gabba none causeway: source=gabba motion=none look=causeway palette=teletext folds=+marquee posts=
+owls none causeway: source=owls motion=none look=causeway palette=teletext folds=+marquee posts=
+ogham none crt 5: source=ogham motion=none look=crt palette=teletext folds=+turbine posts=+night,+tube
+ttxtravel none clean 7: source=ttxtravel motion=none look=clean palette=teletext folds=+shockwave posts=+night,+tvbezels,+hud
+ttxstars none clean: source=ttxstars motion=none look=clean palette=teletext folds=+shockwave posts=+night,+tvbezels,+hud
+ttxstars none clean 2: source=ttxstars motion=none look=clean palette=hypercolour folds=+shockwave posts=+night,+tvbezels,+hud
+ttxweather none clean 7: source=ttxweather motion=none look=clean palette=hypercolour folds=+shockwave posts=+night,+tvbezels,+hud
+
+# Mood groups (28 Nov), made from the 177 snapshots above: each one ORs together what the snapshots of that mood used,
+# so R and C can find combinations you haven't seen yet. The snapshots are untouched.
+Ceefax: source=ttx* motion=none,tunnel,liquid,beam,staircase,phosphor look=clean,hologram,causeway palette=teletext,hypercolour,acid,nightgreen folds=tape,rewind,pause,marquee,blockshift,lock,twins posts=osd,closedown,ffbars,tvbezels,hud,camcorder,newsstrap,glitch
+Closedown globes: source=globes,julia,tesseract motion=none look=clean,hexmarquee,hexled,hologram palette=teletext folds=rewind,marquee,shockwave,turbine posts=night,tvbezels,hud,tube
+Creatures behind glass: source=herdtunnel,puca,murmur,owlflight,owls,heels,gabba motion=none,tunnel,phosphor look=hologram,crt palette=teletext,causeway,original folds=rewind,ribbons,marquee,turbine,stompkal,lock,kells posts=glitch,osd,ffbars
+Heels on tape: source=heels motion=none,melt,trails,chladni,phosphor look=clean,hologram palette=teletext,hypercolour,blood,causeway,tapeblue,kilkenny folds=tape,rewind,ribbons,blockshift,ffwd,marquee,stompkal posts=glitch,closedown,tape
+Deck on phosphor: source=deck,pistons motion=phosphor look=crt,flipdot palette=original folds=fourway,blockshift,turbine,lock,marquee,spiralkal,wallpaper,tworing,twins posts=closedown,newsstrap
+Puca and silage: source=puca,silage motion=pressure,tilemelt,staircase,jetstream,beam,fractal look=clean,knit palette=teletext,original,hypercolour folds=rewind,ribbons,crtcurve,marquee,fourway,turbine,tape posts=glitch
+Gabba clean: source=gabba,gabbacube,globes,owls motion=none,tunnel,beam,fractal,tilemelt,phosphor,meltdown,jetstream look=clean,causeway,hologram palette=teletext,original folds=marquee,turbine,rewind posts=
+Ogham CRT: source=ogham,pistons,herdtunnel,gabbacube motion=none look=crt palette=teletext,original folds=tape,turbine,lock posts=tape,glitch,newsstrap,night,tube
+bags fractal nightvis: source=bags motion=fractal look=nightvis palette=laser folds= posts=
+silage jetstream knit: source=silage motion=jetstream look=knit palette=teletext folds=+rewind posts=
+silage fractal clean 4: source=silage motion=fractal look=clean palette=original folds= posts=+glitch
+globes none hexled: source=globes motion=none look=hexled palette=nightgreen folds=+marquee posts=
+pistons phosphor crt: source=pistons motion=phosphor look=crt palette=acid folds=+turbine posts=
+
+# Chapters (28 Nov) - groups for the chapter sets in mixer_sets.txt (mood= tags drive them when Mood Drives Chapters is on).
+# Each names every slot, so a pick from it keeps its own character; folds and posts are mostly optional (the intensity
+# ramp fills them in). Some are shared by two chapters, so a motif comes back in new company.
+Catwalk heels: source=heels,lipstick,bags motion=none,trails,melt look=clean,hologram palette=blood,lipstick,gilt,teletext folds=barflip,ribbons,rewind,tape posts=closedown,glitch
+Gold handbags: source=bags,silage,tara motion=none,fractal,jetstream look=clean,nightvis,crt palette=gilt,laser,lipstick folds=marquee,turbine,barflip posts=glitch,closedown
+Suit board: source=suits,dancefloor,canyon,deck motion=none,phosphor,beam look=crt,hexled,clean palette=original,loader,uv folds=+barflip,blockshift,lock posts=newsstrap,closedown
+Pistons and gears: source=pistons,gears,gabbacube,gabba motion=none,tunnel,phosphor look=crt,clean,flipdot palette=teletext,acid,kilkenny folds=barflip,turbine,lock posts=glitch,newsstrap
+Kilkenny by night: source=postcard,bridge,landmarks,fields motion=none,tunnel,trails look=clean,causeway palette=original,ceefax,kilkenny folds=road,barflip,tape posts=tape,closedown
+Owls in the dark: source=owls,owlflight,morph motion=none,phosphor,melt look=nightvis,hologram,crt palette=nightgreen,blood,uv folds=rewind,tape,turbine posts=tube,glitch
+Stained glass: source=saints,kells,interlace,tara motion=none,phosphor look=clean,crt,hologram palette=heather,blood,original folds=turbine,stompkal,rewind posts=tube
+Oxblood couture: source=heels,lipstick,canyon,bags motion=melt,trails,none look=clean,hologram palette=blood,lipstick,vhsbleed folds=tape,rewind,blockshift posts=tape,closedown,glitch
+Ceefax brights: source=ttxsport,ttxtv,ttxstars,ttxweather,suits motion=none,beam,staircase look=clean,hexled palette=ceefax,hypercolour,acid,loader folds=pause,marquee,barflip posts=osd,ffbars,hud
+Fireworks and sunsets: source=fireworks,salmon,hopf,moonlake motion=none,phosphor look=clean,causeway palette=hypercolour,gorse,uv folds=mirror,shockwave,barflip posts=tube
+Gilt and gorse: source=tara,lipstick,botanica,hopf,dancefloor motion=none,liquid,jetstream look=clean,hexled,hexmarquee palette=gilt,lipstick,gorse,heather,holly folds=stompkal,tworing,spiralkal,barflip posts=osd
+Storm of bags: source=bags,heels,teapots,botanica,herdtunnel motion=fractal,jetstream,mosh,liquid look=nightvis,clean,crt palette=laser,acid,uv,hypercolour folds=blockshift,ffwd,shockwave,barflip posts=glitch,ffbars,camcorder
+Gabba breakcore: source=gabba,gears,gabbacube,slerp,arrows motion=mosh,staircase,tilemelt,beam look=crt,hexled,flipdot palette=acid,loader,teletext,blood folds=lock,blockshift,pause,barflip posts=glitch,newsstrap,ffbars
+Moon and seed: source=moonlake,dandelion,lichen,murmur,chalk,gimbal motion=none,liquid,phosphor look=clean palette=original,tapeblue,heather folds=crtcurve,mirror posts=tube,closedown
+Good room: source=goodroom,stamps,postcard,botanica,saints motion=none,melt look=clean,knit,crt palette=original,heather,lichen,gilt folds=crtcurve,ribbons posts=tvbezels,tube,closedown
+suits beam clean: source=suits motion=beam look=clean palette=hypercolour folds=+pause,+marquee posts=+ffbars
+lipstick none hologram: source=lipstick motion=none look=hologram palette=gilt folds=+barflip posts=+closedown,+glitch
+bags none clean: source=bags motion=none look=clean palette=teletext folds=+tape posts=
+canyon trails clean: source=canyon motion=trails look=clean palette=vhsbleed folds= posts=
+lipstick none clean: source=lipstick motion=none look=clean palette=lipstick folds= posts=+osd
+dancefloor none hexmarquee: source=dancefloor motion=none look=hexmarquee palette=lipstick folds=+tworing,+barflip posts=+osd
+gabbacube none crt 2: source=gabbacube motion=none look=crt palette=teletext folds=+lock posts=
+tara phosphor crt: source=tara motion=phosphor look=crt palette=heather folds= posts=
+kells phosphor crt: source=kells motion=phosphor look=crt palette=blood folds= posts=
+herd none crt 3: source=herd motion=none look=crt palette=original folds=+tape posts=+night
+gabbacube none crt 3: source=gabbacube motion=none look=crt palette=original folds=+lock posts=
+interlace none hologram: source=interlace motion=none look=hologram palette=heather folds=+turbine posts=
+tara phosphor hologram: source=tara motion=phosphor look=hologram palette=original folds= posts=
+herd none crt 4: source=herd motion=none look=crt palette=original folds=+turbine,+lock posts=
+kells phosphor crt 2: source=kells motion=phosphor look=crt palette=original folds= posts=
+interlace none hologram 2: source=interlace motion=none look=hologram palette=original folds=+turbine,+stompkal posts=
+tara phosphor crt 2: source=tara motion=phosphor look=crt palette=heather folds=+stompkal posts=
+gabbacube none crt 4: source=gabbacube motion=none look=crt palette=teletext folds=+tape,+lock posts=+tape
+tara none hologram: source=tara motion=none look=hologram palette=heather folds=+turbine posts=+tube
+ogham none crt 6: source=ogham motion=none look=crt palette=original folds=+turbine,+lock posts=+night,+tube
+kells none hologram: source=kells motion=none look=hologram palette=heather folds=+stompkal posts=
+gabbacube none crt 5: source=gabbacube motion=none look=crt palette=teletext folds=+tape,+turbine posts=+tape,+glitch
+interlace phosphor crt: source=interlace motion=phosphor look=crt palette=heather folds=+turbine posts=
+kells phosphor hologram: source=kells motion=phosphor look=hologram palette=heather folds=+turbine,+stompkal posts=+tube
+kells none hologram 2: source=kells motion=none look=hologram palette=heather folds=+turbine posts=
+pistons none crt 3: source=pistons motion=none look=crt palette=teletext folds=+turbine posts=
+tara none leaded: source=tara motion=none look=leaded palette=heather folds=+stompkal posts=+tube
+gabbacube none crt 6: source=gabbacube motion=none look=crt palette=teletext folds=+tape posts=+glitch
+saints none hologram: source=saints motion=none look=hologram palette=blood folds= posts=
+gabbacube none crt 7: source=gabbacube motion=none look=crt palette=original folds=+tape,+turbine posts=+tape
+pistons none crt 4: source=pistons motion=none look=crt palette=teletext folds=+tape,+turbine posts=+tape,+tube
+tara phosphor crt 3: source=tara motion=phosphor look=crt palette=original folds=+stompkal posts=
+saints phosphor hologram: source=saints motion=phosphor look=hologram palette=heather folds=+rewind posts=+tube
+herd none crt 5: source=herd motion=none look=crt palette=teletext folds=+tape,+turbine posts=+tape
+gabbacube none crt 8: source=gabbacube motion=none look=crt palette=teletext folds= posts=+tube,+newsstrap
+gabbacube none crt 9: source=gabbacube motion=none look=crt palette=teletext folds= posts=
+interlace phosphor crt 2: source=interlace motion=phosphor look=crt palette=heather folds= posts=
+interlace none hologram 3: source=interlace motion=none look=hologram palette=original folds= posts=+tube
+interlace phosphor leaded: source=interlace motion=phosphor look=leaded palette=original folds=+stompkal posts=
+interlace none crt: source=interlace motion=none look=crt palette=heather folds= posts=+tube
+saints phosphor hologram 2: source=saints motion=phosphor look=hologram palette=original folds=+stompkal posts=
+botanica none knit: source=botanica motion=none look=knit palette=lichen folds=+ribbons posts=
+stamps none clean: source=stamps motion=none look=clean palette=heather folds= posts=+tube
+interlace phosphor hologram: source=interlace motion=phosphor look=hologram palette=heather folds=+stompkal posts=+tube
+stamps melt knit: source=stamps motion=melt look=knit palette=original folds= posts=+closedown
+kells phosphor crt 3: source=kells motion=phosphor look=crt palette=blood folds=+turbine,+rewind posts=
+saints melt clean: source=saints motion=melt look=clean palette=original folds=+crtcurve posts=+tube
+kells phosphor hologram 2: source=kells motion=phosphor look=hologram palette=heather folds=+rewind,+stompkal posts=+tube
+saints melt knit: source=saints motion=melt look=knit palette=lichen folds=+ribbons,+crtcurve posts=
+interlace phosphor crt 3: source=interlace motion=phosphor look=crt palette=original folds=+turbine posts=
+saints none hologram 2: source=saints motion=none look=hologram palette=heather folds= posts=+tube
+interlace phosphor crt 4: source=interlace motion=phosphor look=crt palette=heather folds=+rewind posts=
+interlace none crt 2: source=interlace motion=none look=crt palette=heather folds=+stompkal posts=
+interlace none crt 3: source=interlace motion=none look=crt palette=heather folds=+stompkal posts=
+postcard none knit: source=postcard motion=none look=knit palette=original folds=+ribbons posts=
+saints none clean: source=saints motion=none look=clean palette=original folds=+ribbons posts=+tube,+closedown
+murmur phosphor clean: source=murmur motion=phosphor look=clean palette=original folds= posts=
+globes none hologram: source=globes motion=none look=hologram palette=teletext folds=+rewind posts=
+ttxtv liquid hologram: source=ttxtv motion=liquid look=hologram palette=teletext folds= posts=+closedown
+ttxstars tunnel causeway: source=ttxstars motion=tunnel look=causeway palette=teletext folds= posts=
+ttxtravel none clean 8: source=ttxtravel motion=none look=clean palette=hypercolour folds= posts=
+moonlake none clean: source=moonlake motion=none look=clean palette=hypercolour folds= posts=
+ttxtravel tunnel hologram: source=ttxtravel motion=tunnel look=hologram palette=hypercolour folds= posts=
+ttxtv none causeway 2: source=ttxtv motion=none look=causeway palette=hypercolour folds=+rewind posts=
+globes none hexmarquee 6: source=globes motion=none look=hexmarquee palette=teletext folds= posts=
+globes none hologram 2: source=globes motion=none look=hologram palette=teletext folds= posts=+night
+tesseract none hexmarquee: source=tesseract motion=none look=hexmarquee palette=teletext folds=+marquee posts=+tvbezels
+tesseract none clean 2: source=tesseract motion=none look=clean palette=teletext folds= posts=+tube
+ttxtv liquid hologram 2: source=ttxtv motion=liquid look=hologram palette=nightgreen folds=+marquee posts=
+ttxnews beam clean: source=ttxnews motion=beam look=clean palette=hypercolour folds= posts=+newsstrap
+ttxtv none clean 7: source=ttxtv motion=none look=clean palette=hypercolour folds= posts=
+globes none hologram 3: source=globes motion=none look=hologram palette=teletext folds= posts=
+ttxnews staircase causeway: source=ttxnews motion=staircase look=causeway palette=hypercolour folds=+lock posts=+osd
+ttxtv phosphor causeway: source=ttxtv motion=phosphor look=causeway palette=nightgreen folds= posts=
+ttxstars beam hologram: source=ttxstars motion=beam look=hologram palette=teletext folds= posts=
+ttxweather tunnel clean: source=ttxweather motion=tunnel look=clean palette=teletext folds= posts=
+ttxtravel liquid causeway: source=ttxtravel motion=liquid look=causeway palette=teletext folds= posts=+osd
+ttxnews phosphor causeway: source=ttxnews motion=phosphor look=causeway palette=hypercolour folds= posts=+newsstrap
+ttxnews phosphor clean: source=ttxnews motion=phosphor look=clean palette=hypercolour folds=+lock posts=
+ttxtv beam hologram: source=ttxtv motion=beam look=hologram palette=acid folds= posts=+newsstrap
+ttxweather phosphor hologram: source=ttxweather motion=phosphor look=hologram palette=teletext folds= posts=
+ttxtravel tunnel causeway: source=ttxtravel motion=tunnel look=causeway palette=nightgreen folds=+rewind posts=+ffbars
+globes none hexmarquee 7: source=globes motion=none look=hexmarquee palette=teletext folds=+shockwave posts=
+tesseract none hologram 2: source=tesseract motion=none look=hologram palette=teletext folds=+marquee posts=
+gimbal phosphor hologram: source=gimbal motion=phosphor look=hologram palette=original folds=+ffwd,+tvwall posts= back=ogham backstyle=window backswap=still backpal=same
+tesseract trails knit: source=tesseract motion=trails look=knit palette=teletext folds=+tworing posts=+ffbars,+newsstrap back=heels backstyle=peek backswap=drop backpal=complement

@@ -1,0 +1,462 @@
+DRAFT FOR BENJI TO REWRITE
+========================================
+ERRORTEXT: NEW PAGES, A ROUGH SKELETON
+29 November 2026. Not built, not final.
+
+Leave the layout to us: page numbers,
+the header row, the colours, double
+height, the fastext row, and keeping
+every line to 40 characters. The words
+are yours. Cut, swap and rewrite
+anything. Every line below is 40 or
+fewer, so a straight swap will fit.
+
+Each page has a header like a real set
+(the clock runs live). [DJ] is a
+placeholder for tonight's names.
+"Ph Callan 41" style numbers are made
+up. Prices are old Irish pounds and
+made up too. No slogans were added and
+none are quoted.
+
+----------------------------------------
+P100  ERRORTEXT 100  Sat 05 Dec 21:04:16
+----------------------------------------
+ ERRORTEXT
+ KILKENNY ONE TELETEXT
+
+ NEWS ................... 101
+ WEATHER IN THE ROOM .... 165
+ MOUNTAIN FORECAST ...... 166
+ TRAVEL: BUSES .......... 183
+ MARTS .................. 220
+ SMALL ADS .............. 250
+ LOST AND FOUND ......... 260
+ TV TONIGHT ............. 300
+ PARISH NOTES ........... 330
+ NATURE NOTES ........... 340
+ RIVER LEVELS ........... 360
+ TEA .................... 370
+ CLOAKROOM .............. 380
+ SUBTITLES .............. 888
+
+ Tara Brooch back on display ...... 102
+ Mart trade steady at Kilkenny .... 220
+
+----------------------------------------
+P101  ERRORTEXT 101  Sat 05 Dec 21:06:40
+----------------------------------------
+ NEWS INDEX
+
+ TARA BROOCH BACK ON DISPLAY .. 102
+ TULLAROAN SIGHTING ........... 103
+ CAUSEWAY COACH PARK HOURS .... 104
+ GOOD ROOM CLOSED TILL XMAS ... 105
+ OWL COUNT DOWN AT JERPOINT ... 106
+ TEAPOT RETURNED TO HALL ...... 107
+
+ Weather ....................... 165
+ Travel ........................ 183
+
+----------------------------------------
+P102  ERRORTEXT 102  Sat 05 Dec 21:07:02
+----------------------------------------
+ TARA BROOCH BACK ON DISPLAY
+
+ The Tara Brooch is back in its case
+ after two weeks away for cleaning.
+
+ A spokesman said the pin had been
+ "a small bit bent" and was now
+ straight.
+
+ The glass has been wiped. Visitors
+ are asked not to lean on the case.
+
+ Opening hours are unchanged.
+
+----------------------------------------
+P103  ERRORTEXT 103  Sat 05 Dec 21:07:30
+----------------------------------------
+ TULLAROAN SIGHTING
+
+ A man in Tullaroan says a black horse
+ with yellow eyes stood at his gate
+ for twenty minutes on Thursday night.
+
+ Gardai attended. The horse had gone.
+
+ "It didn't say anything," he said.
+
+ People are reminded not to pick
+ blackberries after the first of
+ November.
+
+----------------------------------------
+P104  ERRORTEXT 104  Sat 05 Dec 21:08:11
+----------------------------------------
+ CAUSEWAY COACH PARK HOURS
+
+ The coach park at the Giant's
+ Causeway will close at six from
+ Monday. Coaches arriving later may
+ use the field beside it.
+
+ Visitors are reminded that the stones
+ are not to be taken home.
+
+ A number have come back in the post.
+
+----------------------------------------
+P105  ERRORTEXT 105  Sat 05 Dec 21:08:45
+----------------------------------------
+ GOOD ROOM CLOSED TILL XMAS
+
+ A family outside Bennettsbridge has
+ confirmed the Good Room will not be
+ used until Christmas.
+
+ The good cups are back in the
+ cabinet. The plastic is staying on
+ the suite.
+
+ A visitor from Freshford was shown
+ into the kitchen instead.
+
+ "She didn't mind," said a relative.
+
+----------------------------------------
+P106  ERRORTEXT 106  Sat 05 Dec 21:09:20
+----------------------------------------
+ OWL COUNT DOWN AT JERPOINT
+
+ Barn owls counted at Jerpoint this
+ year: three. Last year: four.
+
+ One may have moved to Thomastown.
+
+ The count will be done again in
+ March. Farmers are asked to leave
+ the yard light off where they can.
+
+----------------------------------------
+P107  ERRORTEXT 107  Sat 05 Dec 21:09:58
+----------------------------------------
+ TEAPOT RETURNED TO HALL
+
+ The large teapot taken from Callan
+ parish hall after the card drive has
+ been returned.
+
+ It was left on the step on Tuesday,
+ washed. The lid has not been found.
+
+ The committee thanks whoever it was.
+
+----------------------------------------
+P165  ERRORTEXT 165  Sat 05 Dec 22:15:03
+----------------------------------------
+ WEATHER IN THE ROOM
+
+ AREA              TEMP  CONDITIONS
+ Front, speakers    29C  humid
+ Middle             24C  close
+ Bar                21C  wet floor
+ Cloakroom          15C  still
+ Smoking area        6C  drizzle
+ Toilets             --  queue
+
+ OUTLOOK
+ Warmer near the front until about
+ two. Condensation on the windows by
+ midnight. Coats needed outside from
+ the end.
+
+----------------------------------------
+P166  ERRORTEXT 166  Sat 05 Dec 22:15:40
+----------------------------------------
+ MOUNTAIN FORECAST: BROWN MOUNTAIN
+
+ WIND        SW 15-20 mph, gusts 35
+             on the top
+ CLOUD       down on the summit
+ VISIBILITY  poor in the car park
+ GROUND      wet, soft by the stile
+ FREEZING    above the summit
+
+ Kilmogue portal tomb: no change.
+
+ Walkers should tell someone where
+ they are going.
+
+----------------------------------------
+P183  ERRORTEXT 183  Sat 05 Dec 22:31:17
+----------------------------------------
+ TRAVEL: BUSES TONIGHT
+
+ TO THE BROWN MOUNTAIN
+ 21.00  The Parade, Kilkenny
+ 21.15  Thomastown, the square
+ 21.20  Mullinavat, the church
+ 21.40  Ballyhale
+
+ HOME FROM THE GATE
+ 02.30  Kilkenny via Knocktopher
+ 03.15  Last bus. Will not wait.
+
+ TAXIS: ring ahead. The phone box at
+ the gate takes 20p pieces only.
+
+----------------------------------------
+P220  ERRORTEXT 220  Sat 05 Dec 22:40:52
+----------------------------------------
+ MARTS: KILKENNY
+
+ Thursday's sale. 1,240 head.
+
+ Bullocks      £520-£690    firm
+ Heifers       £480-£640    steady
+ Weanlings                  sharp
+ Cull cows                  easier
+ Ewes          £38-£61      steady
+ Light lambs                no change
+
+ One puca                   no bid
+
+ Next sale Thursday at 11.
+
+----------------------------------------
+P250  ERRORTEXT 250  Sat 05 Dec 22:52:09
+----------------------------------------
+ SMALL ADS: FOR SALE
+
+ TEAPOT, brown, eight cup, lid chipped.
+ £2. Ph Callan 41.
+
+ HEELS, red, size 5, worn once (Debs).
+ £8 ono. Ph Thomastown 233.
+
+ HANDBAG, black, good clasp, lining
+ torn. £5. Gowran area.
+
+ HAY, 40 small bales. You collect.
+ Ph Paulstown 19 after 6.
+
+ HURLEYS, two, one cracked. Free.
+
+----------------------------------------
+P251  ERRORTEXT 251  Sat 05 Dec 22:53:30
+----------------------------------------
+ SMALL ADS: WANTED
+
+ LIFT to the Brown Mountain from
+ Urlingford on the night. Will pay
+ diesel. Ph Urlingford 72.
+
+ TEAPOT LID to fit eight cup, brown.
+ Ph Callan 41.
+
+ GOOD HOME for collie, 4. Good with
+ sheep. Not good with cars.
+
+ SPEAKER BOX, any size, any state.
+ Slieverue.
+
+----------------------------------------
+P260  ERRORTEXT 260  Sat 05 Dec 23:02:44
+----------------------------------------
+ LOST AND FOUND
+
+ FOUND AT THE BROWN MOUNTAIN
+ One heel, red, left foot.
+ Handbag, brown, with rosary beads and
+ a bus ticket to Waterford.
+ Car keys on a Cats keyring.
+ A good coat. Not black.
+
+ LOST
+ Glasses, Mooncoin area.
+ Dog, answers to Rex.
+
+ Claim at the gate before 2. After
+ that, Thomastown station.
+
+----------------------------------------
+P300  ERRORTEXT 300  Sat 05 Dec 23:10:05
+----------------------------------------
+ TV TONIGHT: KILKENNY ONE
+
+  9.00  News and Weather (S)
+  9.30  Farm Diary
+ 10.00  Live from the Brown Mountain
+        with [DJ]
+ 11.00  [DJ]
+ 12.00  [DJ]
+  1.00  [DJ] (S)
+  2.00  [DJ]
+  3.00  Weather for the Afters
+  3.05  Closedown
+
+ (S) subtitled on p888
+ More about 11.00 on p301
+
+----------------------------------------
+P301  ERRORTEXT 301  Sat 05 Dec 23:10:38
+----------------------------------------
+ TV TONIGHT: 11.00
+
+ [DJ]
+
+ The second hour from the Brown
+ Mountain. [DJ] plays until midnight.
+
+ Contains flashing images from the
+ start.
+
+ Subtitles p888. Repeated Wednesday
+ at 2.10am.
+
+----------------------------------------
+P330  ERRORTEXT 330  Sat 05 Dec 23:20:12
+----------------------------------------
+ PARISH NOTES
+
+ ST CANICE'S: the bells are being
+ looked at. Ringing as normal from
+ Sunday.
+
+ GOWRAN: the St Patrick statue has
+ been painted. Do not touch until
+ Friday.
+
+ LOTTO: no winner. Jackpot £1,600.
+
+ CARD DRIVE: Callan hall, Friday 8pm.
+ Twenty-five. Tea after.
+
+ The Good Room key is with Mrs Dunne.
+
+----------------------------------------
+P340  ERRORTEXT 340  Sat 05 Dec 23:31:47
+----------------------------------------
+ NATURE NOTES
+
+ OWLS      three at Jerpoint, one at
+           Kells. Quiet otherwise.
+ BADGERS   active. Drive slowly on
+           the Inistioge road.
+ SALMON    Nore running high.
+           Fishing poor.
+ STARLINGS large flock over
+           Castlecomer at dusk.
+ PUCA      no reports this week.
+
+ Sightings to Ph Kilkenny 2140.
+
+----------------------------------------
+P360  ERRORTEXT 360  Sat 05 Dec 23:40:20
+----------------------------------------
+ RIVER LEVELS
+
+ RIVER   AT                LEVEL
+ Nore    Thomastown        1.9m  up
+ Nore    Inistioge         2.2m  up
+ Barrow  Graiguenamanagh   2.1m  same
+ Suir    Carrick           1.7m  down
+ King's  Callan            0.6m  same
+
+ THE CANYON: no reading. Gauge under
+ water.
+
+----------------------------------------
+P370  ERRORTEXT 370  Sat 05 Dec 23:51:02
+----------------------------------------
+ TEA
+
+ Pot on at the back bar since nine.
+
+ STRENGTH ...................... strong
+ MILK ..................... in the jug
+ SUGAR ............................ ask
+ CUPS LEFT .......................... 11
+ BISCUITS ......................... gone
+ NEXT POT ....................... 12.30
+
+ The good teapot is not to be used.
+
+----------------------------------------
+P380  ERRORTEXT 380  Sun 06 Dec 00:05:33
+----------------------------------------
+ CLOAKROOM
+
+ Coats ......................... 212
+ Handbags ....................... 48
+ Pairs of heels ................. 19
+ Single heels ..................... 3
+ Umbrellas ...................... 31
+
+ Tickets are pink. Do not lose yours.
+ Cloakroom closes at 3.
+ Heels not collected go to Callan.
+
+----------------------------------------
+P698  ERRORTEXT 698  Sun 06 Dec 00:20:00
+----------------------------------------
+ ENGINEERING INFORMATION
+
+ Viewers in the Castlecomer area may
+ have a poor picture tonight. The
+ engineers know.
+
+ Kilkenny One will be off the air from
+ 4am to 6am on Tuesday for work at the
+ mast.
+
+ Please do not adjust your set.
+
+----------------------------------------
+P888  ERRORTEXT 888  Sun 06 Dec 00:31:15
+----------------------------------------
+ SUBTITLES
+
+ New lines for the subtitle boxes, in
+ the old style:
+
+ (MUSIC)
+ (MUSIC CONTINUES)
+ (DOOR BANGS)
+ (A PHONE RINGS IN A HANDBAG)
+ (TALKING AT THE BAR)
+ (RAIN ON THE ROOF)
+ (AN OWL)
+ (WHISTLE)
+ (CHEERING)
+
+----------------------------------------
+P199  ERRORTEXT 199  Sun 06 Dec 00:40:00
+----------------------------------------
+ PAGE NOT IN TRANSMISSION
+
+ Try p100.
+
+----------------------------------------
+NOTES FOR BENJI (not on screen)
+----------------------------------------
+- Mammy: none of these use her. The
+  question from 26 Nov is still open.
+- Slogans: none. "Ph Callan 41" turning
+  up twice (P250, P251) is the only
+  callback.
+- Places used: Kilkenny, The Parade,
+  Thomastown, Mullinavat, Ballyhale,
+  Knocktopher, Tullaroan,
+  Bennettsbridge, Freshford, Jerpoint,
+  Callan, Gowran, Paulstown, Urlingford,
+  Slieverue, Mooncoin, Kells, Inistioge,
+  Castlecomer, Graiguenamanagh, St
+  Canice's, Kilmogue, the Brown
+  Mountain. Two are outside the county:
+  Carrick (just in Tipperary, on the
+  Suir) and the Giant's Causeway.
+- The dates in the headers are a
+  guess: give us the gig's date.
