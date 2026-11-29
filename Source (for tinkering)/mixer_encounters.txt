@@ -1,0 +1,80 @@
+# Mixer encounters: who meets where. Somebody from the CAST in front, in one of the PLACES behind (the back layer),
+# put together a certain way. The app's director turns some of its picks into encounters (about one in three:
+# "Encounter Share" in the settings), and brings a cast member back 10-25 minutes later somewhere else (a CALLBACK).
+# The app reads this file again when you save it. Lines starting with # are ignored. Nothing here is ever written
+# on screen except an encounter's name, in the HUD and the toasts, so keep the names plain.
+#
+# ONE ENCOUNTER A LINE:   Name: who=<cast> where=<place> how=<style,...> mood=<moods> weight=<n>
+#   who      the front: sources (python3 mixer.py --list), or a cast tag (@couture). Several: one is picked.
+#   where    the back: any back (sources, or the slogan boards board_ttx board_neon board_knit board_enamel
+#            board_chalk), or a place tag (@ceefax). Several: one is picked.
+#   how      any of the back styles  depth window tv silhouette wallpaper double peek diptych giant
+#            and, if you like, a swap    still drop phrase both        (left out: still)
+#            and a back colour           same dark complement faded    (left out: same)
+#            e.g. how=tv,depth,drop  =  in the telly or behind, trading places on the drop. Left out: any style.
+#   mood     the moods it suits: dark bright sparse chaotic driving (as in mixer_groups.txt). With a set or chapter
+#            on, only encounters that suit its mood come up; an encounter with no mood= suits every mood.
+#   weight   how often it comes up against the others (1 if left out; 2 = twice as often, 0 = never).
+#   Any group slot works here too and wins over the set: motion= look= palette= folds= posts= (e.g. look=causeway).
+#   Wildcards as in the groups: owl* is every source starting owl, !name leaves one out.
+#
+# CAST AND PLACE TAGS: a name for a list, used as @name in who= or where=. Define them at the top, one a line:
+#   cast @couture = heels, bags, lipstick          place @ceefax = ttxweather, ttxnews
+# (the word cast or place in front is only for reading; a tag can hold other tags, and wildcards: clarke*).
+#
+# The rules the app keeps: the front is never behind itself; an encounter rests like a combination (it comes back,
+# spaced out); a cast member rests about 20 minutes ("A Cast Member Rests"), except for its callback; a callback
+# always puts the cast member somewhere it has not been tonight. Picks land on the beat like every other pick.
+# Keys: Shift+R an encounter now, Shift+T a callback now.  Check this file:  python3 mixer.py --encounters
+#
+# ---------------------------------------------------------------------------------------------------------------
+# STARTER LIST (29 Nov), written by Claude for Benji to cut and rewrite. Delete what doesn't make you laugh.
+# ---------------------------------------------------------------------------------------------------------------
+
+# --- the cast
+cast @sacred = saints, tara, celtic, kells, clarke*        # not ogham: its rain fills the screen and buries any place
+cast @couture = heels, bags, lipstick, silage
+cast @creatures = owls, puca, morph          # not owlflight: its owls are small and often off screen (black on the rig)
+cast @machines = gabbacube, gabba, gears, pistons
+cast @maths = globes, slerp, chalk, arrows, tesseract, gimbal
+cast @goodroom = teapots, stamps, dandelion
+
+# --- the places
+place @ceefax = ttxweather, ttxnews, ttxtravel, ttxtv, ttxsport, ttxstars
+place @kilkenny = landmarks, postcard, fields
+place @night = moonlake, fireworks, murmur, salmon
+place @indoors = goodroom, dancefloor, clarkewin*, clarkepan*   # the Harry Clarke windows, once they are in
+place @boards = board_ttx, board_neon, board_knit, board_enamel, board_chalk
+
+# --- one on one
+Saint on the weather: who=saints where=ttxweather how=tv,depth mood=dark,sparse
+Owl reads the news: who=owls where=ttxnews how=tv,diptych mood=dark
+Handbag in the good room: who=bags where=goodroom how=window,depth mood=sparse,driving
+Brooch on the travel news: who=tara where=ttxtravel how=depth,giant,drop mood=driving
+Heels on the Causeway: who=heels where=landmarks how=depth,giant look=causeway mood=driving,bright
+Gabba cube in the good room: who=gabbacube where=goodroom how=tv,window mood=chaotic,driving
+Teapots over the fields: who=teapots where=fields how=depth,double mood=bright,sparse
+Puca on the telly: who=puca,morph where=ttxtv how=tv,window mood=dark
+Lipstick on the moon lake: who=lipstick where=moonlake how=depth,silhouette mood=sparse,dark
+Pistons on the postcard: who=pistons where=postcard how=diptych,depth,drop mood=driving
+Saint reads the horoscopes: who=saints where=ttxstars how=tv,diptych mood=sparse
+Brooch on the dance floor: who=tara where=dancefloor how=depth,giant mood=driving,bright
+Owls over the fireworks: who=owlflight where=fireworks how=depth,silhouette mood=bright
+Gears on the sport results: who=gears where=ttxsport how=diptych,tv,phrase mood=chaotic,driving
+Heels on the enamel sign: who=heels where=board_enamel,board_neon how=depth,tv mood=driving
+Globes in the good room: who=globes where=goodroom how=tv,window mood=sparse
+Hamilton does the weather: who=chalk,arrows where=ttxweather how=diptych,tv mood=sparse,dark
+Saint in the card tunnel: who=saints where=deck how=window,depth mood=dark,driving
+Silage bag on the lake: who=silage where=moonlake how=depth,giant mood=sparse
+Puca in the Book of Kells: who=puca where=kells,interlace how=window,depth mood=dark
+Lipstick on the news: who=lipstick where=ttxnews how=tv,diptych mood=bright,chaotic
+Dandelions in the good room: who=dandelion where=goodroom how=window,double mood=sparse
+Triskele at sunset: who=gabba where=salmon how=silhouette,depth mood=driving,bright
+Tara in the fireworks: who=tara where=fireworks how=silhouette,double mood=bright
+
+# --- by tag (the cast meets the places at random; these come up most)
+Couture on Ceefax: who=@couture where=@ceefax how=tv,depth,diptych weight=2
+Saints at large: who=@sacred where=@kilkenny,@indoors how=depth,window,tv weight=2 mood=dark,sparse,driving
+Creatures on the telly: who=@creatures where=@ceefax,goodroom how=tv,window mood=dark,chaotic
+Machines on holiday: who=@machines where=@kilkenny,@night how=depth,diptych,giant mood=driving,chaotic
+Sums on a sign: who=@maths where=@boards how=tv,diptych mood=sparse,dark

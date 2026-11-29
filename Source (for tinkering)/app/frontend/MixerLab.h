@@ -29,6 +29,7 @@
 
 #include <SDL2/SDL.h>
 
+#include <Poco/JSON/Object.h>
 #include <Poco/Logger.h>
 #include <Poco/Util/AbstractConfiguration.h>
 #include <Poco/Util/Subsystem.h>
@@ -169,6 +170,18 @@ private:
         Spec slots[kSlots];
         std::vector<int> moods; //!< mood=dark,driving (BogCouture::Mood)
     };
+    /// One line of mixer_encounters.txt: who (the source) + where (the back) + how, as a group's slots, with a weight.
+    struct Encounter
+    {
+        Group g;               //!< name, text, line, slots (source, back, back style, swap, colour, and any others), moods
+        double weight{1.0};
+    };
+    /// A cast member somewhere tonight (for callbacks: they come back in a place they have not been).
+    struct Visit
+    {
+        std::string place, encounter;
+        double at{0};
+    };
     struct NamedSet
     {
         std::string name, text;
@@ -261,6 +274,7 @@ private:
 
     // picking
     Combo PickOnce(const std::vector<int>& active, int& from, double intensity = 1.0);
+    void DrawSlot(Combo& c, int s, const std::vector<char>& allowed, const std::vector<char>& always, bool grouped, double intensity);
     void Pick(bool forAuto, bool quiet = false, bool bridge = false);
     void RequiresFix(Combo& c, int slot, int index, bool turnedOn) const;
     std::vector<char> Allowed(int slot) const;
@@ -273,6 +287,15 @@ private:
     std::string AutoText() const;
     void CycleAutoMode();
     int NamedSetNow() const;
+
+    // cast and encounters (mixer_encounters.txt)
+    bool EncountersOn() const;
+    bool PickEncounter(int mode, bool forAuto, bool quiet); //!< mode 0: the director's share, 1: the key, 2: a callback (due, or the key)
+    void EndEncounter(bool restoreBack);
+    std::vector<int> ContextMoods() const;
+    std::string EncounterText() const;
+    void EncounterAction(const std::string& action);
+    void LoadSpecs(Poco::JSON::Object::Ptr slots, Group& g) const;
 
     // the night's memory (no repeats) and the intensity ramp
     std::string ComboKey(const Combo& c) const;
@@ -388,6 +411,19 @@ private:
     std::string _partsDir;
     std::vector<std::string> _partsFiles;
     double _lastFileCheck{0};
+
+    // cast and encounters: the encounter on screen, where each cast member has been, the callbacks waiting
+    std::vector<Encounter> _encounters;
+    std::string _encountersFile;
+    bool _encOn{false};          //!< the combination on screen is an encounter (the HUD names it)
+    bool _encCallback{false};    //!< ... and a callback
+    std::string _encName;
+    int _encSaved[4]{};          //!< the back slots before the encounter (put back by the next pick that is not one)
+    bool _encRestore{false};
+    std::map<std::string, std::vector<Visit>> _castVisits; //!< source name -> where it has been tonight
+    std::vector<std::pair<std::string, double>> _callbacks; //!< cast member (source name), when it is due back
+    long _picksSeen{0}, _encountersSeen{0}, _callbacksSeen{0};
+    int _encCfgSeen{-1};
 
     std::vector<Group> _groups;
     std::vector<char> _groupOn;

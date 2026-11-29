@@ -145,7 +145,9 @@ Run:  python3 mixer.py                 builds every preset in MIXES into the pac
       python3 mixer.py --lab-check     fails if a lab preset would use more texture units than the GPU has, or fails
                                        the lint (render.py's rules, and no statement
                                        running on to the next line)
-      python3 mixer.py --groups-json   mixer_groups.txt and mixer_sets.txt, resolved against the parts
+      python3 mixer.py --groups-json   mixer_groups.txt and mixer_sets.txt, resolved against the parts (and, since
+                                       29 Nov, the encounters of mixer_encounters.txt)
+      python3 mixer.py --encounters    mixer_encounters.txt as the app reads it: who, where, how, and any problems
       python3 mixer.py --playlists-json [--presets DIR]   mixer_playlists.txt, resolved against the sets and presets
       python3 mixer.py --group-presets one preset per group, into "Mixer groups" (or BOG_OUT)
 """
@@ -1537,11 +1539,168 @@ def group_presets(only=None):
     return paths
 
 
+# ---------------------------------------------------------------- encounters (mixer_encounters.txt)
+# An ENCOUNTER is who (a cast member: the front's source) + where (a place: the back) + how (back style, and a swap and
+# a back colour if wanted), with the moods it suits and a weight (Bog Couture.app's director turns some picks into
+# encounters, and calls a cast member back later in another place; its README: CAST AND ENCOUNTERS):
+#     Saint on the weather: who=saints where=ttxweather how=tv,depth mood=dark,sparse
+#     Couture on Ceefax: who=@couture where=@ceefax how=tv,depth,drop weight=2
+# Tags name lists for who= and where=, one a line, anywhere in the file:  cast @couture = heels, bags, lipstick
+# (or place @ceefax = ...; the word in front is only for reading; tags may hold tags and wildcards). Any group slot
+# (motion=, look=, palette=, folds=, posts=, backswap=, backpal=) may follow and is used as a group's would be.
+# Each encounter comes out as a group (its slots, resolved) plus weight, who and where.
+ENCOUNTERS_FILE = os.environ.get("BOG_ENCOUNTERS_FILE") or os.path.join(HERE, "mixer_encounters.txt")
+_TAG_LINE = re.compile(r"^(?:(cast|place|places|tag)\s+)?@([A-Za-z0-9_-]+)\s*=\s*(.*)$", re.I)
+
+
+def parse_encounters(text):
+    """The encounters in a mixer_encounters.txt text, resolved against the parts there are now: (encounters, tags,
+    problems)."""
+    fn = "mixer_encounters.txt"
+    tags, problems, encounters, seen = {}, [], [], set()
+    lines = text.split("\n")
+    for ln, line in enumerate(lines, 1):
+        m = _TAG_LINE.match(line.split("#", 1)[0].strip())
+        if m:
+            name = m.group(2).lower()
+            if name in tags:
+                problems.append("%s line %d: there is already a tag @%s (line %d)" % (fn, ln, name, tags[name]["line"]))
+            tags[name] = dict(name=name, kind=(m.group(1) or "").lower().rstrip("s"), value=m.group(3).strip(), line=ln)
+
+    def expand(value, where, depth=0):
+        out = []
+        for t in (x.strip() for x in value.split(",")):
+            if not t:
+                continue
+            neg = t.startswith("!")
+            core = t.lstrip("!").strip()
+            if not core.startswith("@"):
+                out.append(t)
+                continue
+            tg = tags.get(core[1:].lower())
+            if not tg:
+                problems.append("%s: no tag called %s (define it on a line of its own: cast %s = ...)" % (where, core, core))
+            elif depth > 6:
+                problems.append("%s: the tags go round in a circle at %s" % (where, core))
+            else:
+                out += [("!" + s.lstrip("!") if neg else s) for s in expand(tg["value"], where, depth + 1)]
+        return out
+
+    styles, swaps, pals = (list(dict(SLOTS)[s]) for s in ("backstyles", "backswaps", "backpals"))
+    for ln, line in enumerate(lines, 1):
+        body = line.split("#", 1)[0].strip()
+        if not body or _TAG_LINE.match(body):
+            continue
+        if ":" not in body:
+            problems.append("%s line %d: no ':' after the encounter's name (or a tag line without @)" % (fn, ln))
+            continue
+        name, rest = (x.strip() for x in body.split(":", 1))
+        where = "encounter %r (line %d)" % (name, ln)
+        if name.lower() in seen:
+            problems.append("%s: there is already an encounter of that name" % where)
+        seen.add(name.lower())
+        if "bog" in name.lower():
+            problems.append("%s: the name shows on screen, and \"bog\" never does" % where)
+        slots, moods, weight, how = {}, [], 1.0, None
+        given = set()
+        if not _slot_spans(rest):
+            problems.append("%s: expected who=... where=..." % where)
+        for k, v in _slot_spans(rest):
+            kl = k.lower()
+            if kl in ("mood", "moods"):
+                moods = parse_moods(v, problems, where)
+            elif kl == "weight":
+                try:
+                    weight = max(0.0, float(v))
+                except ValueError:
+                    problems.append("%s: weight= wants a number" % where)
+            elif kl == "how":
+                how = [t.strip().lower() for t in v.split(",") if t.strip()]
+            elif kl in ("who", "cast"):
+                slots["sources"] = _resolve("sources", ",".join(expand(v, where)), problems, where)
+            elif kl in ("where", "place", "places"):
+                slots["backs"] = _resolve("backs", ",".join(expand(v, where)), problems, where)
+            elif GROUP_SLOTS.get(kl):
+                slot = GROUP_SLOTS[kl]
+                if slot in ("sources", "backs"):
+                    problems.append("%s: use who= for the front and where= for the back" % where)
+                    continue
+                slots[slot] = _resolve(slot, ",".join(expand(v, where)), problems, where)
+                given.add(slot)
+            else:
+                problems.append("%s: unknown key %r (who, where, how, mood, weight, or a group slot)" % (where, k))
+        # how: back styles, and a swap and a back colour, in any order (each slot given on its own wins)
+        hs, hw, hp = [], [], []
+        for t in how or []:
+            if t == "*":
+                hs += styles
+            elif t in styles:
+                hs.append(t)
+            elif t in swaps:
+                hw.append(t)
+            elif t in pals:
+                hp.append(t)
+            else:
+                problems.append("%s: how=%s is not a back style (%s), a swap (%s) or a back colour (%s)" %
+                                (where, t, " ".join(styles), " ".join(swaps), " ".join(pals)))
+        for slot, got, default in (("backstyles", hs, styles), ("backswaps", hw, ["still"]), ("backpals", hp, ["same"])):
+            if slot not in given:
+                slots[slot] = dict(raw=",".join(got), any=not got and slot == "backstyles", allowed=[n for n in dict(SLOTS)[slot]
+                                                                                                    if n in (got or default)])
+        who = slots.get("sources", {}).get("allowed", [])
+        at = [b for b in slots.get("backs", {}).get("allowed", []) if b != "none"]
+        if "backs" in slots:
+            slots["backs"]["allowed"] = at                  # an encounter always has a place
+        if "sources" not in slots:
+            problems.append("%s: who= is missing (the cast member in front)" % where)
+        elif not who:
+            problems.append("%s: who= names no source" % where)
+        if "backs" not in slots:
+            problems.append("%s: where= is missing (the place behind)" % where)
+        elif not at:
+            problems.append("%s: where= names no back" % where)
+        same = who and at and not any(w != b for w in who for b in at)
+        if same:
+            problems.append("%s: who and where are the same picture (it never goes behind itself)" % where)
+        if not who or not at or same or "bog" in name.lower():    # left out (the app never shows "bog")
+            continue
+        encounters.append(dict(name=name, line=ln, text=line.rstrip("\r"), slots=slots, moods=moods, weight=weight,
+                               who=who, where=at))
+    return encounters, sorted(tags.values(), key=lambda t: t["line"]), problems
+
+
+def load_encounters():
+    if not os.path.exists(ENCOUNTERS_FILE):
+        return [], [], []
+    return parse_encounters(open(ENCOUNTERS_FILE, encoding="utf-8").read())
+
+
+def encounters_text():
+    """--encounters: the file as the app reads it, a line each, and its problems."""
+    enc, tags, problems = load_encounters()
+    out = ["%s: %d encounters, %d tags" % (ENCOUNTERS_FILE, len(enc), len(tags))]
+    for t in tags:
+        out.append("  @%-12s %s" % (t["name"], t["value"]))
+    for e in enc:
+        s = e["slots"]
+        extra = " ".join("%s=%s" % (k, ",".join(v["allowed"]) or "-") for k, v in s.items()
+                         if k not in ("sources", "backs", "backstyles", "backswaps", "backpals"))
+        out.append("  %-28s %s  IN  %s  (%s; swap %s; colour %s)%s%s%s" % (
+            e["name"], ",".join(e["who"]), ",".join(e["where"]), ",".join(s["backstyles"]["allowed"]),
+            ",".join(s["backswaps"]["allowed"]), ",".join(s["backpals"]["allowed"]), "  " + extra if extra else "",
+            "  mood=" + ",".join(e["moods"]) if e["moods"] else "", "  weight=%g" % e["weight"] if e["weight"] != 1 else ""))
+    for p in problems:
+        out.append("PROBLEM " + p)
+    return "\n".join(out) + "\n"
+
+
 def groups_json():
     import json
     groups, sets, problems = load_groups()
+    encounters, tags, p3 = load_encounters()
     return json.dumps(dict(format=1, groups_file=GROUPS_FILE, sets_file=SETS_FILE, groups=groups, sets=sets,
-                           problems=problems), indent=1) + "\n"
+                           problems=problems + p3, encounters_file=ENCOUNTERS_FILE, encounters=encounters, tags=tags),
+                      indent=1) + "\n"
 
 
 # ---------------------------------------------------------------- playlists (mixer_playlists.txt)
@@ -1878,6 +2037,8 @@ if __name__ == "__main__":
         print("OK: %d lab presets, at most %d (warp) and %d (comp) of %d texture units, lint clean" % (len(labs), w, c, SAMPLER_BUDGET))
     elif a[:1] == ["--groups-json"]:   # mixer_groups.txt and mixer_sets.txt, resolved against the parts, as JSON
         sys.stdout.write(groups_json())
+    elif a[:1] == ["--encounters"]:    # mixer_encounters.txt as the app reads it (who, where, how), and its problems
+        sys.stdout.write(encounters_text())
     elif a[:1] == ["--playlists-json"]:  # mixer_playlists.txt, resolved against the sets, groups and presets, as JSON
         d = a[a.index("--presets") + 1] if "--presets" in a[:-1] else None
         sys.stdout.write(playlists_json(d))

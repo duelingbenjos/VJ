@@ -197,6 +197,19 @@ bogCouture.rampMinutes = 4
 # ... and, with a back layer on, brings the back in with it (faint at a chapter's start). false: the back at full strength
 bogCouture.backRamp = true
 
+# Cast and encounters (mixer_encounters.txt, next to mixer.py): in the lab, about encounterShare of the picks (R,
+# auto-cycle, playlists, chapters after their first pick) put somebody from the cast in front of one of the places
+# (the back layer), to suit the set's or the chapter's mood. A cast member rests castRestMinutes, then comes back
+# (a callback) callbackMinMinutes to callbackMaxMinutes after its encounter, in a place it has not been tonight. Now and
+# then (handoverShare) the picture going out stays on behind the encounter (a hand-over). Shift+R an encounter now,
+# Shift+T a callback now. false: every pick as before.
+bogCouture.encounters = true
+bogCouture.encounterShare = 0.33
+bogCouture.handoverShare = 0.2
+bogCouture.castRestMinutes = 20
+bogCouture.callbackMinMinutes = 10
+bogCouture.callbackMaxMinutes = 25
+
 # Auto-cycle picks only from the groups that are on (the set), when any are (R always does)
 bogCouture.autoUsesSet = true
 

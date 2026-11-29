@@ -170,7 +170,20 @@ backstyle_next = L        # how the layers go together: depth, window, tv, silho
 backstyle_prev = Shift+L
 back_swap = Shift+Up      # when front and back trade places: still, on the drop, on bar 1, both
 back_colour = Shift+Down  # the back's colour: the same, darker, complementary, faded
+
+# ---- cast and encounters (in the lab; mixer_encounters.txt): who meets where
+encounter_now = Shift+R   # an encounter now: somebody from the cast in one of the places, to suit the mood
+callback_now = Shift+T    # a callback now: a cast member from earlier tonight comes back, somewhere new
 )";
+
+// The encounter keys (keys version 7). A keys.txt without any of them gets this block added at its end.
+const char* ENCOUNTER_KEYS_BLOCK = R"(
+# ---- added by the app, keys version 7
+# ---- cast and encounters (in the lab; mixer_encounters.txt): who meets where
+encounter_now = Shift+R   # an encounter now: somebody from the cast in one of the places, to suit the mood
+callback_now = Shift+T    # a callback now: a cast member from earlier tonight comes back, somewhere new
+)";
+const char* ENCOUNTER_ACTIONS[] = {"encounter_now", "callback_now"};
 
 // The BACK layer's keys (keys version 6). A keys.txt without any of them gets this block added at its end.
 const char* BACK_KEYS_BLOCK = R"(
@@ -248,6 +261,7 @@ std::vector<std::string> LabActions()
                                   "random", "auto", "auto_mode", "drop", "save", "set_clear", "group_solo_prev", "group_solo_next",
                                   "group_save", "group_add", "set_prev", "set_next", "set_save"};
     for (auto* b : BACK_ACTIONS) a.push_back(b);
+    for (auto* b : ENCOUNTER_ACTIONS) a.push_back(b);
     for (int i = 1; i <= 6; i++) a.push_back("geom_" + std::to_string(i));
     for (int i = 1; i <= 3; i++) a.push_back("post_" + std::to_string(i));
     for (int i = 1; i <= 9; i++) a.push_back("group_" + std::to_string(i));
@@ -674,10 +688,12 @@ void MixerLab::initialize(Poco::Util::Application& app)
     _groupsFile = here + "/mixer_groups.txt";
     _setsFile = here + "/mixer_sets.txt";
     _playlistsFile = here + "/mixer_playlists.txt";
+    _encountersFile = here + "/mixer_encounters.txt";
     // other files (for tests; mixer.py reads the same variables, and inherits them)
     if (const char* f = getenv("BOG_GROUPS_FILE")) _groupsFile = f;
     if (const char* f = getenv("BOG_SETS_FILE")) _setsFile = f;
     if (const char* f = getenv("BOG_PLAYLISTS_FILE")) _playlistsFile = f;
+    if (const char* f = getenv("BOG_ENCOUNTERS_FILE")) _encountersFile = f;
     _hudOn = _config->getBool("hudOnStart", false);
     if (const char* control = getenv("BOG_CONTROL")) _controlFile = control;
 
@@ -802,6 +818,15 @@ void MixerLab::LoadKeys()
             std::ofstream f(keysPath, std::ios::app);
             f << BACK_KEYS_BLOCK;
             poco_information(_logger, "keys.txt: added the back layer's keys (Left, Right, Shift+Left, Shift+Right, L, Shift+L, Shift+Up, Shift+Down) at its end");
+        }
+        // keys version 7: the encounter keys, the same way
+        any = false;
+        for (auto* a : ENCOUNTER_ACTIONS) any = any || have.count(a);
+        if (!any)
+        {
+            std::ofstream f(keysPath, std::ios::app);
+            f << ENCOUNTER_KEYS_BLOCK;
+            poco_information(_logger, "keys.txt: added the encounter keys (Shift+R, Shift+T) at its end");
         }
     }
     std::map<std::string, std::string> kv;
@@ -1091,6 +1116,7 @@ void MixerLab::DoAction(const std::string& action, bool shift)
         return;
     }
     if (action == "random") { Pick(false); return; }
+    if (action == "encounter_now" || action == "callback_now") { EncounterAction(action); return; }
     if (action == "auto")
     {
         _autoCycle = !_autoCycle;
@@ -1365,7 +1391,7 @@ void MixerLab::StartGroupsReload()
         _groupsReloadAgain = true;
         return;
     }
-    _groupsStamp = MTime(_groupsFile) + "/" + MTime(_setsFile) + "/" + MTime(_labDir + "/lab.json");
+    _groupsStamp = MTime(_groupsFile) + "/" + MTime(_setsFile) + "/" + MTime(_encountersFile) + "/" + MTime(_labDir + "/lab.json");
     std::string cmd = Shell(_python) + " " + Shell(_mixer) + " --groups-json";
     _groupsJob = std::async(std::launch::async, [cmd]() { return Run(cmd); });
 }
@@ -1391,31 +1417,30 @@ void MixerLab::ApplyGroupsJson(const std::string& json)
             g.name = o->getValue<std::string>("name");
             g.text = o->getValue<std::string>("text");
             g.line = o->getValue<int>("line");
-            auto slots = o->getObject("slots");
-            for (int s = 0; s < kSlots; s++)
-            {
-                Spec& sp = g.slots[s];
-                sp.allowed.assign(_parts[s].size(), 0);
-                sp.always.assign(_parts[s].size(), 0);
-                if (!slots->has(SLOT_JSON[s])) continue;
-                auto so = slots->getObject(SLOT_JSON[s]);
-                sp.given = true;
-                sp.any = so->optValue<bool>("any", false);
-                sp.raw = so->optValue<std::string>("raw", "");
-                for (const char* list : {"allowed", "always"})
-                {
-                    auto names = so->getArray(list);
-                    for (size_t j = 0; names && j < names->size(); j++)
-                    {
-                        std::string n = names->getElement<std::string>(static_cast<unsigned>(j));
-                        for (size_t k = 0; k < _parts[s].size(); k++)
-                            if (_parts[s][k].name == n) (std::string(list) == "allowed" ? sp.allowed : sp.always)[k] = 1;
-                    }
-                }
-            }
+            LoadSpecs(o->getObject("slots"), g);
             g.moods = MoodsOf(o);
             groups.push_back(g);
         }
+        // the encounters (mixer_encounters.txt): each is a group's slots (who = the source, where = the back, how = the
+        // back's style, swap and colour, and any others it names), its moods and its weight
+        std::vector<Encounter> encounters;
+        auto ea = root->has("encounters") ? root->getArray("encounters") : nullptr;
+        for (size_t i = 0; ea && i < ea->size(); i++)
+        {
+            auto o = ea->getObject(static_cast<unsigned>(i));
+            Encounter e;
+            e.g.name = o->getValue<std::string>("name");
+            e.g.text = o->getValue<std::string>("text");
+            e.g.line = o->getValue<int>("line");
+            e.weight = o->optValue<double>("weight", 1.0);
+            LoadSpecs(o->getObject("slots"), e.g);
+            e.g.moods = MoodsOf(o);
+            bool who = false, where = false;
+            for (char a : e.g.slots[kSource].allowed) who = who || a;
+            for (char a : e.g.slots[kBack].allowed) where = where || a;
+            if (who && where) encounters.push_back(e);
+        }
+        if (root->has("encounters_file")) _encountersFile = root->getValue<std::string>("encounters_file");
         std::vector<NamedSet> sets;
         auto sa = root->getArray("sets");
         for (size_t i = 0; i < sa->size(); i++)
@@ -1450,6 +1475,9 @@ void MixerLab::ApplyGroupsJson(const std::string& json)
         for (size_t i = 0; i < pa->size(); i++) problems.push_back(pa->getElement<std::string>(static_cast<unsigned>(i)));
         _groups = groups;
         _sets = sets;
+        if (encounters.size() != _encounters.size())
+            poco_information(_logger, Poco::format("encounters: %z in %s", encounters.size(), _encountersFile));
+        _encounters = encounters;
         _groupOn.assign(_groups.size(), 0);
         _shownGroup = _targetGroup = _recalledSet = -1;
         for (size_t g = 0; g < _groups.size(); g++)
@@ -1474,6 +1502,32 @@ void MixerLab::ApplyGroupsJson(const std::string& json)
     }
 }
 
+void MixerLab::LoadSpecs(Poco::JSON::Object::Ptr slots, Group& g) const
+{
+    // a group's slots as mixer.py --groups-json gives them: per slot, the parts allowed (and, folds and posts, always on)
+    for (int s = 0; s < kSlots; s++)
+    {
+        Spec& sp = g.slots[s];
+        sp.allowed.assign(_parts[s].size(), 0);
+        sp.always.assign(_parts[s].size(), 0);
+        if (!slots || !slots->has(SLOT_JSON[s])) continue;
+        auto so = slots->getObject(SLOT_JSON[s]);
+        sp.given = true;
+        sp.any = so->optValue<bool>("any", false);
+        sp.raw = so->optValue<std::string>("raw", "");
+        for (const char* list : {"allowed", "always"})
+        {
+            auto names = so->getArray(list);
+            for (size_t j = 0; names && j < names->size(); j++)
+            {
+                std::string n = names->getElement<std::string>(static_cast<unsigned>(j));
+                for (size_t k = 0; k < _parts[s].size(); k++)
+                    if (_parts[s][k].name == n) (std::string(list) == "allowed" ? sp.allowed : sp.always)[k] = 1;
+            }
+        }
+    }
+}
+
 void MixerLab::CheckFiles()
 {
     double now = Now();
@@ -1482,7 +1536,7 @@ void MixerLab::CheckFiles()
         return;
     }
     _lastFileCheck = now;
-    std::string stamp = MTime(_groupsFile) + "/" + MTime(_setsFile) + "/" + MTime(_labDir + "/lab.json");
+    std::string stamp = MTime(_groupsFile) + "/" + MTime(_setsFile) + "/" + MTime(_encountersFile) + "/" + MTime(_labDir + "/lab.json");
     if ((_on || !_groupsStamp.empty()) && stamp != _groupsStamp)
     {
         StartGroupsReload();
@@ -1762,7 +1816,6 @@ MixerLab::Combo MixerLab::PickOnce(const std::vector<int>& active, int& from, do
     // With no group active, everything is drawn from all the parts.
     Combo c = _c;
     from = active.empty() ? -1 : active[_rng() % active.size()];
-    std::uniform_real_distribution<double> u01(0.0, 1.0);
     for (int s = 0; s < kSlots; s++)
     {
         size_t n = _parts[s].size();
@@ -1795,43 +1848,66 @@ MixerLab::Combo MixerLab::PickOnce(const std::vector<int>& active, int& from, do
             }
             if (!any) continue;
         }
-        if (IsPick(s))
-        {
-            std::vector<int> pool;
-            for (size_t i = 0; i < n; i++) if (allowed[i]) pool.push_back(static_cast<int>(i));
-            if (!pool.empty()) c.sel[s] = pool[_rng() % pool.size()];
-        }
-        else
-        {
-            int maybe = 0;
-            for (size_t i = 0; i < n; i++) if (allowed[i] && !always[i]) maybe++;
-            double p = maybe == 0 ? 0.0 : std::min(grouped ? 0.5 : 0.25, 1.0 / maybe);
-            // the intensity (1 = as before): the chance of each optional one scaled by it, and at most so many of them
-            // (0.35, the start of a chapter: at most one; 1: two; 1.5: four). Those the group always wants (+) stay on.
-            p = std::min(0.9, p * std::max(0.0, intensity));
-            int cap = intensity < 0.2 ? 0 : intensity < 0.6 ? 1 : intensity < 1.05 ? 2 : intensity < 1.3 ? 3 : 4;
-            std::vector<int> order;
-            for (size_t i = 0; i < n && i < 48; i++) order.push_back(static_cast<int>(i));
-            std::shuffle(order.begin(), order.end(), _rng);
-            c.on[s] = 0;
-            int optional = 0;
-            for (int i : order)
-            {
-                if (always[i]) c.on[s] |= 1ull << i;
-                else if (allowed[i] && optional < cap && u01(_rng) < p)
-                {
-                    c.on[s] |= 1ull << i;
-                    optional++;
-                }
-            }
-        }
+        DrawSlot(c, s, allowed, always, grouped, intensity);
     }
     RequiresFix(c, -1, -1, true);
     return c;
 }
 
+void MixerLab::DrawSlot(Combo& c, int s, const std::vector<char>& allowed, const std::vector<char>& always, bool grouped, double intensity)
+{
+    // one slot of a pick: one of the allowed (source, motion, look, palette, the back's four), or folds / posts: the
+    // always-on ones, and each optional one by chance (PickOnce; the encounters use it for the slots they give)
+    std::uniform_real_distribution<double> u01(0.0, 1.0);
+    size_t n = std::min(_parts[s].size(), std::min(allowed.size(), always.size()));
+    if (IsPick(s))
+    {
+        std::vector<int> pool;
+        for (size_t i = 0; i < n; i++) if (allowed[i]) pool.push_back(static_cast<int>(i));
+        if (!pool.empty()) c.sel[s] = pool[_rng() % pool.size()];
+    }
+    else
+    {
+        int maybe = 0;
+        for (size_t i = 0; i < n; i++) if (allowed[i] && !always[i]) maybe++;
+        double p = maybe == 0 ? 0.0 : std::min(grouped ? 0.5 : 0.25, 1.0 / maybe);
+        // the intensity (1 = as before): the chance of each optional one scaled by it, and at most so many of them
+        // (0.35, the start of a chapter: at most one; 1: two; 1.5: four). Those the group always wants (+) stay on.
+        p = std::min(0.9, p * std::max(0.0, intensity));
+        int cap = intensity < 0.2 ? 0 : intensity < 0.6 ? 1 : intensity < 1.05 ? 2 : intensity < 1.3 ? 3 : 4;
+        std::vector<int> order;
+        for (size_t i = 0; i < n && i < 48; i++) order.push_back(static_cast<int>(i));
+        std::shuffle(order.begin(), order.end(), _rng);
+        c.on[s] = 0;
+        int optional = 0;
+        for (int i : order)
+        {
+            if (always[i]) c.on[s] |= 1ull << i;
+            else if (allowed[i] && optional < cap && u01(_rng) < p)
+            {
+                c.on[s] |= 1ull << i;
+                optional++;
+            }
+        }
+    }
+}
+
 void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
 {
+    // cast and encounters: a callback that is due comes first; else about one pick in three (encounterShare) is an
+    // encounter. Not the first pick of a chapter (the bridge). Otherwise the pick as always, with the back as it was
+    // before any encounter.
+    if (!bridge && EncountersOn() && _ready)
+    {
+        _picksSeen++;
+        bool due = false;
+        std::string outgoing = _c.sel[kSource] < static_cast<int>(_parts[kSource].size()) ? _parts[kSource][_c.sel[kSource]].name : "";
+        for (auto& cb : _callbacks) due = due || (cb.second <= Now() && cb.first != outgoing);
+        if (due && PickEncounter(2, forAuto, quiet)) return;
+        double share = std::max(0.0, std::min(1.0, _config->getDouble("encounterShare", 0.33)));
+        if (std::uniform_real_distribution<double>(0.0, 1.0)(_rng) < share && PickEncounter(0, forAuto, quiet)) return;
+    }
+    EndEncounter(true);
     std::vector<int> active = ActiveGroups();
     if (forAuto && !quiet && !_config->getBool("autoUsesSet", true)) active.clear();
     // Candidates by the set rule, then one of them by freshness (the night's memory): a source shown in the last
@@ -1922,6 +1998,284 @@ void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
     else Toast("PICK", what);
 }
 
+// ------------------------------------------------------------------------------------------ cast and encounters
+
+bool MixerLab::EncountersOn() const
+{
+    return _config->getBool("encounters", true) && !_encounters.empty();
+}
+
+std::vector<int> MixerLab::ContextMoods() const
+{
+    // the moods an encounter must suit now: the chapter's (when chapters drive the look), else the named set's (its own
+    // mood= or its groups'), else those of the groups that are on. None: any encounter.
+    if (_chapterApplied && _chapterMood >= 0 && _config->getBool("moodDrives", false)) return {_chapterMood};
+    int ns = NamedSetNow();
+    if (ns >= 0) return _sets[ns].moods;
+    std::vector<int> m;
+    for (int g : ActiveGroups())
+        for (int x : _groups[g].moods)
+            if (std::find(m.begin(), m.end(), x) == m.end()) m.push_back(x);
+    return m;
+}
+
+std::string MixerLab::EncounterText() const
+{
+    return _encOn ? (_encCallback ? "callback: " : "") + _encName : "";
+}
+
+void MixerLab::EndEncounter(bool restoreBack)
+{
+    // the next pick that is not an encounter: the back goes back to what it was before the encounter(s), so a set that
+    // names no back slots plays exactly as it did
+    if (restoreBack && _encRestore)
+        for (int k = 0; k < 4; k++) _c.sel[kBack + k] = _encSaved[k];
+    if (restoreBack) _encRestore = false;
+    _encOn = false;
+    _encCallback = false;
+}
+
+bool MixerLab::PickEncounter(int mode, bool forAuto, bool quiet)
+{
+    // mode 0: one of the director's share of picks; 1: the encounter key; 2: a callback that is due; 3: the callback key.
+    // Candidates: each encounter that suits the mood (ContextMoods), drawn a few times (the set fills the slots the
+    // encounter leaves out, as for a group), then one by weight and freshness, as Pick does: an encounter rests like a
+    // combination, a cast member (the source) rests castRestMinutes except for its callback, the back a little.
+    if (!_ready || _encounters.empty() || _parts[kSource].empty() || _parts[kBack].size() < 2) return false;
+    const bool memory = _config->getBool("noRepeat", true);
+    const double cool = std::max(1.0, _config->getDouble("noRepeatMinutes", 20.0)) * 60.0;
+    const double castRest = std::max(0.0, _config->getDouble("castRestMinutes", 20.0)) * 60.0;
+    const double intensity = Intensity();
+    const double now = Now();
+    const bool callback = mode >= 2;
+    std::uniform_real_distribution<double> u01(0.0, 1.0);
+    std::vector<int> active = ActiveGroups();
+    if (forAuto && !quiet && !_config->getBool("autoUsesSet", true)) active.clear();
+    const std::vector<int> moods = ContextMoods();
+    auto fits = [&](const Encounter& e) {
+        if (moods.empty() || e.g.moods.empty()) return true;
+        for (int m : e.g.moods)
+            if (std::find(moods.begin(), moods.end(), m) != moods.end()) return true;
+        return false;
+    };
+    auto indexOf = [&](int slot, const std::string& n) {
+        for (size_t i = 0; i < _parts[slot].size(); i++)
+            if (_parts[slot][i].name == n) return static_cast<int>(i);
+        return -1;
+    };
+    auto nameOf = [&](int slot, int i) { return i >= 0 && i < static_cast<int>(_parts[slot].size()) ? _parts[slot][i].name : std::string(); };
+    const std::string outgoing = nameOf(kSource, _c.sel[kSource]);
+
+    // a callback: the cast member waiting longest (the key: the next one waiting, else the last one seen in an encounter),
+    // and the places it has been tonight
+    std::string cast;
+    std::set<std::string> beenTo;
+    if (callback)
+    {
+        int best = -1;
+        for (size_t i = 0; i < _callbacks.size(); i++)
+            if (_callbacks[i].first != outgoing && (best < 0 || _callbacks[i].second < _callbacks[best].second)) best = static_cast<int>(i);
+        if (best >= 0 && (mode == 3 || _callbacks[best].second <= now)) cast = _callbacks[best].first;
+        if (cast.empty() && mode == 3)
+        {
+            double last = -1;
+            for (auto& v : _castVisits)
+                if (v.first != outgoing && !v.second.empty() && v.second.back().at > last)
+                {
+                    last = v.second.back().at;
+                    cast = v.first;
+                }
+        }
+        if (cast.empty()) return false;
+        for (auto& v : _castVisits[cast]) beenTo.insert(v.place);
+    }
+    const int castIdx = callback ? indexOf(kSource, cast) : -1;
+    if (callback && castIdx < 0)
+    {
+        _callbacks.erase(std::remove_if(_callbacks.begin(), _callbacks.end(), [&](auto& c) { return c.first == cast; }), _callbacks.end());
+        return false;
+    }
+    // a hand-over now and then: the front going out stays on, behind, as this encounter's place
+    int hand = -1;
+    if (!callback && u01(_rng) < std::max(0.0, std::min(1.0, _config->getDouble("handoverShare", 0.2))))
+        hand = indexOf(kBack, outgoing);
+
+    struct Cand
+    {
+        Combo c;
+        int e;
+        double w, fresh;
+    };
+    std::vector<Cand> cands;
+    std::set<std::string> keys;
+    std::vector<char> readable(_parts[kLook].size(), 0), setLooks = Allowed(kLook);
+    for (const char* n : {"clean", "crt", "nightvis", "hologram", "teletext"})
+        if (indexOf(kLook, n) >= 0) readable[indexOf(kLook, n)] = 1;
+    std::vector<int> places; // a callback's last resort: every place in the file it has not been
+    for (auto& e : _encounters)
+        for (size_t i = 0; i < e.g.slots[kBack].allowed.size(); i++)
+            if (e.g.slots[kBack].allowed[i] && !beenTo.count(_parts[kBack][i].name) &&
+                std::find(places.begin(), places.end(), static_cast<int>(i)) == places.end())
+                places.push_back(static_cast<int>(i));
+    // pass 0: the encounters that suit the mood (with the cast member, for a callback); for a callback only, 1: any
+    // encounter with the cast member; 2: the cast member put into a mood-suiting encounter, in a place new to it
+    for (int pass = 0; pass < 3 && cands.empty(); pass++)
+    {
+        if (pass > 0 && !callback) break;
+        for (size_t ei = 0; ei < _encounters.size(); ei++)
+        {
+            const Encounter& e = _encounters[ei];
+            if (e.weight <= 0) continue;
+            bool fit = fits(e);
+            if (pass != 1 && !fit) continue;
+            if (pass == 1 && fit) continue;
+            if (callback && pass < 2 && !(castIdx < static_cast<int>(e.g.slots[kSource].allowed.size()) && e.g.slots[kSource].allowed[castIdx])) continue;
+            for (int t = 0; t < 4; t++)
+            {
+                int from = -1;
+                Combo c = PickOnce(active, from, intensity * 0.6); // fewer folds and posts than a plain pick: the two must read
+                for (int s = 0; s < kSlots; s++)
+                    if (e.g.slots[s].given) DrawSlot(c, s, e.g.slots[s].allowed, e.g.slots[s].always, true, intensity * 0.6);
+                // a look that keeps who and where legible, unless the encounter names its own (the LED and knit looks
+                // turned most pairings to mush on the rig, 29 Nov): one of the set's readable looks, else clean
+                if (!e.g.slots[kLook].given && !readable[c.sel[kLook]])
+                {
+                    std::vector<int> ok;
+                    for (size_t i = 0; i < readable.size(); i++)
+                        if (readable[i] && setLooks[i]) ok.push_back(static_cast<int>(i));
+                    c.sel[kLook] = ok.empty() ? std::max(0, indexOf(kLook, "clean")) : ok[_rng() % ok.size()];
+                }
+                if (callback) c.sel[kSource] = castIdx;
+                if (pass == 2)
+                {
+                    if (places.empty()) break;
+                    c.sel[kBack] = places[_rng() % places.size()];
+                }
+                if (hand > 0) c.sel[kBack] = hand;
+                RequiresFix(c, -1, -1, true);
+                std::string src = nameOf(kSource, c.sel[kSource]), back = nameOf(kBack, c.sel[kBack]);
+                if (c.sel[kBack] <= 0 || back == src) continue;          // a place behind, and never the front behind itself
+                if (callback && beenTo.count(back)) continue;             // a callback: somewhere new
+                if (LabFor(c) < 0 || c == _c) continue;
+                std::string key = ComboKey(c);
+                if (!keys.insert(key).second) continue;
+                double f = 1.0;
+                if (memory)
+                {
+                    f *= Freshness("e:" + e.g.name, cool * 1.5);
+                    if (!callback && castRest > 0) f *= Freshness("s:" + src, castRest);
+                    f *= std::sqrt(Freshness("b:" + back, cool));
+                    if (_combosSeen.count(key)) f *= 0.002;
+                }
+                cands.push_back({c, static_cast<int>(ei), e.weight * f, f});
+            }
+        }
+    }
+    std::string moodWords;
+    for (int m : moods) moodWords += std::string(moodWords.empty() ? "" : ",") + BogCouture::MoodName(m);
+    if (cands.empty())
+    {
+        poco_information(_logger, std::string(callback ? "callback: " : "encounter: ") + "none fits" +
+                                      (callback ? " for " + cast + " (it has been everywhere it can go, or the lab cannot hold it)" : "") +
+                                      (moodWords.empty() ? "" : " (mood " + moodWords + ")"));
+        if (mode == 2) // a callback that cannot happen is dropped, so it never blocks the picks
+            _callbacks.erase(std::remove_if(_callbacks.begin(), _callbacks.end(), [&](auto& c) { return c.first == cast; }), _callbacks.end());
+        return false;
+    }
+    double fresh = 0, sum = 0;
+    for (auto& k : cands)
+    {
+        fresh = std::max(fresh, k.fresh);
+        sum += k.w;
+    }
+    if (mode == 0 && fresh < 0.02)
+    {
+        poco_information(_logger, "encounter: every one that fits is resting (a plain pick instead)");
+        return false;
+    }
+    double r = std::uniform_real_distribution<double>(0.0, sum)(_rng);
+    size_t i = 0;
+    for (; i + 1 < cands.size() && r > cands[i].w; i++) r -= cands[i].w;
+    const Cand& pk = cands[i];
+    const Encounter& e = _encounters[pk.e];
+
+    if (!_encRestore)
+    {
+        for (int k = 0; k < 4; k++) _encSaved[k] = _c.sel[kBack + k];
+        _encRestore = true;
+    }
+    _c = pk.c;
+    _fromGroup.clear();
+    _encOn = true;
+    _encCallback = callback;
+    _encName = e.g.name;
+    // what the HUD calls it: the encounter's name; a callback dropped into another encounter's place (the last resort)
+    // is named after who and where, and a hand-over says so
+    const bool borrowed = callback && !(castIdx < static_cast<int>(e.g.slots[kSource].allowed.size()) && e.g.slots[kSource].allowed[castIdx] &&
+                                        e.g.slots[kBack].allowed[_c.sel[kBack]]);
+    if (borrowed) _encName = Label(kSource, _c.sel[kSource]) + " in " + Label(kBack, _c.sel[kBack]);
+    if (hand > 0) _encName += " (hand-over)";
+    for (int s = 0; s < kSlots; s++) _scrollTo[s] = true;
+    Push();
+    Remember();
+    _seenAt["e:" + e.g.name] = now;
+    const std::string src = nameOf(kSource, _c.sel[kSource]), place = nameOf(kBack, _c.sel[kBack]);
+    std::string was;
+    if (callback && !_castVisits[src].empty())
+    {
+        const Visit& v = _castVisits[src].back();
+        was = Poco::format("; last seen in %s, %s, %s ago", Label(kBack, indexOf(kBack, v.place)), v.encounter, Clock(now - v.at));
+    }
+    _castVisits[src].push_back({place, _encName, now});
+    _encountersSeen++;
+    if (callback)
+    {
+        _callbacksSeen++;
+        _callbacks.erase(std::remove_if(_callbacks.begin(), _callbacks.end(), [&](auto& c) { return c.first == src; }), _callbacks.end());
+    }
+    else if (std::none_of(_callbacks.begin(), _callbacks.end(), [&](auto& c) { return c.first == src; }))
+    {
+        double lo = std::max(0.5, _config->getDouble("callbackMinMinutes", 10.0)), hi = std::max(lo, _config->getDouble("callbackMaxMinutes", 25.0));
+        _callbacks.push_back({src, now + std::uniform_real_distribution<double>(lo, hi)(_rng) * 60.0});
+    }
+    std::string what = Label(kSource, _c.sel[kSource]) + " / " + Label(kMotion, _c.sel[kMotion]) + " / " + Label(kLook, _c.sel[kLook]) +
+                       (_c.sel[kPalette] > 0 ? " / " + Label(kPalette, _c.sel[kPalette]) : "") + "  over " + Label(kBack, _c.sel[kBack]) + " (" +
+                       Label(kBackStyle, _c.sel[kBackStyle]) + (_c.sel[kBackSwap] > 0 ? ", swap " + Label(kBackSwap, _c.sel[kBackSwap]) : "") +
+                       (_c.sel[kBackPal] > 0 ? ", " + Label(kBackPal, _c.sel[kBackPal]) : "") + ")";
+    char ib[160];
+    snprintf(ib, sizeof(ib), " [cast %s, place %s, intensity %.2f, %zu fresh choices, mood %s%s]", src.c_str(), place.c_str(), intensity, cands.size(),
+             moodWords.empty() ? "any" : moodWords.c_str(), hand > 0 ? ", hand-over" : "");
+    std::string how = mode == 0 ? (forAuto ? (quiet ? "playlist" : "auto") : "pick") : mode == 1 ? "key" : mode == 2 ? "due" : "key";
+    poco_information(_logger, std::string(callback ? "callback (" : "encounter (") + how + "): " + _encName + ": " + what + was + ib +
+                                  (forAuto && !quiet ? Poco::format(" (bar %d/16, beat %d)", _tempo.barInPhrase + 1, _tempo.beatInBar + 1) : std::string()));
+    if (!forAuto && !quiet)
+    {
+        if (callback) Toast("CALLBACK", _encName + (borrowed ? "" : "   (" + Label(kSource, _c.sel[kSource]) + " again, now " + Label(kBack, _c.sel[kBack]) + ")"));
+        else Toast("ENCOUNTER", _encName);
+    }
+    return true;
+}
+
+void MixerLab::EncounterAction(const std::string& action)
+{
+    if (_encounters.empty())
+    {
+        Toast("ENCOUNTER", _groupsLoaded ? "none in mixer_encounters.txt" : "reading mixer_encounters.txt ...");
+        if (!_groupsLoaded) StartGroupsReload();
+        return;
+    }
+    if (action == "encounter_now")
+    {
+        if (!PickEncounter(1, false, false)) Toast("ENCOUNTER", "none suits the mood now (mixer_encounters.txt)");
+    }
+    else if (action == "callback_now")
+    {
+        if (!PickEncounter(3, false, false))
+            Toast("CALLBACK", _castVisits.empty() ? "nobody to call back yet (an encounter first: " + KeyName("encounter_now") + ")"
+                                                   : "nowhere new for them to go");
+    }
+}
+
 // ------------------------------------------------------------------------------------------ the night's memory, intensity
 
 std::string MixerLab::ComboKey(const Combo& c) const
@@ -1965,6 +2319,8 @@ void MixerLab::ClearMemory()
 {
     _seenAt.clear();
     _combosSeen.clear();
+    _castVisits.clear();
+    _callbacks.clear();
     _memorySince = Now();
     if (_on) Remember();
     poco_information(_logger, "memory: cleared (every source, group, set, preset and combination is fresh again)");
@@ -2037,6 +2393,8 @@ void MixerLab::SetPart(int slot, int index)
     _lastIndex = index;
     _fromGroup.clear();
     _scrollTo[slot] = true;
+    if (slot == kSource) _encOn = false;              // by hand: no longer the encounter (its place stays until the next pick)
+    if (IsBackSlot(slot)) EndEncounter(false), _encRestore = false; // the back by hand: it is yours, and stays
     FitToLab(slot, index);
     Push();
     Toast(SLOT_TOAST[slot], Label(slot, index) + "   " + std::to_string(index + 1) + "/" + std::to_string(_parts[slot].size()));
@@ -4140,7 +4498,11 @@ void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
     }
     while (items >> item)
     {
-        if (item == "preset") lines.push_back(_on ? ">MIXER LAB   " + SetText() : "PRESET  " + _currentPreset);
+        if (item == "preset")
+        {
+            lines.push_back(_on ? ">MIXER LAB   " + SetText() : "PRESET  " + _currentPreset);
+            if (_on && _encOn) lines.push_back(std::string(_encCallback ? ">CALLBACK " : ">ENCOUNTER ") + _encName); // cast and encounters
+        }
         else if (item == "tempo")
         {
             lines.push_back("\x01TEMPO   " + TempoText() + "   "); // the beat dots follow it
@@ -4830,7 +5192,14 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
         ImGui::SameLine();
         int nsNow = NamedSetNow();
         ImGui::TextUnformatted((SetText() + (nsNow >= 0 ? "  (" + _sets[nsNow].name + ")" : "")).c_str());
-        if (!_fromGroup.empty())
+        if (_encOn)
+        {
+            ImGui::SameLine(0, size * 1.2f);
+            ImGui::TextColored(DIM, "%s", _encCallback ? "CALLBACK" : "ENCOUNTER");
+            ImGui::SameLine();
+            ImGui::TextColored(ACCENT, "%s", _encName.c_str());
+        }
+        else if (!_fromGroup.empty())
         {
             ImGui::SameLine(0, size * 1.2f);
             ImGui::TextColored(DIM, "from");
@@ -5104,6 +5473,38 @@ void MixerLab::DrawMenu()
         }
         ImGui::EndMenu();
     }
+    if (ImGui::BeginMenu("Cast and Encounters"))
+    {
+        // the toggle and the share are for this run (the settings window's Save Settings keeps them)
+        bool on = _config->getBool("encounters", true);
+        auto& user = *ProjectMSDLApplication::instance().UserConfiguration();
+        if (ImGui::MenuItem("Encounters", _encounters.empty() ? "(none in the file)" : "", on))
+        {
+            _config->setBool("encounters", !on);
+            user.setBool("bogCouture.encounters", !on); // the settings window agrees
+            Toast("ENCOUNTERS", !on ? "on" : "off");
+        }
+        float share = static_cast<float>(_config->getDouble("encounterShare", 0.33));
+        ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9);
+        if (ImGui::SliderFloat("Share of Picks", &share, 0.0f, 1.0f, "%.2f"))
+        {
+            _config->setDouble("encounterShare", share);
+            user.setDouble("bogCouture.encounterShare", share);
+        }
+        if (ImGui::MenuItem("Encounter Now", KeyName("encounter_now").c_str(), false, !_encounters.empty())) DoAction("encounter_now", false);
+        if (ImGui::MenuItem("Callback Now", KeyName("callback_now").c_str(), false, !_castVisits.empty())) DoAction("callback_now", false);
+        ImGui::Separator();
+        std::string tally = std::to_string(_encounters.size()) + " encounters in the file; tonight " + std::to_string(_encountersSeen) +
+                            " shown, " + std::to_string(_callbacksSeen) + " callbacks, " + std::to_string(_callbacks.size()) + " waiting";
+        ImGui::MenuItem(tally.c_str(), "", false, false);
+        if (_encOn) ImGui::MenuItem((std::string("On screen: ") + EncounterText()).c_str(), "", false, false);
+        if (ImGui::MenuItem("Open mixer_encounters.txt"))
+        {
+            std::string cmd = "/usr/bin/open -t " + Shell(_encountersFile) + " &";
+            if (system(cmd.c_str()) != 0) Note("Could not open " + _encountersFile);
+        }
+        ImGui::EndMenu();
+    }
     if (ImGui::MenuItem("Random Combination", KeyName("random").c_str())) DoAction("random", false);
     if (ImGui::MenuItem("Auto-Cycle", KeyName("auto").c_str(), _autoCycle)) DoAction("auto", false);
     if (ImGui::MenuItem("Auto-Cycle: Seconds / 1 2 4 Drops / 8 Bars / Phrase", KeyName("auto_mode").c_str())) DoAction("auto_mode", false);
@@ -5195,6 +5596,8 @@ void MixerLab::DrawKeyCard()
     };
     std::vector<std::pair<std::string, std::vector<Row>>> right = {
         {"PLAYING", {{k("random"), "random pick (from the set)"},
+                     {k("encounter_now"), "an encounter now (mixer_encounters.txt)"},
+                     {k("callback_now"), "a callback: someone from earlier, somewhere new"},
                      {k("auto"), "auto-cycle on / off"},
                      {k("auto_mode"), "auto-cycle: seconds / 1 2 4 drops / 8 bars / phrase"},
                      {k("drop"), "fire the drop"},
@@ -5269,6 +5672,7 @@ std::vector<std::pair<std::string, std::string>> MixerLab::ShortcutHelp() const
         {"Mixer Lab: Back Style On / Back", k("backstyle_next") + " / " + k("backstyle_prev")},
         {"Mixer Lab: Back Swap / Back Colour (round)", k("back_swap") + " / " + k("back_colour")},
         {"Mixer Lab: Random / Auto-Cycle / Drop / Save", k("random") + " / " + k("auto") + " / " + k("drop") + " / " + k("save")},
+        {"Mixer Lab: Encounter Now / Callback Now", k("encounter_now") + " / " + k("callback_now")},
         {"Mixer Lab: Auto-Cycle Every Few Seconds / Every Drop / 2 / 4 Drops / 8 Bars / Phrase", k("auto_mode")},
         {"Tempo: Tap (4 taps) / Back to the Audio", k("tempo_tap") + " / " + k("tempo_auto")},
         {"Tempo: Bar 1 of the Phrase Now / Beat 1 of the Bar Now", k("bar_one") + " / " + k("beat_one")},

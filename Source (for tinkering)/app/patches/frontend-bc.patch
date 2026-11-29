@@ -628,7 +628,7 @@ index fa3844d..32cb677 100644
  
              ImGui::TableNextRow();
              LabelWithTooltip("  Exclusive Mode Resolution",
-@@ -320,6 +321,188 @@ void SettingsWindow::DrawHelpTab() const
+@@ -320,6 +321,212 @@ void SettingsWindow::DrawHelpTab() const
      }
  }
  
@@ -804,12 +804,36 @@ index fa3844d..32cb677 100644
 +            BooleanSetting("bogCouture.backRamp", true);
 +
 +            ImGui::TableNextRow();
++            LabelWithTooltip("Encounters", "Cast and encounters (mixer_encounters.txt, next to mixer.py): some of the Mixer Lab's picks put somebody\nfrom the cast in front of one of the places (the back layer), to suit the set's or the chapter's mood,\nand bring a cast member back 10-25 min later somewhere new (a callback). Shift+R an encounter now,\nShift+T a callback now. The HUD names the encounter on screen. Off: every pick as before.");
++            BooleanSetting("bogCouture.encounters", true);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Encounter Share", "How many of the picks (R, auto-cycle, playlists, chapters after their first pick) are encounters:\n0.33 = about one in three. A callback that is due comes on top.");
++            DoubleSetting("bogCouture.encounterShare", 0.33, 0.0, 1.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Hand-Over Share", "How often an encounter keeps the picture going out, behind, as its place (a hand-over),\nso one image flows into the next. 0: never.");
++            DoubleSetting("bogCouture.handoverShare", 0.2, 0.0, 1.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  A Cast Member Rests (min)", "How long a cast member stays away after it was on screen (its callback excepted).");
++            DoubleSetting("bogCouture.castRestMinutes", 20.0, 0.0, 120.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Callback After (min)", "A cast member comes back this many minutes after its encounter, somewhere it has not been:\nsomewhere between this and the next setting.");
++            DoubleSetting("bogCouture.callbackMinMinutes", 10.0, 0.5, 120.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Callback At Most (min)", "The latest a callback comes (it waits for the next pick).");
++            DoubleSetting("bogCouture.callbackMaxMinutes", 25.0, 0.5, 180.0);
++
++            ImGui::TableNextRow();
 +            LabelWithTooltip("Preload All Textures", "Loads every texture at start (about 2 s of black, about 580 MB of graphics memory),\nso changing preset never stops to read a picture file. Takes effect on the next start.");
 +            BooleanSetting("bogCouture.preloadTextures", true);
 +
 +            ImGui::EndTable();
 +        }
-+        ImGui::TextWrapped("The Mixer Lab's keys are in keys.txt, next to the settings file (Help > Quick Help has the key card). mixer.py's path is the setting bogCouture.mixer; the lab presets are made into bogCouture.labDir (~/Library/Caches/Bog Couture/Mixer Lab). Groups: mixer_groups.txt, named sets: mixer_sets.txt, playlists: mixer_playlists.txt, all next to mixer.py. Moods: mood=dark,driving on a group or a named set.");
++        ImGui::TextWrapped("The Mixer Lab's keys are in keys.txt, next to the settings file (Help > Quick Help has the key card). mixer.py's path is the setting bogCouture.mixer; the lab presets are made into bogCouture.labDir (~/Library/Caches/Bog Couture/Mixer Lab). Groups: mixer_groups.txt, named sets: mixer_sets.txt, playlists: mixer_playlists.txt, all next to mixer.py. Moods: mood=dark,driving on a group or a named set. Encounters: mixer_encounters.txt.");
 +        ImGui::EndTabItem();
 +    }
 +}

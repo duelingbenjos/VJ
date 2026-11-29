@@ -110,6 +110,10 @@ crowd sees whatever is on it). The mouse is an extra. Help > Quick Help > "Bog C
     Shift+Up         SWAP, round: still / on the drop / on bar 1 / both
     Shift+Down       BACK COLOUR, round: same / darker / complementary / faded
 
+  CAST AND ENCOUNTERS (in the lab; 29 Nov): mixer_encounters.txt
+    Shift+R    an encounter now: somebody from the cast in one of the places, to suit the mood
+    Shift+T    a callback now: a cast member from earlier tonight comes back, somewhere it has not been
+
 Outside the lab: L locks the preset, Left / Right go to the previous / next preset, F is fullscreen (in the lab they
 are the back layer's and the palette's). Up and Down stay projectM's everywhere; Shift+Up and Shift+Down are ours in the lab.
 projectM's own keys are unchanged: N, P, Backspace, R, Y, Space, A, Up, Down, Cmd+F, Cmd+I, Cmd+M, Cmd+C, Cmd+Q, the
@@ -207,6 +211,8 @@ under it; the compact HUD gets a BACK line whenever a back is on):
       Brooch and a slogan: source=tara motion=none back=board_* backstyle=depth,giant,tv
       Slogan peeks: source=* back=board_* backstyle=peek,diptych backswap=both mood=chaotic
       Ceefax wallpaper: back=ttx*,errortext backstyle=wallpaper backpal=faded,complement
+      Harry Clarke's glass: source=clarkewin,clarkepan motion=none look=clean back=clarkefig,saints backstyle=depth,window backswap=drop
+      Clarke figures before his windows: source=clarkefig motion=none look=clean,crt back=clarkewin,clarkepan backstyle=depth,giant backpal=same,dark
   A group with only back slots (the last one) puts a back under whatever the other groups in the set pick.
   G (save as group) writes the back slots only when a back is on; Return writes back=... into saved_mixes.txt, and
   python3 mixer.py --emit / --saved / --group-presets understand them.
@@ -262,6 +268,76 @@ the named sets; Shift+B saves the groups that are on as a new one ("Set 2"; doub
 One preset per group (up to 8 scenes drawn from it, changing like the Mix presets; seeded, so the same every time):
     python3 mixer.py --group-presets [names]        (into "Mixer groups" at the pack root, or BOG_OUT=<folder>)
 Both files are read by mixer.py (python3 mixer.py --groups-json shows what it makes of them), and the app uses that.
+
+CAST AND ENCOUNTERS (29 Nov; "Source (for tinkering)/mixer_encounters.txt")
+Benji: things feel flat, with little cross-referencing between the pictures; he wants "world and humour building",
+automatic as far as possible. So the pictures become a CAST (the saints, the heels, the handbags, the lipstick, the
+owls, the puca, the teapots, the Tara Brooch, the ogham, the gabba cube...) and the backs become PLACES (the Ceefax
+pages, the good room, the landmarks and the postcard, the fields, the moon lake, the fireworks, the slogan boards...),
+and an ENCOUNTER is somebody from the cast in front, in one of the places behind, put together a certain way. The
+cast keeps turning up: a cast member seen in one place comes back 10-25 minutes later in another (a CALLBACK).
+- The file, one encounter a line (the file's own header has all of this):
+      Saint on the weather: who=saints where=ttxweather how=tv,depth mood=dark,sparse
+      Heels on the Causeway: who=heels where=landmarks how=depth,giant look=causeway mood=driving,bright
+      Couture on Ceefax: who=@couture where=@ceefax how=tv,depth,diptych weight=2
+  who    the front: sources (python3 mixer.py --list), wildcards (owl*), or a cast tag (@couture). One is picked.
+  where  the back: any back (sources, the slogan boards board_ttx ... board_chalk), or a place tag (@ceefax).
+  how    back styles (depth window tv silhouette wallpaper double peek diptych giant), and if wanted a swap (still
+         drop phrase both; left out: still) and a back colour (same dark complement faded; left out: same), in any
+         order: how=tv,depth,drop. Left out: any style.
+  mood   the moods it suits (as in the groups). weight  how often it comes up against the others (1; 0 = never).
+  Any group slot may follow and wins over the set for that encounter: motion= look= palette= folds= posts=.
+  TAGS, a name for a list, on lines of their own:   cast @couture = heels, bags, lipstick, silage
+                                                     place @ceefax = ttxweather, ttxnews, ttxtravel
+  (cast / place in front is only for reading; a tag may hold tags and wildcards: @sacred has clarke*, so the Harry
+  Clarke sources join it by themselves once they are in mixer_parts, if they are named clarke-something.)
+  The starter list (29 Nov, about 30 lines) is marked as such in the file: for Benji to cut and rewrite. The names are
+  the only words of an encounter that can reach the screen (the HUD and the toasts), so keep them plain; a name with
+  "bog" in it is refused. python3 mixer.py --encounters shows how the file reads (who, where, how) and its problems;
+  they also go into --groups-json (the app's log shows them).
+- The app reads the file again whenever it is saved, like the groups and sets.
+- THE DIRECTOR. With "Encounters" on (the default), about one pick in three ("Encounter Share", encounterShare 0.33) of
+  R, auto-cycle, a playlist's set entry and a chapter (after its first pick, which keeps its bridge) is an encounter:
+    - only encounters that suit the mood: the chapter's when Mood Drives Chapters is on, else the named set's (its own
+      mood= or its groups'), else the moods of the groups that are on. No moods there, or none on the encounter: any.
+    - the set fills what the encounter leaves out (motion, folds, posts...), the same way a group's pick does, with
+      the intensity ramp but fewer folds and posts (0.6 of it), and the encounter's own slots win. The look is one of
+      the set's readable ones (clean, CRT, night vision, hologram, teletext), else clean, unless the encounter names
+      its own (look=causeway): on the rig the LED and knit looks turned most pairings to mush.
+    - the night's memory: an encounter rests like a combination does (it comes back, spaced out; the exact
+      combination never twice while there is anything else), a cast member rests 20 minutes after it was on screen
+      ("A Cast Member Rests (min)", castRestMinutes; its callback excepted), the place rests a little. When everything
+      that fits is resting, it is a plain pick instead. The front never goes behind itself.
+    - it lands on the beat clock like any other pick (auto-cycle's bars, drops or seconds; a chapter's line).
+  The next pick that is not an encounter puts the back back as it was before (none, for sets that never name one), so
+  the sets play exactly as they did between encounters. Changing the back by hand keeps your back.
+- CALLBACKS. A cast member's encounter books its callback 10-25 minutes on ("Callback After (min)" 10, "Callback At
+  Most (min)" 25): at the first pick after that, it comes back in a place it has not been tonight (an encounter of
+  its that suits the mood; else any of its encounters; else its own self dropped into a mood-suiting encounter, in a
+  place new to it). A callback that finds nowhere new is dropped. The log says where it was:
+      callback (due): Owl reads the news: Owl eyes / none / CRT  over Errortext news (tv)  ; last seen in The good
+      room, Creatures on the telly, 14:02 ago [cast owls, place ttxnews, ...]
+- HAND-OVERS. Now and then ("Hand-Over Share", handoverShare 0.2 of the encounters) the picture going out stays on,
+  behind, as the encounter's place: one image flows into the next.
+- Keys (in the lab): Shift+R an encounter now, Shift+T a callback now (the one waiting longest, else the last cast
+  member seen in an encounter). Their toasts name the encounter ("ENCOUNTER  Saint on the weather", "CALLBACK  Owl
+  reads the news   (Owl eyes again, now Errortext news)"); auto-cycle's encounters are only logged, like its picks.
+  The HUD names the encounter on screen: the panel's top line ("ENCOUNTER Saint on the weather" where "from <group>"
+  goes) and the compact HUD's second line. Shift+` (forget tonight's memory) forgets where the cast has been too.
+- Esc menu: Mixer > Cast and Encounters: Encounters on/off and the share (this run; Save Settings in the settings
+  window keeps them), Encounter Now, Callback Now, tonight's tally, and "Open mixer_encounters.txt". Settings ("Mixer
+  Lab & HUD" tab): Encounters (encounters, on), Encounter Share (0.33), Hand-Over Share (0.2), A Cast Member Rests
+  (min) (20), Callback After (min) (10), Callback At Most (min) (25). Encounters off: every pick exactly as before.
+- In the log: "encounter (auto): <name>: <what> [cast ..., place ..., intensity, N fresh choices, mood ...]", and the
+  same for callbacks, with where the cast member was last seen.
+- BOG_ENCOUNTERS_FILE=<file> points the app and mixer.py at another file (the tests).
+- Tested on the rig (29 Nov, three runs of about 3.5 min, picks driven through the control file, callbacks set to
+  0.4-0.9 min so they happen in the run): 48 R presses each gave 12-15 encounters out of the 38-40 picks that were
+  not callbacks (32-39%, share 0.33) plus 8-10 callbacks; every callback put its cast member in a place it had not
+  been; no combination repeated; with the dark named set on (Behind glass) all 14 Shift+R encounters were dark or
+  untagged ones; with Encounters off, 10 of 10 picks were plain. Flashes worst 2 a second in each run (the cap).
+  Contact sheets of the encounters led to three fixes: ogham out of the cast (its rain buries every place), the
+  herd and owlflight left out (muddy or black), and readable looks for encounters (above).
 
 
 PLAYLISTS
