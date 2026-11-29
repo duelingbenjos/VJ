@@ -270,17 +270,18 @@ LOOKS = {
     # 17 Giants Causeway Soundsystem and its crosses (11, 15, 109): big basalt columns, each a panel of small LED
     # hexagons showing the picture at their centres. Where the picture is dark the column tops are black basalt
     # with rings of neon running out, and a third of them are speakers whose cones pump on the kick; a white ring
-    # runs out on every kick; the two inks swap on the capped flash.
+    # runs out on every kick; the two inks swap on the capped flash. 29 Nov: cells and columns 30% smaller (LEDs at
+    # 120 to the screen height, was 84; columns at 11.4, was 8), so more of the picture shows through.
     "causeway": dict(label="Causeway", about="the Giant's Causeway wall: basalt columns of small LED hexes, neon rings and pumping speaker cones where it's dark",
                      origin="17 Giants Causeway Soundsystem, 11/15/109 Causeway", needs=["scr_hex", "hash"], code="""    float2 xcw_c = (u - float2(0.5, 0.5)) * aspect.xy;
-    float4 xcw_f = scr_hexc(xcw_c * 84.0);
-    float3 xcw_led = tex2D(sampler_main, xcw_f.zw / 84.0 / aspect.xy + float2(0.5, 0.5)).xyz;
-    float4 xcw_b = scr_hexc(xcw_c * 8.0);
+    float4 xcw_f = scr_hexc(xcw_c * 120.0);
+    float3 xcw_led = tex2D(sampler_main, xcw_f.zw / 120.0 / aspect.xy + float2(0.5, 0.5)).xyz;
+    float4 xcw_b = scr_hexc(xcw_c * 11.4);
     float xcw_db = scr_hexd(xcw_b.xy);
     float xcw_face = smoothstep(0.485, 0.455, xcw_db);
     float xcw_rim = smoothstep(0.36, 0.45, xcw_db) * xcw_face;
     float xcw_hg = bc_hash(xcw_b.zw);
-    float xcw_rid = length(xcw_b.zw / 8.0);
+    float xcw_rid = length(xcw_b.zw / 11.4);
     float xcw_sw = step(0.5, frac(q10 * 0.5));
     float3 xcw_na = lerp(float3(0.05, 0.90, 1.0), float3(1.0, 0.12, 0.62), xcw_sw);
     float3 xcw_nb = lerp(float3(1.0, 0.12, 0.62), float3(1.0, 0.85, 0.10), xcw_sw);
@@ -371,36 +372,8 @@ LOOKS = {
     col *= 0.94 + 0.06 * bc_hash(float2(floor(q11 * 20.0), 3.0));
     col += float3(0.05, 0.18, 0.25) * GetBlur2(xho_u) * 0.6;
 """),
-    # 50 Stained Glass Ceili, made dark: the picture as leaded glass. Irregular panes in black leading, each pane the
-    # colour of the picture at its middle made jewel-bright, deep ruby, sapphire, emerald or amber where it's dark,
-    # mottled like old glass. A new window on each drop.
-    "leaded": dict(label="leaded glass", about="the picture as dark stained glass: irregular jewel panes in black leading, mottled, a new window each drop",
-                   origin="50 Stained Glass Ceili, 28 Saint of the Bog", needs=["hash"], code="""    float2 xlg_c = (u - float2(0.5, 0.5)) * aspect.xy * 18.0;
-    float2 xlg_g = floor(xlg_c);
-    float xlg_d1 = 9.0;
-    float xlg_d2 = 9.0;
-    float2 xlg_pt = float2(0.0, 0.0);
-    float xlg_fi = 0.0;
-    for (int xlg_i = 0; xlg_i < 9; xlg_i++)
-    {
-        float2 xlg_o = xlg_g + float2(xlg_fi - 3.0 * floor(xlg_fi / 3.0) - 1.0, floor(xlg_fi / 3.0) - 1.0);
-        float2 xlg_p = xlg_o + float2(0.15, 0.15) + float2(bc_hash(xlg_o + float2(q24 * 3.1, 0.0)), bc_hash(xlg_o + float2(5.0, q24 * 1.7))) * 0.7;
-        float xlg_d = length(xlg_c - xlg_p);
-        float xlg_n = step(xlg_d, xlg_d1);
-        xlg_d2 = lerp(min(xlg_d2, xlg_d), xlg_d1, xlg_n);
-        xlg_pt = lerp(xlg_pt, xlg_p, xlg_n);
-        xlg_d1 = min(xlg_d1, xlg_d);
-        xlg_fi += 1.0;
-    }
-    float3 xlg_s = tex2D(sampler_main, xlg_pt / 18.0 / aspect.xy + float2(0.5, 0.5)).xyz;
-    float xlg_l = dot(xlg_s, float3(0.30, 0.55, 0.15));
-    float3 xlg_j = saturate(float3(xlg_l, xlg_l, xlg_l) + (xlg_s - float3(xlg_l, xlg_l, xlg_l)) * 1.7);
-    float xlg_h = floor(bc_hash(xlg_pt * 1.3) * 3.99);
-    float3 xlg_t = lerp(lerp(float3(0.55, 0.03, 0.08), float3(0.05, 0.12, 0.55), step(0.5, xlg_h)), lerp(float3(0.03, 0.40, 0.15), float3(0.65, 0.35, 0.03), step(2.5, xlg_h)), step(1.5, xlg_h));
-    float xlg_e = xlg_d2 - xlg_d1;
-    col = (xlg_t * 0.14 + xlg_j * xlg_j * 1.25) * (0.80 + 0.35 * tex2D(sampler_noise_lq, xlg_c * 0.37).x) * (1.0 - 0.22 * xlg_d1) * smoothstep(0.05, 0.11, xlg_e);
-    col += float3(0.05, 0.05, 0.055) * smoothstep(0.025, 0.0, abs(xlg_e - 0.03));
-"""),
+    # (29 Nov: "leaded", 50 Stained Glass Ceili's irregular panes in black leading over the picture, is cut: Benji
+    # didn't want the mosaic over the image. The saints source keeps its own stained glass.)
     # 115 Hypercolour Sleeve / 102 Aran Hypercolour: the knitting machine's Fair Isle panel. The picture knitted:
     # rows of V stitches, each stitch one colour of yarn (the picture at its middle, flattened a little), the two
     # legs of every V shaded round like yarn with a fibre texture, dark between them. A few lurex stitches glint on

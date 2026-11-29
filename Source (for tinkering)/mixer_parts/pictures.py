@@ -658,40 +658,10 @@ os = lerp(os, float3(0.9, 0.9, 0.9) * ogl, step(abs(oid.y - floor(q27 * 14.0)), 
 s = os;
 """)
 
-# ================================================================= 12 Causeway Stampede / 14 Causeway Chase
-# The herd galloping in three lanes, far ones small and dim, two animals to a lane, bounding, each new animal a new
-# photograph, under a band of chevrons racing the way they run. Printed in the Causeway inks (cyan, pink, yellow,
-# swapping on every other flash); the "hexled" look puts them back on the LED wall.
-src("herd", "Herd gallop", "the photographed animals galloping in three lanes under racing chevrons, in the Causeway inks",
-    "12 Causeway Stampede", ["pic_beast", "hash", "mx_kicks"], INKS + """float hcw = q11 * 0.55 + q4 * 0.6 + 0.4 * mx_kicks();
-float3 hs = float3(0.0, 0.0, 0.0);
-float hu = (c.x - hcw * 0.11) / 0.76;
-float hsl = step(0.5, frac((c.x + abs(c.y + 0.21) * 0.8) * 9.0 - hcw * 0.9)) * step(abs(c.y + 0.21), 0.035);
-hs = lerp(hs, lerp(nC, float3(1.0, 1.0, 1.0), 0.3) * (0.16 + 0.10 * step(0.5, frac(hu * 2.0 - q11 * 0.5))), hsl);
-float hln = 2.0;
-for (int j = 0; j < 3; j++)
-{
-    float hsz = 0.36 - 0.08 * hln;
-    float hgy = 0.215 - 0.055 * hln;
-    hs = lerp(hs, nB * 0.22, smoothstep(0.003, 0.0, abs(c.y - hgy)) * (1.0 - 0.3 * hln));
-    float htt = 0.0;
-    for (int k = 0; k < 3; k++)
-    {
-        float hrun = hcw * (0.075 - 0.012 * hln) + hln * 0.29 + htt * 0.3333;
-        float hx = -0.80 + frac(hrun) * 1.60;
-        float hak = floor(bc_hash(float2(floor(hrun), hln * 3.0 + htt + floor(q12 * 7.0))) * 15.99);
-        float hbd = abs(sin(hcw * (2.4 + hln) + htt * 1.7)) * 0.02 + q1 * 0.012;
-        float2 hbp = (c - float2(hx, hgy - hsz * 0.46 - hbd)) / hsz;
-        float3 hb = pic_beast(hbp, hak, lerp(nA, nC, step(0.5, hln) * step(hln, 1.5)), nC, nB) * (1.0 - 0.25 * hln);
-        float hbl = step(0.02, max(hb.x, max(hb.y, hb.z)));
-        hs = lerp(hs * (1.0 - 0.9 * smoothstep(0.24, 0.40, bc_bsdf(hbp, hak))), hb, hbl);
-        htt += 1.0;
-    }
-    hln -= 1.0;
-}
-s = hs * 0.85;
-""")
-
+# ================================================================= 12 Causeway Stampede
+# (29 Nov: "herd", the herd galloping across in three lanes, and "chase", 14 Causeway Chase's hunters after the hunted
+# across the screen, are cut: Benji: "the animals are cool, but the moving sideways across the screen feels kind of
+# lame... they need to go". The animals stay, coming at you here and in puca and morph.)
 # The herd pouring out of the dark at you: rings of five animals, each ring growing as it comes, fading in from the
 # middle; dim rings rush outward behind them.
 src("herdtunnel", "Herd at you", "rings of five photographed animals pouring out of the middle at you",
@@ -715,40 +685,6 @@ for (int i = 0; i < 3; i++)
     tfi += 1.0;
 }
 s = ts * 0.68;
-""")
-
-# 14 Causeway Chase: the hunter after the hunted across the screen (the wolfhound after the hare, the fox after the
-# cockerel, the eagle after the salmon, the cat after the raven; a new pair every fourth snare), the hunted one
-# jinking up on each snare.
-src("chase", "The chase", "hunters after the hunted across the screen, two pairs near and far, new pairs every fourth snare, the hunted jinking on the snare",
-    "14 Causeway Chase", ["pic_beast", "mx_since", "mx_kicks"], INKS + """float cpr = floor(q20 / 4.0) + floor(q12 * 4.0);
-cpr = cpr - 4.0 * floor(cpr / 4.0);
-float cjk = saturate(1.0 - 2.2 * mx_since_snare());
-float cjump = sin(3.14159 * cjk) * 0.07;
-float ccw = q11 * 0.55 + q4 * 0.6 + 0.4 * mx_kicks();
-float3 cs = float3(0.0, 0.0, 0.0);
-float cfi = 1.0;
-for (int i = 0; i < 2; i++)
-{
-    float csc = 1.0 - 0.38 * cfi;
-    float cgy = 0.17 - 0.07 * cfi;
-    float chx = (-0.95 + frac(ccw * 0.085 * csc + cfi * 0.5) * 2.10) * lerp(1.0, 0.8, cfi);
-    float cp = cpr + cfi * 2.0;
-    cp = cp - 4.0 * floor(cp / 4.0);
-    float chr = lerp(lerp(12.0, 8.0, step(0.5, cp)), lerp(9.0, 10.0, step(2.5, cp)), step(1.5, cp));
-    float chd = lerp(lerp(0.0, 15.0, step(0.5, cp)), lerp(11.0, 2.0, step(2.5, cp)), step(1.5, cp));
-    float2 cpa = (c - float2(chx, cgy - 0.40 * csc * 0.46 - abs(sin(ccw * 2.3)) * 0.02 * csc)) / (0.40 * csc);
-    float2 cpb = (c - float2(chx + 0.50 * csc, cgy - 0.30 * csc * 0.46 - (abs(sin(ccw * 3.1)) * 0.03 + cjump) * csc)) / (0.30 * csc);
-    float3 cla = pic_beast(cpa, chr, nA, nC, nB) * (1.0 - 0.35 * cfi);
-    float3 clb = pic_beast(cpb, chd, nC, nA, nB) * (1.0 - 0.35 * cfi);
-    float clal = step(0.02, max(cla.x, max(cla.y, cla.z)));
-    float clbl = step(0.02, max(clb.x, max(clb.y, clb.z)));
-    cs = lerp(cs * (1.0 - 0.9 * smoothstep(0.24, 0.40, bc_bsdf(cpa, chr))), cla, clal);
-    cs = lerp(cs * (1.0 - 0.9 * smoothstep(0.24, 0.40, bc_bsdf(cpb, chd))), clb, clbl);
-    cs = lerp(cs, nB * 0.20 * (1.0 - 0.4 * cfi), smoothstep(0.003, 0.0, abs(c.y - cgy + 0.004)) * step(max(cs.x, max(cs.y, cs.z)), 0.01));
-    cfi -= 1.0;
-}
-s = cs * 0.85;
 """)
 
 
