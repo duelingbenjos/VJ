@@ -5,9 +5,9 @@
 // applies patches/frontend-bc.patch.
 //
 // The Mixer Lab is a few presets made ahead of time by mixer.py --lab-all (into ~/Library/Caches/Bog Couture/Mixer Lab,
-// with lab.json saying which parts each holds). Each holds a run of sources and every treatment; the keys pick parts
-// through bcx1..bcx8 (projectm_bc_set_external, our libprojectM patch), so a treatment changes instantly and a source in
-// another lab preset costs one preset load.
+// with lab.json saying which parts each holds). Each holds a run of sources, a bank of backs and every treatment; the
+// keys pick parts through bcx1..bcx16 (projectm_bc_set_external, our libprojectM patch), so a treatment changes
+// instantly and a source or back in another lab preset costs one preset load.
 //
 // Playlists (mixer_playlists.txt, read through mixer.py --playlists-json): named sets, groups and pack presets played
 // one after another, each moving on after a time, after a number of drops, or only by the keys. Drops are counted
@@ -45,7 +45,7 @@
 #include <utility>
 #include <vector>
 
-extern "C" void projectm_bc_set_external(int index, double value);    // our libprojectM patch (bcx1..bcx8)
+extern "C" void projectm_bc_set_external(int index, double value);    // our libprojectM patch (bcx1..bcx16)
 extern "C" void projectm_bc_preload_textures(projectm_handle instance); // our libprojectM patch: load every texture now
 extern "C" double projectm_bc_get_q(projectm_handle instance, int n);   // our libprojectM patch: q1..q32 after the last frame
 extern "C" void projectm_bc_set_output_fbo(projectm_handle instance, unsigned int framebuffer); // our libprojectM patch: where the finished frame goes (0 = the window)
@@ -125,6 +125,8 @@ public:
     bool LabOn() const { return _on; }
 
     /// The slots, in the panel's order (and the order the comp shader applies them: folds, look, palette, posts).
+    /// Then the BACK layer (mixer_parts/backdrop.py): what is behind (0 = none), how the two layers are put together,
+    /// when they trade places, and how the palette colours the back. All four pick one.
     enum Slot
     {
         kSource = 0,
@@ -133,6 +135,10 @@ public:
         kLook,
         kPalette,
         kPost,
+        kBack,
+        kBackStyle,
+        kBackSwap,
+        kBackPal,
         kSlots
     };
 
@@ -244,6 +250,7 @@ private:
 
     // the lab
     void Push() const;
+    int BackAmount() const; //!< bcx16: how much of the back (0-7), the intensity ramp's level when backRamp is on
     void EnterLab();
     void LeaveLab(bool backToPreset);
     void ToggleLab();

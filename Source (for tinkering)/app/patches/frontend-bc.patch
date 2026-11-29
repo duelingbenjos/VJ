@@ -628,7 +628,7 @@ index fa3844d..32cb677 100644
  
              ImGui::TableNextRow();
              LabelWithTooltip("  Exclusive Mode Resolution",
-@@ -320,6 +321,184 @@ void SettingsWindow::DrawHelpTab() const
+@@ -320,6 +321,188 @@ void SettingsWindow::DrawHelpTab() const
      }
  }
  
@@ -677,7 +677,7 @@ index fa3844d..32cb677 100644
 +            LabelWithTooltip("  Compact HUD Lines", "Which lines the compact HUD shows. Source, motion, folds, look, posts and auto only show in the Mixer Lab;\nlock only outside it.");
 +            ImGui::TableSetColumnIndex(1);
 +            {
-+                static const char* items[] = {"preset", "tempo", "mood", "source", "motion", "geoms", "look", "palette", "posts", "auto", "lock", "audio", "fps", "keys"};
++                static const char* items[] = {"preset", "tempo", "mood", "source", "motion", "geoms", "look", "palette", "posts", "back", "auto", "lock", "audio", "fps", "keys"};
 +                std::string current = " " + _userConfiguration->getString("bogCouture.hudLines", "preset tempo source motion geoms look posts auto lock audio") + " ";
 +                std::string updated;
 +                bool changed = false;
@@ -798,6 +798,10 @@ index fa3844d..32cb677 100644
 +            ImGui::TableNextRow();
 +            LabelWithTooltip("  Ramp Time (min)", "How long the ramp takes to reach the set's full intensity.");
 +            DoubleSetting("bogCouture.rampMinutes", 4.0, 0.5, 30.0);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  The Ramp Brings the Back In", "With a back layer on (Left / Right in the lab), a chapter starts with the back faint and brings it\nin as the ramp goes on. Off: the back is always at its full strength.");
++            BooleanSetting("bogCouture.backRamp", true);
 +
 +            ImGui::TableNextRow();
 +            LabelWithTooltip("Preload All Textures", "Loads every texture at start (about 2 s of black, about 580 MB of graphics memory),\nso changing preset never stops to read a picture file. Takes effect on the next start.");

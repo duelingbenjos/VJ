@@ -126,7 +126,8 @@ bogCouture.preloadTextures = true
 
 # The panel (key H; hold H to peek): show it at start, where its top left corner is (0..1 across and down), how
 # big, how see-through. hudCompact = true shows the old few lines of text instead, chosen by hudLines from:
-# preset tempo mood source motion geoms look palette posts auto lock audio fps keys
+# preset tempo mood source motion geoms look palette posts back auto lock audio fps keys
+# (back: the back layer; it shows after look by itself whenever a back is on)
 # (tempo brings the mood's line with it, unless mood is in the list on its own)
 bogCouture.hudOnStart = false
 bogCouture.hudX = 0.02
@@ -193,6 +194,8 @@ bogCouture.noRepeatMinutes = 20
 # rampMinutes, within what the set allows (Shift+[ and Shift+] move it from there)
 bogCouture.intensityRamp = true
 bogCouture.rampMinutes = 4
+# ... and, with a back layer on, brings the back in with it (faint at a chapter's start). false: the back at full strength
+bogCouture.backRamp = true
 
 # Auto-cycle picks only from the groups that are on (the set), when any are (R always does)
 bogCouture.autoUsesSet = true

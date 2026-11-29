@@ -160,7 +160,33 @@ look_hold = \             # hold the look (no auto-cycle, chapter or playlist ch
 chapter_next = Shift+\    # the next chapter now (on the next bar), for the mood the music has now
 mood_show = `             # what the mood detector hears now (a toast)
 memory_reset = Shift+`    # forget tonight's memory: every source and combination is fresh again
+
+# ---- the BACK layer (in the lab): a second picture behind the first. The arrows are the back.
+back_prev = Left          # the back before / after (the first is none: the scene as it always was)
+back_next = Right
+back_jump_prev = Shift+Left   # the slogan boards / the next family of sources / none
+back_jump_next = Shift+Right
+backstyle_next = L        # how the layers go together: depth, window, tv, silhouette, wallpaper, double, peek, diptych, giant
+backstyle_prev = Shift+L
+back_swap = Shift+Up      # when front and back trade places: still, on the drop, on bar 1, both
+back_colour = Shift+Down  # the back's colour: the same, darker, complementary, faded
 )";
+
+// The BACK layer's keys (keys version 6). A keys.txt without any of them gets this block added at its end.
+const char* BACK_KEYS_BLOCK = R"(
+# ---- added by the app, keys version 6
+# ---- the BACK layer (in the lab): a second picture behind the first. The arrows are the back.
+back_prev = Left          # the back before / after (the first is none: the scene as it always was)
+back_next = Right
+back_jump_prev = Shift+Left   # the slogan boards / the next family of sources / none
+back_jump_next = Shift+Right
+backstyle_next = L        # how the layers go together: depth, window, tv, silhouette, wallpaper, double, peek, diptych, giant
+backstyle_prev = Shift+L
+back_swap = Shift+Up      # when front and back trade places: still, on the drop, on bar 1, both
+back_colour = Shift+Down  # the back's colour: the same, darker, complementary, faded
+)";
+const char* BACK_ACTIONS[] = {"back_prev", "back_next", "back_jump_prev", "back_jump_next", "backstyle_next", "backstyle_prev",
+                              "back_swap", "back_colour"};
 
 // The tempo keys (keys version 4). A keys.txt without any of them gets this block added at its end.
 const char* TEMPO_KEYS_BLOCK = R"(
@@ -221,22 +247,30 @@ std::vector<std::string> LabActions()
                                   "palette_jump_next", "switch_next", "switch_prev", "switch_flip",
                                   "random", "auto", "auto_mode", "drop", "save", "set_clear", "group_solo_prev", "group_solo_next",
                                   "group_save", "group_add", "set_prev", "set_next", "set_save"};
+    for (auto* b : BACK_ACTIONS) a.push_back(b);
     for (int i = 1; i <= 6; i++) a.push_back("geom_" + std::to_string(i));
     for (int i = 1; i <= 3; i++) a.push_back("post_" + std::to_string(i));
     for (int i = 1; i <= 9; i++) a.push_back("group_" + std::to_string(i));
     return a;
 }
 
-const char* SLOT_JSON[] = {"sources", "motions", "geoms", "looks", "palettes", "posts"};
-const char* SLOT_TITLE[] = {"SOURCE", "MOTION", "FOLDS", "LOOK", "PALETTE", "POSTS"};
-const char* SLOT_TOAST[] = {"SOURCE", "MOTION", "FOLD", "LOOK", "PALETTE", "POST"};
-const char* SLOT_GROUPKEY[] = {"source", "motion", "folds", "look", "palette", "posts"};
+const char* SLOT_JSON[] = {"sources", "motions", "geoms", "looks", "palettes", "posts", "backs", "backstyles", "backswaps", "backpals"};
+const char* SLOT_TITLE[] = {"SOURCE", "MOTION", "FOLDS", "LOOK", "PALETTE", "POSTS", "BACK", "BACK STYLE", "SWAP", "BACK COLOUR"};
+const char* SLOT_TOAST[] = {"SOURCE", "MOTION", "FOLD", "LOOK", "PALETTE", "POST", "BACK", "BACK STYLE", "BACK SWAP", "BACK COLOUR"};
+const char* SLOT_GROUPKEY[] = {"source", "motion", "folds", "look", "palette", "posts", "back", "backstyle", "backswap", "backpal"};
 const int GROUP_LINE_ORDER[] = {MixerLab::kSource, MixerLab::kMotion, MixerLab::kLook, MixerLab::kPalette, MixerLab::kGeom,
-                                MixerLab::kPost};
+                                MixerLab::kPost, MixerLab::kBack, MixerLab::kBackStyle, MixerLab::kBackSwap, MixerLab::kBackPal};
+static_assert(sizeof(SLOT_JSON) / sizeof(SLOT_JSON[0]) == MixerLab::kSlots, "a name for every slot");
 
 bool IsPick(int slot)
 {
     return slot != MixerLab::kGeom && slot != MixerLab::kPost;
+}
+
+/// The BACK layer's four slots (back, its style, swap, colour)
+bool IsBackSlot(int slot)
+{
+    return slot >= MixerLab::kBack && slot <= MixerLab::kBackPal;
 }
 
 // The show's colours: warm yellow for what is on, a cool teal for group highlights, off-white text.
@@ -760,6 +794,15 @@ void MixerLab::LoadKeys()
             f << MOOD_KEYS_BLOCK;
             poco_information(_logger, "keys.txt: added the mood keys (Shift+[, Shift+], \\, Shift+\\, `, Shift+`) at its end");
         }
+        // keys version 6: the BACK layer's keys, the same way
+        any = false;
+        for (auto* a : BACK_ACTIONS) any = any || have.count(a);
+        if (!any)
+        {
+            std::ofstream f(keysPath, std::ios::app);
+            f << BACK_KEYS_BLOCK;
+            poco_information(_logger, "keys.txt: added the back layer's keys (Left, Right, Shift+Left, Shift+Right, L, Shift+L, Shift+Up, Shift+Down) at its end");
+        }
     }
     std::map<std::string, std::string> kv;
     {
@@ -1007,7 +1050,8 @@ void MixerLab::DoAction(const std::string& action, bool shift)
         EnterLab(); // the menu's and the panel's lab items start the lab
         if (!_on) return;
     }
-    static const std::pair<const char*, int> steps[] = {{"source", kSource}, {"motion", kMotion}, {"look", kLook}, {"palette", kPalette}};
+    static const std::pair<const char*, int> steps[] = {{"source", kSource}, {"motion", kMotion}, {"look", kLook}, {"palette", kPalette},
+                                                        {"back", kBack}, {"backstyle", kBackStyle}};
     for (auto& st : steps)
     {
         std::string p = st.first;
@@ -1016,6 +1060,8 @@ void MixerLab::DoAction(const std::string& action, bool shift)
         if (action == p + "_jump_prev") { Step(st.second, -1, true); return; }
         if (action == p + "_jump_next") { Step(st.second, +1, true); return; }
     }
+    if (action == "back_swap") { Step(kBackSwap, +1, false); return; }
+    if (action == "back_colour") { Step(kBackPal, +1, false); return; }
     if (action == "switch_next") { MoveCursor(+1); return; }
     if (action == "switch_prev") { MoveCursor(-1); return; }
     if (action == "switch_flip")
@@ -1136,6 +1182,15 @@ bool MixerLab::LoadManifest()
         for (int s = 0; s < kSlots; s++)
         {
             auto arr = slots->getArray(SLOT_JSON[s]);
+            if (!arr && IsBackSlot(s)) // a lab.json from before the back layer: only "none" (and the first of each)
+            {
+                Part p;
+                p.name = p.label = s == kBack ? "none" : "-";
+                index[s][p.name] = 0;
+                parts[s].push_back(p);
+                continue;
+            }
+            if (!arr) throw std::runtime_error(std::string("no ") + SLOT_JSON[s]);
             for (size_t i = 0; i < arr->size(); i++)
             {
                 auto o = arr->getObject(static_cast<unsigned>(i));
@@ -1161,7 +1216,7 @@ bool MixerLab::LoadManifest()
         for (int s = 0; s < kSlots; s++) // requires: {"geoms": ["tape"]}
         {
             auto arr = slots->getArray(SLOT_JSON[s]);
-            for (size_t i = 0; i < arr->size(); i++)
+            for (size_t i = 0; arr && i < arr->size(); i++)
             {
                 auto req = arr->getObject(static_cast<unsigned>(i))->getObject("requires");
                 if (!req) continue;
@@ -1189,7 +1244,8 @@ bool MixerLab::LoadManifest()
             {
                 lab.has[s].assign(parts[s].size(), 0);
                 auto names = o->getArray(SLOT_JSON[s]);
-                for (size_t j = 0; j < names->size(); j++)
+                if (!names && IsBackSlot(s) && !lab.has[s].empty()) lab.has[s][0] = 1; // from before the back layer
+                for (size_t j = 0; names && j < names->size(); j++)
                 {
                     auto it = index[s].find(names->getElement<std::string>(static_cast<unsigned>(j)));
                     if (it != index[s].end()) lab.has[s][it->second] = 1;
@@ -1258,9 +1314,9 @@ bool MixerLab::LoadManifest()
     }
     if (_groupsStamp.size()) StartGroupsReload();
     _ready = !_parts[kSource].empty() && !_labs.empty();
-    poco_information(_logger, Poco::format("lab: %z sources, %z motions, %z geoms, %z looks, %z posts in %z lab presets (%s)",
+    poco_information(_logger, Poco::format("lab: %z sources, %z motions, %z geoms, %z looks, %z posts, %z backs in %z lab presets (%s)",
                                            _parts[kSource].size(), _parts[kMotion].size(), _parts[kGeom].size(),
-                                           _parts[kLook].size(), _parts[kPost].size(), _labs.size(), _labDir));
+                                           _parts[kLook].size(), _parts[kPost].size(), _parts[kBack].size(), _labs.size(), _labDir));
     return _ready;
 }
 
@@ -1512,6 +1568,19 @@ void MixerLab::Push() const
     projectm_bc_set_external(5, static_cast<double>(_c.on[kPost] & 0xFFFFFFull));         // posts 1-24
     projectm_bc_set_external(8, static_cast<double>(_c.on[kGeom] >> 24 & 0xFFFFFFull));   // folds 25-48
     projectm_bc_set_external(9, static_cast<double>(_c.on[kPost] >> 24 & 0xFFFFFFull));   // posts 25-48
+    // the BACK layer (mixer_parts/backdrop.py packs them into q13 and q16 with the look and the palette)
+    projectm_bc_set_external(11, _c.sel[kBack]);                                         // bcx12: the back (0 = none)
+    projectm_bc_set_external(12, _c.sel[kBackStyle]);                                    // bcx13: its style
+    projectm_bc_set_external(13, _c.sel[kBackPal]);                                      // bcx14: its colour
+    projectm_bc_set_external(14, _c.sel[kBackSwap]);                                     // bcx15: the swap
+    projectm_bc_set_external(15, BackAmount());                                          // bcx16: how much of it (0-7)
+}
+
+int MixerLab::BackAmount() const
+{
+    // the intensity ramp brings the back in as a chapter builds: 0.35 (a chapter's start) is about a third, 1 and up all
+    if (!_config->getBool("backRamp", true)) return 7;
+    return static_cast<int>(std::lround(std::min(1.0, std::max(0.0, Intensity())) * 7.0));
 }
 
 bool MixerLab::LabHas(int lab, const Combo& c) const
@@ -1701,7 +1770,7 @@ MixerLab::Combo MixerLab::PickOnce(const std::vector<int>& active, int& from, do
         bool grouped = true;
         if (from < 0)
         {
-            if (s == kPalette) continue; // with no group on, colours stay as they are (a group may ask for palettes)
+            if (s == kPalette || IsBackSlot(s)) continue; // with no group on, colours and the back stay as they are (a group may ask)
             allowed.assign(n, 1);
             grouped = false;
         }
@@ -1787,14 +1856,19 @@ void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
         if (LabFor(c) < 0) continue;
         if (c == _c) continue;
         std::string key = ComboKey(c);
+        bool sameTwice = c.sel[kBack] > 0 && c.sel[kBack] < static_cast<int>(_parts[kBack].size()) &&
+                         _parts[kBack][c.sel[kBack]].name == _parts[kSource][c.sel[kSource]].name; // the front behind itself
         if (!keys.insert(key).second) continue;
         double w = 1.0;
         if (memory)
         {
             w *= Freshness("s:" + _parts[kSource][c.sel[kSource]].name, cool);
+            if (c.sel[kBack] > 0 && c.sel[kBack] < static_cast<int>(_parts[kBack].size()))
+                w *= std::sqrt(Freshness("b:" + _parts[kBack][c.sel[kBack]].name, cool)); // the back rests too, a little less
             if (from >= 0) w *= std::sqrt(Freshness("g:" + _groups[from].name, cool * 0.5));
             if (_combosSeen.count(key)) w *= 0.002;
         }
+        if (sameTwice) w *= 0.05;
         cands.push_back({c, from, w});
     }
     Combo best = _c;
@@ -1838,7 +1912,8 @@ void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
     Remember();
     std::string tag = bestFrom >= 0 ? "  (" + GroupTag(bestFrom) + ")" : "";
     std::string what = Label(kSource, _c.sel[kSource]) + " / " + Label(kMotion, _c.sel[kMotion]) + " / " + Label(kLook, _c.sel[kLook]) +
-                       (_c.sel[kPalette] > 0 ? " / " + Label(kPalette, _c.sel[kPalette]) : "") + tag;
+                       (_c.sel[kPalette] > 0 ? " / " + Label(kPalette, _c.sel[kPalette]) : "") +
+                       (_c.sel[kBack] > 0 ? "  over " + Label(kBack, _c.sel[kBack]) + " (" + Label(kBackStyle, _c.sel[kBackStyle]) + ")" : "") + tag;
     char ib[64];
     snprintf(ib, sizeof(ib), " [intensity %.2f, %zu fresh choices]", intensity, cands.size());
     if (!bridged.empty()) what += " (bridge: " + bridged + ")";
@@ -1881,6 +1956,7 @@ void MixerLab::Remember()
     _seenSource = _parts[kSource][_c.sel[kSource]].name;
     _seenGroup = _fromGroup;
     _seenAt["s:" + _seenSource] = now;
+    if (_c.sel[kBack] > 0 && _c.sel[kBack] < static_cast<int>(_parts[kBack].size())) _seenAt["b:" + _parts[kBack][_c.sel[kBack]].name] = now;
     if (!_seenGroup.empty()) _seenAt["g:" + _seenGroup] = now;
     _combosSeen.insert(ComboKey(_c));
 }
@@ -2208,6 +2284,7 @@ void MixerLab::SaveComboAsGroup()
     std::string line = name + ":";
     for (int s : GROUP_LINE_ORDER)
     {
+        if (IsBackSlot(s) && _c.sel[kBack] == 0) continue; // no back: the group line as it always was
         std::vector<std::string> v;
         if (IsPick(s)) v.push_back(_parts[s][_c.sel[s]].name);
         else
@@ -2357,6 +2434,7 @@ void MixerLab::SaveEdit()
 void MixerLab::BeforeRender()
 {
     double now = Now();
+    if (_on && _ready) projectm_bc_set_external(15, BackAmount()); // the ramp brings the back in as the chapter builds
     if (_labJob.valid() && _labJob.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
     {
         auto r = _labJob.get();
@@ -3948,7 +4026,9 @@ std::string MixerLab::Combo2Text() const
         if (_c.on[kPost] >> i & 1ull) p += (p.empty() ? "" : ",") + _parts[kPost][i].name;
     auto pick = [&](int s) { return _parts[s].empty() ? std::string("-") : _parts[s][_c.sel[s]].name; };
     return "source=" + pick(kSource) + " motion=" + pick(kMotion) + " geoms=" + g + " look=" + pick(kLook) + " posts=" + p +
-           (_c.sel[kPalette] > 0 ? " palette=" + pick(kPalette) : "");
+           (_c.sel[kPalette] > 0 ? " palette=" + pick(kPalette) : "") +
+           (_c.sel[kBack] > 0 ? " back=" + pick(kBack) + " backstyle=" + pick(kBackStyle) + " backswap=" + pick(kBackSwap) +
+                                    " backpal=" + pick(kBackPal) : "");
 }
 
 void MixerLab::Note(const std::string& message)
@@ -4038,6 +4118,11 @@ void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
 {
     std::vector<std::string> lines;
     std::string hudLines = _config->getString("hudLines", "preset tempo source motion geoms look posts auto lock audio");
+    if (_on && _c.sel[kBack] > 0 && (" " + hudLines + " ").find(" back ") == std::string::npos)
+    {
+        size_t at = (" " + hudLines + " ").find(" look ");
+        hudLines = at == std::string::npos ? hudLines + " back" : hudLines.substr(0, at + 4) + " back" + hudLines.substr(at + 4);
+    }
     std::istringstream items(hudLines);
     const bool hasMood = (" " + hudLines + " ").find(" mood ") != std::string::npos;
     std::string item;
@@ -4074,6 +4159,13 @@ void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
         else if (item == "look") lines.push_back("LOOK    " + Label(kLook, _c.sel[kLook]) + "   (" + KeyName("look_prev") + "/" + KeyName("look_next") + ")");
         else if (item == "palette") lines.push_back("PALETTE " + Label(kPalette, _c.sel[kPalette]) + "   (" + KeyName("palette_prev") + "/" + KeyName("palette_next") + ")");
         else if (item == "posts") lines.push_back("POSTS   " + bits(kPost) + "  (" + KeyName("post_1") + "..)");
+        else if (item == "back")
+            lines.push_back("BACK    " + Label(kBack, _c.sel[kBack]) +
+                            (_c.sel[kBack] > 0 ? "  \xC2\xB7 " + Label(kBackStyle, _c.sel[kBackStyle]) +
+                                                     (_c.sel[kBackSwap] > 0 ? " \xC2\xB7 swap " + Label(kBackSwap, _c.sel[kBackSwap]) : "") +
+                                                     (_c.sel[kBackPal] > 0 ? " \xC2\xB7 " + Label(kBackPal, _c.sel[kBackPal]) : "")
+                                               : std::string()) +
+                            "   (" + KeyName("back_prev") + "/" + KeyName("back_next") + ", " + KeyName("backstyle_next") + ")");
         else if (item == "auto") lines.push_back(_autoCycle ? ">AUTO    on   (" + KeyName("auto") + ")" : "AUTO    off   (" + KeyName("auto") + ")");
         else if (item == "audio") lines.push_back("AUDIO   " + app.getSubsystem<AudioCapture>().AudioDeviceName());
         else if (item == "fps") lines.push_back("FPS     " + std::to_string(static_cast<int>(std::lround(_fps))));
@@ -4637,9 +4729,13 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
     float width[kSlots];
     int sub[kSlots];
     int rows = 4;
+    // SWAP and BACK COLOUR (four and three short lines) are drawn under BACK STYLE, not as columns of their own
+    auto stacked = [](int s) { return s == kBackSwap || s == kBackPal; };
+    const int columns = kSlots - 2;
     auto total = [&]() {
         float t = gw + pw + gap + pad * 2;
-        for (int s = 0; s < kSlots; s++) t += width[s] * static_cast<float>(sub[s]) + gap;
+        for (int s = 0; s < kSlots; s++)
+            if (!stacked(s)) t += width[s] * static_cast<float>(sub[s]) + gap;
         return t;
     };
     float base = size;
@@ -4659,6 +4755,12 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
             width[s] = std::min(w, size * 15.0f);
             sub[s] = std::max(1, (static_cast<int>(_parts[s].size()) + rows - 1) / rows);
         }
+        for (int s : {kBackSwap, kBackPal}) // their labels widen BACK STYLE's column
+        {
+            width[kBackStyle] = std::max(width[kBackStyle], width[s]);
+            sub[s] = 1;
+        }
+        sub[kBackStyle] = 1;
         gw = size * 9.0f;
         for (auto& g : _groups) gw = std::max(gw, ImGui::CalcTextSize(g.name.c_str()).x + size * 4.0f);
         for (auto& st : _sets) gw = std::max(gw, ImGui::CalcTextSize(st.name.c_str()).x + size * 3.0f);
@@ -4675,7 +4777,7 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
         {
             int big = -1;
             for (int s = 0; s < kSlots; s++)
-                if (sub[s] > 1 && (big < 0 || width[s] * static_cast<float>(sub[s]) > width[big] * static_cast<float>(sub[big]))) big = s;
+                if (!stacked(s) && sub[s] > 1 && (big < 0 || width[s] * static_cast<float>(sub[s]) > width[big] * static_cast<float>(sub[big]))) big = s;
             if (big < 0) break;
             sub[big]--; // that list scrolls instead
         }
@@ -4686,13 +4788,14 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
         ImGui::PopFont();
         size = std::max(base * 0.72f, size * maxW / total() * 0.98f);
     }
-    float shrink = total() > maxW ? (maxW - gw - pw - pad * 2 - gap * (kSlots + 1)) / (total() - gw - pw - pad * 2 - gap * (kSlots + 1)) : 1.0f;
+    float shrink = total() > maxW ? (maxW - gw - pw - pad * 2 - gap * (columns + 1)) / (total() - gw - pw - pad * 2 - gap * (columns + 1)) : 1.0f;
     int tallest = 4;
     for (int s = 0; s < kSlots; s++)
     {
         width[s] *= shrink;
-        tallest = std::max(tallest, (static_cast<int>(_parts[s].size()) + sub[s] - 1) / sub[s]);
+        if (!stacked(s) && s != kBackStyle) tallest = std::max(tallest, (static_cast<int>(_parts[s].size()) + sub[s] - 1) / sub[s]);
     }
+    tallest = std::max(tallest, static_cast<int>(_parts[kBackStyle].size() + _parts[kBackSwap].size() + _parts[kBackPal].size()) + 3);
     tallest = std::max(tallest, static_cast<int>(_groups.size() + _sets.size()) + 4);
     tallest = std::max(tallest, (_playlists.empty() ? 0 : static_cast<int>(_playlists[_plList].entries.size())) + 6);
     float listH = static_cast<float>(std::min(rows, tallest)) * rowH;
@@ -4780,9 +4883,14 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
             KeyName("geom_1") + "-" + KeyName("geom_6") + " " + KeyName("switch_next") + " " + KeyName("switch_flip"),
             KeyName("look_prev") + " " + KeyName("look_next"),
             KeyName("palette_prev") + " " + KeyName("palette_next"),
-            KeyName("post_1") + "-" + KeyName("post_3")};
+            KeyName("post_1") + "-" + KeyName("post_3"),
+            KeyName("back_prev") + " " + KeyName("back_next"),
+            KeyName("backstyle_next"),
+            KeyName("back_swap"),
+            KeyName("back_colour")};
         for (int s = 0; s < kSlots; s++)
         {
+            if (stacked(s)) continue;
             float cw = width[s] * static_cast<float>(sub[s]);
             ImGui::BeginGroup();
             ImGui::PushID(s);
@@ -4806,7 +4914,26 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
                 ImGui::TextColored(DIM, "%s", keys[s].c_str());
             }
             ImGui::SetCursorPosY(pad + headerH + colHeadH);
-            DrawColumn(s, cw, listH, sub[s], rowH);
+            if (s == kBackStyle)
+            {
+                // BACK STYLE, then SWAP and BACK COLOUR under it, each with its title and key
+                float small = static_cast<float>(_parts[kBackSwap].size() + _parts[kBackPal].size()) * rowH + colHeadH * 2.0f;
+                float styleH = std::max(rowH * 3.0f, listH - small);
+                DrawColumn(s, cw, styleH, 1, rowH);
+                for (int t : {kBackSwap, kBackPal})
+                {
+                    ImGui::PushID(t);
+                    ImGui::TextColored(ACCENT, "%s", SLOT_TITLE[t]);
+                    ImGui::SameLine();
+                    ImGui::TextColored(DIM, "%s", keys[t].c_str());
+                    DrawColumn(t, cw, static_cast<float>(_parts[t].size()) * rowH, 1, rowH);
+                    ImGui::PopID();
+                }
+            }
+            else
+            {
+                DrawColumn(s, cw, listH, sub[s], rowH);
+            }
             ImGui::PopID();
             ImGui::EndGroup();
             ImGui::SameLine(0, gap);
@@ -4914,6 +5041,10 @@ void MixerLab::DrawMenu()
     partMenu("Look", kLook);
     partMenu("Folds", kGeom);
     partMenu("Posts", kPost);
+    partMenu("Back", kBack);
+    partMenu("Back Style", kBackStyle);
+    partMenu("Back Swap", kBackSwap);
+    partMenu("Back Colour", kBackPal);
     ImGui::Separator();
     if (ImGui::BeginMenu("Groups", !_groups.empty()))
     {
@@ -5044,6 +5175,11 @@ void MixerLab::DrawKeyCard()
                                        {k("post_1") + " - " + k("post_3"), "POSTS 1-3 on / off"},
                                        {k("switch_next") + "  (" + k("switch_prev") + ")", "switch cursor: next (back)"},
                                        {k("switch_flip"), "flip the fold / post under it"}}},
+        {"THE BACK LAYER (in the lab)", {{k("back_prev") + "  " + k("back_next"), "BACK back / on (first: none)"},
+                                         {k("back_jump_prev") + "  " + k("back_jump_next"), "slogan boards / next family / none"},
+                                         {k("backstyle_next") + "  (" + k("backstyle_prev") + ")", "BACK STYLE on (back)"},
+                                         {k("back_swap"), "SWAP: still / drop / bar 1 / both"},
+                                         {k("back_colour"), "BACK COLOUR: same / darker / compl. / faded"}}},
         {"TEMPO AND PHRASE (everywhere)", {{k("tempo_tap"), "tap the beat (4 taps; the first is beat 1)"},
                                            {k("tempo_auto"), "forget the taps: the audio's tempo"},
                                            {k("bar_one"), "bar 1 of the phrase now"},
@@ -5129,6 +5265,9 @@ std::vector<std::pair<std::string, std::string>> MixerLab::ShortcutHelp() const
         {"Mixer Lab: Palette Back / On (Shift: jump)", k("palette_prev") + " / " + k("palette_next")},
         {"Mixer Lab: Folds 1-6 / Posts 1-3", k("geom_1") + "-" + k("geom_6") + " / " + k("post_1") + "-" + k("post_3")},
         {"Mixer Lab: Switch Cursor / Flip", k("switch_next") + " (" + k("switch_prev") + ") / " + k("switch_flip")},
+        {"Mixer Lab: Back Layer Back / On (Shift: jump)", k("back_prev") + " / " + k("back_next")},
+        {"Mixer Lab: Back Style On / Back", k("backstyle_next") + " / " + k("backstyle_prev")},
+        {"Mixer Lab: Back Swap / Back Colour (round)", k("back_swap") + " / " + k("back_colour")},
         {"Mixer Lab: Random / Auto-Cycle / Drop / Save", k("random") + " / " + k("auto") + " / " + k("drop") + " / " + k("save")},
         {"Mixer Lab: Auto-Cycle Every Few Seconds / Every Drop / 2 / 4 Drops / 8 Bars / Phrase", k("auto_mode")},
         {"Tempo: Tap (4 taps) / Back to the Audio", k("tempo_tap") + " / " + k("tempo_auto")},
