@@ -6821,6 +6821,7 @@ bool MixerLab::EdSave(bool asNew)
         Toast("NAME", "there is a look called " + name + " already (" + KeyName("ed_save_new") + " saves as a new one)", true);
         return false;
     }
+    if (g >= 0 && Lower(_groups[g].name) != Lower(name) && !RenameLook(_groups[g].name, name)) return false; // a new name: the named sets follow
     std::string line = EdLine();
     if (asNew && !_led.origText.empty())
     {
@@ -7885,7 +7886,7 @@ void MixerLab::WalkTick(bool drop)
     }
     if (!_walkDue) return;
     // land on bar 1 of the phrase (a changeover or the key: the next bar); if bar 1 does not come in 17 bars, any bar
-    bool land = _walkLong ? _tempo.barStart : (_tempo.phraseStart || (_tempo.barStart && _barStarts - _walkDueBars > 17));
+    bool land = (_walkLong || _walkNowKey) ? _tempo.barStart : (_tempo.phraseStart || (_tempo.barStart && _barStarts - _walkDueBars > 17));
     if (!land) return;
     std::string reason, to;
     bool moodOff = false;
@@ -7903,6 +7904,8 @@ void MixerLab::WalkTick(bool drop)
     if (to.empty()) to = WalkChoose(_walkLong, reason);
     if (to.empty()) return;
     if (_walkLong) reason = "changeover: " + reason;
+    if (_walkNowKey) reason = "the next-look key: " + reason;
+    _walkNowKey = false;
     WalkMove(to, reason, _walkLong);
 }
 
