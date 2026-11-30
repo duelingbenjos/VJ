@@ -228,6 +228,7 @@ under it; the compact HUD gets a BACK line whenever a back is on):
       Ceefax wallpaper: back=ttx*,errortext backstyle=wallpaper backpal=faded,complement
       Harry Clarke's glass: source=clarkewin,clarkepan motion=none look=clean back=clarkefig,saints backstyle=depth,window backswap=drop
       Clarke figures before his windows: source=clarkefig motion=none look=clean,crt back=clarkewin,clarkepan backstyle=depth,giant backpal=same,dark
+      The six o'clock news (30 Nov; mixer_parts/tvnews.py): source=* posts=tvnews, or back=tvnews backstyle=tv,window
   A group with only back slots (the last one) puts a back under whatever the other groups in the set pick.
   G (save as group) writes the back slots only when a back is on; Return writes back=... into saved_mixes.txt, and
   python3 mixer.py --emit / --saved / --group-presets understand them.
