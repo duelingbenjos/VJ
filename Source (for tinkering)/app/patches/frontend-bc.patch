@@ -78,6 +78,132 @@ index 2e814e7..6ad20a3 100644
          SDL2::SDL2$<$<STREQUAL:${SDL2_LINKAGE},static>:-static>
          SDL2::SDL2main
          OpenGL::$<IF:$<BOOL:${ENABLE_GLES}>,GLES3,GL>
+diff --git a/src/FPSLimiter.cpp b/src/FPSLimiter.cpp
+index 5e6d7de..2a7e655 100644
+--- a/src/FPSLimiter.cpp
++++ b/src/FPSLimiter.cpp
+@@ -1,30 +1,28 @@
+ #include "FPSLimiter.h"
+ 
+-#include <SDL2/SDL.h>
++#include <thread>
+ 
+ void FPSLimiter::TargetFPS(int fps)
+ {
+-    if (fps)
++    auto target = fps > 0 ? std::chrono::microseconds(1000000 / fps) : std::chrono::microseconds(0);
++    if (target != _targetFrameTime)
+     {
+-        _targetFrameTime = 1000 / fps;
+-    }
+-    else
+-    {
+-        _targetFrameTime = 0;
++        _targetFrameTime = target;
++        _deadline = Clock::time_point{};
+     }
+ }
+ 
+ float FPSLimiter::FPS() const
+ {
+-    uint32_t frameTimeSum{ 0 };
+-    uint32_t frameTimeCount{ 0 };
++    double frameTimeSum{ 0 };
++    int frameTimeCount{ 0 };
+ 
+-    for (auto _lastFrameTime : _lastFrameTimes)
++    for (auto lastFrameTime : _lastFrameTimes)
+     {
+-        if (_lastFrameTime > 0)
++        if (lastFrameTime > 0)
+         {
+             frameTimeCount++;
+-            frameTimeSum += _lastFrameTime;
++            frameTimeSum += lastFrameTime;
+         }
+     }
+ 
+@@ -33,24 +31,35 @@ float FPSLimiter::FPS() const
+         return 0.0f;
+     }
+ 
+-   return 1000.0f / (static_cast<float>(frameTimeSum) / static_cast<float>(frameTimeCount));
++    return static_cast<float>(1000.0 / (frameTimeSum / frameTimeCount));
+ }
+ 
+ void FPSLimiter::StartFrame()
+ {
+-    _lastTickCount = SDL_GetTicks();
++    _frameStart = Clock::now();
+ }
+ 
+ void FPSLimiter::EndFrame()
+ {
+-    uint32_t frameTime = SDL_GetTicks() - _lastTickCount;
++    auto now = Clock::now();
++    _lastWorkMs = std::chrono::duration<double, std::milli>(now - _frameStart).count();
+ 
+-    if (_targetFrameTime && frameTime < _targetFrameTime)
++    if (_targetFrameTime.count() > 0)
+     {
+-        SDL_Delay(_targetFrameTime - frameTime);
+-        frameTime = SDL_GetTicks() - _lastTickCount;
++        // the next frame starts one period after this one's scheduled start; a frame that ran late restarts the
++        // schedule from now (no burst of frames to catch up)
++        if (_deadline == Clock::time_point{} || now - _deadline > _targetFrameTime)
++        {
++            _deadline = _frameStart;
++        }
++        _deadline += _targetFrameTime;
++        if (_deadline > now)
++        {
++            std::this_thread::sleep_until(_deadline);
++        }
++        now = Clock::now();
+     }
+ 
+-    _lastFrameTimes[_nextFrameTimesOffset] = frameTime;
++    _lastFrameTimes[_nextFrameTimesOffset] = std::chrono::duration<double, std::milli>(now - _frameStart).count();
+     _nextFrameTimesOffset = (_nextFrameTimesOffset + 1) % 10;
+ }
+diff --git a/src/FPSLimiter.h b/src/FPSLimiter.h
+index fb7ea0c..b8a9d03 100644
+--- a/src/FPSLimiter.h
++++ b/src/FPSLimiter.h
+@@ -1,5 +1,6 @@
+ #pragma once
+ 
++#include <chrono>
+ #include <cstdint>
+ 
+ /**
+@@ -37,12 +38,22 @@ public:
+      */
+     void EndFrame();
+ 
+-protected:
++    /**
++     * @brief Bog Couture: the time the last frame took before any limiting delay (its work, plus any wait for
++     * vertical sync), in milliseconds.
++     */
++    double LastWorkMs() const { return _lastWorkMs; }
+ 
+-    uint32_t _lastTickCount{ 0 }; //!< Last SDL tick count, when a new frame was started.
+-    uint32_t _targetFrameTime{ 0 }; //!< Targeted time per frame in milliseconds.
+-    uint32_t _lastFrameTimes[10]{}; //!< Actual tick time of the last ten frames, including limiting delay.
++protected:
++    // Bog Couture: microsecond timing on a fixed schedule. The original counted whole milliseconds (1000 / 60 = 16, so
++    // 62.5 fps; 1000 / 45 = 22, so 45.5) and slept with SDL_Delay from the end of each frame, so caps drifted.
++    using Clock = std::chrono::steady_clock;
++    Clock::time_point _frameStart{}; //!< When the current frame started.
++    Clock::time_point _deadline{}; //!< When the next frame may start (the schedule).
++    std::chrono::microseconds _targetFrameTime{ 0 }; //!< Targeted time per frame.
++    double _lastFrameTimes[10]{}; //!< Actual time of the last ten frames in ms, including limiting delay.
+     int _nextFrameTimesOffset{ 0 }; //!< Next offset to overwrite the _lastFrameTimes ring buffer.
++    double _lastWorkMs{ 0 }; //!< The last frame's time before the limiting delay.
+ 
+ };
+ 
 diff --git a/src/ProjectMSDLApplication.cpp b/src/ProjectMSDLApplication.cpp
 index 3d12e58..614d37d 100644
 --- a/src/ProjectMSDLApplication.cpp
@@ -232,10 +358,10 @@ index 75894f1..5c6f150 100644
  
      if (key == "projectM.hardCutDuration")
 diff --git a/src/RenderLoop.cpp b/src/RenderLoop.cpp
-index 7d428e0..1a813d5 100644
+index 7d428e0..f23b72c 100644
 --- a/src/RenderLoop.cpp
 +++ b/src/RenderLoop.cpp
-@@ -1,6 +1,15 @@
+@@ -1,6 +1,21 @@
  #include "RenderLoop.h"
  
  #include "FPSLimiter.h"
@@ -248,10 +374,16 @@ index 7d428e0..1a813d5 100644
 +#include <algorithm>
 +#include <chrono>
 +#include <cmath>
++#include <dirent.h>
++#include <sys/stat.h>
++#include <thread>
++#include <cstdio>
++#include <cstdlib>
++#include <string>
  
  #include "gui/ProjectMGUI.h"
  
-@@ -20,6 +29,7 @@ RenderLoop::RenderLoop()
+@@ -20,6 +35,7 @@ RenderLoop::RenderLoop()
      , _playlistHandle(_projectMWrapper.Playlist())
      , _projectMGui(Poco::Util::Application::instance().getSubsystem<ProjectMGUI>())
      , _userConfig(ProjectMSDLApplication::instance().UserConfiguration())
@@ -259,27 +391,75 @@ index 7d428e0..1a813d5 100644
  {
  }
  
-@@ -32,6 +42,7 @@ void RenderLoop::Run()
+@@ -32,21 +48,66 @@ void RenderLoop::Run()
      notificationCenter.addObserver(_quitNotificationObserver);
  
      _projectMWrapper.DisplayInitialPreset();
 +    _mixerLab.Start();
++
++    // Bog Couture: BOG_PERFLOG=1 logs where each frame's time goes (CPU side), every 2 s
++    const bool perfLog = getenv("BOG_PERFLOG") != nullptr;
++    using PerfClock = std::chrono::steady_clock;
++    auto ms = [](PerfClock::time_point a, PerfClock::time_point b) { return std::chrono::duration<double, std::milli>(b - a).count(); };
++    double perfSum[8]{};
++    int perfFrames = 0;
++    auto perfSince = PerfClock::now();
  
      while (!_wantsToQuit)
      {
-@@ -41,7 +52,11 @@ void RenderLoop::Run()
+-        limiter.TargetFPS(_projectMWrapper.TargetFPS());
++        limiter.TargetFPS(PacingFPS());
+         limiter.StartFrame();
+ 
++        auto t0 = PerfClock::now();
          PollEvents();
          CheckViewportSize();
++        auto t1 = PerfClock::now();
          _audioCapture.FillBuffer();
++        auto t2 = PerfClock::now();
 +        _mixerLab.BeforeRender();
++        SpecialiseTick();
++        auto t3 = PerfClock::now();
 +        BeginScaledFrame();
          _projectMWrapper.RenderFrame();
 +        EndScaledFrame();
++        auto t4 = PerfClock::now();
 +        _mixerLab.AfterRender();
          _projectMGui.Draw();
++        auto t5 = PerfClock::now();
  
          _sdlRenderingWindow.Swap();
-@@ -203,9 +218,41 @@ void RenderLoop::PollEvents()
++        auto t6 = PerfClock::now();
+ 
+         limiter.EndFrame();
++        auto t7 = PerfClock::now();
++
++        AdaptTick(ms(_lastFrameStart == PerfClock::time_point{} ? t0 : _lastFrameStart, t0));
++        _lastFrameStart = t0;
++
++        if (perfLog)
++        {
++            double parts[8] = {ms(t0, t1), ms(t1, t2), ms(t2, t3), ms(t3, t4), ms(t4, t5), ms(t5, t6), ms(t6, t7), ms(t0, t7)};
++            for (int i = 0; i < 8; i++) perfSum[i] += parts[i];
++            perfFrames++;
++            if (ms(perfSince, t7) >= 2000.0)
++            {
++                char line[400];
++                snprintf(line, sizeof(line), "PERF wall %.1f frames %d fps %.1f | events %.3f audio %.3f lab %.3f render %.3f labafter+gui %.3f swap %.3f limiter %.3f total %.3f ms | render %dx%d",
++                         std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count(),
++                         perfFrames, perfFrames * 1000.0 / ms(perfSince, t7), perfSum[0] / perfFrames, perfSum[1] / perfFrames,
++                         perfSum[2] / perfFrames, perfSum[3] / perfFrames, perfSum[4] / perfFrames, perfSum[5] / perfFrames,
++                         perfSum[6] / perfFrames, perfSum[7] / perfFrames, _renderWidth, _renderHeight);
++                fprintf(stderr, "%s\n", line);
++                for (double& v : perfSum) v = 0;
++                perfFrames = 0;
++                perfSince = t7;
++            }
++        }
+ 
+         // Pass projectM the actual FPS value of the last frame.
+         _projectMWrapper.UpdateRealFPS(limiter.FPS());
+@@ -203,9 +264,49 @@ void RenderLoop::PollEvents()
  
  void RenderLoop::CheckViewportSize()
  {
@@ -306,11 +486,19 @@ index 7d428e0..1a813d5 100644
 +        _appliedRenderWidth = _wantedRenderWidth;
 +    }
 +
++    // Bog Couture: the width the setting asks for, then lowered while the frames run late (adaptive, AdaptTick)
++    _baseRenderWidth = (_appliedRenderWidth > 0 && _appliedRenderWidth < drawableWidth) ? _appliedRenderWidth : drawableWidth;
++    int useWidth = _appliedRenderWidth;
++    if (_adaptiveWidth > 0 && _adaptiveWidth < _baseRenderWidth)
++    {
++        useWidth = _adaptiveWidth;
++    }
++
 +    int renderWidth = drawableWidth;
 +    int renderHeight = drawableHeight;
-+    if (_appliedRenderWidth > 0 && _appliedRenderWidth < drawableWidth && drawableWidth > 0)
++    if (useWidth > 0 && useWidth < drawableWidth && drawableWidth > 0)
 +    {
-+        renderWidth = std::max(_appliedRenderWidth, 64);
++        renderWidth = std::max(useWidth, 64);
 +        renderHeight = std::max(1, static_cast<int>(std::lround(static_cast<double>(renderWidth) * drawableHeight / drawableWidth)));
 +    }
 +    _scaled = renderWidth != drawableWidth || renderHeight != drawableHeight;
@@ -324,7 +512,7 @@ index 7d428e0..1a813d5 100644
  
      if (renderWidth != _renderWidth || renderHeight != _renderHeight)
      {
-@@ -213,10 +260,72 @@ void RenderLoop::CheckViewportSize()
+@@ -213,9 +314,407 @@ void RenderLoop::CheckViewportSize()
          _renderWidth = renderWidth;
          _renderHeight = renderHeight;
  
@@ -377,8 +565,7 @@ index 7d428e0..1a813d5 100644
 +    }
 +    projectm_bc_set_output_fbo(_projectMHandle, _scaled ? _scaledFramebuffer : 0);
 +}
- 
--        poco_debug_f2(_logger, "Resized rendering canvas to %?dx%?d.", renderWidth, renderHeight);
++
 +void RenderLoop::BeginScaledFrame()
 +{
 +    // projectM draws its finished frame into our framebuffer (projectm_bc_set_output_fbo); the clear before it too
@@ -393,13 +580,349 @@ index 7d428e0..1a813d5 100644
 +        glBindFramebuffer(GL_READ_FRAMEBUFFER, _scaledFramebuffer);
 +        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
 +        glBlitFramebuffer(0, 0, _renderWidth, _renderHeight, 0, 0, _drawableWidth, _drawableHeight, GL_COLOR_BUFFER_BIT, GL_LINEAR);
-     }
++    }
 +    glBindFramebuffer(GL_FRAMEBUFFER, 0);
 +    glViewport(0, 0, _drawableWidth, _drawableHeight);
++}
++
++// Bog Couture: the engine side of the specialiser (libprojectm-bcx.patch) and the lab's inputs as the Mixer Lab set them
++extern "C" double projectm_bc_get_external(int index);
++extern "C" bool projectm_bc_specialise_in(projectm_handle instance, const char* preset_data);
++extern "C" bool projectm_bc_specialise_out(projectm_handle instance);
++extern "C" bool projectm_bc_specialised(projectm_handle instance);
++
++static std::string ShellQuote(const std::string& s)
++{
++    std::string r = "'";
++    for (char c : s)
++    {
++        r += c == '\'' ? std::string("'\\''") : std::string(1, c);
++    }
++    return r + "'";
++}
++
++void RenderLoop::SpecialiseTick()
++{
++    // Bog Couture: background specialisation (bogCouture.specialise, OFF by default: see app/PERF.txt - the swap itself
++    // is seamless, but the driver compiles the new shaders when they are first drawn, a 0.15-0.5 s freeze once per new
++    // combination, for 0-10% less GPU time; worth it only once that compile is moved off the render thread). The Mixer Lab's presets hold many
++    // parts behind `if`s, which costs GPU time; once the lab has shown one combination for bogCouture.specialiseAfter
++    // seconds (4), mixer_special.py makes the lab preset for that combination alone (same per-frame code, same part code,
++    // nothing else) on a background thread, and the engine swaps it in for the lab preset, carrying the per-frame state
++    // and the feedback picture over, so nothing on screen moves. The lab preset is kept aside: on any change of slot it
++    // comes straight back the same way (no compile), before the frame that shows the change. Specialised presets are
++    // remembered for the rest of the run (and made again when a part file changes). The lab's inputs are read back from
++    // the engine (bcx1-16), so the Mixer Lab itself does not take part.
++    auto& config = Poco::Util::Application::instance().config();
++    const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
++    bool specialised = projectm_bc_specialised(_projectMHandle);
++    bool enabled = config.getBool("bogCouture.specialise", false);
++    bool labOn = projectm_bc_get_external(0) > 0.5;
++
++    // the combination: the lab's inputs that pick parts (not the drop, the phrase accents switch or the back's amount)
++    static const int kPickInputs[] = {1, 2, 3, 4, 5, 7, 8, 9, 11, 12, 13, 14};
++    std::string sig;
++    std::string args;
++    for (int k : kPickInputs)
++    {
++        char buf[48];
++        double v = projectm_bc_get_external(k);
++        snprintf(buf, sizeof(buf), "%d=%.0f ", k + 1, v);
++        args += buf;
++    }
++    sig = args;
++
++    if (!enabled || !labOn)
++    {
++        if (specialised)
++        {
++            projectm_bc_specialise_out(_projectMHandle);
++            poco_information(_logger, "Specialiser: back to the lab preset (lab off or specialiser off).");
++        }
++        _specSig.clear();
++        return;
++    }
++    if (sig != _specSig)
++    {
++        if (specialised)
++        {
++            projectm_bc_specialise_out(_projectMHandle);
++            poco_debug(_logger, "Specialiser: a slot changed, back to the lab preset.");
++        }
++        _specSig = sig;
++        _specSince = now;
++        return;
++    }
++    if (specialised || now - _specSince < config.getDouble("bogCouture.specialiseAfter", 4.0))
++    {
++        return;
++    }
++
++    // the part files' times: a change makes every specialised preset again (checked every 10 s)
++    std::string mixer = BogCouture::ExpandPath(config.getString("bogCouture.mixer", "PACK/Source (for tinkering)/mixer.py"));
++    std::string dir = mixer.substr(0, mixer.find_last_of('/'));
++    if (now - _specStampAt > 10.0)
++    {
++        _specStampAt = now;
++        long long newest = 0;
++        for (const std::string& f : {mixer, dir + "/mixer_special.py"})
++        {
++            struct stat st{};
++            if (stat(f.c_str(), &st) == 0) newest = std::max(newest, static_cast<long long>(st.st_mtimespec.tv_sec));
++        }
++        if (DIR* d = opendir((dir + "/mixer_parts").c_str()))
++        {
++            while (dirent* e = readdir(d))
++            {
++                struct stat st{};
++                if (stat((dir + "/mixer_parts/" + e->d_name).c_str(), &st) == 0) newest = std::max(newest, static_cast<long long>(st.st_mtimespec.tv_sec));
++            }
++            closedir(d);
++        }
++        if (newest != _specStamp)
++        {
++            _specStamp = newest;
++            _specCache.clear();
++            _specFailed.clear();
++        }
++    }
+ 
+-        poco_debug_f2(_logger, "Resized rendering canvas to %?dx%?d.", renderWidth, renderHeight);
++    auto hit = _specCache.find(sig);
++    if (hit == _specCache.end())
++    {
++        if (_specFailed.count(sig)) return;
++        if (!_specJob)
++        {
++            // one job at a time, on its own thread; the result is picked up on a later frame
++            auto job = std::make_shared<SpecialiseJob>();
++            job->sig = sig;
++            std::string cmd = "cd " + ShellQuote(dir) + " && " + ShellQuote(config.getString("bogCouture.python", "/usr/bin/python3")) +
++                              " -B mixer_special.py --bcx " + args + " 2>/dev/null";
++            _specJob = job;
++            std::thread([job, cmd]() {
++                auto t0 = std::chrono::steady_clock::now();
++                std::string out;
++                if (FILE* p = popen(cmd.c_str(), "r"))
++                {
++                    char buf[65536];
++                    size_t n;
++                    while ((n = fread(buf, 1, sizeof(buf), p)) > 0) out.append(buf, n);
++                    job->ok = pclose(p) == 0 && out.find("[preset00]") != std::string::npos;
++                }
++                job->text = std::move(out);
++                job->seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
++                job->done = true;
++            }).detach();
++            return;
++        }
++        if (!_specJob->done) return;
++        auto job = _specJob;
++        _specJob.reset();
++        if (!job->ok)
++        {
++            _specFailed.insert(job->sig);
++            poco_warning_f1(_logger, "Specialiser: mixer_special.py could not make %s", job->sig);
++            return;
++        }
++        if (_specCache.size() > 96) _specCache.clear();
++        _specCache[job->sig] = job->text;
++        poco_information_f2(_logger, "Specialiser: made %s in %.1f s.", job->sig, job->seconds);
++        if (job->sig != sig) return; // the lab moved on meanwhile: kept for next time
++        hit = _specCache.find(sig);
++    }
++    auto t0 = std::chrono::steady_clock::now();
++    if (projectm_bc_specialise_in(_projectMHandle, hit->second.c_str()))
++    {
++        double tookMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
++        poco_information_f2(_logger, "Specialiser: swapped in for %s (%.0f ms).", sig, tookMs);
++    }
++    else
++    {
++        _specSince = now; // a transition is still fading, or the preset would not load: try again later
++        poco_debug_f1(_logger, "Specialiser: the engine would not swap in %s yet.", sig);
++    }
++}
++
++int RenderLoop::PacingFPS()
++{
++    // Bog Couture: the frame cap (projectM.fps: 60, 50, 45 or 30 in the Mixer Lab & HUD tab). With vertical sync on and
++    // the cap at or above the screen's refresh rate the swap already paces the frames, so the limiter stays out of it
++    // (two clocks pacing one frame make it judder).
++    int cap = _projectMWrapper.TargetFPS();
++    int refresh = 0;
++    if (auto* window = _sdlRenderingWindow.GetRenderingWindow())
++    {
++        SDL_DisplayMode mode{};
++        if (SDL_GetWindowDisplayMode(window, &mode) == 0)
++        {
++            refresh = mode.refresh_rate;
++        }
++    }
++    int interval = SDL_GL_GetSwapInterval();
++    _vsyncOn = interval != 0;
++    _refreshRate = refresh;
++    int pacing = (cap > 0 && _vsyncOn && refresh > 0 && cap >= refresh - 1) ? 0 : cap;
++    int state = ((interval + 2) * 1000 + refresh) * 1000 + cap;
++    if (state != _pacingLogged)
++    {
++        _pacingLogged = state;
++        poco_information_f4(_logger, "Frame pacing: swap interval %?d (1 = vertical sync, -1 = adaptive), screen %?d Hz, frame cap %?d, limiter %?d.",
++                            interval, refresh, cap, pacing);
++    }
++    return pacing;
++}
++
++void RenderLoop::AdaptTick(double frameMs)
++{
++    // Bog Couture: adaptive render size (bogCouture.adaptiveRes, on by default). When the frames keep coming late
++    // (a 2 s stretch averaging over 12% longer than the frame cap or the screen's refresh allows), the picture is drawn
++    // narrower (1400, 1200, 1000, 800... down to bogCouture.adaptiveMinWidth; one step, or several at once when the
++    // frames are far over); after a stretch with time to
++    // spare it tries one step wider again, and goes back if that runs late (waiting twice as long before the next try,
++    // up to 4 min). If a step narrower does not help (the Mac is short of CPU, not of pixels), it goes back and leaves the
++    // size alone for 30 s. Frames over 0.1 s (a preset compiling) are not counted.
++    auto& config = Poco::Util::Application::instance().config();
++    bool on = config.getBool("bogCouture.adaptiveRes", true);
++    int minWidth = std::max(320, config.getInt("bogCouture.adaptiveMinWidth", 800));
++    if (!on || _baseRenderWidth <= 0)
++    {
++        if (_adaptiveWidth > 0)
++        {
++            _adaptiveWidth = 0;
++            AdaptNote("Render size back to " + std::to_string(_baseRenderWidth));
++        }
++        _adaptWindowMs = 0;
++        _adaptWindowFrames = 0;
++        return;
++    }
++
++    int cap = _projectMWrapper.TargetFPS();
++    double budget = 1000.0 / 60.0;
++    if (cap > 0) budget = 1000.0 / cap;
++    if (_vsyncOn && _refreshRate > 0) budget = std::max(budget, 1000.0 / _refreshRate);
++
++    if (frameMs > 100.0 || frameMs <= 0.0 || _adaptStart == std::chrono::steady_clock::time_point{})
++    {
++        _adaptWindowMs = 0; // a stall (or the first frame): start the stretch again
++        _adaptWindowFrames = 0;
++        _adaptTimes.clear();
++        if (_adaptStart == std::chrono::steady_clock::time_point{}) _adaptStart = std::chrono::steady_clock::now();
++        return;
++    }
++    if (std::chrono::duration<double>(std::chrono::steady_clock::now() - _adaptStart).count() < 6.0)
++    {
++        return; // the first seconds after starting (textures, shaders, the window settling) say nothing
++    }
++    _adaptWindowMs += frameMs;
++    _adaptWindowFrames++;
++    _adaptTimes.push_back(frameMs);
++    if (_adaptWindowMs < 2000.0)
++    {
++        return;
++    }
++    double mean = _adaptWindowMs / _adaptWindowFrames;
++    std::nth_element(_adaptTimes.begin(), _adaptTimes.begin() + _adaptTimes.size() / 2, _adaptTimes.end());
++    double median = _adaptTimes[_adaptTimes.size() / 2];
++    _adaptWindowMs = 0;
++    _adaptWindowFrames = 0;
++    _adaptTimes.clear();
++    // late: on average over 12% past the budget, and most frames past it too (a few slow ones, a picture loading or
++    // the Mac busy for a moment, are not a reason to draw smaller)
++    bool late = mean > budget * 1.12 && median > budget * 1.05;
++    bool spare = mean <= budget * 1.04;
++
++    // the steps: the setting's width, then the usual sizes below it, down to the minimum
++    static const int ladder[] = {2560, 1920, 1600, 1400, 1200, 1000, 800, 640, 480, 320};
++    int current = _adaptiveWidth > 0 ? _adaptiveWidth : _baseRenderWidth;
++    // narrower: at least one step, and as many as the lateness says (the cost goes with the area, so the width that
++    // fits is about current x sqrt(budget / frame time), aiming at 90% of the budget)
++    double fits = current * std::sqrt(budget * 0.9 / mean);
++    int lower = 0;
++    for (int w : ladder)
++    {
++        if (w < current && w >= minWidth)
++        {
++            lower = w;
++            if (w <= fits) break;
++        }
++    }
++    int higher = _baseRenderWidth;
++    for (int i = static_cast<int>(sizeof(ladder) / sizeof(ladder[0])) - 1; i >= 0; i--)
++    {
++        if (ladder[i] > current && ladder[i] < _baseRenderWidth) { higher = ladder[i]; break; }
++    }
++
++    _adaptHold = std::max(0.0, _adaptHold - 2.0);
++    if (_adaptJudge == 1) // just went narrower: did it help?
++    {
++        _adaptJudge = 0;
++        if (late && mean > _adaptBeforeMs * 0.95)
++        {
++            _adaptiveWidth = _adaptFrom >= _baseRenderWidth ? 0 : _adaptFrom;
++            _adaptHold = 30.0;
++            poco_information_f2(_logger, "Adaptive render size: %?d did not help (%.1f ms a frame), back.", current, mean);
++            AdaptNote("Render size back to " + std::to_string(_adaptFrom) + " (not the pixels)");
++            return;
++        }
++    }
++    else if (_adaptJudge == 2) // just tried wider
++    {
++        _adaptJudge = 0;
++        if (late)
++        {
++            _adaptiveWidth = _adaptFrom;
++            _adaptProbeWait = std::min(240.0, _adaptProbeWait * 2.0);
++            _adaptSpare = 0;
++            AdaptNote("Render size " + std::to_string(_adaptFrom));
++            return;
++        }
++    }
++
++    if (late && _adaptHold <= 0.0 && lower > 0)
++    {
++        _adaptFrom = current;
++        _adaptBeforeMs = mean;
++        _adaptiveWidth = lower;
++        _adaptJudge = 1;
++        _adaptSpare = 0;
++        poco_information_f3(_logger, "Adaptive render size: frames at %.1f ms (budget %.1f), drawing %?d wide.", mean, budget, lower);
++        AdaptNote("Render size " + std::to_string(lower));
++        return;
++    }
++    if (_adaptiveWidth > 0 && spare)
++    {
++        _adaptSpare += 2.0;
++        if (_adaptSpare >= _adaptProbeWait)
++        {
++            _adaptFrom = current;
++            _adaptiveWidth = higher >= _baseRenderWidth ? 0 : higher;
++            _adaptJudge = 2;
++            _adaptSpare = 0;
++            poco_information_f1(_logger, "Adaptive render size: time to spare, trying %?d wide.", higher);
++            AdaptNote("Render size " + std::to_string(higher));
++        }
++    }
++    else
++    {
++        _adaptSpare = 0;
++    }
++    if (_adaptiveWidth == 0)
++    {
++        _adaptProbeWait = std::max(30.0, _adaptProbeWait * 0.5);
++    }
++}
++
++void RenderLoop::AdaptNote(const std::string& text)
++{
++    // a quiet line in the corner for a few seconds (bogCouture.adaptiveNote, on by default)
++    if (Poco::Util::Application::instance().config().getBool("bogCouture.adaptiveNote", true))
++    {
++        _projectMGui.QuietNote(text);
+     }
  }
  
- void RenderLoop::KeyEvent(const SDL_KeyboardEvent& event, bool down)
-@@ -258,6 +367,14 @@ void RenderLoop::KeyEvent(const SDL_KeyboardEvent& event, bool down)
+@@ -258,6 +757,14 @@ void RenderLoop::KeyEvent(const SDL_KeyboardEvent& event, bool down)
      }
  
      if (!down)
@@ -415,21 +938,27 @@ index 7d428e0..1a813d5 100644
          return;
      }
 diff --git a/src/RenderLoop.h b/src/RenderLoop.h
-index 9429b1f..398b3ce 100644
+index 9429b1f..ebdfbe9 100644
 --- a/src/RenderLoop.h
 +++ b/src/RenderLoop.h
-@@ -10,7 +10,10 @@
+@@ -10,7 +10,16 @@
  #include <Poco/NObserver.h>
  #include <Poco/Notification.h>
  
++#include <atomic>
 +#include <chrono>
++#include <map>
++#include <memory>
++#include <set>
++#include <vector>
++#include <string>
 +
  class ProjectMGUI;
 +class MixerLab;
  
  class RenderLoop
  {
-@@ -90,9 +93,25 @@ protected:
+@@ -90,9 +99,64 @@ protected:
      int _renderWidth{0};
      int _renderHeight{0};
  
@@ -446,6 +975,45 @@ index 9429b1f..398b3ce 100644
 +    unsigned int _scaledTexture{0};
 +    int _scaledTextureWidth{0};
 +    int _scaledTextureHeight{0};
++
++    // Bog Couture: background specialisation of the Mixer Lab (see SpecialiseTick)
++    struct SpecialiseJob
++    {
++        std::string sig;
++        std::string text;
++        double seconds{0};
++        bool ok{false};
++        std::atomic<bool> done{false};
++    };
++    void SpecialiseTick();
++    std::string _specSig;                    //!< The lab's choices last frame.
++    double _specSince{0};                    //!< Since when they have stayed the same.
++    double _specStampAt{-100};
++    long long _specStamp{0};                 //!< The newest part file's time.
++    std::map<std::string, std::string> _specCache; //!< Specialised preset text by choices.
++    std::set<std::string> _specFailed;
++    std::shared_ptr<SpecialiseJob> _specJob;
++
++    // Bog Couture: frame cap and adaptive render size (see PacingFPS and AdaptTick)
++    int PacingFPS();
++    void AdaptTick(double frameMs);
++    void AdaptNote(const std::string& text);
++    std::chrono::steady_clock::time_point _lastFrameStart{};
++    bool _vsyncOn{false};
++    int _refreshRate{0};
++    int _pacingLogged{-1};
++    int _baseRenderWidth{0};                 //!< The width the setting gives (or the window's).
++    int _adaptiveWidth{0};                   //!< The adaptive width in use, 0 = none (the setting's).
++    double _adaptWindowMs{0};
++    std::vector<double> _adaptTimes;        //!< This stretch's frame times.
++    std::chrono::steady_clock::time_point _adaptStart{};
++    int _adaptWindowFrames{0};
++    int _adaptJudge{0};                      //!< 1: just went narrower, 2: just tried wider.
++    int _adaptFrom{0};
++    double _adaptBeforeMs{0};
++    double _adaptSpare{0};                   //!< Seconds of frames with time to spare.
++    double _adaptProbeWait{30.0};            //!< Seconds of spare time before trying wider.
++    double _adaptHold{0};                    //!< Seconds before it may go narrower again.
 +
      ModifierKeyStates _keyStates; //!< Current "pressed" states of modifier keys
  
@@ -560,18 +1128,21 @@ index 02afba6..4a1c01d 100644
          {
              if (ImGui::MenuItem("Quick Help..."))
 diff --git a/src/gui/ProjectMGUI.cpp b/src/gui/ProjectMGUI.cpp
-index 925c843..91087bd 100644
+index 925c843..9b782bf 100644
 --- a/src/gui/ProjectMGUI.cpp
 +++ b/src/gui/ProjectMGUI.cpp
-@@ -2,6 +2,7 @@
+@@ -1,7 +1,10 @@
+ #include "ProjectMGUI.h"
  
++#include <algorithm>
++
  #include "AnonymousProFont.h"
  #include "LiberationSansFont.h"
 +#include "MixerLab.h"
  #include "ProjectMWrapper.h"
  #include "SDLRenderingWindow.h"
  
-@@ -26,8 +27,7 @@ void ProjectMGUI::initialize(Poco::Util::Application& app)
+@@ -26,8 +29,7 @@ void ProjectMGUI::initialize(Poco::Util::Application& app)
      ImGui::CreateContext();
      ImGuiIO& io = ImGui::GetIO();
  
@@ -581,7 +1152,7 @@ index 925c843..91087bd 100644
      userConfigurationDir.setFileName(app.config().getString("application.baseName") + ".UI.ini");
      _uiIniFileName = userConfigurationDir.toString();
  
-@@ -123,8 +123,12 @@ bool ProjectMGUI::Visible() const
+@@ -123,8 +125,14 @@ bool ProjectMGUI::Visible() const
  
  void ProjectMGUI::Draw()
  {
@@ -589,13 +1160,15 @@ index 925c843..91087bd 100644
 +    auto& mixerLab = Poco::Util::Application::instance().getSubsystem<MixerLab>();
 +    bool hudWanted = mixerLab.HudWanted();
 +
++    bool noteWanted = !_quietNote.empty() && SDL_GetTicks64() < _quietNoteUntil;
++
      // Don't render UI at all if there's no need.
 -    if (!_toast && !_visible)
-+    if (!_toast && !_visible && !hudWanted)
++    if (!_toast && !_visible && !hudWanted && !noteWanted)
      {
          return;
      }
-@@ -150,6 +154,11 @@ void ProjectMGUI::Draw()
+@@ -150,6 +158,20 @@ void ProjectMGUI::Draw()
          _lastFrameTicks = currentFrameTicks;
      }
  
@@ -604,11 +1177,59 @@ index 925c843..91087bd 100644
 +        mixerLab.DrawHud(_uiFont);
 +    }
 +
++    if (noteWanted)
++    {
++        float fade = std::min(1.0f, static_cast<float>(_quietNoteUntil - SDL_GetTicks64()) / 600.0f);
++        auto* font = _uiFont ? _uiFont : ImGui::GetFont();
++        float size = ImGui::GetFontSize() * 0.75f;
++        ImVec2 at(12.0f, ImGui::GetIO().DisplaySize.y - size - 10.0f);
++        ImGui::GetForegroundDrawList()->AddText(font, size, at, ImGui::GetColorU32(ImVec4(1.0f, 1.0f, 1.0f, 0.45f * fade)), _quietNote.c_str());
++    }
++
      if (_toast)
      {
          if (!_toast->Draw(secondsSinceLastFrame))
+@@ -170,6 +192,12 @@ void ProjectMGUI::Draw()
+     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+ }
+ 
++void ProjectMGUI::QuietNote(const std::string& text)
++{
++    _quietNote = text;
++    _quietNoteUntil = SDL_GetTicks64() + 3000;
++}
++
+ bool ProjectMGUI::WantsKeyboardInput()
+ {
+     auto& io = ImGui::GetIO();
+diff --git a/src/gui/ProjectMGUI.h b/src/gui/ProjectMGUI.h
+index aca9d88..4a84601 100644
+--- a/src/gui/ProjectMGUI.h
++++ b/src/gui/ProjectMGUI.h
+@@ -104,6 +104,12 @@ public:
+      */
+     void ShowHelpWindow();
+ 
++    /**
++     * @brief Bog Couture: a quiet line of small, faint text in the bottom left corner for a few seconds (the
++     * adaptive render size says what it did with it). Drawn even with the menu and the HUD hidden.
++     */
++    void QuietNote(const std::string& text);
++
+ private:
+     float GetScalingFactor();
+ 
+@@ -136,5 +142,8 @@ private:
+ 
+     bool _visible{false}; //!< Flag for settings window visibility.
+ 
++    std::string _quietNote; //!< Bog Couture: see QuietNote.
++    uint64_t _quietNoteUntil{0}; //!< SDL tick count until which it shows.
++
+     Poco::Logger& _logger{Poco::Logger::get("ProjectMGUI")}; //!< The class logger.
+ };
 diff --git a/src/gui/SettingsWindow.cpp b/src/gui/SettingsWindow.cpp
-index fa3844d..32cb677 100644
+index fa3844d..9e2135f 100644
 --- a/src/gui/SettingsWindow.cpp
 +++ b/src/gui/SettingsWindow.cpp
 @@ -53,6 +53,7 @@ void SettingsWindow::Draw()
@@ -628,7 +1249,7 @@ index fa3844d..32cb677 100644
  
              ImGui::TableNextRow();
              LabelWithTooltip("  Exclusive Mode Resolution",
-@@ -320,6 +321,216 @@ void SettingsWindow::DrawHelpTab() const
+@@ -320,6 +321,250 @@ void SettingsWindow::DrawHelpTab() const
      }
  }
  
@@ -648,6 +1269,40 @@ index fa3844d..32cb677 100644
 +            ImGui::TableNextRow();
 +            LabelWithTooltip("Render Width (pixels)", "The picture is drawn this many pixels across (the height follows the window's shape) and scaled up\nto fill the window or the screen, so it runs smoothly. The menu, panel and toasts stay sharp.\nmacOS's own display settings are not touched. 0, or wider than the window, draws at full size\n(3072 on this Mac's screen). Lower is smoother and softer. Ctrl+click the slider to type a number.\nChanges show half a second after you stop moving it.");
 +            IntegerSetting("bogCouture.renderWidth", 1400, 0, 3840);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Adaptive Render Size", "When the frames keep coming late (the Mac hot and slowed down), draw the picture a step narrower\n(1400, 1200, 1000, 800) until it keeps up, and a step wider again once there is time to spare.\nIf narrower does not help (short of CPU, not pixels), it goes back. A faint line in the bottom\nleft corner says when it changes; the log has the details.");
++            BooleanSetting("bogCouture.adaptiveRes", true);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("    Narrowest", "The adaptive render size never goes below this many pixels across.");
++            IntegerSetting("bogCouture.adaptiveMinWidth", 800, 320, 1920);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("  Specialise the Lab", "Experimental. Once the lab has shown one combination for 4 s, swap in a preset made for that\ncombination alone (same picture, 0-10% less GPU time), and back on any change. The swap carries\neverything over, but the first time each combination is swapped in the graphics driver compiles\nit, a freeze of 0.15-0.5 s. Off by default.");
++            BooleanSetting("bogCouture.specialise", false);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("Frame Cap", "Frames drawn per second at most. Lower caps make much less heat, so the Mac slows itself\ndown later or not at all: 50 or 45 for a long night, 30 when it is hot. Match the screen where you\ncan (a 50 Hz projector: 50, or 25 is too slow; a 60 Hz screen: 60 or 30), since 45 on a 60 Hz screen\nshows some frames twice. The same as projectM's FPS setting on the Window tab.");
++            {
++                ImGui::TableSetColumnIndex(1);
++                int cap = _userConfiguration->getInt("projectM.fps", 60);
++                static const int caps[] = {60, 50, 45, 30};
++                for (int i = 0; i < 4; i++)
++                {
++                    if (i > 0) ImGui::SameLine();
++                    if (ImGui::RadioButton((std::to_string(caps[i]) + "##frameCap").c_str(), cap == caps[i]))
++                    {
++                        _userConfiguration->setInt("projectM.fps", caps[i]);
++                        _changed = true;
++                    }
++                }
++                ResetButton("projectM.fps");
++                if (_commandLineConfiguration->has("projectM.fps"))
++                {
++                    OverriddenSettingMarker();
++                }
++            }
 +
 +            ImGui::TableNextRow();
 +            LabelWithTooltip("Show the Panel at Start", "The panel (H) shows every part of the Mixer Lab and lets you click them.\nOutside the lab, H shows the preset's name.\nOff by default: with a mirrored screen the crowd sees it.");

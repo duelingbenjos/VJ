@@ -1,8 +1,123 @@
+diff --git a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+index e311cf0..59ddb0d 100755
+--- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
++++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
+@@ -19,6 +19,8 @@
+  *
+  */
+ 
++// Bog Couture: the per-frame context's variable list (BcCarryStateFrom)
++#include "../../../vendor/projectm-eval/projectm-eval/CompilerTypes.h"
+ #include "MilkdropPreset.hpp"
+ 
+ #include "Factory.hpp"
+@@ -81,10 +83,45 @@ void MilkdropPreset::RenderFrame(const libprojectM::Audio::FrameAudioData& audio
+     m_state.renderContext = renderContext;
+ 
+     // Update framebuffer and u/v texture size if needed
++    // Bog Couture: keep the picture over a size change (the app's adaptive render size changes it while playing): the
++    // last frame is copied out at the old size and scaled into the new buffers, so trails and feedback carry on instead
++    // of starting again from black.
++    int oldWidth = m_framebuffer.Width();
++    int oldHeight = m_framebuffer.Height();
++    bool keep = !m_isFirstFrame && oldWidth > 0 && oldHeight > 0 && renderContext.viewportSizeX > 0 && renderContext.viewportSizeY > 0 &&
++                (oldWidth != renderContext.viewportSizeX || oldHeight != renderContext.viewportSizeY);
++    GLuint keepFbo = 0;
++    GLuint keepTexture = 0;
++    if (keep)
++    {
++        glGenTextures(1, &keepTexture);
++        glBindTexture(GL_TEXTURE_2D, keepTexture);
++        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, oldWidth, oldHeight, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
++        glBindTexture(GL_TEXTURE_2D, 0);
++        glGenFramebuffers(1, &keepFbo);
++        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, keepFbo);
++        glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, keepTexture, 0);
++        m_framebuffer.BindRead(m_previousFrameBuffer);
++        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, keepFbo);
++        glBlitFramebuffer(0, 0, oldWidth, oldHeight, 0, 0, oldWidth, oldHeight, GL_COLOR_BUFFER_BIT, GL_NEAREST);
++    }
+     if (m_framebuffer.SetSize(renderContext.viewportSizeX, renderContext.viewportSizeY))
+     {
+         m_motionVectorUVMap->SetSize(renderContext.viewportSizeX, renderContext.viewportSizeY);
+         m_isFirstFrame = true;
++        if (keep)
++        {
++            glBindFramebuffer(GL_READ_FRAMEBUFFER, keepFbo);
++            m_framebuffer.BindDraw(m_previousFrameBuffer);
++            glBlitFramebuffer(0, 0, oldWidth, oldHeight, 0, 0, renderContext.viewportSizeX, renderContext.viewportSizeY,
++                              GL_COLOR_BUFFER_BIT, GL_LINEAR);
++        }
++    }
++    if (keep)
++    {
++        glBindFramebuffer(GL_FRAMEBUFFER, 0);
++        glDeleteFramebuffers(1, &keepFbo);
++        glDeleteTextures(1, &keepTexture);
+     }
+ 
+     m_state.mainTexture = m_framebuffer.GetColorAttachmentTexture(m_previousFrameBuffer, 0);
+@@ -183,6 +220,55 @@ void MilkdropPreset::DrawInitialImage(const std::shared_ptr<Renderer::Texture>&
+     m_flipTexture.Draw(image, m_framebuffer, m_previousFrameBuffer);
+ }
+ 
++void MilkdropPreset::BcCarryStateFrom(const Preset& other)
++{
++    // Bog Couture: every variable of the other preset's per-frame code, by name, into ours (registering it here if our
++    // code does not use it: harmless), and its q values. With the same per-frame code on both sides (a specialised lab
++    // preset replacing the lab preset), the clock, the drop and flash counters, the back's swap and everything else
++    // carry on as if nothing had been loaded.
++    const auto* from = dynamic_cast<const MilkdropPreset*>(&other);
++    if (from == nullptr || from->m_perFrameContext.perFrameCodeContext == nullptr || m_perFrameContext.perFrameCodeContext == nullptr)
++    {
++        return;
++    }
++    for (auto* entry = from->m_perFrameContext.perFrameCodeContext->variables.first; entry != nullptr; entry = entry->next)
++    {
++        if (entry->variable == nullptr || entry->variable->name == nullptr)
++        {
++            continue;
++        }
++        auto* to = projectm_eval_context_register_variable(m_perFrameContext.perFrameCodeContext, entry->variable->name);
++        if (to != nullptr)
++        {
++            *to = entry->variable->value;
++        }
++    }
++    for (int i = 0; i < QVarCount; i++)
++    {
++        m_state.frameQVariables[i] = from->m_state.frameQVariables[i];
++    }
++}
++
++auto MilkdropPreset::BcCopyFeedbackFrom(Preset& other, const Renderer::RenderContext& renderContext) -> bool
++{
++    // After a frame, the warp's picture is in the "previous" buffer (the composite went into the other one and the IDs
++    // were swapped): copy it straight across, same orientation, scaled if the sizes differ.
++    auto* from = dynamic_cast<MilkdropPreset*>(&other);
++    if (from == nullptr || from->m_framebuffer.Width() <= 0 || from->m_framebuffer.Height() <= 0)
++    {
++        return false;
++    }
++    m_framebuffer.SetSize(renderContext.viewportSizeX, renderContext.viewportSizeY);
++    m_motionVectorUVMap->SetSize(renderContext.viewportSizeX, renderContext.viewportSizeY);
++    from->m_framebuffer.BindRead(from->m_previousFrameBuffer);
++    m_framebuffer.BindDraw(m_previousFrameBuffer);
++    glBlitFramebuffer(0, 0, from->m_framebuffer.Width(), from->m_framebuffer.Height(), 0, 0, m_framebuffer.Width(), m_framebuffer.Height(),
++                      GL_COLOR_BUFFER_BIT, GL_LINEAR);
++    glBindFramebuffer(GL_FRAMEBUFFER, 0);
++    m_isFirstFrame = false;
++    return true;
++}
++
+ void MilkdropPreset::PerFrameUpdate()
+ {
+     m_perFrameContext.LoadStateVariables(m_state);
 diff --git a/src/libprojectM/MilkdropPreset/MilkdropPreset.hpp b/src/libprojectM/MilkdropPreset/MilkdropPreset.hpp
-index cd55339..efc365e 100644
+index cd55339..c8c2a4d 100644
 --- a/src/libprojectM/MilkdropPreset/MilkdropPreset.hpp
 +++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.hpp
-@@ -86,6 +86,14 @@ public:
+@@ -86,6 +86,18 @@ public:
  
      void DrawInitialImage(const std::shared_ptr<Renderer::Texture>& image, const Renderer::RenderContext& renderContext) override;
  
@@ -13,6 +128,10 @@ index cd55339..efc365e 100644
 +    {
 +        return index >= 0 && index < QVarCount ? m_state.frameQVariables[index] : 0.0;
 +    }
++
++    void BcCarryStateFrom(const Preset& other) override;
++
++    auto BcCopyFeedbackFrom(Preset& other, const Renderer::RenderContext& renderContext) -> bool override;
 +
  private:
      void PerFrameUpdate();
@@ -97,10 +216,10 @@ index fa769d5..ab5a209 100644
  
  void MilkdropShader::UpdateMaxBlurLevel(BlurTexture::BlurLevel requestedLevel)
 diff --git a/src/libprojectM/MilkdropPreset/PerFrameContext.cpp b/src/libprojectM/MilkdropPreset/PerFrameContext.cpp
-index a408e63..5ce47bf 100644
+index a408e63..8e7e955 100644
 --- a/src/libprojectM/MilkdropPreset/PerFrameContext.cpp
 +++ b/src/libprojectM/MilkdropPreset/PerFrameContext.cpp
-@@ -6,6 +6,35 @@
+@@ -6,6 +6,40 @@
  #include <iostream>
  #endif
  
@@ -113,6 +232,11 @@ index a408e63..5ce47bf 100644
 +    {
 +        g_bcExternal[index] = value;
 +    }
++}
++// Bog Couture: what the app last set (the app's render loop reads the lab's choices back for the specialiser)
++extern "C" double projectm_bc_get_external(int index)
++{
++    return index >= 0 && index < 16 ? g_bcExternal[index] : 0.0;
 +}
 +
 +// Bog Couture: the app's beat clock (projectm_bc_set_tempo), the same for every preset, so the count carries on across
@@ -136,7 +260,7 @@ index a408e63..5ce47bf 100644
  #define REG_VAR(var) \
      var = projectm_eval_context_register_variable(perFrameCodeContext, #var);
  
-@@ -53,6 +82,14 @@ void PerFrameContext::RegisterBuiltinVariables()
+@@ -53,6 +87,14 @@ void PerFrameContext::RegisterBuiltinVariables()
      REG_VAR(mid_att);
      REG_VAR(treb_att);
      REG_VAR(frame);
@@ -151,7 +275,7 @@ index a408e63..5ce47bf 100644
      REG_VAR(decay);
      REG_VAR(wave_a);
      REG_VAR(wave_r);
-@@ -169,6 +206,14 @@ void PerFrameContext::LoadStateVariables(PresetState& state)
+@@ -169,6 +211,14 @@ void PerFrameContext::LoadStateVariables(PresetState& state)
      *mid_att = static_cast<PRJM_EVAL_F>(state.audioData.midAtt);
      *treb_att = static_cast<PRJM_EVAL_F>(state.audioData.trebAtt);
      *frame = static_cast<PRJM_EVAL_F>(state.renderContext.frame);
@@ -225,10 +349,10 @@ index 2838291..53438f1 100644
  #define aspect   _c0
  
 diff --git a/src/libprojectM/Preset.hpp b/src/libprojectM/Preset.hpp
-index ba06a14..44a3faf 100644
+index ba06a14..975476e 100644
 --- a/src/libprojectM/Preset.hpp
 +++ b/src/libprojectM/Preset.hpp
-@@ -47,6 +47,15 @@ public:
+@@ -47,6 +47,33 @@ public:
      virtual void DrawInitialImage(const std::shared_ptr<Renderer::Texture>& image,
                                    const Renderer::RenderContext& renderContext) = 0;
  
@@ -241,14 +365,40 @@ index ba06a14..44a3faf 100644
 +        return 0.0;
 +    }
 +
++    /**
++     * @brief Bog Couture: takes over the per-frame variables (every variable its per-frame code knows, q1-q32 among
++     * them) of another preset of the same kind, after this one's init code has run. See projectm_bc_carry_state_next.
++     */
++    virtual void BcCarryStateFrom(const Preset& /*other*/)
++    {
++    }
++
++    /**
++     * @brief Bog Couture: copies another preset's feedback image (what its warp drew last frame, which its next frame
++     * starts from) into this one's, as it is: for swapping in a preset with the same warp, so the trails carry on.
++     * Must be called after Initialize. Returns false if the other preset is not of the same kind.
++     */
++    virtual auto BcCopyFeedbackFrom(Preset& /*other*/, const Renderer::RenderContext& /*renderContext*/) -> bool
++    {
++        return false;
++    }
++
      inline void SetFilename(const std::string& filename)
      {
          m_filename = filename;
 diff --git a/src/libprojectM/ProjectM.cpp b/src/libprojectM/ProjectM.cpp
-index 88fa014..6fe0375 100644
+index 88fa014..59a3a8f 100644
 --- a/src/libprojectM/ProjectM.cpp
 +++ b/src/libprojectM/ProjectM.cpp
-@@ -85,6 +85,25 @@ void ProjectM::SetTexturePaths(std::vector<std::string> texturePaths)
+@@ -19,6 +19,7 @@
+ *
+ */
+ 
++#include <sstream>
+ #include "ProjectM.hpp"
+ 
+ #include "Preset.hpp"
+@@ -85,6 +86,76 @@ void ProjectM::SetTexturePaths(std::vector<std::string> texturePaths)
      m_textureManager = std::make_unique<Renderer::TextureManager>(m_textureSearchPaths);
  }
  
@@ -266,6 +416,57 @@ index 88fa014..6fe0375 100644
 +    return preset ? preset->BcQVariable(index) : 0.0;
 +}
 +
++bool ProjectM::BcSpecialiseIn(const std::string& presetData)
++{
++    if (!m_activePreset || m_transitioningPreset || m_bcParked)
++    {
++        return false;
++    }
++    std::unique_ptr<Preset> preset;
++    try
++    {
++        std::istringstream stream(presetData);
++        preset = m_presetFactoryManager->CreatePresetFromStream(".milk", stream);
++    }
++    catch (const std::exception&)
++    {
++        return false;
++    }
++    if (!preset)
++    {
++        return false;
++    }
++    preset->Initialize(GetRenderContext());
++    preset->BcCarryStateFrom(*m_activePreset);
++    if (!preset->BcCopyFeedbackFrom(*m_activePreset, GetRenderContext()))
++    {
++        preset->DrawInitialImage(m_activePreset->OutputTexture(), GetRenderContext());
++    }
++    m_bcParked = std::move(m_activePreset);
++    m_activePreset = std::move(preset);
++    return true;
++}
++
++bool ProjectM::BcSpecialiseOut()
++{
++    if (!m_bcParked || !m_activePreset)
++    {
++        return false;
++    }
++    m_bcParked->BcCarryStateFrom(*m_activePreset);
++    if (!m_bcParked->BcCopyFeedbackFrom(*m_activePreset, GetRenderContext()))
++    {
++        m_bcParked->DrawInitialImage(m_activePreset->OutputTexture(), GetRenderContext());
++    }
++    m_activePreset = std::move(m_bcParked);
++    return true;
++}
++
++void ProjectM::BcCarryStateNext()
++{
++    m_bcCarryNext = true;
++}
++
 +void ProjectM::BcSetOutputFramebuffer(unsigned int framebuffer)
 +{
 +    m_bcOutputFramebuffer = framebuffer;
@@ -274,7 +475,7 @@ index 88fa014..6fe0375 100644
  void ProjectM::ResetTextures()
  {
      m_textureManager = std::make_unique<Renderer::TextureManager>(m_textureSearchPaths);
-@@ -167,7 +186,8 @@ void ProjectM::RenderFrame()
+@@ -167,7 +238,8 @@ void ProjectM::RenderFrame()
      m_activePreset->RenderFrame(audioData, renderContext);
  
      // ToDo: Allow external apps to provide a custom target framebuffer.
@@ -284,11 +485,28 @@ index 88fa014..6fe0375 100644
      glViewport(0, 0, renderContext.viewportSizeX, renderContext.viewportSizeY);
  
  #ifdef USE_GLES
+@@ -243,6 +315,16 @@ void ProjectM::StartPresetTransition(std::unique_ptr<Preset>&& preset, bool hard
+ 
+     preset->Initialize(GetRenderContext());
+ 
++    // Bog Couture: a preset load ends a specialisation: the lab preset kept aside goes (the app is loading another)
++    m_bcParked.reset();
++
++    // Bog Couture: carry the per-frame state over (projectm_bc_carry_state_next), on a hard cut only
++    if (m_bcCarryNext && hardCut && m_activePreset && !m_transitioningPreset)
++    {
++        preset->BcCarryStateFrom(*m_activePreset);
++    }
++    m_bcCarryNext = false;
++
+     // If already in a transition, force immediate completion.
+     if (m_transitioningPreset != nullptr)
+     {
 diff --git a/src/libprojectM/ProjectM.hpp b/src/libprojectM/ProjectM.hpp
-index b84e293..7a1399e 100644
+index b84e293..38e5dd6 100644
 --- a/src/libprojectM/ProjectM.hpp
 +++ b/src/libprojectM/ProjectM.hpp
-@@ -101,6 +101,21 @@ public:
+@@ -101,6 +101,45 @@ public:
  
      void ResetTextures();
  
@@ -307,22 +525,48 @@ index b84e293..7a1399e 100644
 +     */
 +    void BcSetOutputFramebuffer(unsigned int framebuffer);
 +
++    /**
++     * @brief Bog Couture: the next preset started with a hard cut takes over the per-frame variables of the one on
++     * screen (Preset::BcCarryStateFrom), so a preset with the same per-frame code can replace it without a jump.
++     */
++    void BcCarryStateNext();
++
++    /**
++     * @brief Bog Couture: swaps a specialised preset (mixer.py --specialise: the lab preset on screen cut down to the
++     * combination it shows) in for the preset on screen, which is kept aside, not unloaded. The new one takes over its
++     * per-frame variables and its last picture, so nothing jumps. False if it would not load or a transition is on.
++     */
++    bool BcSpecialiseIn(const std::string& presetData);
++
++    /**
++     * @brief Bog Couture: puts the preset kept aside back (with the special's per-frame variables and last picture).
++     * Instant: nothing compiles. False if there is none. Any other preset load drops the one kept aside.
++     */
++    bool BcSpecialiseOut();
++
++    auto BcSpecialised() const -> bool
++    {
++        return m_bcParked != nullptr;
++    }
++
      void RenderFrame();
  
      void SetBeatSensitivity(float sensitivity);
-@@ -205,6 +220,7 @@ private:
+@@ -205,6 +244,9 @@ private:
      int m_frameCount{0}; //!< Rendered frame count since start
  
      bool m_presetLocked{false};         //!< If true, the preset change event will not be sent.
++    bool m_bcCarryNext{false}; //!< Bog Couture: see BcCarryStateNext.
++    std::unique_ptr<Preset> m_bcParked; //!< Bog Couture: the lab preset kept aside while a specialised one plays.
 +    unsigned int m_bcOutputFramebuffer{0}; //!< Bog Couture: where the finished frame is drawn (0 = the window).
      bool m_presetChangeNotified{false}; //!< Stores whether the user has been notified that projectM wants to switch the preset.
  
      std::unique_ptr<PresetFactoryManager> m_presetFactoryManager; //!< Provides access to all available preset factories.
 diff --git a/src/libprojectM/ProjectMCWrapper.cpp b/src/libprojectM/ProjectMCWrapper.cpp
-index d58f123..8933f2b 100644
+index d58f123..181eaad 100644
 --- a/src/libprojectM/ProjectMCWrapper.cpp
 +++ b/src/libprojectM/ProjectMCWrapper.cpp
-@@ -133,6 +133,30 @@ void projectm_reset_textures(projectm_handle instance)
+@@ -133,6 +133,57 @@ void projectm_reset_textures(projectm_handle instance)
      projectMInstance->ResetTextures();
  }
  
@@ -348,6 +592,33 @@ index d58f123..8933f2b 100644
 +extern "C" void projectm_bc_set_output_fbo(projectm_handle instance, unsigned int framebuffer)
 +{
 +    handle_to_instance(instance)->BcSetOutputFramebuffer(framebuffer);
++}
++
++// Bog Couture: the next preset loaded with a hard cut (projectm_load_preset_data or _file with smooth = false) takes
++// over the per-frame variables of the preset on screen: for swapping in a preset with the same per-frame code (a
++// specialised lab preset, mixer.py --specialise) without the clock, counters or swap state jumping. Call on the thread
++// that renders, just before the load.
++extern "C" void projectm_bc_carry_state_next(projectm_handle instance)
++{
++    handle_to_instance(instance)->BcCarryStateNext();
++}
++
++// Bog Couture: specialised lab presets (ProjectM::BcSpecialiseIn / BcSpecialiseOut). In: the preset text replaces the
++// one on screen, which is kept aside, carrying its state and picture over; out: the one kept aside comes back the same
++// way, instantly. Call on the thread that renders, between frames.
++extern "C" bool projectm_bc_specialise_in(projectm_handle instance, const char* preset_data)
++{
++    return preset_data != nullptr && handle_to_instance(instance)->BcSpecialiseIn(preset_data);
++}
++
++extern "C" bool projectm_bc_specialise_out(projectm_handle instance)
++{
++    return handle_to_instance(instance)->BcSpecialiseOut();
++}
++
++extern "C" bool projectm_bc_specialised(projectm_handle instance)
++{
++    return handle_to_instance(instance)->BcSpecialised();
 +}
 +
  void projectm_get_version_components(int* major, int* minor, int* patch)
