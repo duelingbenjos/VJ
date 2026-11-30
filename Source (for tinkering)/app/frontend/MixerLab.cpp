@@ -8466,6 +8466,12 @@ void MixerLab::DrawRhythmRow(float size)
         check("bar 1: a fold", &r.bar1Fold, "on bar 1 of every phrase one fold flips");
         check("last bar: stutter", &r.lastStutter, "a fold comes on at beat 3 of the phrase's last bar and goes off on bar 1");
         check("follow the energy", &r.energy, "builds and drops: a step faster and a row more; breakdowns: slower, or holding\n(the setting rhythmEnergy turns it off everywhere)");
+        // near= (the walk's neighbours), as text, at the end of the accents line
+        ImGui::SameLine(0, size);
+        ImGui::TextColored(DIM, "near");
+        ImGui::SameLine(0, size * 0.25f);
+        ImGui::SetNextItemWidth(std::max(fs * 8, ImGui::GetContentRegionAvail().x));
+        if (ImGui::InputTextWithHint("##near", "neighbour looks for the walk: A, B, !C (blocked)", L.nearText, sizeof(L.nearText))) changed();
         // which rows move
         ImGui::TextColored(DIM, "   moves");
         bool any = false;
@@ -8491,16 +8497,13 @@ void MixerLab::DrawRhythmRow(float size)
         ImGui::SameLine(0, size * 0.4f);
         ImGui::TextColored(DIM, any ? "(only the lit rows move)" : "(every row may move: click to choose)");
     }
-    // near= (the walk's neighbours), as text
-    if (!r.on) ImGui::TextColored(DIM, "   near");
-    else
+    if (!r.on)
     {
-        ImGui::SameLine(0, size);
-        ImGui::TextColored(DIM, "near");
+        ImGui::TextColored(DIM, "   near");
+        ImGui::SameLine(0, size * 0.25f);
+        ImGui::SetNextItemWidth(std::max(fs * 8, ImGui::GetContentRegionAvail().x));
+        if (ImGui::InputTextWithHint("##near", "neighbour looks for the walk: A, B, !C (blocked)", L.nearText, sizeof(L.nearText))) changed();
     }
-    ImGui::SameLine(0, size * 0.25f);
-    ImGui::SetNextItemWidth(std::max(fs * 8, ImGui::GetContentRegionAvail().x));
-    if (ImGui::InputTextWithHint("##near", "neighbour looks for the walk: A, B, !C (blocked)", L.nearText, sizeof(L.nearText))) changed();
 }
 
 void MixerLab::DrawEditor(ImFont* font, float size, float opacity)
