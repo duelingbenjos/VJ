@@ -238,7 +238,7 @@ def p87():
 
 # ================================================================= 95 Errortext P160 Weather
 # The weather pages. Scenes: the map (P160) with the weather on it live: a rain band crossing the country with the bass,
-# sun over Kilkenny with its rays turning, lightning on the snare, the BPM figures for the towns; the map huge, the sea
+# sun over Kilkenny with its rays turning, lightning on the snare, the temperatures for the towns; the map huge, the sea
 # all round it with the isobars of a low turning in from the Atlantic; P161, the towns typing in with their BPM and
 # wind bars that are the music's three bands; and P162, the outlook, five days of mosaic weather symbols (sun, cloud,
 # rain, thunder, and a cup of tea) and the line underneath cycling through the approved weather slogans.
@@ -316,8 +316,8 @@ def p95():
     float r0 = floor(p0.y / 10.0);
     float k0 = floor(p0.x / 6.0);
     float2 f0 = float2(frac(p0.x / 6.0), frac(p0.y / 10.0));
-    float bpm = 150.0 + floor(bc_hash(float2(r0, floor(q10 / 3.0))) * 55.0) + floor(q22 * 15.0);
-    s0 += float3(1.0, 1.0, 0.0) * bc_num(bpm, k0, 31.0, 33.0, 0.0, f0) * step(8.5, r0) * step(r0, 13.5);
+    float tmp = 10.0 + floor(bc_hash(float2(r0, floor(q10 / 12.0))) * 4.0);
+    s0 += float3(1.0, 1.0, 0.0) * bc_num(tmp, k0, 31.0, 33.0, 0.0, f0) * step(8.5, r0) * step(r0, 13.5);
     s0 = bc_crt(bc_hd(s0, p0, 160.0, 3.0, 0.0), p0);
 
     float2 p1 = float2(66.0 + c.x / 0.003125, (c.y / 0.5625 + 0.5) * 250.0);
@@ -351,8 +351,8 @@ def p95():
     float town = step(5.5, r2) * step(r2, 19.5) * saturate(shown);
     float hl = step(abs(r2 - 6.0 - (q20 - 14.0 * floor(q20 / 14.0))), 0.5) * town;
     s2 = lerp(s2, lerp(float3(0.0, 0.0, 1.0), float3(1.0, 1.0, 0.0), bc_lit(s2)), hl);
-    float bpm2 = 140.0 + floor(bc_hash(float2(r2, floor(q10 / 2.0))) * 70.0);
-    s2 += float3(0.0, 1.0, 0.0) * bc_num(bpm2, k2, 29.0, 31.0, 0.0, f2) * town;
+    float tmp2 = 10.0 + floor(bc_hash(float2(r2, floor(q10 / 8.0))) * 4.0);
+    s2 += float3(0.0, 1.0, 0.0) * bc_num(tmp2, k2, 29.0, 31.0, 0.0, f2) * town;
     float2 b2 = bc_bk(p2);
     float hb = bc_hash(float2(r2, 3.0));
     float lv2 = lerp(lerp(q3, q26, step(0.33, hb)), q6, step(0.66, hb));
@@ -373,8 +373,8 @@ def p95():
     float kind = floor(bc_hash(float2(dd, q31 + q12 * 9.0)) * 4.999);
     float3 ic3 = bc_wicon(u3, kind) * step(0.0, u3.y) * step(u3.y, 20.0);
     s3 = max(s3, ic3);
-    float bpm3 = 120.0 + floor(bc_hash(float2(dd, q31 + 4.0)) * 80.0) + floor(q22 * 10.0);
-    s3 += float3(1.0, 1.0, 0.0) * bc_num(bpm3, k3 - dd * 8.0, 1.0, 3.0, 0.0, f3) * step(abs(r3 - 13.0), 0.5);
+    float tmp3 = 6.0 + floor(bc_hash(float2(dd, q31 + 4.0)) * 9.0);
+    s3 += float3(1.0, 1.0, 0.0) * bc_num(tmp3, k3 - dd * 8.0, 1.0, 3.0, 0.0, f3) * step(abs(r3 - 13.0), 0.5);
     float wl = floor(q10 / 4.0) - 4.0 * floor(q10 / 16.0);
     float wrow = step(14.5, r3) * step(r3, 16.5);
     float3 wt = bc_tx(22.0, float2(p3.x, (16.0 + wl * 2.0) * 10.0 + p3.y - 150.0)) * step(k3, q17 * 40.0);

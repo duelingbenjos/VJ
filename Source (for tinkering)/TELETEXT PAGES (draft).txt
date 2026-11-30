@@ -1,462 +1,532 @@
 DRAFT FOR BENJI TO REWRITE
 ========================================
-ERRORTEXT: NEW PAGES, A ROUGH SKELETON
-29 November 2026. Not built, not final.
+ERRORTEXT: THE NEWS, MADE REAL
+30 November 2026. Built and in the pack.
 
-Leave the layout to us: page numbers,
-the header row, the colours, double
-height, the fastext row, and keeping
-every line to 40 characters. The words
-are yours. Cut, swap and rewrite
-anything. Every line below is 40 or
-fewer, so a straight swap will fit.
+The rave puns are gone from the news pages.
+Every story is real local news from Co.
+Kilkenny, Oct-Nov 2026, trimmed. Where each
+came from: TELETEXT NEWS SOURCES.txt. One
+story is made up, at your request: ROUTE 4
+BUS REINSTATED.
 
-Each page has a header like a real set
-(the clock runs live). [DJ] is a
-placeholder for tonight's names.
-"Ph Callan 41" style numbers are made
-up. Prices are old Irish pounds and
-made up too. No slogans were added and
-none are quoted.
+No people are named. Nothing sad, nothing
+political. Header date: Mon 30 Nov
+(HEADER_DATE in make_bogtext.swift; give
+us the gig's date and we change it, but
+"today" on the R704 page goes with it).
 
-----------------------------------------
-P100  ERRORTEXT 100  Sat 05 Dec 21:04:16
-----------------------------------------
- ERRORTEXT
- KILKENNY ONE TELETEXT
+To change a line: edit make_bogtext.swift
+(the pages) or make_tvnews.swift (the TV
+news), run it, and the presets and the
+Mixer pick it up. Lines are 40 characters
+at most; story lines on P101 are 26.
+[live] = drawn by the shader, not text.
 
- NEWS ................... 101
- WEATHER IN THE ROOM .... 165
- MOUNTAIN FORECAST ...... 166
- TRAVEL: BUSES .......... 183
- MARTS .................. 220
- SMALL ADS .............. 250
- LOST AND FOUND ......... 260
- TV TONIGHT ............. 300
- PARISH NOTES ........... 330
- NATURE NOTES ........... 340
- RIVER LEVELS ........... 360
- TEA .................... 370
- CLOAKROOM .............. 380
- SUBTITLES .............. 888
+PAGES REPLACED
+  sheet 1 (53, 54, 15, 84, 88, 89 ...):
+    P100 index headlines and NEW! line
+    P101 news headlines (all six)
+    P160 weather (BPM -> gusts in km/h)
+    P200 sport (real results, real table)
+    P300 TV (puns out)
+    P500 lotto and mart (real)
+    P112 STATUS RED: RAVE -> the real
+         small craft warning, on blue
+    song contest: RAVEOVISION -> SONG
+         CONTEST (title only)
+  sheet 2 (86-100 and the Mixer's ttx*):
+    P100 index headlines
+    P101 news 1/4 to 4/4 (all four)
+    NEWSFLASH line on a drop
+    P160, P161, P162 weather (BPM ->
+         temperatures, the forecast real)
+    P200 latest, P201 table, P202
+         racing (real horses, real odds)
+    P300 / P301 TV and radio (KCLR's
+         real schedule)
+    P180 Roadwatch, P181 departures (real
+         trains and buses), P182 lost
+         property -> the Christmas market
+    the big scoreboard: BALLYHALE v
+         TULLAROAN
+    the outlook's weather lines
 
- Tara Brooch back on display ...... 102
- Mart trade steady at Kilkenny .... 220
+PAGES KEPT AS THEY WERE
+  horoscopes (still say "Lucky BPM"),
+  tonight's hand, the whist drive, Top
+  of the Pots (approved slogans), the
+  subtitles, "Errortext is updated
+  whenever the lad gets back from the
+  shop", THE BROWN MOUNTAIN'S OWN
+  TELETEXT, IN TONIGHT? Press HOLD,
+  ACID 303 on the sheet 1 index, the
+  SALE ON IN GUINEYS advert, the song
+  contest's countries and its chipper.
 
-----------------------------------------
-P101  ERRORTEXT 101  Sat 05 Dec 21:06:40
-----------------------------------------
- NEWS INDEX
+Slogans that came off news pages: HUP OUT
+OF IT (sport), I'M SURE THE WIND HAD CUT
+THE BOLLOCKS OFF YOU (towns), the weather
+lines (TEA WITH A CHANCE OF RAIN, RAIN
+WITH A CHANCE OF TEA, FIERCE MILD, STICK
+THE HEATING ON FER A BIT), SAIL N RAIL,
+20 MINUTES MAX, SURE IT'S ONLY DOWN THE
+ROAD, HOW MUCH IS A TAXI?, TRAIN!!!, DID
+ANYONE SEE MY PENNY? (travel), SPIN 103
+and FM 10MORE (radio), the racehorses
+(HUP OUT OF IT, SURE G'WAN ...). They are
+still approved and still used elsewhere.
 
- TARA BROOCH BACK ON DISPLAY .. 102
- TULLAROAN SIGHTING ........... 103
- CAUSEWAY COACH PARK HOURS .... 104
- GOOD ROOM CLOSED TILL XMAS ... 105
- OWL COUNT DOWN AT JERPOINT ... 106
- TEAPOT RETURNED TO HALL ...... 107
-
- Weather ....................... 165
- Travel ........................ 183
-
-----------------------------------------
-P102  ERRORTEXT 102  Sat 05 Dec 21:07:02
-----------------------------------------
- TARA BROOCH BACK ON DISPLAY
-
- The Tara Brooch is back in its case
- after two weeks away for cleaning.
-
- A spokesman said the pin had been
- "a small bit bent" and was now
- straight.
-
- The glass has been wiped. Visitors
- are asked not to lean on the case.
-
- Opening hours are unchanged.
-
-----------------------------------------
-P103  ERRORTEXT 103  Sat 05 Dec 21:07:30
-----------------------------------------
- TULLAROAN SIGHTING
-
- A man in Tullaroan says a black horse
- with yellow eyes stood at his gate
- for twenty minutes on Thursday night.
-
- Gardai attended. The horse had gone.
-
- "It didn't say anything," he said.
-
- People are reminded not to pick
- blackberries after the first of
- November.
+========================================
+SHEET 2: THE PAGE-A-PRESET PAGES
+========================================
 
 ----------------------------------------
-P104  ERRORTEXT 104  Sat 05 Dec 21:08:11
+P100  ERRORTEXT     Mon 30 Nov  [clock]
 ----------------------------------------
- CAUSEWAY COACH PARK HOURS
-
- The coach park at the Giant's
- Causeway will close at six from
- Monday. Coaches arriving later may
- use the field beside it.
-
- Visitors are reminded that the stones
- are not to be taken home.
-
- A number have come back in the post.
+ (index as before, then:)
+ Inistioge named county's tidiest town
+ Route 4 bus reinstated
+ Stop/go on the R704 at Listerlin
 
 ----------------------------------------
-P105  ERRORTEXT 105  Sat 05 Dec 21:08:45
+P101  NEWS                          1/4
 ----------------------------------------
- GOOD ROOM CLOSED TILL XMAS
+ INISTIOGE NAMED
+ COUNTY'S TIDIEST TOWN
 
- A family outside Bennettsbridge has
- confirmed the Good Room will not be
- used until Christmas.
+ Inistioge took a gold
+ medal in this year's Tidy
+ Towns and is the tidiest
+ town in the county.
 
- The good cups are back in the
- cabinet. The plastic is staying on
- the suite.
+ Tullahought also took gold
+ and came second, with the
+ South East Pollinator
+ Award. Kilkenny City was
+ third.
 
- A visitor from Freshford was shown
- into the kitchen instead.
-
- "She didn't mind," said a relative.
-
-----------------------------------------
-P106  ERRORTEXT 106  Sat 05 Dec 21:09:20
-----------------------------------------
- OWL COUNT DOWN AT JERPOINT
-
- Barn owls counted at Jerpoint this
- year: three. Last year: four.
-
- One may have moved to Thomastown.
-
- The count will be done again in
- March. Farmers are asked to leave
- the yard light off where they can.
+ Dunnamaggin won the
+ Endeavour Award.
+ MORE FOLLOWS
 
 ----------------------------------------
-P107  ERRORTEXT 107  Sat 05 Dec 21:09:58
+P101  NEWS                          2/4
 ----------------------------------------
- TEAPOT RETURNED TO HALL
+ FESTIVAL OF LIGHT
+ BACK IN CASTLECOMER
 
- The large teapot taken from Callan
- parish hall after the card drive has
- been returned.
+ The Castlecomer Festival
+ of Light was held on
+ Thursday evening, the
+ first since 2023.
 
- It was left on the step on Tuesday,
- washed. The lid has not been found.
+ About 2,000 people lined
+ the Square. Santa
+ switched on the lights.
 
- The committee thanks whoever it was.
-
-----------------------------------------
-P165  ERRORTEXT 165  Sat 05 Dec 22:15:03
-----------------------------------------
- WEATHER IN THE ROOM
-
- AREA              TEMP  CONDITIONS
- Front, speakers    29C  humid
- Middle             24C  close
- Bar                21C  wet floor
- Cloakroom          15C  still
- Smoking area        6C  drizzle
- Toilets             --  queue
-
- OUTLOOK
- Warmer near the front until about
- two. Condensation on the windows by
- midnight. Coats needed outside from
- the end.
+ Craft stalls and the Male
+ Voice Choir followed at
+ the Avalon House Hotel.
 
 ----------------------------------------
-P166  ERRORTEXT 166  Sat 05 Dec 22:15:40
+P101  NEWS                          3/4
 ----------------------------------------
- MOUNTAIN FORECAST: BROWN MOUNTAIN
+ STOP/GO ON THE R704
+ AT LISTERLIN
 
- WIND        SW 15-20 mph, gusts 35
-             on the top
- CLOUD       down on the summit
- VISIBILITY  poor in the car park
- GROUND      wet, soft by the stile
- FREEZING    above the summit
+ Stop/go traffic management
+ is in place on the R704 at
+ Listerlin today for
+ emergency repair works.
 
- Kilmogue portal tomb: no change.
+ The works are at the
+ junction with the L74912,
+ from 7am to 7pm.
 
- Walkers should tell someone where
- they are going.
-
-----------------------------------------
-P183  ERRORTEXT 183  Sat 05 Dec 22:31:17
-----------------------------------------
- TRAVEL: BUSES TONIGHT
-
- TO THE BROWN MOUNTAIN
- 21.00  The Parade, Kilkenny
- 21.15  Thomastown, the square
- 21.20  Mullinavat, the church
- 21.40  Ballyhale
-
- HOME FROM THE GATE
- 02.30  Kilkenny via Knocktopher
- 03.15  Last bus. Will not wait.
-
- TAXIS: ring ahead. The phone box at
- the gate takes 20p pieces only.
+ Delays should be expected.
 
 ----------------------------------------
-P220  ERRORTEXT 220  Sat 05 Dec 22:40:52
+P101  NEWS                          4/4
 ----------------------------------------
- MARTS: KILKENNY
+ ROUTE 4 BUS                (INVENTED)
+ REINSTATED
 
- Thursday's sale. 1,240 head.
+ Bus Eireann's Route 4,
+ Waterford to Dublin via
+ Carlow, has been
+ reinstated.
 
- Bullocks      £520-£690    firm
- Heifers       £480-£640    steady
- Weanlings                  sharp
- Cull cows                  easier
- Ewes          £38-£61      steady
- Light lambs                no change
+ The service was withdrawn
+ on 24 May. It stops at
+ Mullinavat, Ballyhale,
+ Thomastown, Gowran and
+ Paulstown.
 
- One puca                   no bid
+ Times are as before.
 
- Next sale Thursday at 11.
-
-----------------------------------------
-P250  ERRORTEXT 250  Sat 05 Dec 22:52:09
-----------------------------------------
- SMALL ADS: FOR SALE
-
- TEAPOT, brown, eight cup, lid chipped.
- £2. Ph Callan 41.
-
- HEELS, red, size 5, worn once (Debs).
- £8 ono. Ph Thomastown 233.
-
- HANDBAG, black, good clasp, lining
- torn. £5. Gowran area.
-
- HAY, 40 small bales. You collect.
- Ph Paulstown 19 after 6.
-
- HURLEYS, two, one cracked. Free.
+ NEWSFLASH (on a drop):
+   LIGHTS ON IN CASTLECOMER
 
 ----------------------------------------
-P251  ERRORTEXT 251  Sat 05 Dec 22:53:30
+P160  WEATHER                       1/3
 ----------------------------------------
- SMALL ADS: WANTED
+ [map]  TONIGHT
+        Cloudy. Drizzle at first,
+        then rain from the west.
+        Milder than last night.
 
- LIFT to the Brown Mountain from
- Urlingford on the night. Will pay
- diesel. Ph Urlingford 72.
+        KILKENNY           [10-13] C
+        CALLAN             [10-13] C
+        THOMASTOWN         [10-13] C
+        CASTLECOMER        [10-13] C
+        BROWN MOUNTAIN     [10-13] C
 
- TEAPOT LID to fit eight cup, brown.
- Ph Callan 41.
-
- GOOD HOME for collie, 4. Good with
- sheep. Not good with cars.
-
- SPEAKER BOX, any size, any state.
- Slieverue.
-
-----------------------------------------
-P260  ERRORTEXT 260  Sat 05 Dec 23:02:44
-----------------------------------------
- LOST AND FOUND
-
- FOUND AT THE BROWN MOUNTAIN
- One heel, red, left foot.
- Handbag, brown, with rosary beads and
- a bus ticket to Waterford.
- Car keys on a Cats keyring.
- A good coat. Not black.
-
- LOST
- Glasses, Mooncoin area.
- Dog, answers to Rex.
-
- Claim at the gate before 2. After
- that, Thomastown station.
+        TUESDAY
+        Dull and damp. Rain heavy
+        at times. Drier from the
+        west by evening.
+        Towns p161  Outlook p162
+ Small craft warning on all coasts
 
 ----------------------------------------
-P300  ERRORTEXT 300  Sat 05 Dec 23:10:05
+P161  WEATHER: TOWNS                2/3
 ----------------------------------------
- TV TONIGHT: KILKENNY ONE
+ TOWN            SKY        TEMP WIND
+ KILKENNY        Drizzle    [live]
+ CALLAN          Cloudy
+ THOMASTOWN      Drizzle
+ CASTLECOMER     Hill fog
+ GOWRAN          Cloudy
+ GRAIGUENAMANAGH Mist
+ INISTIOGE       Mist
+ FRESHFORD       Drizzle
+ BALLYRAGGET     Cloudy
+ URLINGFORD      Rain later
+ MOONCOIN        Drizzle
+ PILTOWN         Cloudy
+ BENNETTSBRIDGE  Drizzle
+ BROWN MOUNTAIN  Hill fog
 
-  9.00  News and Weather (S)
-  9.30  Farm Diary
- 10.00  Live from the Brown Mountain
-        with [DJ]
- 11.00  [DJ]
- 12.00  [DJ]
-  1.00  [DJ] (S)
-  2.00  [DJ]
-  3.00  Weather for the Afters
-  3.05  Closedown
-
- (S) subtitled on p888
- More about 11.00 on p301
-
-----------------------------------------
-P301  ERRORTEXT 301  Sat 05 Dec 23:10:38
-----------------------------------------
- TV TONIGHT: 11.00
-
- [DJ]
-
- The second hour from the Brown
- Mountain. [DJ] plays until midnight.
-
- Contains flashing images from the
- start.
-
- Subtitles p888. Repeated Wednesday
- at 2.10am.
+ Southerly winds, moderate and gusty,
+ easing this evening.
 
 ----------------------------------------
-P330  ERRORTEXT 330  Sat 05 Dec 23:20:12
+P162  WEATHER: OUTLOOK              3/3
 ----------------------------------------
- PARISH NOTES
-
- ST CANICE'S: the bells are being
- looked at. Ringing as normal from
- Sunday.
-
- GOWRAN: the St Patrick statue has
- been painted. Do not touch until
- Friday.
-
- LOTTO: no winner. Jackpot £1,600.
-
- CARD DRIVE: Callan hall, Friday 8pm.
- Twenty-five. Tea after.
-
- The Good Room key is with Mrs Dunne.
+   TUE     WED     THU     FRI     SAT
+ [icons and temperatures, live]
+ (lines cycling, double height:)
+   MILDER THAN PREVIOUS NIGHTS
+   RAIN HEAVIEST IN THE WEST
+   DRY FOR MOST, CLEAR SPELLS
+   CHILLY AND CRISP
+ SEA AREAS Small craft warning.
+ FARM Frost possible Wednesday night.
+ OUTLOOK More settled from midweek.
 
 ----------------------------------------
-P340  ERRORTEXT 340  Sat 05 Dec 23:31:47
+P200  SPORT: LATEST                 1/3
 ----------------------------------------
- NATURE NOTES
+ HURLING Leinster club semi-finals
+ Ballyhale 1-18 Kilmacud Crokes 0-13 FT
+ James Stephens 5-20 Fingallians 0-12 FT
+ Conahy Shamrocks 1-21 Turin 0-14 FT
+ U21 HURLING County semi-finals
+ John Lockes 0-20 Bennettsbridge 0-10 FT
+ James Stephens 4-15 Erins Own 1-24 FT
+ Graigue B'callan 1-12 Dicksboro 0-18 FT
+ SHC FINAL Ballyhale 2-24 Tullaroan 0-08
+ HANDBALL Kilfane honoured by council
+ NOWLAN PARK 2027 league fixtures out
 
- OWLS      three at Jerpoint, one at
-           Kells. Quiet otherwise.
- BADGERS   active. Drive slowly on
-           the Inistioge road.
- SALMON    Nore running high.
-           Fishing poor.
- STARLINGS large flock over
-           Castlecomer at dusk.
- PUCA      no reports this week.
-
- Sightings to Ph Kilkenny 2140.
-
-----------------------------------------
-P360  ERRORTEXT 360  Sat 05 Dec 23:40:20
-----------------------------------------
- RIVER LEVELS
-
- RIVER   AT                LEVEL
- Nore    Thomastown        1.9m  up
- Nore    Inistioge         2.2m  up
- Barrow  Graiguenamanagh   2.1m  same
- Suir    Carrick           1.7m  down
- King's  Callan            0.6m  same
-
- THE CANYON: no reading. Gauge under
- water.
+ Home team first. Kilkenny GAA.
+ Racing from Gowran Park p202
 
 ----------------------------------------
-P370  ERRORTEXT 370  Sat 05 Dec 23:51:02
+P201  SPORT: TABLE                  2/3
 ----------------------------------------
- TEA
+ DSL PREMIER 2025/26     P  W  PTS FORM
+  1 Evergreen FC         18 18  54
+  2 Fort Rangers FC      18 14  44
+  3 Freebooters AFC      18 11  35
+  4 Lions AFC            18  8  24
+  5 Bridge United        18  6  23
+  6 Newpark AFC          18  7  22
+  7 Thomastown United    18  7  22
+  8 Evergreen            18  5  16
+  9 Callan United AFC    18  3  13
+ 10 Deen Celtic AFC      18  1   7
 
- Pot on at the back bar since nine.
-
- STRENGTH ...................... strong
- MILK ..................... in the jug
- SUGAR ............................ ask
- CUPS LEFT .......................... 11
- BISCUITS ......................... gone
- NEXT POT ....................... 12.30
-
- The good teapot is not to be used.
-
-----------------------------------------
-P380  ERRORTEXT 380  Sun 06 Dec 00:05:33
-----------------------------------------
- CLOAKROOM
-
- Coats ......................... 212
- Handbags ....................... 48
- Pairs of heels ................. 19
- Single heels ..................... 3
- Umbrellas ...................... 31
-
- Tickets are pink. Do not lose yours.
- Cloakroom closes at 3.
- Heels not collected go to Callan.
+ CHAMPIONS Evergreen FC, 18 wins from 18
+ New season table to follow.
 
 ----------------------------------------
-P698  ERRORTEXT 698  Sun 06 Dec 00:20:00
+P202  RACING: GOWRAN PARK           3/3
 ----------------------------------------
- ENGINEERING INFORMATION
-
- Viewers in the Castlecomer area may
- have a poor picture tonight. The
- engineers know.
-
- Kilkenny One will be off the air from
- 4am to 6am on Tuesday for work at the
- mast.
-
- Please do not adjust your set.
+ 2.55 Novice Handicap Hurdle
+ 2m 20y. Good to yielding. 8 ran.
+ 1 COCOFRED                     11/4 F
+ 2 BELL EX TOO                  10/3
+ 3 PAPAGEI                      7/2
+ 4 FACILE OCEAN                 5/1
+ 5 FIREBRAND                    6/1
+ 6 FIGERO                       16/1
+ [the race, live; its winner is random]
 
 ----------------------------------------
-P888  ERRORTEXT 888  Sun 06 Dec 00:31:15
+P300  TV TONIGHT: KILKENNY ONE      1/3
 ----------------------------------------
- SUBTITLES
-
- New lines for the subtitle boxes, in
- the old style:
-
- (MUSIC)
- (MUSIC CONTINUES)
- (DOOR BANGS)
- (A PHONE RINGS IN A HANDBAG)
- (TALKING AT THE BAR)
- (RAIN ON THE ROOF)
- (AN OWL)
- (WHISTLE)
- (CHEERING)
+ 6.00  The Angelus
+ 6.01  News and Weather
+ 6.30  Live from the Brown Mountain
+ 7.00  Farm Diary
+ 7.30  The Mart Report
+ 8.30  Soap (Australian)
+ 9.00  FILM: The Turf Accountant
+ 10.40 The Late Show
+ 12.10 Hurling: the County Finals
+ 12.40 Sheepdog Trials (highlights)
+ 1.20  Weather
+ 1.50  Closedown
 
 ----------------------------------------
-P199  ERRORTEXT 199  Sun 06 Dec 00:40:00
+P301  TV TONIGHT: KILKENNY TWO      2/3
 ----------------------------------------
- PAGE NOT IN TRANSMISSION
+ 7.00  Cartoons
+ 7.30  The Charts
+ 8.00  Handball: the Replay
+ 9.00  Bingo (live from Callan)
+ 10.00 Engineering Announcements
+ 11.00 Sheepdog Trials (live)
+ 12.30 Test card, with music
 
- Try p100.
+  RADIO: KCLR 96FM
+ SAT 6pm     Saturday Night
+ SAT 8pm     Transmission
+ SAT 10pm    Late Night
+ THU 7pm     The Farm Show
+
+ ADVERTISEMENT SALE ON IN GUINEYS
+
+----------------------------------------
+P180  TRAVEL: ROADWATCH             1/3
+----------------------------------------
+ [county map]   R704 Stop/go at
+                Listerlin till
+                7pm. Delays.
+                R693 Closed for
+                3 days before
+                4 Jan. Grid
+                works.
+                WATERFORD RD
+                Roundabout works
+                for 4-5 months.
+                THE PARADE
+                Christmas market
+                to 23 Dec. Park
+                at Market Yard.
+                Buses p181
+
+----------------------------------------
+P181  TRAVEL: DEPARTURES            2/3
+----------------------------------------
+ TRAINS FROM THOMASTOWN       STATUS
+ 18:39 WATERFORD              ON TIME
+ 18:55 DUBLIN HEUSTON         ON TIME
+ 19:26 WATERFORD              ON TIME
+ 20:32 WATERFORD              ON TIME
+
+ FROM 13 DECEMBER
+ New timetable. The 16:40 from
+ Heuston changes time at Thomastown.
+
+ BUSES FROM THE PARADE
+ 18:00 882 NEW ROSS      via Thomastown
+ 18:18 881 GRAIGUENAMANAGH
+            via Gowran
+       Last buses of the day.
+
+----------------------------------------
+P182  TRAVEL: THE PARADE            3/3
+----------------------------------------
+ Kilkenny Christmas Market, The Parade
+
+ 28 November to 23 December
+ Saturdays     11am to 8pm
+ Sundays       11am to 6pm
+ Mon 21 Dec    11am to 6pm
+ Tue 22 Dec    11am to 7pm
+ Wed 23 Dec    11am to 6pm
+
+ Parking: Market Yard and County Hall
+
+ MEDIEVAL MILE RUN FRIDAY 4 DEC
+ [the sheep, live]
+ Walkers welcome. Finish on The Parade.
+
+========================================
+SHEET 1: THE OLDER PAGES
+========================================
+
+----------------------------------------
+P100 (headlines)
+----------------------------------------
+  NEW!  TIDY TOWNS: INISTIOGE p101
+ Inistioge named county's tidiest town
+ Stop/go on the R704 at Listerlin
+ Lights on again in Castlecomer
+
+----------------------------------------
+P101  NEWS HEADLINES                1/1
+----------------------------------------
+ INISTIOGE IS COUNTY'S TIDIEST TOWN
+ Tidy Towns gold. Tullahought second.
+ CASTLECOMER LIGHTS SWITCHED ON
+ About 2,000 on the Square
+ STOP/GO ON THE R704 AT LISTERLIN
+ 7am to 7pm. Delays should be expected.
+ FREE BEDTIME BOOKS FOR UNDER-FIVES
+ At libraries, first two weeks of Dec.
+ WATERFORD ROAD WORKS CONTINUE
+ Four to five months more, says council
+ KILFANE HANDBALL CLUB HONOURED
+ All-Ireland doubles win in July
+ MORE FOLLOWS
+
+----------------------------------------
+P160  WEATHER                       1/1
+----------------------------------------
+ [map]  TONIGHT
+        Cloudy. Drizzle at first,
+        then rain from the west.
+         SMALL CRAFT WARNING
+        WEST   [25-69] km/h gusts
+        EAST   [live]  km/h gusts
+        NORTH  [live]  km/h gusts
+        SOUTH  [live]  km/h gusts
+        TUESDAY
+        Dull and damp. Rain heavy
+        at times. Drier from the
+        west by evening.
+ Lowest tonight 10 to 13C
+ Farm forecast p161  Inshore p162
+
+----------------------------------------
+P200  SPORT                         1/3
+----------------------------------------
+ HURLING  County senior final
+ Shamrocks Ballyhale   2-24
+ Tullaroan             0-08
+ A 22nd senior title for Ballyhale.
+ LEINSTER CLUB SEMI-FINAL
+ Ballyhale 1-18 Kilmacud Crokes 0-13
+ PREMIER JUNIOR FINAL
+ Conahy Shamrocks 0-16 Graignamanagh 0-11
+ DSL PREMIER 2025/26        P  W  Pts
+ 1 Evergreen FC             18 18  54
+ 2 Fort Rangers FC          18 14  44
+ 3 Freebooters AFC          18 11  35
+ 4 Lions AFC                18  8  24
+ Racing from Gowran Park p202
+
+----------------------------------------
+P300  TV TONIGHT                    1/2
+----------------------------------------
+ KILKENNY ONE
+ 6.00 News and Weather
+ 6.30 Farm Diary
+ 7.00 The Mart Report
+ 8.00 Hurling: the County Finals
+ 9.30 The Late Show
+ 1.50 Closedown
+ KILKENNY TWO
+ 7.30 Soap (Australian)
+ 8.00 The Charts
+ 9.00 FILM: The Turf Accountant
+      (1979) A bookie in Callan.
+ 11.30 Engineering Announcements
+
+----------------------------------------
+P500  CLUB LOTTO                    1/1
+----------------------------------------
+ THIS WEEK'S DRAW (numbers 1 to 32)
+ [six numbers, live]
+ Clara GAA: no jackpot winner.
+ Next week's jackpot 1,600 euro.
+  KILKENNY MART
+ On offer        about 1,000 head
+ Bullocks        98% cleared
+ Heifers         96% cleared
+ Light cattle    2.90-3.30 euro/kg
+ Better types    3.30-3.60 euro/kg
+ Plain cattle    harder to sell
+ Signal strength in your area:
+ [bars, live]
+
+----------------------------------------
+P112  (on blue)
+----------------------------------------
+     STATUS YELLOW: SMALL CRAFT
+ A SMALL CRAFT WARNING IS IN EFFECT
+ ON THE FOLLOWING COASTS:
+       ALL COASTS OF IRELAND
+ South to southwest winds will reach
+ force 6 or higher.
+ From midnight Monday 30 November
+ until 8am Tuesday 1 December.
+ No warnings are in force on land.
+ Source: Met Eireann
+
+========================================
+THE SIX O'CLOCK NEWS (Mixer: source
+"Six o'clock news", post "six o'clock
+news"; make_tvnews.swift)
+========================================
+ Channel box: KILKENNY ONE / MON 30 NOV
+ / [clock, from 18:00]
+ Straps (caption underneath each):
+  INISTIOGE IS COUNTY'S TIDIEST TOWN
+    INISTIOGE
+  FESTIVAL OF LIGHT BACK IN CASTLECOMER
+    CASTLECOMER
+  STOP/GO ON THE R704 AT LISTERLIN
+    LISTERLIN, CO. KILKENNY
+  FREE BEDTIME BOOKS AT LIBRARIES
+    KILKENNY
+  BUS ROUTE 4 REINSTATED   (INVENTED)
+    THOMASTOWN
+  BALLYHALE BEAT KILMACUD CROKES
+    NOWLAN PARK, KILKENNY
+  WATERFORD ROAD WORKS TO CONTINUE
+    WATERFORD ROAD, KILKENNY
+  CHRISTMAS MARKET OPENS ON THE PARADE
+    THE PARADE, KILKENNY
+ Ticker:
+  SPORT: SHAMROCKS BALLYHALE 1-18
+  KILMACUD CROKES 0-13 * JAMES STEPHENS
+  5-20 FINGALLIANS 0-12 * CONAHY
+  SHAMROCKS 1-21 TURIN 0-14 * MART:
+  ABOUT 1,000 HEAD AT KILKENNY,
+  BULLOCKS 98% CLEARED * WEATHER: RAIN
+  SPREADING FROM THE WEST, LOWS OF 10
+  TO 13C * RIVERS: NORE AT JOHN'S
+  BRIDGE 0.81M * TRAINS: NEW TIMETABLE
+  FROM 13 DECEMBER * CLUB LOTTO: NO
+  JACKPOT WINNER IN CLARA *
 
 ----------------------------------------
 NOTES FOR BENJI (not on screen)
 ----------------------------------------
-- Mammy: none of these use her. The
-  question from 26 Nov is still open.
-- Slogans: none. "Ph Callan 41" turning
-  up twice (P250, P251) is the only
-  callback.
-- Places used: Kilkenny, The Parade,
-  Thomastown, Mullinavat, Ballyhale,
-  Knocktopher, Tullaroan,
-  Bennettsbridge, Freshford, Jerpoint,
-  Callan, Gowran, Paulstown, Urlingford,
-  Slieverue, Mooncoin, Kells, Inistioge,
-  Castlecomer, Graiguenamanagh, St
-  Canice's, Kilmogue, the Brown
-  Mountain. Two are outside the county:
-  Carrick (just in Tipperary, on the
-  Suir) and the Giant's Causeway.
-- The dates in the headers are a
-  guess: give us the gig's date.
+- Not sure these are mundane enough:
+  the hurling results (a Leinster
+  semi-final is a big day for some),
+  and naming Bus Eireann in the
+  invented Route 4 story (it is a real
+  company and a real withdrawal people
+  were cross about).
+- The Mammy question is still open; no
+  page uses her now.
+- The old skeleton (Tara Brooch, Good
+  Room, Tullaroan horse ...) was never
+  built and is dropped.

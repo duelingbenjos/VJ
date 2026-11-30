@@ -946,7 +946,7 @@ def p52():
 # bc_ttx.png (drawn by make_bogtext.swift) holds 40 x 25 character pages in a 4 x 3 atlas; see that file for what is on each.
 # bc_page() shows one page (or, while a new page paints in from the top, new above the line and old below it) and
 # adds everything that moves: the page number and a running clock in the header, flashing text, rain and lightning
-# over the weather map, the four regional BPM figures, the six lotto numbers and the three sound-level bars.
+# over the weather map, the four regional gusts (km/h), the six lotto numbers (1-32) and the three signal-strength bars.
 # Two texture reads per pixel (the page, and one digit from the font sheet), point-filtered so pixels stay square.
 H_TTX = H_HASH + """sampler sampler_pc_bc_ttx;
 float3 bc_page(float2 p, float pg, float pgo, float rev)
@@ -970,11 +970,11 @@ float3 bc_page(float2 p, float pg, float pgo, float rev)
     float f2 = inh * step(31.5, coli) * step(coli, 33.5);
     float f3 = inh * step(34.5, coli) * step(coli, 36.5);
     float f4 = inh * step(37.5, coli);
-    float fw = isw * step(9.5, rowi) * step(rowi, 13.5) * step(20.5, coli) * step(coli, 23.5);
+    float fw = isw * step(9.5, rowi) * step(rowi, 13.5) * step(21.5, coli) * step(coli, 23.5);
     float lk = floor((coli - 2.0) / 6.0);
-    float fl = isl * step(5.5, rowi) * step(rowi, 7.5) * step(1.5, coli) * step(coli - 2.0 - lk * 6.0, 2.5) * step(coli, 37.5);
-    float wv = 150.0 + floor(bc_hash(float2(rowi, floor(q10 / 8.0))) * 70.0) + 20.0 * step(rowi, 10.5);
-    float lv = 140.0 + floor(bc_hash(float2(lk, floor(q10 / 4.0))) * 80.0);
+    float fl = isl * step(5.5, rowi) * step(rowi, 7.5) * step(1.5, coli) * step(coli - 2.0 - lk * 6.0, 2.5) * step(0.5, coli - 2.0 - lk * 6.0) * step(coli, 37.5);
+    float wv = 25.0 + floor(bc_hash(float2(rowi, floor(q10 / 8.0))) * 30.0) + 15.0 * step(rowi, 10.5);
+    float lv = 1.0 + floor(bc_hash(float2(lk, floor(q10 / 4.0))) * 32.0);
     lv = lerp(lv, floor(bc_hash(float2(coli, floor(q11 * 20.0))) * 999.0), step(0.25, q9) * step(frac(q10 * 0.25), 0.1));
     float fv = pn * f1 + (hh - 24.0 * floor(hh / 24.0)) * f2 + (mm - 60.0 * floor(mm / 60.0)) * f3 + (floor(ts) - 60.0 * mm) * f4 + wv * fw + lv * fl;
     float fr = 3.0 * f1 + 33.0 * f2 + 36.0 * f3 + 39.0 * f4 + 23.0 * fw + (4.0 + lk * 6.0) * fl;

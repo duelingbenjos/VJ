@@ -683,7 +683,7 @@ s = pic_crt(bc_hd(et, epx, 101.0, 3.0, 0.0), epx) * 0.9;
 """)
 
 # P160 Weather: the map with the weather on it live (rain band, spits, lightning, the sun over Kilkenny), the towns'
-# BPM figures changing every third flash; STATUS RED on a drop.
+# temperatures (Met Eireann's 10 to 13C for 30 Nov 2026) changing every twelfth flash; the land goes red on a drop.
 ttx("ttxweather", "Errortext weather", "P160: the map with rain crossing on the bass, lightning on the snare, sun on the kick",
     "95 Errortext P160 Weather", ["pic_weather", "mx_dropwin"], """float edk = mx_dropwin(2.0) * step(0.5, q24);
 float2 eb = bc_bk(epx);
@@ -697,8 +697,8 @@ ew = lerp(ew, float3(1.0, 0.0, 1.0), step(length(eb - float2(18.5, 46.5)), 0.8) 
 et = lerp(et, ew, eon);
 float ek = floor(epx.x / 6.0);
 float2 ef = float2(frac(epx.x / 6.0), frac(epx.y / 10.0));
-float ebpm = 150.0 + floor(bc_hash(float2(erow, floor(q10 / 3.0))) * 55.0) + floor(q22 * 15.0);
-et += float3(1.0, 1.0, 0.0) * bc_num(ebpm, ek, 31.0, 33.0, 0.0, ef) * step(8.5, erow) * step(erow, 13.5);
+float etmp = 10.0 + floor(bc_hash(float2(erow, floor(q10 / 12.0))) * 4.0);
+et += float3(1.0, 1.0, 0.0) * bc_num(etmp, ek, 31.0, 33.0, 0.0, ef) * step(8.5, erow) * step(erow, 13.5);
 s = pic_crt(bc_hd(et, epx, 160.0, 3.0, 0.0), epx) * 0.9;
 """)
 

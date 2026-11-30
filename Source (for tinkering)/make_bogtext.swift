@@ -16,7 +16,7 @@
 import AppKit
 
 // The date in every page header. Benji will set this to the gig's own day and date (up to 14 characters; it sits in columns 20-33, e.g. "Sat 12 Dec").
-let HEADER_DATE = "Wed 25 Nov"
+let HEADER_DATE = "Mon 30 Nov"
 
 let CW = 6, CH = 10, COLS = 40, ROWS = 25, PW = 240, PH = 250
 var AW = 960, AH = 750          // the sheet being drawn: bc_ttx first, then bc_ttx2 (960 x 1500)
@@ -101,32 +101,33 @@ let block: [Character: [String]] = ["E": ["###", "#..", "##.", "#..", "###"], "R
 page(0, [5: "{y}   THE BROWN MOUNTAIN'S OWN TELETEXT",
          7: "{w}NEWS{t14}{y}101{t19}{w}LOTTO{t34}{y}500", 8: "{w}WEATHER{t14}{y}160{t19}{w}MARKETS{t34}{y}500",
          9: "{w}SPORT{t14}{y}200{t19}{w}TV TONIGHT{t34}{y}300", 10: "{w}ACID{t14}{y}303{t19}{w}SUBTITLES{t34}{y}888",
-         12: "{R}{w}{f} NEW! {s}{K}{r} RAVE WARNINGS IN FORCE {y}p160",
-         14: "{c}Mammy finds glowsticks in Good Room", 15: "{c}200 BPM limit comes in on the N17", 16: "{c}Council puts up NO MINK signs",
+         12: "{R}{w}{f} NEW! {s}{K}{r} TIDY TOWNS: INISTIOGE {y}p101",
+         14: "{c}Inistioge named county's tidiest town", 15: "{c}Stop/go on the R704 at Listerlin", 16: "{c}Lights on again in Castlecomer",
          18: "{g}IN TONIGHT? {w}Press {y}HOLD{w}.",
          21: "{m}Errortext is updated whenever the lad", 22: "{m}gets back from the shop."])
 for (i, ch) in "ERRORTEXT".enumerated() {
     art(0, col: 2 + i * 4, row: 1, block[ch]!, ["#": ["c", "y", "g"][i % 3]], scale: 2)
 }
 
-// ---- P101 news
+// ---- P101 news. Every story is a real one from County Kilkenny, Oct-Nov 2026: see TELETEXT NEWS SOURCES.txt.
 page(1, [1: "{B}{y}{d} NEWS HEADLINES{t36}1/1",
-         4: "{w}GLOWSTICKS FOUND IN GOOD ROOM", 5: "{c}Mammy: \"Whose are these?\"",
-         7: "{w}200 BPM LIMIT FOR THE N17", 8: "{c}Gabber drivers face penalty points",
-         10: "{w}IRON AGE MAN FOUND NEAR GOWRAN", 11: "{c}Gardai not looking for anyone",
-         13: "{w}IMMERSION LEFT ON SINCE 1997", 14: "{c}Family to be told \"in stages\"",
-         16: "{w}NO MINK: SIGNS GO UP NATIONWIDE", 17: "{c}Mink say they were never asked",
-         19: "{w}ST CANICE'S ROUND TOWER CLOSED", 20: "{c}Ladder being looked at",
-         22: "{y}{f}MORE FOLLOWS{s} {w}when we find the remote"])
+         4: "{w}INISTIOGE IS COUNTY'S TIDIEST TOWN", 5: "{c}Tidy Towns gold. Tullahought second.",
+         7: "{w}CASTLECOMER LIGHTS SWITCHED ON", 8: "{c}About 2,000 on the Square",
+         10: "{w}STOP/GO ON THE R704 AT LISTERLIN", 11: "{c}7am to 7pm. Delays should be expected.",
+         13: "{w}FREE BEDTIME BOOKS FOR UNDER-FIVES", 14: "{c}At libraries, first two weeks of Dec.",
+         16: "{w}WATERFORD ROAD WORKS CONTINUE", 17: "{c}Four to five months more, says council",
+         19: "{w}KILFANE HANDBALL CLUB HONOURED", 20: "{c}All-Ireland doubles win in July",
+         22: "{y}{f}MORE FOLLOWS{s}"])
 
-// ---- P160 weather: the map is drawn in blocks; rain, lightning and the regional figures are added live by the shader
+// ---- P160 weather: the map is drawn in blocks; rain, lightning and the regional gusts (km/h, columns 22-23) are added live by
+// the shader. The words are Met Eireann's forecast of 30 Nov 2026.
 page(2, [1: "{B}{y}{d} WEATHER{t36}1/1",
-         4: "{t15}{w}TONIGHT", 5: "{t15}{c}Sideways rain from the", 6: "{t15}{c}west. Heavy bass later.",
-         8: "{t15}{R}{y}{f} STATUS RED: RAVE ",
-         10: "{t15}{w}WEST{t21}{g}    BPM gusting", 11: "{t15}{w}EAST{t21}{g}    BPM, grand",
-         12: "{t15}{w}NORTH{t21}{g}    BPM, wellies", 13: "{t15}{w}SOUTH{t21}{g}    BPM, mild",
-         15: "{t15}{w}OUTLOOK", 16: "{t15}{c}Fierce mild, thank God.", 17: "{t15}{c}Further outbreaks of", 18: "{t15}{c}jungle from the Atlantic.",
-         21: "{m}Pollen {w}low  {m}Glowsticks {w}high  {m}Mink {w}no", 22: "{y}Farm forecast {w}p161  {y}Sea area Callan {w}p162"])
+         4: "{t15}{w}TONIGHT", 5: "{t15}{c}Cloudy. Drizzle at first,", 6: "{t15}{c}then rain from the west.",
+         8: "{t15}{B}{y} SMALL CRAFT WARNING ",
+         10: "{t15}{w}WEST{t24}{g} km/h gusts", 11: "{t15}{w}EAST{t24}{g} km/h gusts",
+         12: "{t15}{w}NORTH{t24}{g} km/h gusts", 13: "{t15}{w}SOUTH{t24}{g} km/h gusts",
+         15: "{t15}{w}TUESDAY", 16: "{t15}{c}Dull and damp. Rain heavy", 17: "{t15}{c}at times. Drier from the", 18: "{t15}{c}west by evening.",
+         21: "{m}Lowest tonight {w}10 to 13C", 22: "{y}Farm forecast {w}p161  {y}Inshore {w}p162"])
 let ireland = ["........##....", "......####.##.", "....#########.", "...##########.", "....#########.", ".....########.", "..###########.",
                "#############.", "#############.", ".############.", "#############.", ".############.", "...##########.", "..###########.",
                ".############.", ".############.", "..##########..", "############..", ".###########..", "###########...", ".#########....",
@@ -135,39 +136,40 @@ art(2, col: 0, row: 4, ireland, ["#": "g"], scale: 2)
 art(2, col: 1, row: 8, [".##.", "####"], ["#": "w"], scale: 2); art(2, col: 5, row: 14, [".##.", "####"], ["#": "w"], scale: 2)
 art(2, col: 9, row: 7, [".#.", "###", ".#."], ["#": "y"], scale: 2)
 
-// ---- P200 sport
+// ---- P200 sport (Kilkenny GAA and the Kilkenny & District League, 2026)
 page(3, [1: "{G}{k}{d} SPORT{t36}1/3",
-         4: "{y}HURLING  {w}Full time", 5: "{w}Tullaroan{t16}{c}3-16", 6: "{w}Mooncoin{t16}{c}2-18", 7: "{g}One in it. Ref escorted from field.",
-         9: "{y}TUG O' WAR", 10: "{w}Culchies {c}2  {w}Jackeens {c}1",
-         12: "{y}ROAD BOWLING", 13: "{w}Postponed {c}(rave on the road)",
-         15: "{y}SOUNDSYSTEM LEAGUE{t27}{w}P  W  Pts", 16: "{w}1 Sideways Rain Sound{t27}{c}8  7   21", 17: "{w}2 The Good Room Posse{t27}{c}8  6   18",
-         18: "{w}3 Thomastown Sound{t27}{c}8  5   15", 19: "{w}4 Immersion Crew{t27}{c}8  2    6",
-         21: "{m}Tonight: Callan v Thomastown, 11pm"])
+         4: "{y}HURLING  {w}County senior final", 5: "{w}Shamrocks Ballyhale{t22}{c}2-24", 6: "{w}Tullaroan{t22}{c}0-08", 7: "{g}A 22nd senior title for Ballyhale.",
+         9: "{y}LEINSTER CLUB SEMI-FINAL", 10: "{w}Ballyhale {c}1-18 {w}Kilmacud Crokes {c}0-13",
+         12: "{y}PREMIER JUNIOR FINAL", 13: "{w}Conahy Shamrocks {c}0-16 {w}Graignamanagh {c}0-11",
+         15: "{y}DSL PREMIER 2025/26{t27}{w}P  W  Pts", 16: "{w}1 Evergreen FC{t27}{c}18 18  54", 17: "{w}2 Fort Rangers FC{t27}{c}18 14  44",
+         18: "{w}3 Freebooters AFC{t27}{c}18 11  35", 19: "{w}4 Lions AFC{t27}{c}18  8  24",
+         21: "{m}Racing from Gowran Park {w}p202"])
 
 // ---- P300 TV
 page(4, [1: "{M}{w}{d} TV TONIGHT{t36}1/2",
-         4: "{y}KILKENNY ONE", 5: "{w}6.01 {c}The Bells (hardcore mix)", 6: "{w}6.02 {c}News, Weather and Jungle", 7: "{w}7.00 {c}Farm Diary: Silage Special",
-         8: "{w}8.00 {c}Spin the Wheel: Spud Night", 9: "{w}9.30 {c}The Late Show", 10: "{w}1.50 {c}Closedown. Anthem (200 BPM)",
+         4: "{y}KILKENNY ONE", 5: "{w}6.00 {c}News and Weather", 6: "{w}6.30 {c}Farm Diary", 7: "{w}7.00 {c}The Mart Report",
+         8: "{w}8.00 {c}Hurling: the County Finals", 9: "{w}9.30 {c}The Late Show", 10: "{w}1.50 {c}Closedown",
          12: "{y}KILKENNY TWO", 13: "{w}7.30 {c}Soap (Australian)", 14: "{w}8.00 {c}The Charts", 15: "{w}9.00 {c}FILM: The Turf Accountant",
-         16: "{t5}{g}(1979) A bookie in Callan.", 17: "{w}11.30{c}Know Your Mink",
+         16: "{t5}{g}(1979) A bookie in Callan.", 17: "{w}11.30{c}Engineering Announcements",
          19: "{m}SUBTITLES p888 {w}on all programmes", 20: "{w}except the ones in Irish."])
 
-// ---- P500 lotto and markets: the six numbers (row 6, double height) and the level bars (rows 21-22) are drawn live
-page(5, [1: "{R}{y}{d} KILKENNY LOTTO{t36}1/1",
-         4: "{w}TONIGHT'S NUMBERS {c}(all in BPM)",
-         9: "{c}Jackpot: {y}one bag of spuds", 10: "{c}No winner. {w}Rolls over: two bags.",
-         12: "{C}{k} MARKETS",
-         13: "{w}Turf{t16}{g}up 3p", 14: "{w}Silage{t16}{r}down a bit", 15: "{w}Butter{t16}{y}steady",
-         16: "{w}Glowsticks{t16}{g}up 4p", 17: "{w}Wellies{t16}{y}unchanged", 18: "{w}Tea{t16}{g}{f}STRONG",
-         20: "{m}Sound levels in your area:"])
+// ---- P500 lotto and markets: the six numbers (row 6, double height, 1 to 32) and the level bars (rows 21-22) are drawn live.
+// The lotto lines are Clara GAA's draw of 24 Nov 2026; the mart is Kilkenny Mart's Thursday sale (Irish Examiner, 4 Nov 2026).
+page(5, [1: "{R}{y}{d} CLUB LOTTO{t36}1/1",
+         4: "{w}THIS WEEK'S DRAW {c}(numbers 1 to 32)",
+         9: "{c}Clara GAA: {w}no jackpot winner.", 10: "{c}Next week's jackpot {y}1,600 euro.",
+         12: "{C}{k} KILKENNY MART",
+         13: "{w}On offer{t16}{g}about 1,000 head", 14: "{w}Bullocks{t16}{g}98% cleared", 15: "{w}Heifers{t16}{g}96% cleared",
+         16: "{w}Light cattle{t16}{y}2.90-3.30 euro/kg", 17: "{w}Better types{t16}{y}3.30-3.60 euro/kg", 18: "{w}Plain cattle{t16}{r}harder to sell",
+         20: "{m}Signal strength in your area:"])
 
-// ---- P112 status red
+// ---- P112 the warnings page (it was STATUS RED: RAVE). Met Eireann's marine warning of 28-29 Nov 2026, on blue.
 header(6)
-for r in 1..<24 { line(6, r, "{R} ") }
-for (r, t) in [2: "{R}{y}{d}{f}        STATUS RED: RAVE", 5: "{R}{w}   A RAVE WARNING IS IN EFFECT FOR", 6: "{R}{w}   THE FOLLOWING COUNTIES:",
-               8: "{R}{y}{d}             ALL OF THEM", 11: "{R}{w}   Heavy bass and sideways rain.", 12: "{R}{w}   Gusts of 200 BPM, 220 on hills.",
-               14: "{R}{w}   DO NOT MAKE UNNECESSARY TEA.", 15: "{R}{w}   Secure your wellies.", 16: "{R}{w}   Check on elderly ravers.",
-               19: "{R}{y}{f}          THIS IS NOT A DRILL.", 22: "{R}{w}   Issued by Errortext"] { line(6, r, t) }
+for r in 1..<24 { line(6, r, "{B} ") }
+for (r, t) in [2: "{B}{y}{d}     STATUS YELLOW: SMALL CRAFT", 5: "{B}{w}   A SMALL CRAFT WARNING IS IN EFFECT", 6: "{B}{w}   ON THE FOLLOWING COASTS:",
+               8: "{B}{y}{d}       ALL COASTS OF IRELAND", 11: "{B}{w}   South to southwest winds will reach", 12: "{B}{w}   force 6 or higher.",
+               14: "{B}{w}   From midnight Monday 30 November", 15: "{B}{w}   until 8am Tuesday 1 December.", 17: "{B}{w}   No warnings are in force on land.",
+               22: "{B}{w}   Source: Met Eireann"] { line(6, r, t) }
 fastext(6)
 
 // ---- subtitles: a dark grey box (so the shader can tell box from nothing) with the caption centred in it
@@ -181,7 +183,7 @@ for (i, cap) in captions.enumerated() {
 }
 
 // ---- song-contest scoreboard: the scores (columns 34-36 of each double-height row) are drawn live
-line(10, 0, "{B}{y}{d}  RAVEOVISION SONG CONTEST{t33}POINTS")
+line(10, 0, "{B}{y}{d}  SONG CONTEST{t33}POINTS")
 for (i, n) in ["IRELAND", "NORWAY", "MALTA", "SWEDEN", "ICELAND", "CYPRUS", "FRANCE", "GREECE", "CROATIA", "POLAND"].enumerated() {
     line(10, 3 + i * 2, "{\(i == 0 ? "g" : "w")}{d} \(i + 1 < 10 ? " " : "")\(i + 1) \(n)")
 }
@@ -255,104 +257,112 @@ func drawPages2() {
             9: "{w}SPORT{t14}{y}200{t19}{w}TONIGHT'S HAND{t34}{y}400", 10: "{w}RACING{t14}{y}202{t19}{w}WHIST DRIVE{t34}{y}401",
             11: "{w}TV TONIGHT{t14}{y}300{t19}{w}THE CHARTS{t34}{y}302",
             13: "{R}{w}{f} NEW! {s}{K}{g} TONIGHT'S HAND IS ON {y}p400",
-            15: "{c}Rave confirmed for the Brown Mountain", 16: "{c}Immersion on in Freshford since 1997", 17: "{c}Man drops penny. Search continues.",
+            15: "{c}Inistioge named county's tidiest town", 16: "{c}Route 4 bus reinstated", 17: "{c}Stop/go on the R704 at Listerlin",
             19: "{g}IN TONIGHT? {w}Press {y}HOLD{w}.",
             22: "{m}Errortext is updated whenever the lad", 23: "{m}gets back from the shop."],
         "{r}News {t10}{g}Weather {t21}{y}Sport {t32}{c}Cards")
     for (i, ch) in "ERRORTEXT".enumerated() { art(0, col: 2 + i * 4, row: 1, block[ch]!, ["#": ["c", "y", "g"][i % 3]], scale: 2) }
 
     // ---- 1-4 P101 news: headline in double height, the story down the left, a picture box (cols 27-39, rows 9-20) drawn live
+    // Real stories from County Kilkenny, Oct-Nov 2026 (TELETEXT NEWS SOURCES.txt). Story lines are 26 characters at most.
     let news: [(String, String, [String])] = [
-        ("RAVE CONFIRMED FOR", "THE BROWN MOUNTAIN", ["Organisers have confirmed", "tonight's event goes ahead", "despite the weather.", "",
-            "Buses leave Callan,", "Thomastown and Gowran at", "nine. \"Sure it's only down", "the road,\" said a driver.", "\"Twenty minutes max.\"", "",
-            "Bring a coat."]),
-        ("IMMERSION ON IN", "FRESHFORD SINCE 1997", ["The immersion in a house", "outside Freshford has been", "on since 1997, Errortext", "can reveal.", "",
-            "\"The water is lovely,\"", "said a neighbour. \"You'd", "make a cup of scald off", "the tap.\"", "",
-            "Family to be told", "in stages."]),
-        ("MAN DROPS PENNY:", "SEARCH CONTINUES", ["A man at the Brown", "Mountain says he dropped", "his penny shortly after", "ten o'clock last night.", "",
-            "\"I dropped my penny,\" he", "told Errortext. \"Did", "anyone see my penny?\"", "",
-            "A gull is helping gardai", "with their enquiries."]),
-        ("SHEEP BLOCK ROAD", "OUTSIDE INISTIOGE", ["Traffic was held up for", "forty minutes outside", "Inistioge last night when", "a flock of sheep refused",
-            "to move off the road.", "", "\"They had right of way,\"", "said a garda. \"Fierce", "mild night for it.\"", "", "No one was injured."])]
+        ("INISTIOGE NAMED", "COUNTY'S TIDIEST TOWN", ["Inistioge took a gold", "medal in this year's Tidy", "Towns and is the tidiest", "town in the county.", "",
+            "Tullahought also took gold", "and came second, with the", "South East Pollinator", "Award. Kilkenny City was", "third.", "",
+            "Dunnamaggin won the", "Endeavour Award."]),
+        ("FESTIVAL OF LIGHT", "BACK IN CASTLECOMER", ["The Castlecomer Festival", "of Light was held on", "Thursday evening, the", "first since 2023.", "",
+            "About 2,000 people lined", "the Square. Santa", "switched on the lights.", "",
+            "Craft stalls and the Male", "Voice Choir followed at", "the Avalon House Hotel."]),
+        ("STOP/GO ON THE R704", "AT LISTERLIN", ["Stop/go traffic management", "is in place on the R704 at", "Listerlin today for", "emergency repair works.", "",
+            "The works are at the", "junction with the L74912,", "from 7am to 7pm.", "",
+            "Delays should be expected."]),
+        // The one invented story, at Benji's request: Expressway Route 4 was withdrawn from 24 May 2026 (NTA determination report).
+        ("ROUTE 4 BUS", "REINSTATED", ["Bus Eireann's Route 4,", "Waterford to Dublin via", "Carlow, has been", "reinstated.", "",
+            "The service was withdrawn", "on 24 May. It stops at", "Mullinavat, Ballyhale,", "Thomastown, Gowran and", "Paulstown.", "",
+            "Times are as before."])]
     for (i, n) in news.enumerated() {
         var rows: [Int: String] = [1: "{B}{y}{d} NEWS{t35}\(i + 1)/4", 4: "{y}{d}\(n.0)", 6: "{y}{d}\(n.1)",
-                                   22: "{y}{f}MORE FOLLOWS{s} {w}when we find the remote"]
+                                   22: "{y}{f}MORE FOLLOWS{s}"]
         for (j, l) in n.2.enumerated() { rows[9 + j] = (j < 4 ? "{w}" : "{c}") + l }
         pg2(1 + i, rows, "{r}Next {t10}{g}Sport {t21}{y}Weather {t32}{c}Index")
     }
 
-    // ---- 5 P160 weather map: rain, cloud, sun, lightning and the BPM figures (cols 31-33, rows 9-13) are live
+    // ---- 5 P160 weather map: rain, cloud, sun, lightning and the temperatures (cols 31-33, rows 9-13) are live.
+    // The words on 5-7 are Met Eireann's forecasts of 30 Nov 2026 (Leinster and national).
     pg2(5, [1: "{B}{y}{d} WEATHER{t35}1/3",
-            4: "{t15}{w}TONIGHT", 5: "{t15}{c}Rain with a chance of tea", 6: "{t15}{c}spreading from the west.", 7: "{t15}{c}Heavy bass later.",
-            9: "{t15}{w}KILKENNY{t35}{g}BPM", 10: "{t15}{w}CALLAN{t35}{g}BPM", 11: "{t15}{w}THOMASTOWN{t35}{g}BPM",
-            12: "{t15}{w}CASTLECOMER{t35}{g}BPM", 13: "{t15}{w}BROWN MOUNTAIN{t35}{g}BPM",
-            15: "{t15}{w}OUTLOOK", 16: "{t15}{c}Fierce mild. Further", 17: "{t15}{c}outbreaks of jungle from", 18: "{t15}{c}the Atlantic overnight.",
+            4: "{t15}{w}TONIGHT", 5: "{t15}{c}Cloudy. Drizzle at first,", 6: "{t15}{c}then rain from the west.", 7: "{t15}{c}Milder than last night.",
+            9: "{t15}{w}KILKENNY{t34}{g}C", 10: "{t15}{w}CALLAN{t34}{g}C", 11: "{t15}{w}THOMASTOWN{t34}{g}C",
+            12: "{t15}{w}CASTLECOMER{t34}{g}C", 13: "{t15}{w}BROWN MOUNTAIN{t34}{g}C",
+            15: "{t15}{w}TUESDAY", 16: "{t15}{c}Dull and damp. Rain heavy", 17: "{t15}{c}at times. Drier from the", 18: "{t15}{c}west by evening.",
             20: "{t15}{y}Towns {w}p161  {y}Outlook {w}p162",
-            22: "{m}Pollen {w}low  {m}Glowsticks {w}high  {m}Tea {w}yes"],
+            22: "{m}Small craft warning {w}on all coasts"],
         "{r}Towns {t10}{g}Outlook {t21}{y}Farm {t32}{c}Index")
     art(5, col: 0, row: 4, eireS, ["#": "g"])
 
-    // ---- 6 P161 towns: BPM (cols 27-29) and the wind bars (cols 33-39) are live
-    var towns: [Int: String] = [1: "{B}{y}{d} WEATHER: TOWNS{t35}2/3", 4: "{y}TOWN{t16}SKY{t29}BPM{t33}WIND",
-                                21: "{y}I'M SURE THE WIND HAD CUT THE", 22: "{y}BOLLOCKS OFF YOU."]
-    let tw: [(String, String)] = [("KILKENNY", "Rain"), ("CALLAN", "Tea"), ("THOMASTOWN", "Fierce mild"), ("CASTLECOMER", "Sideways"),
-                                  ("GOWRAN", "Drizzle"), ("GRAIGUENAMANAGH", "Grand"), ("INISTIOGE", "Fog, sheep"), ("FRESHFORD", "Mild"),
-                                  ("BALLYRAGGET", "Lasers"), ("URLINGFORD", "Rain"), ("MOONCOIN", "Sun, briefly"), ("PILTOWN", "Tea"),
-                                  ("BENNETTSBRIDGE", "Wet"), ("BROWN MOUNTAIN", "Glowsticks")]
+    // ---- 6 P161 towns: the temperature (cols 29-31) and the wind bars (cols 33-39) are live
+    var towns: [Int: String] = [1: "{B}{y}{d} WEATHER: TOWNS{t35}2/3", 4: "{y}TOWN{t16}SKY{t28}TEMP{t33}WIND",
+                                21: "{y}Southerly winds, moderate and gusty,", 22: "{y}easing this evening."]
+    let tw: [(String, String)] = [("KILKENNY", "Drizzle"), ("CALLAN", "Cloudy"), ("THOMASTOWN", "Drizzle"), ("CASTLECOMER", "Hill fog"),
+                                  ("GOWRAN", "Cloudy"), ("GRAIGUENAMANAGH", "Mist"), ("INISTIOGE", "Mist"), ("FRESHFORD", "Drizzle"),
+                                  ("BALLYRAGGET", "Cloudy"), ("URLINGFORD", "Rain later"), ("MOONCOIN", "Drizzle"), ("PILTOWN", "Cloudy"),
+                                  ("BENNETTSBRIDGE", "Drizzle"), ("BROWN MOUNTAIN", "Hill fog")]
     for (i, t) in tw.enumerated() { towns[6 + i] = "{w}\(t.0){t16}{c}\(t.1)" }
     pg2(6, towns, "{r}Map {t10}{g}Outlook {t21}{y}Farm {t32}{c}Index")
 
-    // ---- 7 P162 outlook: icons (rows 5-11, eight columns a day) and BPM (row 13) are live; rows 15-16 cycle the weather lines
-    pg2(7, [1: "{B}{y}{d} WEATHER: OUTLOOK{t35}3/3", 4: "{w}  FRI{t10}SAT{t18}SUN{t26}MON{t34}TUE",
-            13: "{t5}{g}BPM{t13}BPM{t21}BPM{t29}BPM{t37}BPM",
-            18: "{w}SEA AREA CALLAN {c}Choppy. Then grand.", 19: "{w}FARM {c}Silage weather. Get stuck in.",
-            21: "{m}FIERCE MILD {w}for the time of year.", 22: "{y}Map {w}p160   {y}Towns {w}p161"],
+    // ---- 7 P162 outlook: icons (rows 5-11, eight columns a day) and the temperatures (row 13) are live; rows 15-16 cycle the weather lines
+    pg2(7, [1: "{B}{y}{d} WEATHER: OUTLOOK{t35}3/3", 4: "{w}  TUE{t10}WED{t18}THU{t26}FRI{t34}SAT",
+            13: "{t4}{g}C{t12}C{t20}C{t28}C{t36}C",
+            18: "{w}SEA AREAS {c}Small craft warning.", 19: "{w}FARM {c}Frost possible Wednesday night.",
+            21: "{m}OUTLOOK {w}More settled from midweek.", 22: "{y}Map {w}p160   {y}Towns {w}p161"],
         "{r}Map {t10}{g}Towns {t21}{y}Farm {t32}{c}Index")
 
     // ---- 8 P200 sport, latest: the results (rows 6-15) type in live, like the old vidiprinter
-    pg2(8, [1: "{G}{k}{d} SPORT: LATEST{t35}1/3", 4: "{y}HURLING {w}County senior, latest scores",
-            6: "{w}Callan {c}2-14 {w}Thomastown {c}1-19 {g}FT", 7: "{w}Mooncoin {c}0-21 {w}Piltown {c}3-09 {g}FT",
-            8: "{w}Gowran {c}1-12 {w}Bennettsbridge {c}1-12 {g}FT", 9: "{w}Freshford {c}0-17 {w}Urlingford {c}0-16 {g}HT",
-            10: "{w}Castlecomer {c}4-04 {w}Ballyragget {c}2-10 {g}FT", 11: "{w}Inistioge {c}1-15 {w}Graiguenamanagh {c}0-20",
-            12: "{y}ROAD BOWLING {w}Postponed (rave on road)", 13: "{y}TUG O' WAR {w}Callan 2 Thomastown 1",
-            14: "{y}CAMOGIE {w}Mooncoin 3-11 Freshford 2-09", 15: "{y}HANDBALL {w}Lost. Check the hedge.",
-            17: "{r}Gowran replay Tuesday, if ref is found", 19: "{g}HUP OUT OF IT {w}- the crowd, all evening",
+    // Kilkenny GAA results, 21-29 Nov 2026 (kilkennygaa.ie/fixtures-results), and the county final of 25 Oct.
+    pg2(8, [1: "{G}{k}{d} SPORT: LATEST{t35}1/3", 4: "{y}HURLING {w}Leinster club semi-finals",
+            6: "{w}Ballyhale {c}1-18 {w}Kilmacud Crokes {c}0-13 {g}FT", 7: "{w}James Stephens {c}5-20 {w}Fingallians {c}0-12 {g}FT",
+            8: "{w}Conahy Shamrocks {c}1-21 {w}Turin {c}0-14 {g}FT", 9: "{y}U21 HURLING {w}County semi-finals",
+            10: "{w}John Lockes {c}0-20 {w}Bennettsbridge {c}0-10 {g}FT", 11: "{w}James Stephens {c}4-15 {w}Erins Own {c}1-24 {g}FT",
+            12: "{w}Graigue B'callan {c}1-12 {w}Dicksboro {c}0-18 {g}FT", 13: "{y}SHC FINAL {w}Ballyhale 2-24 Tullaroan 0-08",
+            14: "{y}HANDBALL {w}Kilfane honoured by council", 15: "{y}NOWLAN PARK {w}2027 league fixtures out",
+            19: "{g}Home team first. {w}Kilkenny GAA.",
             21: "{m}Racing from Gowran Park {w}p202"],
         "{r}Table {t10}{g}Racing {t21}{y}Hurling {t32}{c}Index")
 
     // ---- 9 P201 the table: the form blocks (cols 35-39) are live
-    var table: [Int: String] = [1: "{G}{k}{d} SPORT: TABLE{t35}2/3", 4: "{y}SOUNDSYSTEM LEAGUE{t25}{w}P  W PTS FORM",
-                                17: "{y}LEADERS {w}play {c}Callan Hi-Fi {w}tonight", 19: "{m}Relegation: whoever unplugs the urn"]
-    let teams: [(String, String)] = [("Sideways Rain Sound", "9  8  24"), ("The Good Room Posse", "9  7  21"), ("Thomastown Sound", "9  6  18"),
-                                     ("Callan Hi-Fi", "9  6  18"), ("Coalface Sound", "9  5  15"), ("Kettle Sound", "9  4  12"),
-                                     ("Mooncoin Dub Club", "9  3   9"), ("Immersion Crew", "9  2   6"), ("Piltown Pressure", "9  1   3"),
-                                     ("Gowran Bass Society", "9  0   0")]
+    // Kilkenny & District League Premier Division, 2025/26, final table (finalwhistle.ie). The form blocks are live.
+    var table: [Int: String] = [1: "{G}{k}{d} SPORT: TABLE{t35}2/3", 4: "{y}DSL PREMIER 2025/26{t25}{w}P  W  PTS FORM",
+                                17: "{y}CHAMPIONS {w}Evergreen FC, 18 wins from 18", 19: "{m}New season table to follow."]
+    let teams: [(String, String)] = [("Evergreen FC", "18 18  54"), ("Fort Rangers FC", "18 14  44"), ("Freebooters AFC", "18 11  35"),
+                                     ("Lions AFC", "18  8  24"), ("Bridge United", "18  6  23"), ("Newpark AFC", "18  7  22"),
+                                     ("Thomastown United", "18  7  22"), ("Evergreen", "18  5  16"), ("Callan United AFC", "18  3  13"),
+                                     ("Deen Celtic AFC", "18  1   7")]
     for (i, t) in teams.enumerated() { table[6 + i] = "{w}\(i + 1 < 10 ? " " : "")\(i + 1) {c}\(t.0){t25}{w}\(t.1)" }
     pg2(9, table, "{r}Latest {t10}{g}Racing {t21}{y}Hurling {t32}{c}Index")
 
     // ---- 10 P202 racing: the race (rows 13-21) and the result (row 22) are live
-    pg2(10, [1: "{G}{k}{d} RACING: GOWRAN PARK{t35}3/3", 4: "{y}9.40 {w}The Brown Mountain Handicap", 5: "{c}2m 4f. Soft, getting softer.",
-             6: "{w}1 {y}HUP OUT OF IT{t30}{w}2/1 F", 7: "{w}2 {y}SURE G'WAN{t30}{w}5/1", 8: "{w}3 {y}GET STUCK IN{t30}{w}7/2",
-             9: "{w}4 {y}TAKE THE GAMBLE{t30}{w}10/1", 10: "{w}5 {y}CLASS{t30}{w}12/1", 11: "{w}6 {y}TRAIN!!!{t30}{w}33/1"],
+    // Gowran Park, Saturday 7 Nov 2026, the 2.55 (sportinglife.com results): the first six in the betting of the eight runners.
+    pg2(10, [1: "{G}{k}{d} RACING: GOWRAN PARK{t35}3/3", 4: "{y}2.55 {w}Novice Handicap Hurdle", 5: "{c}2m 20y. Good to yielding. 8 ran.",
+             6: "{w}1 {y}COCOFRED{t30}{w}11/4 F", 7: "{w}2 {y}BELL EX TOO{t30}{w}10/3", 8: "{w}3 {y}PAPAGEI{t30}{w}7/2",
+             9: "{w}4 {y}FACILE OCEAN{t30}{w}5/1", 10: "{w}5 {y}FIREBRAND{t30}{w}6/1", 11: "{w}6 {y}FIGERO{t30}{w}16/1"],
         "{r}Latest {t10}{g}Table {t21}{y}Cards {t32}{c}Index")
 
     // ---- 11 P300 TV, KILKENNY ONE: one programme a row so the NOW bar can work down them
     pg2(11, [1: "{M}{w}{d} TV TONIGHT: KILKENNY ONE{t35}1/3",
-             4: "{w}6.00{t6}{c}The Bells (hardcore mix)", 5: "{w}6.01{t6}{c}News, Weather and Jungle", 6: "{w}6.30{t6}{c}Live from the Brown Mountain",
-             7: "{w}7.00{t6}{c}Farm Diary: Silage Special", 8: "{w}7.30{t6}{c}Spin the Wheel: Spud Night", 9: "{w}8.30{t6}{c}Soap (Australian)",
-             10: "{w}9.00{t6}{c}FILM: The Turf Accountant", 11: "{w}10.40{t6}{c}The Late Show", 12: "{w}12.10{t6}{c}Know Your Mink",
-             13: "{w}12.40{t6}{c}Sheepdog Trials (highlights)", 14: "{w}1.20{t6}{c}Weather for the Afters", 15: "{w}1.50{t6}{c}Closedown: Anthem (200 BPM)",
+             4: "{w}6.00{t6}{c}The Angelus", 5: "{w}6.01{t6}{c}News and Weather", 6: "{w}6.30{t6}{c}Live from the Brown Mountain",
+             7: "{w}7.00{t6}{c}Farm Diary", 8: "{w}7.30{t6}{c}The Mart Report", 9: "{w}8.30{t6}{c}Soap (Australian)",
+             10: "{w}9.00{t6}{c}FILM: The Turf Accountant", 11: "{w}10.40{t6}{c}The Late Show", 12: "{w}12.10{t6}{c}Hurling: the County Finals",
+             13: "{w}12.40{t6}{c}Sheepdog Trials (highlights)", 14: "{w}1.20{t6}{c}Weather", 15: "{w}1.50{t6}{c}Closedown",
              17: "{g}FILM: {w}(1979) A bookie in Callan.", 19: "{m}SUBTITLES p888 {w}on most programmes",
              21: "{y}Kilkenny Two {w}p301  {y}Top of the Pots {w}p302"],
         "{r}KK Two {t10}{g}Radio {t21}{y}Charts {t32}{c}Index")
 
-    // ---- 12 P301 KILKENNY TWO and the radio: the meters (cols 33-39, rows 15-18) are live
+    // ---- 12 P301 KILKENNY TWO and the radio: the meters (cols 33-39, rows 15-18) are live. The radio is KCLR 96FM's
+    // own Saturday and Thursday evening schedule (kclr96fm.com/schedule, read 30 Nov 2026).
     pg2(12, [1: "{M}{w}{d} TV TONIGHT: KILKENNY TWO{t35}2/3",
-             4: "{w}7.00{t6}{c}Cartoons (the good ones)", 5: "{w}7.30{t6}{c}The Charts", 6: "{w}8.00{t6}{c}Handball: the Replay",
-             7: "{w}9.00{t6}{c}Bingo (live from Callan)", 8: "{w}10.00{t6}{c}The Rave Report", 9: "{w}11.00{t6}{c}Sheepdog Trials (live)",
+             4: "{w}7.00{t6}{c}Cartoons", 5: "{w}7.30{t6}{c}The Charts", 6: "{w}8.00{t6}{c}Handball: the Replay",
+             7: "{w}9.00{t6}{c}Bingo (live from Callan)", 8: "{w}10.00{t6}{c}Engineering Announcements", 9: "{w}11.00{t6}{c}Sheepdog Trials (live)",
              10: "{w}12.30{t6}{c}Test card, with music",
-             13: "{Y}{k} RADIO TONIGHT", 15: "{w}SPIN 103{t12}{c}Jungle till six", 16: "{w}FM 10MORE{t12}{c}The Gabber Hour",
-             17: "{w}KILKENNY FM{t12}{c}Death notices", 18: "{w}CALLAN CB{t12}{c}Yer man, the van",
+             13: "{Y}{k} RADIO: KCLR 96FM", 15: "{w}SAT 6pm{t12}{c}Saturday Night", 16: "{w}SAT 8pm{t12}{c}Transmission",
+             17: "{w}SAT 10pm{t12}{c}Late Night", 18: "{w}THU 7pm{t12}{c}The Farm Show",
              21: "{y}ADVERTISEMENT {w}SALE ON IN GUINEYS"],
         "{r}KK One {t10}{g}Radio {t21}{y}Charts {t32}{c}Index")
 
@@ -372,33 +382,38 @@ func drawPages2() {
     let county = kk.map { r in String((0..<22).map { $0 >= r.0 && $0 <= r.1 ? "#" : "." }) }
     header(14)
     art(14, col: 0, row: 3, county, ["#": "g"], scale: 2)
+    // Kilkenny County Council road notices, Nov 2026, and the Christmas market on The Parade (TELETEXT NEWS SOURCES.txt)
     for (r, t) in [(1, "{Y}{k}{d} TRAVEL: ROADWATCH{t35}1/3"),
                    (4, "{j9}{y}CASTLECOMER"), (10, "{j3}{y}KILKENNY"), (12, "{j16}{y}GOWRAN"), (14, "{j1}{y}CALLAN"), (15, "{j5}{y}THOMASTOWN"),
                    (22, "{j14}{y}MOONCOIN"),
-                   (5, "{j24}{w}N78 {c}Tractor."), (6, "{j24}{c}Hold back."), (8, "{j24}{w}N76 {c}Sheep near"), (9, "{j24}{c}Callan. They"),
-                   (10, "{j24}{c}have right of"), (11, "{j24}{c}way."), (13, "{j24}{w}M9 {c}Moving well."), (15, "{j24}{w}N10 {c}Caravan."),
-                   (16, "{j24}{c}Settle in."), (18, "{j24}{w}BROWN MOUNTAIN"), (19, "{j24}{c}Car park full"), (20, "{j24}{c}since nine."),
-                   (23, "{t21}{y}HOW MUCH IS A TAXI?")] {
+                   (4, "{j24}{w}R704 {c}Stop/go at"), (5, "{j24}{c}Listerlin till"), (6, "{j24}{c}7pm. Delays."),
+                   (8, "{j24}{w}R693 {c}Closed for"), (9, "{j24}{c}3 days before"), (10, "{j24}{c}4 Jan. Grid"), (11, "{j24}{c}works."),
+                   (13, "{j24}{w}WATERFORD RD"), (14, "{j24}{c}Roundabout works"), (15, "{j24}{c}for 4-5 months."),
+                   (17, "{j24}{w}THE PARADE"), (18, "{j24}{c}Christmas market"), (19, "{j24}{c}to 23 Dec. Park"), (20, "{j24}{c}at Market Yard."),
+                   (23, "{t24}{y}Buses p181")] {
         line(14, r, t)
     }
-    line(14, 24, "{r}Trains {t10}{g}Lost {t21}{y}Buses {t32}{c}Index")
+    line(14, 24, "{r}Trains {t10}{g}Market {t21}{y}Buses {t32}{c}Index")
 
     // ---- 15 P181 departures: status words flip live; rows 13-23 are the sea crossing in one scene
-    pg2(15, [1: "{Y}{k}{d} TRAVEL: DEPARTURES{t35}2/3", 4: "{y}TRAINS FROM THOMASTOWN{t28}PLAT",
-             5: "{w}21:12 {c}KILKENNY{t29}{w}1 {g}ON TIME", 6: "{w}21:40 {c}BALLYRAGGET{t29}{w}2 {r}{f}DELAYED",
-             7: "{w}22:05 {c}MOONCOIN{t29}{w}1 {g}ON TIME", 8: "{w}23:59 {c}THE BROWN MOUNTAIN{t29}{w}3 {y}TRAIN!!!",
-             10: "{y}SAIL N RAIL, YEA?", 11: "{w}22:30 {c}THE BOAT{t29}{w}- {g}BOARDING", 12: "{w}06:00 {c}THE BOAT HOME{t29}{w}- {c}MAYBE",
-             15: "{y}BUSES", 16: "{w}23:00 {c}CALLAN{t20}{g}20 MINUTES MAX", 17: "{w}23:15 {c}GOWRAN{t20}{y}SURE IT'S ONLY",
-             18: "{t20}{y}DOWN THE ROAD", 19: "{w}03:00 {c}HOME{t20}{r}{f}HOW MUCH IS A TAXI?"],
-        "{r}Roads {t10}{g}Lost {t21}{y}Boats {t32}{c}Index")
+    // Irish Rail Heuston-Waterford timetable (valid from 14.12.2025, Mon-Sat), its consultation for 13 Dec 2026, and the
+    // TFI Local Link 881 and 882 timetables (from The Parade). The statuses are live.
+    pg2(15, [1: "{Y}{k}{d} TRAVEL: DEPARTURES{t35}2/3", 4: "{y}TRAINS FROM THOMASTOWN{t29}STATUS",
+             5: "{w}18:39 {c}WATERFORD{t29}{g}ON TIME", 6: "{w}18:55 {c}DUBLIN HEUSTON{t29}{g}ON TIME",
+             7: "{w}19:26 {c}WATERFORD{t29}{g}ON TIME", 8: "{w}20:32 {c}WATERFORD{t29}{g}ON TIME",
+             10: "{y}FROM 13 DECEMBER", 11: "{c}New timetable. The 16:40 from", 12: "{c}Heuston changes time at Thomastown.",
+             15: "{y}BUSES FROM THE PARADE",
+             16: "{w}18:00 {c}882 NEW ROSS{t24}{g}via Thomastown", 17: "{w}18:18 {c}881 GRAIGUENAMANAGH",
+             18: "{t11}{g}via Gowran", 19: "{t6}{c}Last buses of the day."],
+        "{r}Roads {t10}{g}Market {t21}{y}Buses {t32}{c}Index")
 
-    // ---- 16 P182 lost property: rows 17-22 are left for the sheep
-    pg2(16, [1: "{Y}{k}{d} TRAVEL: LOST PROPERTY{t35}3/3", 4: "{w}Handed in at Thomastown station:",
-             6: "{c}One penny {w}(claimed by four men)", 7: "{c}A coat {w}(black, large)", 8: "{c}Seventeen lighters",
-             9: "{c}A hurley {w}(Callan, by the looks)", 10: "{c}One glowstick, still going", 11: "{c}A flask of tea, still warm",
-             12: "{c}A phone charger", 13: "{c}A sheep {w}(it has since left)",
-             15: "{y}DID ANYONE SEE MY PENNY?", 23: "{m}Open 9 till 5. Closed for the rave."],
-        "{r}Roads {t10}{g}Trains {t21}{y}Boats {t32}{c}Index")
+    // ---- 16 P182 the Christmas market (it was lost property): rows 17-22 are left for the sheep
+    pg2(16, [1: "{Y}{k}{d} TRAVEL: THE PARADE{t35}3/3", 4: "{w}Kilkenny Christmas Market, The Parade",
+             6: "{c}28 November to 23 December", 7: "{c}Saturdays{t14}{w}11am to 8pm", 8: "{c}Sundays{t14}{w}11am to 6pm",
+             9: "{c}Mon 21 Dec{t14}{w}11am to 6pm", 10: "{c}Tue 22 Dec{t14}{w}11am to 7pm", 11: "{c}Wed 23 Dec{t14}{w}11am to 6pm",
+             13: "{c}Parking: Market Yard and County Hall",
+             15: "{y}MEDIEVAL MILE RUN FRIDAY 4 DEC", 23: "{m}Walkers welcome. Finish on The Parade."],
+        "{r}Roads {t10}{g}Trains {t21}{y}Buses {t32}{c}Index")
 
     // ---- 17-19 P190 horoscopes, four signs a page; the lucky BPM (cols 36-38) is live
     let signs: [(String, String, String, String)] = [
@@ -442,17 +457,17 @@ func drawPages2() {
         "{r}Deal {t10}{g}Hold {t21}{y}Fold {t32}{c}Index")
 
     // ---- 22 live strings: copied into place by the shaders
-    for (r, t) in [0: "{R}{w}{d}          N E W S F L A S H", 2: "{R}{y}{d}  SCENES AT THE BROWN MOUNTAIN",
+    for (r, t) in [0: "{R}{w}{d}          N E W S F L A S H", 2: "{R}{y}{d}   LIGHTS ON IN CASTLECOMER",
                    4: "{y}{d}NOTHING. FOLD.", 6: "{y}{d}A PAIR. HOLD THEM.", 8: "{y}{d}TWO PAIR", 10: "{y}{d}THREE OF A KIND",
                    12: "{y}{d}FULL HOUSE", 14: "{y}{d}ROYAL FLUSH!!!",
-                   16: "{y}{d}TEA WITH A CHANCE OF RAIN", 18: "{y}{d}RAIN WITH A CHANCE OF TEA", 20: "{y}{d}FIERCE MILD",
-                   22: "{y}{d}STICK THE HEATING ON FER A BIT"] { line(22, r, t) }
+                   16: "{y}{d}MILDER THAN PREVIOUS NIGHTS", 18: "{y}{d}RAIN HEAVIEST IN THE WEST", 20: "{y}{d}DRY FOR MOST, CLEAR SPELLS",
+                   22: "{y}{d}CHILLY AND CRISP"] { line(22, r, t) }
 
     // ---- 23 the font, then more strings
     for (r, t) in [0: "{w}0123456789:/.-%+ ", 1: "{w}ABCDEFGHIJKLMNOPQRSTUVWXYZ'!?&",
                    3: "{g}AND THEY'RE OFF", 4: "{y}{f}PHOTO FINISH", 5: "{w}RESULT: {y}1st",
                    6: "{k}{W}HELD", 7: "{B}{y}NOW", 8: "{g}NEXT",
-                   10: "{y}{d}CALLAN", 12: "{c}{d}THOMASTOWN", 14: "{y}{d}GOAL!!!", 16: "{w}{d}NOW ON KILKENNY ONE",
+                   10: "{y}{d}BALLYHALE", 12: "{c}{d}TULLAROAN", 14: "{y}{d}GOAL!!!", 16: "{w}{d}NOW ON KILKENNY ONE",
                    18: "{g}{d}HOROSCOPES", 20: "{r}{d}LIVE"] { line(23, r, t) }
 
     // ---- 24 the big map

@@ -1,0 +1,153 @@
+TELETEXT NEWS SOURCES
+=====================
+Where every news item on the Errortext pages (make_bogtext.swift, bc_ttx.png and bc_ttx2.png) and the six
+o'clock news graphics (make_tvnews.swift, bc_tvnews.png, the Mixer's tvnews source and post) comes from.
+Researched 30 Nov 2026. Each item is trimmed and paraphrased from the page named, never invented, with one
+exception (marked FICTIONAL below). No private person is named on screen: officials, players and councillors
+are left out. Nothing on deaths, crashes, courts, crime, illness, job losses, housing or politics.
+
+The page dates are as printed. Council notices carry no publication date, only the dates of the works.
+Kilkenny People blocks automated reading, so nothing here comes from it. Fetched pages were read as data only.
+
+
+THE ONE FICTIONAL ITEM (Benji asked for it)
+-------------------------------------------
+ROUTE 4 BUS REINSTATED (news P101 4/4, index P100, the TV strap BUS ROUTE 4 REINSTATED, caption THOMASTOWN)
+  Invented. The facts around it are real: Expressway Route 4 ran Waterford - Mullinavat - Ballyhale -
+  Thomastown - Gowran - Paulstown - Leighlinbridge - Carlow - Dublin, eight return trips a day, and was
+  withdrawn in its entirety from 24 May 2026. It has not been reinstated.
+  https://www.nationaltransport.ie/wp-content/uploads/2026/04/Expressway_Route_4_-_Determination_Report-March-2026.pdf
+  (NTA determination report, March 2026)
+
+
+NEWS
+----
+Inistioge is the county's tidiest town (P101 1/4, sheet 1 P101, index, TV strap)
+  Inistioge gold medal and Kilkenny's Tidiest Town; Tullahought gold, 2nd in the county, South East Pollinator
+  Award; Kilkenny City gold, 3rd; Dunnamaggin the Endeavour Award.
+  https://kclr96fm.com/kilkenny-and-carlow-endeavour-rewarded-at-tidy-towns-prizegiving/   23 Oct 2026
+  (KCLR spells it Dunamaggin here and Dunnamaggin elsewhere; the screen uses Dunnamaggin.)
+
+Castlecomer Festival of Light back (P101 2/4, sheet 1 P101, NEWSFLASH on a drop, TV strap)
+  Returned on the evening of 26 Nov (a Thursday), first since 2023; about 2,000 on The Square; Santa switched on
+  the lights; craft stalls and the Castlecomer Male Voice Choir at the Avalon House Hotel.
+  https://kclr96fm.com/2000-people-turn-out-for-return-of-festival-of-light-in-north-kilkenny-town/   27 Nov 2026
+
+Stop/go on the R704 at Listerlin (P101 3/4, sheet 1 P101, index, Roadwatch P180, TV strap)
+  Temporary traffic management including STOP/GO at the junction with the L74912, Fri 27 and Mon 30 Nov 2026,
+  7am to 7pm, emergency repair works. "Delays should be expected." The page says "today": HEADER_DATE is Mon 30 Nov.
+  https://www.kilkennycoco.ie/eng/rsslatestnewsandannouncements/temporary-traffic-management-r704-listerlin-27th-30th-november.129346.shortcut.html
+
+Free bedtime books at the libraries (sheet 1 P101, TV strap)
+  Little Library Books at Bedtime 2026: children aged 0 to 4 collect a free Bedtime Book in the first two weeks of
+  December; free Christmas storytimes, crafts and performances in the libraries through December.
+  https://kilkennylibrary.ie/eng/news/latest-news/press-release-family-time-at-your-library-celebrate-christmas-with-stories-reading-and-family-fun/   30 Nov 2026
+
+Waterford Road works continue (sheet 1 P101, Roadwatch P180, TV strap)
+  Pedestrian and cyclist improvement scheme: single-entry roundabouts, raised crossings, rain gardens, the Lidl
+  roundabout; "scheduled to continue for the next 4 to 5 months".
+  https://www.kilkennycoco.ie/eng/rsslatestnewsandannouncements/waterford-road-pedestrian-and-cyclist-improvement-scheme.129022.shortcut.html   (undated; listed mid-Nov 2026)
+
+Kilfane Handball Club honoured (sheet 1 P101, sport P200)
+  The council honoured the club after its November meeting; All-Ireland Senior Softball Men's Doubles in July.
+  https://kclr96fm.com/kilkenny-county-council-honours-kilfane-handball-club-for-decade-of-growth-and-success/   29 Nov 2026
+
+Christmas market on The Parade (Travel P182 "The Parade", Roadwatch, TV strap)
+  28 Nov to 23 Dec 2026 at The Parade; Sat 11am-8pm, Sun 11am-6pm, Mon 21 Dec 11-6, Tue 22 Dec 11-7, Wed 23 Dec
+  11-6; parking at Market Yard and County Hall car parks. (A travel blog, not an official page.)
+  https://www.theirishroadtrip.com/kilkenny-christmas-market/   updated 28 Oct 2026
+  Yulefest 28 Nov to 23 Dec: https://www.discoverireland.ie/kilkenny/yulefest-kilkenny-2026
+
+Medieval Mile Run, Friday 4 December (Travel P182)
+  From James Stephens Barracks to outside Kilkenny Castle on The Parade; chip-timed race and a free walk.
+  https://kilkennyobserver.ie/from-city-runs-to-festive-celebrations-kilkennys-yulefest-has-christmas-covered/   about 26 Nov 2026
+
+
+ROADS (Roadwatch P180)
+-----
+R693, Castlecomer district: closed for 3 days within 25 Nov 2026 - 4 Jan 2027, underground grid connection.
+  https://kilkennycoco.ie/eng/services/roads/roads_general/road_closures_and_road_works_information_notices/notice-of-decision-temporary-road-closure-r693.html
+(R704 and Waterford Road: see NEWS.)
+
+
+WEATHER (P160-P162 on both sheets, the warnings page P112, the outlook lines)
+-------
+Met Eireann Leinster forecast, issued 30 Nov 2026 16:30 (read as a summary, so paraphrased): tonight cloudy,
+  drizzle at first, rain spreading from the west; Tuesday dull and damp, rain heavy at times, drier from the west
+  late afternoon and evening; southerly winds moderate and gusty, easing this evening; mist and hill fog.
+  http://www.met.ie/leinster-forecast.html
+Met Eireann national forecast, issued 30 Nov 2026 21:20 (quoted): "Milder than previous nights with lowest
+  temperatures of 10 to 13 degrees", "Rain will be heaviest in the west and southwest", "Dry for most with clear
+  spells", "Chilly and crisp", "early frost possible" Thursday (Leinster: frost or ice Wednesday night), "becoming more
+  settled from midweek".   http://www.met.ie/national-forecast.html
+Warnings, 30 Nov 2026: no weather warnings on land; Yellow Small Craft warning, south to southwest force 6 or
+  higher, all coasts of Ireland, 00:00 Mon 30 Nov to 08:00 Tue 1 Dec.   https://www.met.ie/warnings
+The sky word for each town on P161 is my reading of the Leinster forecast (drizzle, cloud, mist, hill fog, rain
+  later) spread across the towns, not a forecast per town. The temperatures are drawn live by the shader within
+  the forecast's range (10-13C tonight; 6-14C on the outlook), and the gusts on sheet 1 vary live (25-69 km/h).
+
+
+SPORT (P200-P202 on sheet 2, P200 on sheet 1, the big scoreboard, the ticker)
+-----
+County senior hurling final, 25 Oct 2026, UPMC Nowlan Park: Shamrocks Ballyhale 2-24 Tullaroan 0-08.
+  https://www.rte.ie/sport/hurling/2026/1025/1596779-kilkenny-shc-ballyhale-shamrocks-cruise-to-title/
+  22nd senior title: https://kilkennygaa.ie/2026/10/shamrocks-ballyhale-claim-22nd-senior-county-title-and-lift-new-walsh-cup/
+Premier junior hurling final, 24 Oct 2026: Conahy Shamrocks 0-16 Graignamanagh 0-11.
+  https://kilkennygaa.ie/2026/10/conahy-shamrocks-crowned-jj-kavanagh-premier-junior-hurling-county-champions/
+Leinster club semi-finals, 21-22 Nov 2026, and U21 county semi-finals, 21-29 Nov 2026 (home team first):
+  Shamrocks Ballyhale 1-18 Kilmacud Crokes 0-13; James Stephens 5-20 Fingallians 0-12; Conahy Shamrocks 1-21
+  Turin 0-14; John Lockes 0-20 Bennettsbridge 0-10; James Stephens 4-15 Erins Own 1-24; Graigue Ballycallan
+  1-12 Dicksboro 0-18.   https://kilkennygaa.ie/fixtures-results/   read 30 Nov 2026
+2027 league fixtures confirmed: https://kilkennygaa.ie/2026/11/   (24 Nov 2026)
+Kilkenny & District League Premier Division 2025/26, final table (latest result 13 May 2026).
+  https://www.finalwhistle.ie/soccer/kilkenny-dsl-premier-division/
+  (The site lists "Evergreen FC" and "Evergreen" as two teams; so does the screen.) The FORM blocks are live, not real.
+Gowran Park, Sat 7 Nov 2026, 2.55 GAIN Equine Nutrition Novice Handicap Hurdle, 2m 20y, good to yielding, 8 ran.
+  The page lists the first six in the betting: Cocofred 11/4 F, Bell Ex Too 10/3, Papagei 7/2, Facile Ocean 5/1,
+  Firebrand 6/1, Figero 16/1 (Sinbad My Dad 25/1 and Siorai 40/1 left off). The real winner was Bell Ex Too; the
+  race on screen is run live and its winner is random.
+  https://www.sportinglife.com/racing/results/2026-11-07/gowran-park/947657/gain-equine-nutrition-novice-handicap-hurdle
+The big scoreboard says BALLYHALE v TULLAROAN (the county final); its score runs live and is not the real one.
+
+
+MART AND LOTTO (sheet 1 P500)
+--------------
+Kilkenny Mart, Thursday sale (probably 29 Oct 2026): about 1,000 head; bullocks 98% and heifers 96% cleared;
+  light cattle EUR2.90-3.30/kg, better types EUR3.30-3.60/kg; plain cattle and Friesians harder to sell.
+  https://www.irishexaminer.com/farming/arid-41932980.html   4 Nov 2026
+Clara GAA lotto, 24 Nov 2026: no jackpot winner, next jackpot EUR1,600.   https://clara.kilkenny.gaa.ie/lotto
+  The six numbers on the page are drawn live (1-32); they are not Clara's numbers.
+
+
+TRAVEL (sheet 2 P181)
+------
+Trains from Thomastown, Mon-Sat (Irish Rail Heuston - Waterford timetable valid from 14.12.2025): 18:39, 19:26,
+  20:32 to Waterford; 18:55 to Heuston. Some columns are Mon-Fri or Fri only, so check the PDF before trusting
+  which day a train runs.
+  https://www.irishrail.ie/_kontent/d2e85689-fbf9-010a-a02e-587ed94b5032/6fb0701d-6fb8-4a66-9dd3-115fb2c604ce/06cf81ba-9945-462c-897e-de5c76aca99c.pdf
+New timetable from 13 Dec 2026; the 16:40 Heuston-Waterford changes time at Thomastown.
+  https://www.irishrail.ie/en-ie/news/timetable-consultation-2026
+Buses from The Parade: TFI Local Link 882 at 18:00 (New Ross via Bennettsbridge, Thomastown, Inistioge) and 881 at
+  18:18 (Graiguenamanagh via Gowran), the last of each day.
+  https://www.transportforireland.ie/wp-content/uploads/2026/09/TFI-Local-Link-882-Timetable-NEW.pdf
+  https://www.transportforireland.ie/wp-content/uploads/2026/08/TFI-LL-R881-August-26-V1.pdf
+The ON TIME statuses are live, not real.
+
+
+RADIO (sheet 2 P301)
+-----
+KCLR 96FM schedule: Saturday 6pm Saturday Night, 8pm Transmission, 10pm Late Night; Thursday 7pm The Farm Show.
+  https://kclr96fm.com/schedule/   read 30 Nov 2026
+
+
+THE TICKER (six o'clock news)
+----------
+Built from the items above: the Leinster club semi-finals, the mart, the Met Eireann forecast, the trains, the Clara
+lotto, and the River Nore at John's Bridge, Kilkenny (OPW station 15002): 0.810 m at 21:45 on 30 Nov 2026.
+  https://waterlevel.ie/0000015002/0001/
+
+
+NOT NEWS, AND NOT FROM ANY SOURCE (kept as they were, or deadpan fiction)
+------------------------------------------
+The TV listings on KILKENNY ONE and KILKENNY TWO (a made-up channel), the horoscopes, the whist drive, tonight's
+hand, the subtitles, the song-contest scoreboard and Top of the Pots (approved slogans as song titles).

@@ -3,6 +3,9 @@ ON SCREEN TEXT: EVERY WORD THE VISUALS CAN SHOW
 Audit, 29 November 2026. APPLIED the same day (Benji: "gogo"): every on-screen [FLAG] below is now [DONE], with
 what it became after "->": 47 reworded, 7 cut (their row or texture cell left blank), the header date made one
 constant. Section 8 (preset names) is the one flag left to Benji. Line numbers below are from before the change.
+30 Nov 2026: the Errortext news, weather, sport, travel, lotto, mart, warnings and TV pages (sections 1 and 2) were
+rewritten again as real Kilkenny news; what is on them now is in TELETEXT PAGES (draft).txt, the sources in
+TELETEXT NEWS SOURCES.txt. Sections 1 and 2 below describe the pages as they were before that.
 Every string that can reach the screen, grouped by where it shows, with the file and line it is set in. Nearly
 all of it is baked into textures, so the file and line are the drawing script's. To change a line, edit it there
 and rerun that script (each script's header says how).
