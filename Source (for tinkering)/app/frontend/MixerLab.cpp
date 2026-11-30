@@ -6887,8 +6887,9 @@ void MixerLab::PlayLook(const std::string& look, const std::string& why)
     Toast("LOOK", _groups[g].name + (_groups[g].rhythm.on ? "   rhythm " + RhythmText(_groups[g].rhythm) : std::string()));
 }
 
-bool MixerLab::DeleteLook(const std::string& look)
+bool MixerLab::DeleteLook(const std::string& lookIn)
 {
+    const std::string look = lookIn;
     int g = GroupIndex(look);
     if (g < 0) return false;
     std::vector<LineOp> ops{{_groups[g].line, _groups[g].text, 1, ""}};
@@ -6913,8 +6914,9 @@ bool MixerLab::DeleteLook(const std::string& look)
     return true;
 }
 
-bool MixerLab::RenameLook(const std::string& look, const std::string& to)
+bool MixerLab::RenameLook(const std::string& lookIn, const std::string& to)
 {
+    const std::string look = lookIn; // (often _led.sel itself, which changes below)
     int g = GroupIndex(look);
     std::string name = Trim(to);
     if (g < 0 || name.empty() || name.find_first_of(":#+") != std::string::npos || Lower(name).find("bog") != std::string::npos)
@@ -6983,8 +6985,9 @@ bool MixerLab::RenameLook(const std::string& look, const std::string& to)
     return true;
 }
 
-bool MixerLab::DuplicateLook(const std::string& look)
+bool MixerLab::DuplicateLook(const std::string& lookIn)
 {
+    const std::string look = lookIn;
     int g = GroupIndex(look);
     if (g < 0) return false;
     std::string base = _groups[g].name + " copy", name = base;
