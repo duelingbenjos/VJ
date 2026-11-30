@@ -25,7 +25,7 @@ rm -rf "$T/projectM.app"; cp -R "$SRC_APP" "$T/projectM.app"
 /usr/libexec/PlistBuddy -c "Set :NSHighResolutionCapable true" "$T/projectM.app/Contents/Info.plist" 2>/dev/null
 codesign --force --deep -s - "$T/projectM.app" 2>/dev/null
 SDL="$T/projectM.app/Contents/PlugIns/libSDL2-2.0.0.dylib"
-for n in glcheck luma fpscount; do
+for n in glcheck luma fpscount ftlog; do
   clang -O2 -Wno-deprecated-declarations -dynamiclib -o "$T/$n.dylib" "$HERE/$n.c" "$SDL" -framework OpenGL
 done
 clang++ -O2 -std=c++17 -dynamiclib -o "$T/fastlocale.dylib" "$HERE/../launcher/fastlocale.cpp"
