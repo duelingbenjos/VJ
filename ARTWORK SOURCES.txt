@@ -171,6 +171,33 @@ K, Q, J of spades                            Public domain  File:Print, playing-
 A of spades ("Duty One Shilling", De La Rue) Public domain  File:Print, playing-card (BM 1896,0501.972 1).jpg
 the Joker (a dancing jester, about 1920)     Public domain  File:Atlas deck joker.jpg
 
+The card room (the Mixer's card sources, mixer_parts/cardroom.py, 30 Nov 2026). Cut by photo_tools/cardroom_cut.swift:
+cards cropped by their own edges and stretched into cells (the shaders put the shape back), the hands lifted out of the
+paintings by the Mac (Vision); nothing redrawn. Captions on the Dodal cards are cropped off.
+textures/bc_courts.jpg, the courts
+King of Nooses, Queen of Nooses, Knave of    CC0 (The Met)  https://commons.wikimedia.org/wiki/File:King_of_Nooses,_from_The_Cloisters_Playing_Cards_MET_DP354542.jpg
+  Tethers, Knave of Horns: The Cloisters                    https://commons.wikimedia.org/wiki/File:Queen_of_Nooses,_from_The_Cloisters_Playing_Cards_MET_DP354543.jpg
+  Playing Cards, Flanders, about 1475-80                    https://commons.wikimedia.org/wiki/File:Knave_of_Tethers,_from_The_Cloisters_Playing_Cards_MET_DP354510.jpg
+                                                            https://commons.wikimedia.org/wiki/File:Knave_of_Horns,_from_The_Cloisters_Playing_Cards_MET_DP354522.jpg
+Roy de Coupes, Reine d'Espees, Valet de      Public domain  https://commons.wikimedia.org/wiki/File:Jean_Dodal_C14.jpg
+  Coupes, Roy de Bastons: Jean Dodal's                      https://commons.wikimedia.org/wiki/File:Jean_Dodal_E13.jpg
+  Tarot de Marseille, Lyon, about 1701                      https://commons.wikimedia.org/wiki/File:Jean_Dodal_C11.jpg
+                                                            https://commons.wikimedia.org/wiki/File:Jean_Dodal_B14.jpg
+textures/bc_cardroom.jpg
+ace to four of each suit (pip cards) and     Public domain  https://commons.wikimedia.org/wiki/File:Print,_playing-card_(BM_1896,0501.806_2).jpg
+  the double-headed jack, knight, queen and   (British      https://commons.wikimedia.org/wiki/File:Print,_playing-card_(BM_1896,0501.806_3).jpg
+  king of hearts: one 19th-century deck       Museum)       https://commons.wikimedia.org/wiki/File:Print,_playing-card_(BM_1896,0501.806_4).jpg
+                                                            https://commons.wikimedia.org/wiki/File:Print,_playing-card_(BM_1896,0501.806_5).jpg
+fifteen Victorian card backs                 Public domain  https://commons.wikimedia.org/wiki/File:Print,_playing-card_(BM_1896,0501.985_1).jpg
+                                                            https://commons.wikimedia.org/wiki/File:Print,_playing-card_(BM_1896,0501.985_2).jpg
+a tarot card back (Jean Dodal)               Public domain  https://commons.wikimedia.org/wiki/File:Jean_Dodal_Tarot_reverse.jpg
+the cheat's hand with the ace of diamonds,   Public domain  https://commons.wikimedia.org/wiki/File:Georges_de_La_Tour_Le_Tricheur_a_l%27as_de_carreau_detail_de_l%27as.jpg
+  the young man's hands holding his cards:                  https://commons.wikimedia.org/wiki/File:Georges_de_La_Tour_Le_Tricheur_a_l%27as_de_carreau_detail_des_cartes_du_jeune_homme.jpg
+  Georges de La Tour, The Cheat with the
+  Ace of Diamonds, about 1636-38 (Louvre)
+textures/bc_bigtwo.png (the Big Two page) is original: Monaco lettering as the Errortext pages, the suits drawn as
+5 x 6 teletext blocks, and the move table bigtwo.py plays out.
+
 The telly and the teletext
 Ireland from space (the Errortext weather     Public domain  File:Ireland (MODIS 2017-07-26).jpg
   maps' coastline, cut to teletext blocks)

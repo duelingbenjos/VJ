@@ -38,6 +38,7 @@ cast @creatures = owls, puca, morph          # not owlflight: its owls are small
 cast @machines = gabbacube, gabba, gears
 cast @maths = globes, slerp, chalk, arrows, tesseract, gimbal
 cast @goodroom = teapots, stamps, dandelion
+cast @cards = courts, lady, pips, housecards        # the card room (30 Nov)
 cast @wild = squirrel, sett, mink, marten      # 30 Nov: the red squirrel, badger, mink and pine marten at night
 cast @farm = fogherd                           # cows and sheep staring out of the fog
 cast @arcade = invaders, invparish             # the pixel invasion (invparish: rows of the pack's own motifs)
@@ -48,6 +49,7 @@ place @kilkenny = landmarks, postcard, fields
 place @night = moonlake, fireworks, murmur, salmon
 place @indoors = goodroom, dancefloor, clarkewin*, clarkepan*   # the Harry Clarke windows, once they are in
 place @boards = board_ttx, board_neon, board_knit, board_enamel, board_chalk
+place @cardroom = cardbacks, bigtwo, deck
 
 # --- one on one
 Saint on the weather: who=saints where=ttxweather how=tv,depth mood=dark,sparse
@@ -84,6 +86,16 @@ Parish invasion on Ceefax: who=invparish where=@ceefax how=tv,window mood=chaoti
 Invaders over Kilkenny: who=invaders where=@kilkenny,@night how=depth,double mood=driving,chaotic
 The fleet behind the saints: who=@sacred,@creatures,@wild where=invfleet how=depth,double mood=driving
 Wild things at large: who=@wild,@farm where=@kilkenny,@night,@ceefax,@indoors how=depth,tv,window weight=2 mood=dark,sparse
+
+# --- the card room (30 Nov). The lady is in the cast, so she comes back as a callback somewhere else later on.
+Lady through the window: who=lady where=@ceefax,goodroom,clarkewin how=window,depth mood=dark,sparse
+Courts in the card tunnel: who=courts where=deck,cardbacks how=depth,giant mood=dark,driving
+Owls watch the Big Two: who=owls,puca where=bigtwo how=tv,depth mood=dark,sparse
+Courts on Ceefax: who=courts where=bigtwo,ttxnews how=tv,double mood=dark
+Pips on the dance floor: who=pips where=dancefloor how=depth,double mood=driving
+House of cards in the good room: who=housecards where=goodroom how=window,depth mood=sparse
+Lady on the card backs: who=lady where=cardbacks how=depth,wallpaper mood=driving
+Cards at large: who=@cards where=@cardroom,@indoors,@night how=depth,window,tv weight=2
 
 # --- by tag (the cast meets the places at random; these come up most)
 Couture on Ceefax: who=@couture where=@ceefax how=tv,depth,double weight=2
