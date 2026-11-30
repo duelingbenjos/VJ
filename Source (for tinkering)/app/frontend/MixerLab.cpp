@@ -7372,6 +7372,7 @@ bool MixerLab::RhythmStep(int look, int rowsWanted, const bool* movers, bool fol
             if (c.sel[kSource] != _c.sel[kSource]) w *= Freshness("s:" + _parts[kSource][c.sel[kSource]].name, cool);
             if (_combosSeen.count(ComboKey(c))) w *= 0.002;
         }
+        if (LabFor(c) != _loadedLab) w *= 0.25; // a step that needs another lab preset (a load, maybe a compile) is rarer
         cands.push_back({c, w, Join(what, ", ")});
     }
     if (cands.empty()) return false;
@@ -7784,7 +7785,11 @@ void MixerLab::WalkMove(const std::string& to, const std::string& reason, bool l
                        (_c.sel[kPalette] > 0 ? " / " + Label(kPalette, _c.sel[kPalette]) : "") + (_c.sel[kBack] > 0 ? " over " + Label(kBack, _c.sel[kBack]) : "");
     poco_information(_logger, Poco::format("walk: %s: %s -> %s (bar %d/16, beat %d); bridge: %s; %s; dwell %s; next: %s (%s)%s", reason,
                                            from.empty() ? std::string("(start)") : from, _walkLook, _tempo.barInPhrase + 1, _tempo.beatInBar + 1, kept,
-                                           what, Clock(_walkDwell), _walkNext, _walkNextWhy, std::string(longJump ? " [changeover]" : "")));
+                                           what, Clock(_walkDwell), _walkNext, _walkNextWhy,
+                                           std::string(longJump ? " [changeover]" : "") +
+                                               (_config->getBool("moodDrives", false) && _mood.warm ? std::string(" [music: ") + BogCouture::MoodName(_mood.mood) +
+                                                                                                         ", look: " + (_groups[g].moods.empty() ? std::string("untagged") : [&] { std::vector<std::string> v; for (int m : _groups[g].moods) v.push_back(BogCouture::MoodName(m)); return Join(v, ","); }()) + "]"
+                                                                                                   : std::string())));
 }
 
 void MixerLab::WalkToggle(bool on, const std::string& why)
