@@ -55,31 +55,41 @@ MOTIONS = {
 """),
     # 25 Y2K Industrial Meltdown: CRT burn-in. Only the bright parts of the picture leave trails, rushing outwards
     # (or, after every other drop, inwards), fading through phosphor green and cut off sharp when they get dim; the
-    # trails roll a little on the scan lines with the hats. kick: they rush harder.
+    # trails roll a little on the scan lines with the hats. capped flash: they rush harder. The trails are no brighter
+    # than 0.6 (cut off at a quarter, so they last as long as before): full-bright burn-in on dancefloor measured 3
+    # flashes a second (29 Nov), as did ghosts and the uncapped pressure and chladni echoes.
     "phosphor": dict(label="phosphor burn-in", about="bright parts leave CRT burn-in trails fading through phosphor green",
                      origin="25 Y2K Industrial Meltdown", needs=["mx_prev"], code="""    float ph_d = lerp(1.0, -1.0, step(0.5, frac(q24 * 0.5)));
-    float2 ph_c = c * (1.0 - ph_d * (0.012 + 0.03 * q1));
+    float2 ph_c = c * (1.0 - ph_d * (0.012 + 0.015 * q9));
     ph_c.x += 0.004 * q21 * sin(c.y * 160.0 + q11 * 13.0);
-    float3 ph_p = mx_prev(ph_c) * 0.925;
-    ph_p *= smoothstep(0.30, 0.42, max(ph_p.x, max(ph_p.y, ph_p.z)));
+    float3 ph_p = mx_prev(ph_c);
+    ph_p *= min(1.0, 0.60 / max(max(ph_p.x, ph_p.y), max(ph_p.z, 0.001))) * 0.925;
+    ph_p *= smoothstep(0.18, 0.25, max(ph_p.x, max(ph_p.y, ph_p.z)));
     ph_p = lerp(ph_p, float3(0.25, 1.0, 0.45) * dot(ph_p, float3(0.40, 0.45, 0.15)) * 1.2, 0.25);
     col = max(s, ph_p);
 """),
     # 38 Hazard Halo: red and cyan ghost copies of the picture, thrown out to the sides by every snare (and a little
     # by every capped kick), stacking further out with each hit and fading; they drift on outwards between hits.
+    # The ghosts are no brighter than 0.55, like the trails.
     "ghosts": dict(label="red-cyan ghosts", about="every snare throws red and cyan ghost copies out to the sides",
                    origin="38 Hazard Halo", needs=["mx_prev"], code="""    float gh_o = 0.0007 + 0.034 * step(0.9, q19) + 0.012 * step(0.97, q1);
     float3 gh_a = mx_prev(c + float2(gh_o, 0.0));
     float3 gh_b = mx_prev(c - float2(gh_o, 0.0));
-    col = max(s, float3(gh_a.x, gh_b.y, gh_b.z) * 0.92 - float3(0.004, 0.004, 0.004));
+    float3 gh_p = float3(gh_a.x, gh_b.y, gh_b.z);
+    gh_p *= min(1.0, 0.55 / max(max(gh_p.x, gh_p.y), max(gh_p.z, 0.001)));
+    col = max(s, gh_p * 0.92 - float3(0.004, 0.004, 0.004));
 """),
     # 02 Flower of Life Pressure / 74 Metatron Pressure: the echoes of the picture swell outwards and turn, and
-    # pressure waves run out through them; a big wave leaves the middle on every capped flash.
+    # pressure waves run out through them; a big wave leaves the middle on every capped flash. The echoes are no
+    # brighter than 0.5 and the flash's wave is gentle (0.018): uncapped echoes swelling over the screen, and a wave
+    # that threw them all outwards at once, measured 3-6 flashes a second under teletext (29 Nov).
     "pressure": dict(label="pressure", about="echoes swelling outwards and turning, pressure waves running out through them",
                      origin="02 Flower of Life Pressure, 74 Metatron Pressure", needs=["rot", "mx_prev", "mx_fade"], code="""    float pz_r = length(c);
-    float pz_w = 0.010 * sin(pz_r * 40.0 - q11 * 6.0) + 0.045 * q9 * smoothstep(0.07, 0.0, abs(pz_r - (1.0 - q9) * 0.6));
+    float pz_w = 0.010 * sin(pz_r * 40.0 - q11 * 6.0) + 0.018 * q9 * smoothstep(0.07, 0.0, abs(pz_r - (1.0 - q9) * 0.6));
     float2 pz_c = bc_rot(c * (0.958 - pz_w), 0.012 + 0.01 * sin(q11 * 0.3));
-    col = max(s, mx_fade(mx_prev(pz_c), 0.86));
+    float3 pz_p = mx_prev(pz_c);
+    pz_p *= min(1.0, 0.50 / max(max(pz_p.x, pz_p.y), max(pz_p.z, 0.001)));
+    col = max(s, mx_fade(pz_p, 0.86));
 """),
     # 05 Triskele Heel Vortex: a spiral staircase of copies. On every capped flash everything already on screen jumps
     # one step out and round and shifts colour; in between it holds still, slowly fading. A drop turns the stair.
@@ -93,8 +103,9 @@ MOTIONS = {
 """),
     # 51 Bodhran Chladni: the picture shaken off like sand on a drum skin, settling into the drum's nodal lines;
     # every snare retunes the drum and the sand runs into the new figure. Sand lying on a nodal line lasts, sand off
-    # the lines dies quickly, so the figure shows. kick: the skin thumps (the sand jumps and runs faster). hats: the
-    # grains dance.
+    # the lines dies quickly, so the figure shows. capped flash: the skin thumps (the sand jumps and runs faster).
+    # hats: the grains dance. The sand is no brighter than 0.55 and the thump follows the capped flash, not every
+    # kick: before, it measured 3-5 flashes a second (29 Nov).
     "chladni": dict(label="Chladni sand", about="the picture shaken off like sand, settling into a drum skin's nodal lines",
                     origin="51 Bodhran Chladni", needs=["hash", "mx_prev", "mx_fade"], code="""    float ch_n = 1.0 + floor(bc_hash(float2(q20, 1.0)) * 4.99);
     float ch_m = ch_n + 1.0 + floor(bc_hash(float2(q20, 2.0)) * 3.99);
@@ -105,11 +116,12 @@ MOTIONS = {
     float2 ch_g = float2(cos(ch_n * ch_x.y), sin(ch_n * ch_x.y));
     float ch_f = ch_a.x * ch_b.x - ch_e.x * ch_g.x;
     float2 ch_df = float2(-ch_n * ch_a.y * ch_b.x + ch_m * ch_e.y * ch_g.x, -ch_m * ch_a.x * ch_b.y + ch_n * ch_e.x * ch_g.y);
-    float2 ch_v = ch_f * ch_df / (dot(ch_df, ch_df) + 1.0) * (0.018 + 0.03 * q1);
-    float ch_j = 0.004 + 0.05 * q1 + 0.010 * q21;
+    float2 ch_v = ch_f * ch_df / (dot(ch_df, ch_df) + 1.0) * (0.018 + 0.012 * q9);
+    float ch_j = 0.004 + 0.012 * q9 + 0.003 * q21;
     float2 ch_r = float2(bc_hash(c * 97.0 + float2(frac(q11 * 7.1) * 13.0, 0.0)), bc_hash(c * 89.0 + float2(0.0, frac(q11 * 5.3) * 11.0))) - float2(0.5, 0.5);
     float3 ch_p = mx_prev(c + ch_v + ch_r * ch_j);
     ch_p = lerp(ch_p, float3(1.0, 0.88, 0.66) * dot(ch_p, float3(0.3, 0.55, 0.15)), 0.03);
+    ch_p *= min(1.0, 0.55 / max(max(ch_p.x, ch_p.y), max(ch_p.z, 0.001)));
     float ch_near = smoothstep(0.30, 0.04, abs(ch_f) / (length(ch_df) + 0.6));
     col = max(s, mx_fade(ch_p, lerp(0.88, 0.99, ch_near)));
 """),

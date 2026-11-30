@@ -353,10 +353,12 @@ MOTIONS = {
     prev = lerp(prev, prev.yzx, 0.08) * 0.94;
     col = max(s, prev);
 """),
-    # the last frame dripping down and wobbling: the picture melts
+    # the last frame dripping down and wobbling: the picture melts. The drips are ghosts no brighter than 0.55 and
+    # lurch on the capped flash, not the kick (29 Nov: full-bright drips on dancefloor measured 3 flashes a second)
     "melt": dict(label="melt", about="the last frame drips down and wobbles", origin="27 Everything Melts", needs=["hash"], code="""    float mw = sin(c.x * 23.0 + q11 * 1.3) * 0.5 + sin(c.x * 51.0 - q11 * 2.1) * 0.5;
-    float2 fc = c + float2(0.004 * sin(c.y * 17.0 + q11), -0.004 - 0.006 * mw * mw - 0.012 * q1);
-""" + PREV + """    col = max(s, prev * 0.95);
+    float2 fc = c + float2(0.004 * sin(c.y * 17.0 + q11), -0.004 - 0.006 * mw * mw - 0.006 * q9);
+""" + PREV + """    prev *= min(1.0, 0.55 / max(max(prev.x, prev.y), max(prev.z, 0.001)));
+    col = max(s, prev * 0.95);
 """),
 }
 
@@ -410,13 +412,32 @@ LOOKS = {
     float3 led = tex2D(sampler_main, hcu).xyz;
     col = led * smoothstep(0.46, 0.30, length(hg)) * (1.25 + 0.3 * q1) + GetBlur2(u) * 0.25;
 """),
-    # teletext blocks: the picture in chunky mosaic cells, eight colours, with the gaps showing
+    # teletext blocks: the picture in chunky mosaic cells, eight colours, with the gaps showing.
+    # 30 Nov flash fix: with one threshold for every cell (0.35), a small swing of a large area flipped all its cells
+    # at once, and bright pictures lit nearly the whole screen (fields 32% mean, so the capped pop alone was a flash):
+    # fields with no motion measured 2-4 flashes a second, dancefloor under pressure 5-6. Now each cell's threshold
+    # steps through a 4 x 4 ordered pattern (0.23-0.47), so a swing lights cells in proportion and the shapes keep
+    # their hard edges, and the whole threshold rises with the screen's brightness (nine taps of the wide blur), so
+    # a bright picture or a kick's surge cannot light much more of the screen; lit cells at 0.85. Swept with every
+    # motion on dancefloor, fields, fireworks, ttxtv and gabba: 2 at most (dancefloor and fields give 2 with no motion,
+    # their own capped pulses); dancefloor under pressure 6 before, 2 now.
     "teletext": dict(label="teletext", about="chunky mosaic cells in eight colours, gaps showing", origin="54 Errortext Wall",
                      needs=[], code="""    float2 tg = u * float2(80.0, 75.0);
     float2 tcu = (floor(tg) + float2(0.5, 0.5)) / float2(80.0, 75.0);
     float3 tsrc = tex2D(sampler_main, tcu).xyz + GetBlur1(tcu) * 0.3;
+    float2 tbq = floor(tg) - 4.0 * floor(floor(tg) / 4.0);
+    float2 tbr = tbq - 2.0 * floor(tbq / 2.0);
+    float2 tbh = floor(tbq / 2.0);
+    float tby = (2.0 * abs(tbr.x - tbr.y) + tbr.y) * 4.0 + 2.0 * abs(tbh.x - tbh.y) + tbh.y;
+    float3 tgm = float3(0.0, 0.0, 0.0);
+    for (int ti = 0; ti < 3; ti++)
+    {
+        float ty = 0.2 + 0.3 * float(ti);
+        tgm += GetBlur2(float2(0.2, ty)) + GetBlur2(float2(0.5, ty)) + GetBlur2(float2(0.8, ty));
+    }
+    float tth = 0.23 + 0.24 * (tby + 0.5) / 16.0 + 0.8 * max(max(tgm.x, max(tgm.y, tgm.z)) / 9.0 - 0.12, 0.0);
     float2 tf = frac(tg);
-    col = step(float3(0.35, 0.35, 0.35), tsrc) * step(0.08, tf.x) * step(0.06, tf.y);
+    col = step(float3(tth, tth, tth), tsrc) * 0.85 * step(0.08, tf.x) * step(0.06, tf.y);
 """),
     # the barn cam: green phosphor night vision, grain, scanlines, blooming on the kick
     "nightvis": dict(label="night vision", about="the barn cam: green phosphor, grain, scanlines", origin="90 Owl Cam",
