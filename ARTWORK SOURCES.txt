@@ -327,5 +327,35 @@ bc_critters photographs listed here; the monobloc, hurl and sliotar, Singer, Civ
 parish mothership) and Grennan Castle (its bunkers) pixelled by eye from bc_homeplace, bc_vehicles and bc_town (their
 sources are listed in those sections); the globe and the ogham strokes are drawn by the script.
 
+The Mixer's vehicle sources (30 November 2026; mixer_parts/vehicles.py: headlights, carpark, civichop, wipers,
+vandoors, bus4, forecourt). Fetched that night from Wikimedia Commons (Benji lifted the public-domain-only rule that
+night: "it's fine to use any image you can find"; each file page's licence is still listed). Cut out by "Source (for
+tinkering)/photo_tools/couture_cut.swift" ("colour") into "Source (for tinkering)/vehicle_cells", edited with
+photo_tools/vehicle_cut.swift and tiled into textures/bc_vehicles.png by vehicle_cells/make_sheet.sh, which lists every
+edit: all number plates painted out, the van's sign-writing and roof ladder painted out and a second-row window added
+(the photograph is a panel van; Benji's is a double cab-in-van), the coach's lettering and logos painted out (its
+destination display is redrawn by the shader, from lines set in DIN Condensed, which comes with macOS).
+What it is in the pack                       Licence        Source
+2002 Honda Civic 3-door, front (cell 0)      Public domain  https://commons.wikimedia.org/wiki/File:Honda_Civic_Si_EP3.jpg
+  (photo: IFCAR; a 2002-03 Civic Si, the North American name for the Swindon-built 3-door EP hatchback)
+2002 Honda Civic 3-door, back (cell 1)       Public domain  https://commons.wikimedia.org/wiki/File:7th_Gen_Civic_Hatch.JPG
+  (photo: Bull-Doser)
+2008 Honda FR-V, front (cell 2)              Public domain  https://commons.wikimedia.org/wiki/File:Honda_FR-V_front_2008.jpg
+  (photo: M 93)
+2008 Honda FR-V, back (cell 3)               Public domain  https://commons.wikimedia.org/wiki/File:Honda_FR-V_heck_2008.jpg
+  (photo: M 93)
+Ford Focus Mk3.5 estate, front (cell 4)      CC BY-SA 4.0   https://commons.wikimedia.org/wiki/File:2017_Ford_Focus_ST-Line_Automatic_Estate_1.5_Front.jpg
+  (photo: Vauxford)
+Ford Focus Mk3.5 estate, back (cell 5)       CC BY-SA 4.0   https://commons.wikimedia.org/wiki/File:2017_Ford_Focus_ST-Line_Automatic_Estate_1.5_Rear.jpg
+  (photo: Vauxford)
+Ford Transit Mk8 van, front (cell 6)         Public domain  https://commons.wikimedia.org/wiki/File:Ford_Transit_Double_%C3%A9lectrique.jpg
+  (photo: Bull-Doser; a 2015-19 Transit, the body of Benji's 2016 van)
+Ford Transit Mk8 van, back (cell 7)          CC BY-SA 4.0   https://commons.wikimedia.org/wiki/File:2015_Ford_Transit_350_Trend_2.2_Rear.jpg
+  (photo: Vauxford)
+Bus Eireann VDL Futura FHD2 coach (cell 8)   CC BY 2.0      https://commons.wikimedia.org/wiki/File:171-D-1259_Bus_Eireann_LC304_VDL_Futura_FHD2_(42421399940).jpg
+  (photo: km30192002 on Flickr)
+(looked at for the Expressway livery only, not used: https://commons.wikimedia.org/wiki/File:The_Dublin_Bus_Eireann_Expressway_Coach_at_Monaghan_Bus_Station_-_geograph.org.uk_-_5168640.jpg,
+  CC BY-SA 2.0, Eric Jones)
+
 Everything else in the textures folder is original: drawn by the texture scripts, or set in fonts that come
 with macOS (make_words.swift, make_glyphs.swift, make_signs.swift, make_bogtext.swift).

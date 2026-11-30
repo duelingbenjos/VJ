@@ -103,3 +103,18 @@ Saints at large: who=@sacred where=@kilkenny,@indoors how=depth,window,tv weight
 Creatures on the telly: who=@creatures where=@ceefax,goodroom how=tv,window mood=dark,chaotic
 Machines on holiday: who=@machines where=@kilkenny,@night how=depth,double,giant mood=driving,chaotic
 Sums on a sign: who=@maths where=@boards how=tv,double mood=sparse,dark
+
+# --- the vehicles (30 Nov): the Civic, the FR-V, the Focus, the van and the 4, home in Kilkenny
+cast @vehicles = civichop, wipers, vandoors, bus4, headlights
+place @roads = forecourt, carpark
+The 4 makes the news: who=bus4 where=ttxnews,ttxtravel how=tv,double mood=driving,bright weight=2
+The 4 through the fields: who=bus4 where=fields,postcard,landmarks how=depth,giant mood=driving
+Civic outside the good room: who=civichop where=goodroom how=window,depth mood=driving,chaotic
+Wipers on the weather: who=wipers where=ttxweather how=tv,double mood=dark,sparse
+Van doors at the fireworks: who=vandoors where=fireworks,dancefloor how=depth,silhouette mood=bright,driving
+Headlights over the lake: who=headlights where=moonlake,salmon how=depth,double mood=dark,sparse
+Saint in the car park: who=saints,clarkefig where=carpark,forecourt how=depth,giant mood=dark
+Owls on the forecourt: who=owls,owlflight where=forecourt,carpark how=depth,window mood=dark,sparse
+Heels on the forecourt: who=heels,bags where=forecourt how=depth,giant mood=driving
+Saints and couture in the car park: who=@couture,@sacred where=@roads how=depth,window,giant mood=dark,driving
+Vehicles at large: who=@vehicles where=@kilkenny,@night,@ceefax,@roads how=depth,double,tv weight=2 mood=driving,dark
