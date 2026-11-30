@@ -355,6 +355,9 @@ LOOKS = {
 """),
     # 82 Celtic Hologram: the picture as a hologram, six copies in rainbow layers that spread on the kick, its edges
     # glowing cyan, scanlines running up through it, a brighter band drifting, a slice slipping on the snare.
+    # 30 Nov: the edge glow is capped at 0.2 (0.28 lit). It reads the picture against its blur, so a picture that moves
+    # a lot at once (gabba's triskele stomping on every kick) lit edges over the whole screen on each kick: gabba
+    # measured 2-3 flashes a second under it with any motion; 0-1 now, the outlines the same at rest.
     "hologram": dict(label="hologram", about="a hologram: six rainbow layers spreading on the kick, cyan edges, scanlines rising, a slice slipping on the snare",
                      origin="82 Celtic Hologram", needs=["hash", "hsv"], code="""    float2 xho_u = u + float2(0.02 * q19 * step(0.85, bc_hash(float2(floor(uv.y * 20.0), q20))), 0.0);
     float2 xho_dir = (xho_u - float2(0.5, 0.5)) * (0.004 + 0.016 * q1) * 3.0;
@@ -367,7 +370,7 @@ LOOKS = {
         xho_k += 1.0;
     }
     float xho_e = abs(dot(tex2D(sampler_main, xho_u).xyz - GetBlur1(xho_u), float3(0.30, 0.55, 0.15)));
-    col = xho_acc * 0.24 * float3(0.6, 0.95, 1.1) + float3(0.3, 0.9, 1.0) * xho_e * 1.4;
+    col = xho_acc * 0.24 * float3(0.6, 0.95, 1.1) + float3(0.3, 0.9, 1.0) * min(xho_e, 0.2) * 1.4;
     col *= (0.72 + 0.28 * sin(uv.y * 520.0 - q11 * 9.0)) * (1.0 + 0.35 * smoothstep(0.08, 0.0, abs(frac(uv.y * 0.7 - q11 * 0.21) - 0.5)));
     col *= 0.94 + 0.06 * bc_hash(float2(floor(q11 * 20.0), 3.0));
     col += float3(0.05, 0.18, 0.25) * GetBlur2(xho_u) * 0.6;
