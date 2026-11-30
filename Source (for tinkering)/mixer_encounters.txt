@@ -104,6 +104,32 @@ Creatures on the telly: who=@creatures where=@ceefax,goodroom how=tv,window mood
 Machines on holiday: who=@machines where=@kilkenny,@night how=depth,double,giant mood=driving,chaotic
 Sums on a sign: who=@maths where=@boards how=tv,double mood=sparse,dark
 
+# --- Thomastown (30 Nov): its castles and bridge as places, the Waterford train as cast; and the venue itself
+place @thomastown = grennan, keep, townbridge
+place @venue = bmdiamond
+Train past Grennan: who=railcar where=grennan,keep how=depth,silhouette mood=dark,driving
+Over the bridge at Thomastown: who=railcar where=townbridge how=depth,double mood=driving
+Saints at the keep: who=@sacred where=keep,grennan how=depth,window mood=dark,sparse
+Owls over the Nore: who=owls,owlflight where=townbridge,grennan how=depth,silhouette mood=dark,sparse
+Ceefax in Thomastown: who=@ceefax where=@thomastown how=tv,depth mood=dark
+Couture by the Nore: who=@couture where=@thomastown how=depth,giant weight=1 mood=driving
+Home to the Diamond: who=railcar where=bmdiamond how=depth,silhouette mood=driving,dark
+Saints at the Diamond: who=@sacred where=@venue how=window,depth mood=dark,sparse
+Creatures at the gate: who=owls,puca,morph where=@venue how=depth,silhouette mood=dark
+Couture at the Diamond: who=@couture where=@venue how=depth,giant mood=driving
+
+# --- homeplace (30 Nov): the garden furniture, the hurl, the knitting and the sewing machine; the garden and the Aran as places
+cast @homeplace = monobloc, gale, hurl, knitting, singer
+place @garden = lawnnight, aranwall
+Stack in the good room: who=monobloc where=goodroom how=window,depth mood=sparse,driving
+Hurl on the sport results: who=hurl where=ttxsport how=tv,double,drop mood=driving,chaotic
+Knitting on the weather: who=knitting where=ttxweather how=tv,window mood=sparse,dark
+Stitching over the postcard: who=singer where=postcard,landmarks how=depth,double mood=driving
+Gale over the Nore: who=gale where=moonlake,salmon how=depth,silhouette mood=chaotic,dark
+Saints on the lawn: who=@sacred where=lawnnight how=depth,giant mood=dark,sparse
+Couture on the Aran: who=@couture where=aranwall how=depth,wallpaper mood=dark,driving
+Homeplace at large: who=@homeplace where=@kilkenny,@night,@garden,@indoors how=depth,double,window weight=2 mood=driving,dark
+
 # --- the vehicles (30 Nov): the Civic, the FR-V, the Focus, the van and the 4, home in Kilkenny
 cast @vehicles = civichop, wipers, vandoors, bus4, headlights
 place @roads = forecourt, carpark

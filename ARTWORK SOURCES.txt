@@ -357,5 +357,33 @@ Bus Eireann VDL Futura FHD2 coach (cell 8)   CC BY 2.0      https://commons.wiki
 (looked at for the Expressway livery only, not used: https://commons.wikimedia.org/wiki/File:The_Dublin_Bus_Eireann_Expressway_Coach_at_Monaghan_Bus_Station_-_geograph.org.uk_-_5168640.jpg,
   CC BY-SA 2.0, Eric Jones)
 
+The Mixer's Thomastown sources (30 November 2026; mixer_parts/thomastown.py: grennan, keep, townbridge, railcar).
+Each file was listed on Wikimedia Commons as CC0 or public domain; author and licence checked on each file page. The
+outlines were traced by hand on the photographs and cut by "Source (for tinkering)/photo_tools/town_cut.swift"
+(cells in "Source (for tinkering)/thomastown_cells", tiled into textures/bc_town.png by its make_sheet.py).
+What it is in the pack                       Licence        Source
+Grennan Castle, east face (grennan)          CC0            https://commons.wikimedia.org/wiki/File:Grennan_Castle_view_east.png
+  (photo: A.-K. D. (Wikimedia user), 8 Feb 2023)
+Sweetman's (Mullins') Castle (keep)          Public domain  https://commons.wikimedia.org/wiki/File:Thomastown64.jpg
+  (photo: Sarah777 (Wikimedia user), PD-self, 31 Oct 2007, "River Nore from the bridge in Thomastown". Commons files it
+  under Grennan Castle, but it shows the tower with the barn joined to it at the west end of the bridge, the one
+  File:Thomastown_Sweetman's_Castle_(1).png (A.-K. D., CC0) shows from the other side)
+Thomastown bridge over the Nore (townbridge) CC0            https://commons.wikimedia.org/wiki/File:Thomastown_Bridge.png
+  (photo: A.-K. D. (Wikimedia user), 8 Feb 2023; the deck below the railing and its arches)
+22000 Class InterCity Railcar (railcar)      CC0            https://commons.wikimedia.org/wiki/File:I%C3%89_ICR_at_Laytown_Railway_station.jpg
+  (photo: Sparpo (Wikimedia user), 20 July 2026, unit 22242 at Laytown; its number plate is painted over)
+
+The Brown Mountain Diamond (30 November 2026; mixer_parts/thomastown.py: bmdiamond; textures/bc_bmd.png). Benji asked
+for images from the venue's own site, for the venue's own night: these are NOT free licences; they are the venue's
+photographs (the star stills are Carl Giffney's "Réaltaí / Stars" series), used with that in mind and only here.
+Chosen with no people in them. The lane is cut out of its sky by town_cut.swift; the diamond and the stars are crops.
+What it is in the pack                       Licence        Source
+the farmhouse, wall, lane, wooden diamond    the venue's    https://www.thebrownmountain.com/files/gimgs/76_Photos%200%20-%2048.jpg
+  (from the "Griangraif / Photos B" page, https://www.thebrownmountain.com/index.php/ppp/28-griangraif--photos/)
+the diamond of coloured lights at night      the venue's    https://www.thebrownmountain.com/files/gimgs/55_Photos%20100.jpg
+  (from the "Griangraif / Photos A" page, https://www.thebrownmountain.com/index.php/ppp/30-griangraif--photos/)
+the stars over the place                     the venue's    https://www.thebrownmountain.com/files/gimgs/Brown%20Mountain%20Diamond%20Stars%202024-003_v2.jpg
+  ("Réaltaí / Stars 32", digital still, 2023, https://www.thebrownmountain.com/index.php/pp/8-ppp/)
+
 Everything else in the textures folder is original: drawn by the texture scripts, or set in fonts that come
 with macOS (make_words.swift, make_glyphs.swift, make_signs.swift, make_bogtext.swift).
