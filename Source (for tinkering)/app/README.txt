@@ -106,7 +106,7 @@ crowd sees whatever is on it). The mouse is an extra. Help > Quick Help > "Bog C
     Left Right       BACK back / on (the first is none: the scene as it always was)
     Shift+Left Right jump: none / the slogan boards / the next family of sources
     L  (Shift+L)     BACK STYLE on (back): depth, window, tv in the room, silhouette, wallpaper, double exposure,
-                     peek, diptych, giant
+                     peek, giant
     Shift+Up         SWAP, round: still / on the drop / on bar 1 / both
     Shift+Down       BACK COLOUR, round: same / darker / complementary / faded
 
@@ -202,11 +202,10 @@ under it; the compact HUD gets a BACK line whenever a back is on):
       double        double exposure: the two screened together, the back drifting and turning on its own
       peek          the back only through tears on the snare, glitch cells on the hats, a ring running out on each
                     capped flash and a slash on the drop
-      diptych       split screen, the front centred in its pane, the back in the other; the split jumps on every beat
       giant         the back huge, dim and turning slowly, a colossus over the scene
 - SWAP: still, drop, phrase (bar 1 of the phrase, while the beat is heard) or both. Front and back trade places in an
   iris wipe from the middle over 1.6 s (never a cut): the back source comes to the front at full size, and the front,
-  with its motion, folds and look, goes into the back's place (into the telly, the other pane, the wallpaper...).
+  with its motion, folds and look, goes into the back's place (into the telly, the wallpaper...).
   Never twice within 2 s (the app puts bar 1 on every drop). Set it back to still and they trade back.
 - BACK COLOUR: the palette colours both layers together. same; dark (the back at half brightness); complement (the
   back's colours turned round the grey axis: the opposite hue at the same brightness); faded (washed out, nearly grey).
@@ -223,9 +222,9 @@ under it; the compact HUD gets a BACK line whenever a back is on):
       Saint before the weather: source=saints motion=none look=clean back=ttxweather backstyle=tv,depth
       Heels over the Causeway: source=heels look=clean,causeway back=landmarks backstyle=depth,giant backswap=drop
       Handbag in the Good Room: source=bags motion=none back=goodroom backstyle=window,depth backpal=same,dark
-      Owl over teletext: source=owls look=crt,clean back=ttx* backstyle=depth,double,diptych
+      Owl over teletext: source=owls look=crt,clean back=ttx* backstyle=depth,double
       Brooch and a slogan: source=tara motion=none back=board_* backstyle=depth,giant,tv
-      Slogan peeks: source=* back=board_* backstyle=peek,diptych backswap=both mood=chaotic
+      Slogan peeks: source=* back=board_* backstyle=peek,double backswap=both mood=chaotic
       Ceefax wallpaper: back=ttx*,errortext backstyle=wallpaper backpal=faded,complement
       Harry Clarke's glass: source=clarkewin,clarkepan motion=none look=clean back=clarkefig,saints backstyle=depth,window backswap=drop
       Clarke figures before his windows: source=clarkefig motion=none look=clean,crt back=clarkewin,clarkepan backstyle=depth,giant backpal=same,dark
@@ -432,10 +431,10 @@ cast keeps turning up: a cast member seen in one place comes back 10-25 minutes 
 - The file, one encounter a line (the file's own header has all of this):
       Saint on the weather: who=saints where=ttxweather how=tv,depth mood=dark,sparse
       Heels on the Causeway: who=heels where=landmarks how=depth,giant look=causeway mood=driving,bright
-      Couture on Ceefax: who=@couture where=@ceefax how=tv,depth,diptych weight=2
+      Couture on Ceefax: who=@couture where=@ceefax how=tv,depth,double weight=2
   who    the front: sources (python3 mixer.py --list), wildcards (owl*), or a cast tag (@couture). One is picked.
   where  the back: any back (sources, the slogan boards board_ttx ... board_chalk), or a place tag (@ceefax).
-  how    back styles (depth window tv silhouette wallpaper double peek diptych giant), and if wanted a swap (still
+  how    back styles (depth window tv silhouette wallpaper double peek giant), and if wanted a swap (still
          drop phrase both; left out: still) and a back colour (same dark complement faded; left out: same), in any
          order: how=tv,depth,drop. Left out: any style.
   mood   the moods it suits (as in the groups). weight  how often it comes up against the others (1; 0 = never).

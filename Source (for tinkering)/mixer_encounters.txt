@@ -8,7 +8,7 @@
 #   who      the front: sources (python3 mixer.py --list), or a cast tag (@couture). Several: one is picked.
 #   where    the back: any back (sources, or the slogan boards board_ttx board_neon board_knit board_enamel
 #            board_chalk), or a place tag (@ceefax). Several: one is picked.
-#   how      any of the back styles  depth window tv silhouette wallpaper double peek diptych giant
+#   how      any of the back styles  depth window tv silhouette wallpaper double peek giant
 #            and, if you like, a swap    still drop phrase both        (left out: still)
 #            and a back colour           same dark complement faded    (left out: same)
 #            e.g. how=tv,depth,drop  =  in the telly or behind, trading places on the drop. Left out: any style.
@@ -48,7 +48,7 @@ place @boards = board_ttx, board_neon, board_knit, board_enamel, board_chalk
 
 # --- one on one
 Saint on the weather: who=saints where=ttxweather how=tv,depth mood=dark,sparse
-Owl reads the news: who=owls where=ttxnews how=tv,diptych mood=dark
+Owl reads the news: who=owls where=ttxnews how=tv,double mood=dark
 Handbag in the good room: who=bags where=goodroom how=window,depth mood=sparse,driving
 Brooch on the travel news: who=tara where=ttxtravel how=depth,giant,drop mood=driving
 Heels on the Causeway: who=heels where=landmarks how=depth,giant look=causeway mood=driving,bright
@@ -56,25 +56,25 @@ Gabba cube in the good room: who=gabbacube where=goodroom how=tv,window mood=cha
 Teapots over the fields: who=teapots where=fields how=depth,double mood=bright,sparse
 Puca on the telly: who=puca,morph where=ttxtv how=tv,window mood=dark
 Lipstick on the moon lake: who=lipstick where=moonlake how=depth,silhouette mood=sparse,dark
-Pistons on the postcard: who=pistons where=postcard how=diptych,depth,drop mood=driving
-Saint reads the horoscopes: who=saints where=ttxstars how=tv,diptych mood=sparse
+Pistons on the postcard: who=pistons where=postcard how=double,depth,drop mood=driving
+Saint reads the horoscopes: who=saints where=ttxstars how=tv,double mood=sparse
 Brooch on the dance floor: who=tara where=dancefloor how=depth,giant mood=driving,bright
 Owls over the fireworks: who=owlflight where=fireworks how=depth,silhouette mood=bright
-Gears on the sport results: who=gears where=ttxsport how=diptych,tv,phrase mood=chaotic,driving
+Gears on the sport results: who=gears where=ttxsport how=double,tv,phrase mood=chaotic,driving
 Heels on the enamel sign: who=heels where=board_enamel,board_neon how=depth,tv mood=driving
 Globes in the good room: who=globes where=goodroom how=tv,window mood=sparse
-Hamilton does the weather: who=chalk,arrows where=ttxweather how=diptych,tv mood=sparse,dark
+Hamilton does the weather: who=chalk,arrows where=ttxweather how=double,tv mood=sparse,dark
 Saint in the card tunnel: who=saints where=deck how=window,depth mood=dark,driving
 Silage bag on the lake: who=silage where=moonlake how=depth,giant mood=sparse
 Puca in the Book of Kells: who=puca where=kells,interlace how=window,depth mood=dark
-Lipstick on the news: who=lipstick where=ttxnews how=tv,diptych mood=bright,chaotic
+Lipstick on the news: who=lipstick where=ttxnews how=tv,double mood=bright,chaotic
 Dandelions in the good room: who=dandelion where=goodroom how=window,double mood=sparse
 Triskele at sunset: who=gabba where=salmon how=silhouette,depth mood=driving,bright
 Tara in the fireworks: who=tara where=fireworks how=silhouette,double mood=bright
 
 # --- by tag (the cast meets the places at random; these come up most)
-Couture on Ceefax: who=@couture where=@ceefax how=tv,depth,diptych weight=2
+Couture on Ceefax: who=@couture where=@ceefax how=tv,depth,double weight=2
 Saints at large: who=@sacred where=@kilkenny,@indoors how=depth,window,tv weight=2 mood=dark,sparse,driving
 Creatures on the telly: who=@creatures where=@ceefax,goodroom how=tv,window mood=dark,chaotic
-Machines on holiday: who=@machines where=@kilkenny,@night how=depth,diptych,giant mood=driving,chaotic
-Sums on a sign: who=@maths where=@boards how=tv,diptych mood=sparse,dark
+Machines on holiday: who=@machines where=@kilkenny,@night how=depth,double,giant mood=driving,chaotic
+Sums on a sign: who=@maths where=@boards how=tv,double mood=sparse,dark

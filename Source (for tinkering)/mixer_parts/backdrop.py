@@ -17,8 +17,8 @@ A scene can now hold a second picture behind the first. Four more slots, all pic
 HOW IT RUNS. The front is made as before: the source and motion in the warp shader leave their picture in the feedback
 buffer, and the comp shader's folds and look read it. The back is a source run a second time, in the comp shader, at the
 place the style puts it (smaller and slower, tiled, inside a television, ...): no feedback, so it costs one more source
-evaluation a pixel and nothing else, and only where the style shows it (inside the television, the diptych's other pane,
-the tears of peek). The style then puts the front (col, from the look) over the back. The palette runs on both together,
+evaluation a pixel and nothing else, and only where the style shows it (inside the television, the tears of
+peek). The style then puts the front (col, from the look) over the back. The palette runs on both together,
 then the posts, so the posts sit over the whole picture as before.
 
 THE SLOGAN BOARDS. Only the approved lines of SLOGANS.txt, through bc_slogans (one line per visit, moved on by a drop,
@@ -141,8 +141,7 @@ BOARDS = {
 # Each style has two pieces of comp code:
 #   geo   before the folds: reads bkx_c0 (float2: the screen in the sources' c units, centred, no kick punch), uv and
 #         the q-variables, and sets bkx_c (where on the back source this pixel shows), bkx_in (0..1: is the back shown
-#         here; starts 1), bkx_need (0: no back needed here, so its source is not run; starts 1), bkx_fs (float2: a shift of the front, in
-#         u units, when not swapped: the diptych centres the front in its own pane; starts 0) and bkx_opq (the
+#         here; starts 1), bkx_need (0: no back needed here, so its source is not run; starts 1) and bkx_opq (the
 #         front's brightness from which the style shows none of the back: its source is not run there; starts 9)
 #   mix   after the look: reads bf (float3: the front layer), bb (float3: the back layer, already masked by bkx_in and
 #         dimmed by the colour and the amount), bkx_c0, bkx_in, and sets col (the two together) and bkx_w (0..1: how
@@ -235,17 +234,6 @@ BACKSTYLES = {
 """, mix="""    col = lerp(bf, bb * 0.80, bkx_in);
     bkx_w = bkx_in;
 """),
-    "diptych": dict(label="diptych", about="split screen, the front centred in its pane and the back in the other, the split jumping to a new place on every beat",
-                    needs=["mx_beat"], geo="""    float sp = 0.5 + 0.13 * sin(mx_beat() * 2.39996);
-    bkx_in = step(sp, uv.x);
-    bkx_need = bkx_in;
-    bkx_c = (bkx_c0 - float2(sp * 0.5 * aspect.x, 0.0)) / 0.56;
-    bkx_fs = float2(0.5 - sp * 0.5, 0.0);
-""", mix="""    float sp = 0.5 + 0.13 * sin(mx_beat() * 2.39996);
-    float bar = smoothstep(0.0035, 0.0015, abs(uv.x - sp));
-    col = lerp(bf, bb * 0.90, bkx_in) * (1.0 - bar) + float3(0.36, 0.28, 0.10) * bar;
-    bkx_w = bkx_in;
-"""),
     "giant": dict(label="giant", about="the back huge, dim and turning slowly behind everything, a colossus over the scene",
                   needs=["rot"], geo="""    bkx_c = bc_rot(bkx_c0, q11 * 0.006 + q12 * 6.28) / 2.3 + float2(0.05 * sin(q11 * 0.013), 0.03 * sin(q11 * 0.017));
     bkx_opq = 0.20;
@@ -310,7 +298,6 @@ DECL = """    float2 bkx_c0 = (uv - float2(0.5, 0.5)) * aspect.xy;
     float bkx_fin = 1.0;
     float bkx_w = 0.0;
     float bkx_opq = 9.0;
-    float2 bkx_fs = float2(0.0, 0.0);
 """
 
 
@@ -324,10 +311,6 @@ if (bkx_flag > 0.5)
 {
     u = bkx_c / aspect.xy + float2(0.5, 0.5);
     bkx_fin = bkx_in * step(abs(u.x - 0.5), 0.5) * step(abs(u.y - 0.5), 0.5);
-}
-else
-{
-    u += bkx_fs;
 }
 """) + "    }\n"
 
