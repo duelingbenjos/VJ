@@ -731,7 +731,7 @@ CHAPTERS ("Mood Drives Chapters", moodDrives: OFF by default, see LOG ONLY FIRST
 THE TAG: mood= on a group (mixer_groups.txt) or a named set (mixer_sets.txt), anywhere on its line, the moods it suits
 with commas between them (also heavy = dark, harsh = bright, breakdown or calm = sparse, breakcore = chaotic,
 steady = driving):
-    Ogham CRT: source=ogham,pistons,gabbacube motion=none look=crt palette=teletext,original mood=dark,driving
+    Ogham CRT: source=ogham,gabbacube motion=none look=crt palette=teletext,original mood=dark,driving
     Ceefax night: Ceefax + Closedown globes  auto=8  mood=sparse
 A set without its own mood= has its groups' moods. python3 mixer.py --groups-json shows them ("moods"); a word that is
 not a mood is reported like the other problems. With no tags anywhere, a chapter is any named set, by freshness.

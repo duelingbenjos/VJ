@@ -6,9 +6,8 @@ These keep THE PART CONTRACT at the top of mixer.py, and also:
   - at most one texture each (words5, words9, words10 or tvwords), and the noise_lq the pack's finish already uses
   - helpers start with scr_; locals keep their old prefix (x + two letters + _), no longer needed now that every part
     has its own block, but harmless. The drop window is mixer.py's mx_dropwin(4.0) (RW below), the kick lurch mx_kicks()
-  - posts never need a fold: where a post goes with a fold (TV bezels with TV wall, CRT tube with CRT curve,
-    FF bars with FF search) both work out the same geometry from the screen position (u0 for the TV wall, the scene's
-    position before any fold), so each also works alone
+  - posts never need a fold: where a post goes with a fold (CRT tube with CRT curve, FF bars with FF search) both
+    work out the same geometry from the screen position, so each also works alone
   - no part is only a colour remap (palettes are their own slot): the looks bring structure, the posts overlays
   - text only from existing sheets: PLAY / REWIND (words5, as in 84 Rewind), REC (words9), FF (tvwords, as in 103
     Fast Forward) and LIVE FROM THE BROWN MOUNTAIN (words10, also an approved slogan)
@@ -99,22 +98,6 @@ float scr_icon(float2 p, float kind)
     return lerp(lerp(play, ff, step(0.5, kind)), rew, step(3.5, kind));
 }
 """,
-    # 54 Errortext Wall's three arrangements of televisions, from a screen position: xy = place on that screen
-    # (0..1), zw = which screen. Twelve small; one big and three small; two medium over four small. A new
-    # arrangement on each drop and every sixteen flashes.
-    "scr_wall": """float4 scr_wall(float2 w)
-{
-    float2 g = w * float2(4.0, 3.0);
-    float lay = q24 + floor(q10 / 16.0);
-    lay = lay - 3.0 * floor(lay / 3.0);
-    float bigb = step(g.x, 3.0);
-    float topd = step(g.y, 2.0);
-    float2 id = lerp(lerp(floor(g), lerp(float2(3.0, floor(g.y)), float2(7.0, 7.0), bigb), step(0.5, lay)), lerp(float2(floor(g.x), 2.0), float2(floor(g.x / 2.0) + 9.0, 9.0), topd), step(1.5, lay));
-    float2 p = lerp(lerp(frac(g), lerp(frac(g), g / 3.0, bigb), step(0.5, lay)), lerp(frac(g), float2(frac(g.x / 2.0), g.y / 2.0), topd), step(1.5, lay));
-    p = (p - float2(0.5, 0.5)) * (1.12 - 0.03 * q1 * step(0.5, frac((id.x + id.y + q2) * 0.5))) + float2(0.5, 0.5);
-    return float4(p.x, p.y, id.x, id.y);
-}
-""",
     # a CRT's bulge: where on the picture a screen position shows (80 Closedown, 119 Newsroom)
     "scr_barrel": """float2 scr_barrel(float2 w)
 {
@@ -194,19 +177,6 @@ GEOMS = {
     float2 xrd_r = float2(1.0 - abs(frac(xrd_t * 0.5) * 2.0 - 1.0), frac((0.09 / xrd_gy + q11 * 0.5 + mx_kicks() * 0.15) * 0.35));
     float2 xrd_s = float2(0.5 + (xrd_c.x + xrd_bd * 0.6) / 0.52, 0.85 * (xrd_c.y + 0.28) / 0.25);
     u = lerp(float2(frac(xrd_s.x), xrd_s.y), xrd_r, step(-0.03, xrd_c.y));
-"""),
-    # 54 Errortext Wall: the picture on a wall of televisions, rearranged on a drop and every sixteen flashes; each
-    # screen on its own version (straight, a close-up somewhere, sliding sideways, or the vertical hold slipping), all the
-    # same for four flashes after a drop. Alternate screens bump on the kick. Worked out from u, so a fold before it
-    # (the tape's tear, say) tears the whole wall.
-    "tvwall": dict(label="TV wall", about="the picture on a wall of TVs (12, 1+3 or 2+4), each its own close-up, slide or rolling hold; pair with TV bezels",
-                   origin="54 Errortext Wall, 119 Newsroom", needs=["scr_wall", "hash", "mx_dropwin"], code="""    float4 xtw_w = scr_wall(u);
-    float2 xtw_id = xtw_w.zw;
-    float xtw_v = floor(bc_hash(xtw_id + float2(floor(q10 / 8.0), 3.0)) * 3.99) * (1.0 - """ + RW + """);
-    float2 xtw_q = float2(0.5 + (xtw_w.x - 0.5) * 0.75, xtw_w.y);
-    float2 xtw_z = float2(0.5, 0.5) + (xtw_q - float2(0.5, 0.5)) * 0.5 + (float2(bc_hash(xtw_id + float2(1.0, 7.0)), bc_hash(xtw_id + float2(2.0, 9.0))) - float2(0.5, 0.5)) * 0.4;
-    float2 xtw_r = float2(xtw_q.x, frac(xtw_q.y + q11 * 0.15 + bc_hash(xtw_id)));
-    u = lerp(lerp(xtw_q, xtw_z, step(0.5, xtw_v)), lerp(float2(frac(xtw_q.x + 0.5 + q11 * 0.04), xtw_q.y), xtw_r, step(2.5, xtw_v)), step(1.5, xtw_v));
 """),
     # 80 Closedown / 119 Newsroom: the glass of an old set bulging, the picture bowed out to its rounded corners.
     "crtcurve": dict(label="CRT curve", about="the picture bowed out on the curved glass of an old telly; pair with the CRT tube post for the edge",
@@ -493,20 +463,6 @@ POSTS = {
     float xns_tu = frac((xns_c.x + q11 * 0.07) / 0.50);
     col = lerp(col, float3(0.01, 0.02, 0.10), xns_tk * 0.85);
     col = lerp(col, float3(0.9, 0.9, 0.9), bc_words10(float2((xns_tu - 0.5) * 0.50 / 0.46, (xns_c.y - 0.233) / 0.115), 6.0) * xns_tk);
-"""),
-    # 54 Errortext Wall: the bezels of the wall of televisions (they line up with the TV wall fold), each screen
-    # darker at its corners, one or two losing the signal to static on the snare. On its own: one picture across the
-    # whole wall, as in 119 Newsroom. The wall is worked out where the fold sees it: u0, the screen with the kick
-    # punch, before any fold (the TV wall fold works from the same u0 when it is the first fold), so bezels and screens
-    # stay together.
-    "tvbezels": dict(label="TV bezels", about="the bezels of a wall of TVs, each screen dark at its corners, static on a snare; goes with TV wall, or alone: one picture across the wall",
-                     origin="54 Errortext Wall, 119 Newsroom", needs=["scr_wall", "hash", "mx_dropwin"], code="""    float4 xtb_w = scr_wall(u0);
-    float2 xtb_e = abs(xtb_w.xy - float2(0.5, 0.5)) * 2.0;
-    float xtb_in = step(length(max(xtb_e - float2(0.88, 0.86), float2(0.0, 0.0))) / 0.13, 1.0) * step(xtb_e.x, 1.0) * step(xtb_e.y, 1.0);
-    float xtb_sn = bc_hash(floor(xtb_w.xy * float2(120.0, 90.0)) + float2(floor(q11 * 60.0), xtb_w.z * 3.0 + xtb_w.w));
-    col = lerp(col, float3(xtb_sn, xtb_sn, xtb_sn) * 0.45, step(0.90, bc_hash(xtb_w.zw + float2(q20, 11.0))) * step(0.4, q19) * (1.0 - """ + RW + """));
-    col *= 1.0 - 0.30 * dot(xtb_e * xtb_e, xtb_e * xtb_e);
-    col = lerp(float3(0.022, 0.022, 0.026) + float3(0.03, 0.03, 0.034) * smoothstep(1.25, 1.0, max(xtb_e.x, xtb_e.y)), col, xtb_in);
 """),
     # 93 Wake.exe / 92 Bogamp: the picture on a struggling computer. Crushed to a few colours with a dither, and
     # blocks going wrong: low-bitrate squares, red and blue swapped, crushed further, or a copy of the block above.

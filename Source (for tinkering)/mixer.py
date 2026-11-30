@@ -37,8 +37,8 @@ and as needed exports, requires, label, about, origin (below). Per slot, what it
     LOOK     comp  reads u, sampler_main, GetBlur1 / GetBlur2 and sets col (float3, starts black).
     PALETTE  comp  data, not code (PALETTES, below): recolours col after the look.
     POST     comp  reads and changes col (an overlay or a finish). Screen-space overlays work from uv; one that must
-                   line up with a fold (TV bezels with the TV wall) works from u0 (float2: the screen with the kick
-                   punch, before any fold), as the fold does.
+                   line up with a fold works from u0 (float2: the screen with the kick punch, before any fold), as the
+                   fold does.
 Every part may read the q-variables listed below (and texsize, aspect, sampler_main, GetBlur1/2, sampler_noise_lq).
 No part assigns c, uv or u0; a source never sets col, a fold never sets col, a post never sets u.
 Every statement sits on one line (ending in ; { or }): the app rejects a whole Mix or lab preset over one that runs on
@@ -1268,7 +1268,7 @@ def lab_all(d):
 # Either may carry a MOOD tag, for Bog Couture.app's mood chapters (its README: MOOD AND CHAPTERS): the moods of music
 # it suits, from dark, bright, sparse, chaotic, driving (also heavy = dark, harsh = bright, breakdown or calm = sparse,
 # breakcore = chaotic, steady = driving), with commas between them:
-#     Ogham CRT: source=ogham,pistons motion=none look=crt mood=dark,driving
+#     Ogham CRT: source=ogham,gabbacube motion=none look=crt mood=dark,driving
 #     Ceefax night: Ceefax + Closedown globes  auto=phrase  mood=sparse
 # A set without one takes its groups' moods. Anywhere on the line; the app only reads it.
 # The app and --group-presets both use these functions (the app through --groups-json).

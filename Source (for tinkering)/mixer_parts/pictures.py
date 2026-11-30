@@ -574,39 +574,6 @@ gs = lerp(gs, lerp(gK, gY * 0.5, step(0.5, frac((c.x + c.y) * 7.0 + q11))), step
 s = gs;
 """)
 
-# 122 Gabba Engine, the pistons: eight in a row, each slamming to its own part of the music (kick, bass, mids, snare,
-# highs, hats, tops, the drop), the anvil under each glowing when it is hit.
-src("pistons", "Gabba pistons", "eight chrome pistons, each slamming to its own band: kick, bass, mids, snare, highs, hats, tops, drop",
-    "122 Gabba Engine", ["mx_kicks", "mx_dropwin"], GINK + """float ppx = (c.x + 0.5) * 8.0;
-float ppc = floor(ppx);
-float ppf = frac(ppx) - 0.5;
-float plv = q1;
-plv = lerp(plv, saturate((q3 - 0.7) * 1.5), step(0.5, ppc));
-plv = lerp(plv, saturate((q26 - 0.7) * 1.5), step(1.5, ppc));
-plv = lerp(plv, q19, step(2.5, ppc));
-plv = lerp(plv, saturate((q6 - 0.7) * 1.5), step(3.5, ppc));
-plv = lerp(plv, q21, step(4.5, ppc));
-plv = lerp(plv, saturate((q29 - 0.7) * 1.5), step(5.5, ppc));
-plv = lerp(plv, saturate(q23 + 0.5 * q9), step(6.5, ppc));
-plv = saturate(plv);
-float phd = -0.06 + 0.22 * plv;
-float3 ps = lerp(float3(0.04, 0.04, 0.05), float3(0.08, 0.075, 0.08), step(0.5, frac(c.x * 8.0 + 0.5))) + gR * 0.16 * smoothstep(-0.05, 0.28, c.y);
-float3 pch = lerp(float3(0.18, 0.19, 0.22), float3(0.66, 0.66, 0.70), pow(saturate(1.0 - abs(ppf + 0.12) * 2.2), 2.0));
-float phs = step(abs(ppf), 0.36) * step(-0.20, c.y) * step(c.y, -0.11);
-ps = lerp(ps, lerp(pch * 0.55, lerp(gK, gY * 0.8, step(0.5, frac((c.x + c.y) * 14.0))), step(-0.135, c.y)), phs);
-ps = lerp(ps, pch, step(abs(ppf), 0.13) * step(-0.11, c.y) * step(c.y, phd - 0.05));
-float phh = step(abs(ppf), 0.42) * step(phd - 0.05, c.y) * step(c.y, phd);
-ps = lerp(ps, lerp(pch * (0.85 + 0.3 * plv), lerp(gK, gY * 0.8, step(0.5, frac((c.x + c.y) * 16.0))), step(phd - 0.014, c.y)), phh);
-float pan = step(abs(ppf), 0.46) * step(0.17, c.y) * step(c.y, 0.215);
-float phit = smoothstep(0.75, 1.0, plv);
-ps = lerp(ps, lerp(float3(0.14, 0.14, 0.16), lerp(gR, gW, phit * 0.4) * (0.45 + 0.45 * phit), saturate(phit + 0.1)), pan);
-ps += lerp(gY, gW, 0.5) * phit * smoothstep(0.03, 0.0, abs(c.y - 0.17)) * step(abs(ppf), 0.46) * 0.35;
-ps = lerp(ps, lerp(gK, gY * 0.5, step(0.5, frac((c.x + c.y) * 7.0 + q11))), step(0.215, c.y));
-float pbm = step(c.y, -0.20);
-ps = lerp(ps, float3(0.14, 0.14, 0.16) + gW * 0.5 * step(length(frac(float2(c.x * 21.0, (c.y + 0.24) * 21.0)) - float2(0.5, 0.5)), 0.12) * (0.3 + 0.7 * q21), pbm);
-s = ps;
-""")
-
 # 123 Gabba Cubes: one big cube tumbling over a field of dark red rays, its faces Gabba's panels (the triskele on
 # red, hazard tape, a row of Celtic symbols on black); a snare snaps it round an eighth of a turn.
 src("gabbacube", "Gabba cube", "a big cube tumbling, faces of triskele, hazard tape and Celtic symbols; the snare snaps it round",

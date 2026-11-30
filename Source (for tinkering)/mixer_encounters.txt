@@ -35,7 +35,7 @@
 cast @sacred = saints, tara, celtic, kells, clarke*        # not ogham: its rain fills the screen and buries any place
 cast @couture = heels, bags, lipstick, silage
 cast @creatures = owls, puca, morph          # not owlflight: its owls are small and often off screen (black on the rig)
-cast @machines = gabbacube, gabba, gears, pistons
+cast @machines = gabbacube, gabba, gears
 cast @maths = globes, slerp, chalk, arrows, tesseract, gimbal
 cast @goodroom = teapots, stamps, dandelion
 
@@ -56,7 +56,6 @@ Gabba cube in the good room: who=gabbacube where=goodroom how=tv,window mood=cha
 Teapots over the fields: who=teapots where=fields how=depth,double mood=bright,sparse
 Puca on the telly: who=puca,morph where=ttxtv how=tv,window mood=dark
 Lipstick on the moon lake: who=lipstick where=moonlake how=depth,silhouette mood=sparse,dark
-Pistons on the postcard: who=pistons where=postcard how=double,depth,drop mood=driving
 Saint reads the horoscopes: who=saints where=ttxstars how=tv,double mood=sparse
 Brooch on the dance floor: who=tara where=dancefloor how=depth,giant mood=driving,bright
 Owls over the fireworks: who=owlflight where=fireworks how=depth,silhouette mood=bright
