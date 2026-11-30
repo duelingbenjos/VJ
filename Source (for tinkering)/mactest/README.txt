@@ -24,6 +24,10 @@ Needs BlackHole 2ch, ffmpeg and Xcode's command-line tools.
                          one combination of mixer parts (as mixer.py --emit makes it) in one go: lint, shaders, a sheet
                          of four moments, flashes. The way to try a new part; no test builder of your own needed.
   ./scope.sh 54 out.png  timeline of the beat engine's signals over 16 s of the track.
+  ./perf.sh list.txt [out.tsv]
+                         what each combination costs a frame: one launch, uncapped, 1400x875, every test between plays
+                         of a cheap reference (the list's first line), two or three passes. Lines: <label> TAB <combo>
+                         (as mixer.py --emit takes it) or <label> TAB @<file.milk>. See app/PERF.txt for the method.
   ./rig.sh status        who has the rig, who is waiting.
 
 Another builder for modes.sh and modeflash.sh: BOG_BUILDER=build_presets7a.py in front. The mixer's grid and test

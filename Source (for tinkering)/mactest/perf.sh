@@ -7,9 +7,9 @@
 # test is compared with the reference interpolated over the two either side of it, so the Mac throttling half way
 # through (CPU_Speed_Limit falling to 20) moves both alike. PERF_PASSES (2) passes, the second in reverse order.
 # Each preset plays PERF_SECS (4) s; the first PERF_SKIP (1.6) s (the 1 s transition and the compile) are not counted.
-# Each play is summed up by its 10th percentile frame time (PERF_PCT=0.10): with the Mac throttled and a browser on the
-# GPU, the slow frames are mostly other people's; the fast tenth is the frame's own cost and repeats to +-0.3 ms, where
-# the median wanders by 2-3 ms between passes.
+# Each play is summed up by its 25th percentile frame time (PERF_PCT=0.25): with the Mac throttled and a browser on the
+# GPU, the slow frames are mostly other people's, and the median wandered by 2-3 ms between passes; the fastest tenth
+# was steadier in one run and meaningless in another (the frames split into two bands); the quarter mark held in both.
 # Prints a table: label, frame ms, p95 ms, reference ms, extra ms (frame - reference), ratio; one line per test,
 # the passes combined (mean extra, worst p95). The raw frame log is $T/perf/ft.log, the switch times $T/perf/sw.log.
 source "$(dirname "$0")/common.sh"
@@ -74,7 +74,7 @@ done
 echo "$(python3 -c 'import time; print("%.4f" % time.time())') $(lim)" >> "$W/sw.log"
 stop
 grep "^COMPILEFAIL" "$T/run.log" | cut -c1-300 | sort | uniq -c | head
-python3 - "$W" "$SKIP" "$OUT" "${PERF_PCT:-0.10}" <<'PY'
+python3 - "$W" "$SKIP" "$OUT" "${PERF_PCT:-0.25}" <<'PY'
 import sys, statistics as st
 W, skip, out = sys.argv[1], float(sys.argv[2]), sys.argv[3]
 PCT = float(sys.argv[4])
