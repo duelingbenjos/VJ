@@ -163,12 +163,29 @@ private:
         std::string raw;
         std::vector<char> allowed, always;
     };
+    /// How a look moves while it plays (rhythm=, pace=, size=, movers=, accent=, energy= on its line; mixer_looks.py)
+    struct Rhythm
+    {
+        bool on{false};
+        std::string preset;     //!< slowburn, pulse, punchy, hold, custom ("" = none named)
+        int pace{2};            //!< index in RHYTHM_PACES: 0 none, 1 beat, 2 bar, 3 2bars, 4 4bars, 5 8bars, 6 phrase
+        int size{1};            //!< rows a step changes (4 = all)
+        bool movers[kSlots]{};  //!< the rows it may change (none ticked = every row)
+        std::string drop;       //!< on the drop: "" nothing, all, 1, 2, 3, swap (a new back), or a row (palette...)
+        bool bar1Fold{false};   //!< bar 1 of the phrase: one fold flips
+        bool lastStutter{false};//!< the phrase's last bar: a fold stutters on (beat 3) and off again on bar 1
+        bool energy{true};      //!< follows the music's energy
+        std::map<std::string, std::string> raw; //!< the fields as written on the line
+    };
     struct Group
     {
         std::string name, text;
         int line{0};
         Spec slots[kSlots];
         std::vector<int> moods; //!< mood=dark,driving (BogCouture::Mood)
+        Rhythm rhythm;
+        std::vector<std::string> nearNames, nearBlock; //!< near=A,B,!C (the walk between looks)
+        std::string search;     //!< lower case: name, line and part labels (the browser's filter)
     };
     /// One line of mixer_encounters.txt: who (the source) + where (the back) + how, as a group's slots, with a weight.
     struct Encounter
@@ -245,6 +262,116 @@ private:
         bool touched[kSlots]{};
         std::vector<int> tick[kSlots]; //!< 0 off, 1 listed (folds/posts: may be on), 2 always on (+)
     };
+
+    /// The look editor and browser (Shift+H): one look's parts as ticks, with a live preview of its pool.
+    struct LookSnap
+    {
+        std::vector<char> tick[kSlots];
+        bool given[kSlots]{};
+        bool touched[kSlots]{};
+        bool mood[5]{};
+        Rhythm rh;
+    };
+    struct LookEd
+    {
+        bool open{false};
+        std::string editing;        //!< the look being edited ("" = a new one)
+        std::string origText;       //!< its line as read (checked before rewriting)
+        int origLine{0};
+        char name[128]{};
+        LookSnap cur;
+        std::vector<LookSnap> undo;
+        char nearText[512]{};
+        bool pin{false};
+        bool dirty{false};
+        int col{0}, row{0};         //!< the keyboard cursor (a column of GROUP_LINE_ORDER, a row in it)
+        int focus{0};               //!< 0 the editor's columns, 1 the browser
+        std::string sel;            //!< the look picked in the browser
+        std::set<std::string> marked; //!< looks marked for MERGE
+        char filter[96]{};
+        int confirm{0};             //!< 1 delete the picked look?  2 close without saving?
+        bool renaming{false}, merging{false};
+        char renameBuf[128]{}, mergeBuf[128]{};
+        bool focusFilter{false}, focusName{false}, focusRename{false}, focusMerge{false};
+        Combo before;               //!< what was on screen when it opened (put back by Cancel, unless a look was played)
+        std::vector<char> groupOnBefore;
+        std::string fromBefore;
+        bool played{false};
+        bool scrollToSel{false};
+        bool scrollCursor{false};   //!< the keyboard cursor moved: its row scrolls into view
+        int previewSteps{0};
+        std::string pending;        //!< a look clicked while there were unsaved changes (the question asks first)
+    };
+    struct Thumb
+    {
+        unsigned int tex{0};
+        int w{0}, h{0};
+        std::string stamp;          //!< the file's mtime when loaded ("" = not there)
+        double checked{-100};
+    };
+    struct LookStats
+    {
+        double lastStart{-1}, lastEnd{-1}, playSeconds{0};
+        int loves{0}, visits{0};
+    };
+    struct Ban
+    {
+        int slotA{0}, a{0}, slotB{0}, b{0};
+        std::string text;
+    };
+
+    // looks: the editor, the browser, thumbnails, rhythm, the walk, previous / love / never (MixerLab.cpp, LOOKS)
+    void OpenEditor(const std::string& look, bool fromScreen);
+    void CloseEditor(bool keep);
+    void EdSeed(const std::string& look, bool fromScreen);
+    void EdPush();
+    void EdUndo();
+    void EdTick(int slot, int index, int how); //!< how: 0 flip allowed, 1 flip always, 2 on, 3 off
+    void EdColumn(int slot, int what);         //!< 0 all, 1 none, 2 invert
+    void EdFit();                              //!< what is on screen into the ticked pool (unless pinned)
+    std::string EdLine() const;
+    bool EdSave(bool asNew);
+    bool EditorKey(const std::string& action);
+    void DrawEditor(ImFont* font, float size, float opacity);
+    void DrawBrowser(float width, float height, float rowH);
+    void DrawEdColumn(int slot, float width, float height, float rowH, int col);
+    void DrawRhythmRow(float size);
+    std::string RhythmText(const Rhythm& r) const;
+    std::string RhythmFields(const Rhythm& r) const;
+    void PlayLook(const std::string& look, const std::string& why);
+    bool DeleteLook(const std::string& look);
+    bool RenameLook(const std::string& look, const std::string& to);
+    bool DuplicateLook(const std::string& look);
+    bool MergeLooks(const std::vector<std::string>& looks, const std::string& name);
+    int GroupIndex(const std::string& name) const;
+    bool BackupFile(const std::string& file);
+    bool SetLineField(const std::string& file, int g, const std::string& key, const std::string& value);
+    std::vector<std::string> FilteredLooks() const;
+    void PoolFor(int g, int slot, std::vector<char>& allowed, std::vector<char>& always, bool& grouped) const;
+    int LookInForce() const;                   //!< the look whose rhythm moves the picture (-1: none; -2: the editor)
+    const Rhythm* RhythmInForce(int& look) const;
+    void RhythmTick(bool drop);
+    bool RhythmStep(int look, int rows, const bool* movers, bool foldsOnly, const std::string& why);
+    int Energy() const;
+    void LoveNow();
+    void NeverNow();
+    void LoadBans();
+    bool SaveBans();
+    bool Banned(const Combo& c) const;
+    void PreviousCombo();
+    void HistoryTick();
+    std::string ThumbPath(const std::string& look) const;
+    Thumb* ThumbFor(const std::string& look);
+    void CaptureThumb();
+    void DrawKeyCardOverlay(ImFont* font, float size);
+    // the walk between looks
+    void WalkToggle(bool on, const std::string& why);
+    void WalkTick(bool drop);
+    void WalkMove(const std::string& to, const std::string& reason, bool longJump);
+    std::string WalkChoose(bool longJump, std::string& reason);
+    const std::vector<std::pair<int, double>>& Neighbours(int g);
+    std::string WalkText() const;
+    void WalkStatsTick(double dt);
 
     // mixer.py and the files
     bool LabStale() const;
@@ -556,6 +683,46 @@ private:
     // random rows (bogCouture.randomLocked): true = a random pick re-rolls the row, false = locked (it keeps its part)
     bool _rollRow[kSlots]{};
     int _rowCursor{0};           //!< the row the random-row keys act on (Y moves it, Shift+Y flips it)
+
+    // looks: the editor and browser, thumbnails, rhythm, history, bans, the walk
+    LookEd _led;
+    std::map<std::string, Thumb> _thumbs;
+    std::string _thumbDir;
+    std::string _thumbWant;      //!< capture this look's thumbnail ...
+    double _thumbAt{-1};         //!< ... at this time (Now())
+    double _labLoadedAt{0};
+    int _thumbLoadsThisFrame{0};
+    double _lastRhythmChange{-100};
+    int _rhythmPush{0};          //!< Shift+] / Shift+[ on the look's pace and size
+    std::string _rhythmLook;     //!< the look the push belongs to
+    int _energySeen{0};
+    long _dropBar{-1000};        //!< _barStarts at the last drop (energy: the 16 bars after it build)
+    bool _stutterOn{false};
+    int _stutterFold{-1};
+    std::vector<Combo> _history; //!< the last combinations (PREVIOUS steps back through them)
+    std::vector<std::string> _historyFrom;
+    Combo _histCur;
+    bool _histInit{false};
+    int _histBack{0};
+    std::vector<Ban> _bans;
+    std::string _bansFile, _bansStamp;
+    bool _keyCard{false};
+    std::map<std::string, LookStats> _lookStats;
+    bool _walkOn{false};
+    std::string _walkLook, _walkNext, _walkNextWhy;
+    double _walkElapsed{0}, _walkDwell{240};
+    bool _walkDue{false}, _walkLong{false};
+    double _walkDueAt{0};
+    long _walkDueBars{0};
+    std::vector<std::string> _walkCrumbs;
+    std::string _neighbourStamp;
+    std::map<int, std::vector<std::pair<int, double>>> _neighbours;
+    double _lastTickAt{0};
+    bool _walkNowKey{false};
+    double _dropPendingAt{-100}; //!< a drop that came inside the rhythm's gap: its accent, as soon as the gap allows (1 s at most)     //!< the next-look key: on the next bar
+    bool _uiDump{false};         //!< the control file's "uidump": the editor's widgets' places into the log
+    std::map<std::string, std::array<float, 4>> _uiRects;
+    std::vector<std::pair<int, int>> _mouseQueue; //!< the control file's clicks: (button, 1 down / 0 up / 2 shift on / 3 shift off), a frame each
 
     std::mt19937 _rng;
     Uint64 _startTicks{0};

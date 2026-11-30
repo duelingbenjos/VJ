@@ -154,6 +154,7 @@ Run:  python3 mixer.py                 builds every preset in MIXES into the pac
 import os
 import re
 import sys
+import mixer_looks
 from build_presets import H_ROT, H_HASH, H_HSV, COMP_POST, H_SLOGANS, write_preset
 from build_presets3 import sdf_fn
 from build_presets5 import H_TTX
@@ -1335,12 +1336,14 @@ def parse_groups(text):
         if name.lower() in seen:
             problems.append("%s: there is already a group of that name" % where)
         seen.add(name.lower())
-        slots, moods = {}, []
+        slots, moods, look = {}, [], {}
         if rest.strip() and not _slot_spans(rest):
             problems.append("%s: expected slot=parts" % where)
         for k, v in _slot_spans(rest):
             if k.lower() in ("mood", "moods"):
                 moods = parse_moods(v, problems, where)
+                continue
+            if mixer_looks.parse_field(k, v, look, problems, where):   # rhythm=, pace=, near=... (the app's looks)
                 continue
             slot = GROUP_SLOTS.get(k.lower())
             if not slot:
@@ -1348,7 +1351,8 @@ def parse_groups(text):
                                 "backpal)" % (where, k))
                 continue
             slots[slot] = _resolve(slot, v, problems, where)
-        groups.append(dict(name=name, line=ln, text=line.rstrip("\r"), slots=slots, moods=moods))
+        mixer_looks.finish(look)
+        groups.append(dict(name=name, line=ln, text=line.rstrip("\r"), slots=slots, moods=moods, **look))
     return groups, problems
 
 

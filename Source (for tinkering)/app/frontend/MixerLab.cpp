@@ -21,7 +21,14 @@
 
 #include "imgui.h"
 
+// the look browser's thumbnails (a texture each) and their capture (read back from the frame)
+#define GL_SILENCE_DEPRECATION
+#include <OpenGL/gl3.h>
+
+#include <Poco/Checksum.h>
+#include <Poco/DeflatingStream.h>
 #include <Poco/File.h>
+#include <Poco/InflatingStream.h>
 #include <Poco/JSON/Array.h>
 #include <Poco/JSON/Object.h>
 #include <Poco/JSON/Parser.h>
@@ -36,6 +43,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <dirent.h>
 #include <fstream>
 #include <set>
@@ -189,6 +197,52 @@ random_row_toggle = Shift+Y   # that row: changed by random picks, or locked (it
 )";
 const char* RANDOM_ROW_ACTIONS[] = {"random_row_next", "random_row_toggle"};
 
+/// The editor's own keys (keys.txt, keys version 9; only while the look editor is open)
+const std::vector<std::string> EDITOR_ACTIONS = {"ed_left", "ed_right", "ed_up", "ed_down", "ed_always", "ed_tick", "ed_all", "ed_none",
+                                                 "ed_invert", "ed_pin", "ed_undo", "ed_save_new", "ed_enter", "ed_pane", "ed_dup",
+                                                 "ed_rename", "ed_delete", "ed_merge", "ed_filter", "ed_name"};
+const char* RHYTHM_PACES[] = {"none", "beat", "bar", "2bars", "4bars", "8bars", "phrase"};
+const int RHYTHM_BEATS[] = {0, 1, 4, 8, 16, 32, 64};
+const char* RHYTHM_PRESETS[] = {"none", "slowburn", "pulse", "punchy", "hold"};
+const char* RHYTHM_SIZES[] = {"1", "2", "3", "all"};
+const char* RHYTHM_DROPS[] = {"nothing", "all", "1", "2", "3", "swap", "source", "motion", "look", "palette", "folds", "posts", "back"};
+const char* LOOK_ACTIONS[] = {"look_editor", "combo_back", "love", "never", "walk", "walk_next", "walk_stay"};
+
+const char* LOOKS_KEYS_BLOCK = R"(
+# ---- added by the app, keys version 9
+# ---- looks (in the lab): the look editor and browser, previous, love, never, the walk between looks
+look_editor = Shift+H     # the look editor and browser (opens on what is on screen; Shift+H again closes it)
+combo_back = Shift+Backspace  # PREVIOUS: the combination before this one (again: further back, up to 20); it holds
+love = Shift+Return       # LOVE: this combination's parts into the look playing (or into "Loved tonight")
+never = Shift+N           # NEVER: this source with this look never again (mixer_never.txt; the browser lists them)
+key_card = Shift+I        # the key card on screen (again: off)
+walk = Shift+O            # the walk between looks on / off
+walk_next = Shift+P       # the walk: the next look now (on the next bar)
+walk_stay = Shift+U       # the walk: stay with this look 3 minutes longer
+# in the look editor only (they win over the lab's keys while it is open)
+ed_left = Left            # the column before / after (in the browser: to the editor)
+ed_right = Right
+ed_up = Up                # the part above / below (in the browser: the look above / below, shown in the editor)
+ed_down = Down
+ed_tick = Space           # tick the part (may be on) or untick it  (in the browser: mark the look for MERGE)
+ed_always = Shift+Space   # folds and posts: ALWAYS on (again: back to may be on)
+ed_all = A                # the column: every part / none / turned round
+ed_none = N
+ed_invert = I
+ed_pin = P                # the preview: hold this combination still / roll again
+ed_undo = Z               # undo the last tick (up to 30)
+ed_enter = Return         # save (in the browser: play the look; in a question: yes)
+ed_save_new = Shift+Return  # save as a new look
+ed_pane = Tab             # the editor's columns / the browser
+ed_dup = D                # the browser: duplicate / rename / delete / merge the marked looks / the filter box
+ed_rename = R
+ed_delete = Backspace
+ed_merge = M
+ed_filter = F
+ed_name = Shift+N         # the name box
+)";
+
+
 // The encounter keys (keys version 7). A keys.txt without any of them gets this block added at its end.
 const char* ENCOUNTER_KEYS_BLOCK = R"(
 # ---- added by the app, keys version 7
@@ -261,7 +315,8 @@ const std::vector<std::string> GLOBAL_ACTIONS = {"hud", "peek", "lab", "toasts",
                                                  "playlist_add", "playlist_rule", "playlist_up", "playlist_down", "playlist_remove",
                                                  "tempo_tap", "tempo_auto", "bar_one", "beat_one", "nudge_earlier", "nudge_later",
                                                  "beat_back", "beat_on", "tempo_halve", "tempo_double",
-                                                 "intensity_less", "intensity_more", "look_hold", "chapter_next", "mood_show", "memory_reset"};
+                                                 "intensity_less", "intensity_more", "look_hold", "chapter_next", "mood_show", "memory_reset",
+                                                 "key_card"};
 const char* TEMPO_ACTIONS[] = {"tempo_tap", "tempo_auto", "bar_one", "beat_one", "nudge_earlier", "nudge_later", "beat_back", "beat_on",
                                "tempo_halve", "tempo_double"};
 const std::vector<std::string> PLAYLIST_ACTIONS = {"lock", "next_preset", "prev_preset", "fullscreen"};
@@ -276,6 +331,7 @@ std::vector<std::string> LabActions()
     for (auto* b : BACK_ACTIONS) a.push_back(b);
     for (auto* b : ENCOUNTER_ACTIONS) a.push_back(b);
     for (auto* b : RANDOM_ROW_ACTIONS) a.push_back(b);
+    for (auto* b : LOOK_ACTIONS) a.push_back(b);
     for (int i = 1; i <= 6; i++) a.push_back("geom_" + std::to_string(i));
     for (int i = 1; i <= 3; i++) a.push_back("post_" + std::to_string(i));
     for (int i = 1; i <= 9; i++) a.push_back("group_" + std::to_string(i));
@@ -825,7 +881,7 @@ void MixerLab::LoadKeys()
     if (!Poco::File(keysPath).exists())
     {
         std::ofstream f(keysPath);
-        f << DEFAULT_KEYS;
+        f << DEFAULT_KEYS << LOOKS_KEYS_BLOCK;
     }
     else
     {
@@ -878,10 +934,20 @@ void MixerLab::LoadKeys()
             f << RANDOM_ROW_KEYS_BLOCK;
             poco_information(_logger, "keys.txt: added the random-row keys (Y, Shift+Y) at its end");
         }
+        // keys version 9: the looks (the editor and browser, previous, love, never, the key card, the walk), the same way
+        any = false;
+        for (auto* a : LOOK_ACTIONS) any = any || have.count(a);
+        if (!any && !have.count("key_card"))
+        {
+            std::ofstream f(keysPath, std::ios::app);
+            f << LOOKS_KEYS_BLOCK;
+            poco_information(_logger, "keys.txt: added the look keys (Shift+H, Shift+Backspace, Shift+Return, Shift+N, Shift+I, Shift+O, Shift+P, "
+                                      "Shift+U, and the editor's own) at its end");
+        }
     }
     std::map<std::string, std::string> kv;
     {
-        std::istringstream d(DEFAULT_KEYS);
+        std::istringstream d(std::string(DEFAULT_KEYS) + LOOKS_KEYS_BLOCK);
         ReadKV(d, kv);
         std::ifstream f(keysPath);
         ReadKV(f, fileKv);
@@ -1020,6 +1086,29 @@ bool MixerLab::KeyDown(const SDL_KeyboardEvent& event)
     }
 
     std::string action;
+    if (_on && _led.open)
+    {
+        // the look editor is open: its own keys first (arrows, Space, A N I, P, Z, Return, Tab...). A Shift key that is
+        // not the editor's falls back to the editor's unshifted one only when no other key of ours is on it (Shift+I
+        // stays the key card). Held arrows repeat.
+        std::string ea;
+        for (auto& a : EDITOR_ACTIONS)
+            if (ea.empty() && KeyIs(k, a, true)) ea = a;
+        if (ea.empty() && (k.mod & KMOD_SHIFT))
+        {
+            bool other = false;
+            auto labs = LabActions();
+            for (auto& a : labs) other = other || KeyIs(k, a, true);
+            for (auto& a : GLOBAL_ACTIONS) other = other || KeyIs(k, a, true);
+            for (auto& a : EDITOR_ACTIONS)
+                if (!other && ea.empty() && KeyIs(k, a, false)) ea = a;
+        }
+        if (!ea.empty())
+        {
+            if (event.repeat && ea != "ed_up" && ea != "ed_down" && ea != "ed_left" && ea != "ed_right") return true;
+            if (EditorKey(ea)) return true;
+        }
+    }
     if (_on)
     {
         // in the lab: the panel and lab keys first, then the lab's own, then the rest of ours. A key as it is written
@@ -1128,6 +1217,12 @@ void MixerLab::DoAction(const std::string& action, bool shift)
         return;
     }
     if (action == "random_row_toggle") { SetRow(_rowCursor, !_rollRow[_rowCursor], true); return; }
+    if (action == "key_card")
+    {
+        _keyCard = !_keyCard;
+        Toast("KEYS", _keyCard ? "the card is on screen (" + KeyName("key_card") + " again: off)" : "card off");
+        return;
+    }
 
     if (!_on)
     {
@@ -1175,6 +1270,48 @@ void MixerLab::DoAction(const std::string& action, bool shift)
         return;
     }
     if (action == "random") { Pick(false); return; }
+    if (action == "look_editor")
+    {
+        if (_led.open)
+        {
+            if (_led.dirty)
+            {
+                _led.confirm = 2;
+                Toast("LOOK EDITOR", "unsaved changes: " + KeyName("ed_enter") + " closes without saving, any other key keeps editing (or SAVE)");
+            }
+            else CloseEditor(true);
+            return;
+        }
+        int g = LookInForce();
+        OpenEditor(g >= 0 ? _groups[g].name : std::string(), g < 0); // the look playing, else what is on screen
+        return;
+    }
+    if (action == "combo_back") { PreviousCombo(); return; }
+    if (action == "love") { LoveNow(); return; }
+    if (action == "never") { NeverNow(); return; }
+    if (action == "walk") { WalkToggle(!_walkOn, "the key"); return; }
+    if (action == "walk_next" || action == "walk_stay")
+    {
+        if (!_walkOn)
+        {
+            Toast("WALK", "the walk is off (" + KeyName("walk") + " turns it on)");
+            return;
+        }
+        if (action == "walk_next")
+        {
+            _walkNowKey = _walkDue = true;
+            _walkDueBars = _barStarts;
+            Toast("WALK", "next look on the next bar: " + (_walkNext.empty() ? std::string("(choosing)") : _walkNext));
+        }
+        else
+        {
+            _walkDwell = std::max(_walkDwell, _walkElapsed) + 180.0;
+            _walkDue = _walkNowKey = false;
+            Toast("WALK", "staying with " + _walkLook + ": next in " + Clock(_walkDwell - _walkElapsed));
+            poco_information(_logger, "walk: stay here, the dwell is now " + Clock(_walkDwell));
+        }
+        return;
+    }
     if (action == "encounter_now" || action == "callback_now") { EncounterAction(action); return; }
     if (action == "auto")
     {
@@ -1198,7 +1335,7 @@ void MixerLab::DoAction(const std::string& action, bool shift)
     if (action == "set_clear") { ClearSet(); return; }
     if (action == "group_solo_prev") { SoloGroup(-1); return; }
     if (action == "group_solo_next") { SoloGroup(+1); return; }
-    if (action == "group_save") { SaveComboAsGroup(); return; }
+    if (action == "group_save") { OpenEditor("", true); return; } // G: the look editor, ticked with what is on screen (30 Nov)
     if (action == "group_add") { AddPartToGroup(); return; }
     if (action == "set_prev") { RecallSet(-1); return; }
     if (action == "set_next") { RecallSet(+1); return; }
@@ -1478,6 +1615,43 @@ void MixerLab::ApplyGroupsJson(const std::string& json)
             g.line = o->getValue<int>("line");
             LoadSpecs(o->getObject("slots"), g);
             g.moods = MoodsOf(o);
+            // the look's rhythm and neighbours (mixer_looks.py)
+            if (o->has("rhythm") && !o->isNull("rhythm"))
+            {
+                auto r = o->getObject("rhythm");
+                Rhythm& rh = g.rhythm;
+                rh.on = true;
+                rh.preset = r->optValue<std::string>("preset", "");
+                std::string pace = r->optValue<std::string>("pace", "bar"), size = r->optValue<std::string>("size", "1");
+                for (int k = 0; k < 7; k++)
+                    if (pace == RHYTHM_PACES[k]) rh.pace = k;
+                rh.size = size == "all" ? 4 : std::max(1, std::min(3, atoi(size.c_str())));
+                auto mv = r->getArray("movers");
+                for (size_t j = 0; mv && j < mv->size(); j++)
+                    for (int s = 0; s < kSlots; s++)
+                        if (mv->getElement<std::string>(static_cast<unsigned>(j)) == SLOT_GROUPKEY[s]) rh.movers[s] = true;
+                auto ac = r->getArray("accents");
+                for (size_t j = 0; ac && j < ac->size(); j++)
+                {
+                    std::string a = ac->getElement<std::string>(static_cast<unsigned>(j));
+                    if (a.rfind("drop:", 0) == 0) rh.drop = a.substr(5);
+                    else if (a == "bar1:fold") rh.bar1Fold = true;
+                    else if (a == "last:stutter") rh.lastStutter = true;
+                }
+                rh.energy = r->optValue<bool>("energy", true);
+                if (auto raw = r->getObject("raw"))
+                    for (auto& kv : *raw) rh.raw[kv.first] = kv.second.toString();
+            }
+            for (const char* key : {"near", "near_block"})
+            {
+                auto a = o->has(key) && !o->isNull(key) ? o->getArray(key) : nullptr;
+                for (size_t j = 0; a && j < a->size(); j++)
+                    (std::string(key) == "near" ? g.nearNames : g.nearBlock).push_back(a->getElement<std::string>(static_cast<unsigned>(j)));
+            }
+            g.search = Lower(g.name + " " + g.text);
+            for (int s = 0; s < kSlots; s++)
+                for (size_t k = 0; k < g.slots[s].allowed.size(); k++)
+                    if (g.slots[s].allowed[k] || g.slots[s].always[k]) g.search += " " + Lower(_parts[s][k].label);
             groups.push_back(g);
         }
         // the encounters (mixer_encounters.txt): each is a group's slots (who = the source, where = the back, how = the
@@ -1553,6 +1727,16 @@ void MixerLab::ApplyGroupsJson(const std::string& json)
         }
         _groupProblems = problems;
         _groupsLoaded = true;
+        // the look editor follows the file (its look by name; the line may have moved)
+        if (_led.open)
+        {
+            int eg = GroupIndex(_led.editing);
+            if (eg >= 0)
+            {
+                _led.origText = _groups[eg].text;
+                _led.origLine = _groups[eg].line;
+            }
+        }
         poco_information(_logger, Poco::format("groups: %z groups, %z named sets", _groups.size(), _sets.size()));
     }
     catch (const std::exception& e)
@@ -1614,6 +1798,7 @@ void MixerLab::CheckFiles()
 
 bool MixerLab::AppendLine(const std::string& file, const std::string& text)
 {
+    BackupFile(file); // every write of the groups, sets and playlists files keeps a copy first ("backups" next to it)
     std::string old = ReadFile(file);
     std::ofstream f(file, std::ios::app);
     if (!f) return false;
@@ -1640,6 +1825,7 @@ bool MixerLab::RewriteLine(const std::string& file, int line, const std::string&
         return false; // the file changed since it was read
     }
     lines[line - 1] = newText;
+    BackupFile(file);
     std::string tmp = file + ".tmp";
     {
         std::ofstream f(tmp);
@@ -1663,6 +1849,7 @@ void MixerLab::Start()
     {
         EnterLab();
     }
+    if (_config->getBool("walk", false)) WalkToggle(true, "the setting, at start"); // the walk between looks (off by default)
 }
 
 double MixerLab::Now() const
@@ -1769,6 +1956,7 @@ void MixerLab::LoadLab(int lab, bool smooth)
     double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
     poco_information_f3(_logger, "lab: loaded %s (%z bytes) in %.0f ms", _labs[lab].file, text.size(), ms);
     _framesToTime = 3; // the driver may finish compiling at the first draw: time the next frames too
+    _labLoadedAt = Now();
     _loadedLab = lab;
     _loadedFile = _labs[lab].file;
     _loadedStamp = MTime(_labDir + "/" + _loadedFile);
@@ -2005,7 +2193,7 @@ void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
     for (int tries = 0; tries < 48 && cands.size() < 16; tries++)
     {
         Combo c = PickOnce(active, from, intensity);
-        if (LabFor(c) < 0) continue;
+        if (LabFor(c) < 0 || Banned(c)) continue;
         if (c == _c) continue;
         std::string key = ComboKey(c);
         bool sameTwice = c.sel[kBack] > 0 && c.sel[kBack] < static_cast<int>(_parts[kBack].size()) &&
@@ -2252,7 +2440,7 @@ bool MixerLab::PickEncounter(int mode, bool forAuto, bool quiet)
                 std::string src = nameOf(kSource, c.sel[kSource]), back = nameOf(kBack, c.sel[kBack]);
                 if (c.sel[kBack] <= 0 || back == src) continue;          // a place behind, and never the front behind itself
                 if (callback && beenTo.count(back)) continue;             // a callback: somewhere new
-                if (LabFor(c) < 0 || c == _c) continue;
+                if (LabFor(c) < 0 || c == _c || Banned(c)) continue;
                 std::string key = ComboKey(c);
                 if (!keys.insert(key).second) continue;
                 double f = 1.0;
@@ -2475,8 +2663,15 @@ void MixerLab::MoreLess(int dir)
         }
         else what = dir > 0 ? "(the set allows no more)   " : "(nothing more to take off)   ";
     }
-    char b[64];
+    char b[96];
     snprintf(b, sizeof(b), "intensity %.2f", Intensity());
+    int rl = -1;
+    if (RhythmInForce(rl) && rl != -2)
+    {
+        // a look with a rhythm: its pace and rows a step up or down too
+        _rhythmPush = std::max(-2, std::min(2, _rhythmPush + dir));
+        snprintf(b, sizeof(b), "intensity %.2f, rhythm %+d", Intensity(), _rhythmPush);
+    }
     Toast(dir > 0 ? "MORE" : "LESS", what + b);
     poco_information(_logger, std::string("intensity: ") + (dir > 0 ? "more" : "less") + ", " + what + b);
 }
@@ -2967,6 +3162,22 @@ void MixerLab::BeforeRender()
     bool drop = _dropNow;
     _dropNow = false;
     bool plMoved = _frozen ? false : PlTick(); // the look held: the playlist waits too
+    // looks: history (PREVIOUS), play times (throwbacks, thumbnails), the bans file, the drop's bar (the rhythm's energy)
+    double tickDt = now - _lastTickAt;
+    _thumbLoadsThisFrame = 0;
+    if (drop) _dropBar = _barStarts;
+    {
+        // the tracker's drops count only when they put bar 1 on themselves (a real drop after a breakdown, not a fill)
+        static int trackerDrops = 0;
+        if (_tempo.drops != trackerDrops)
+        {
+            trackerDrops = _tempo.drops;
+            if (_tempo.anchored) _dropBar = _barStarts;
+        }
+    }
+    HistoryTick();
+    WalkStatsTick(tickDt);
+    if (_on && static_cast<long>(now * 2) != static_cast<long>(_lastTickAt * 2)) LoadBans();
 
     if (_on && _ready)
     {
@@ -2980,9 +3191,18 @@ void MixerLab::BeforeRender()
             int ns = NamedSetNow();
             if (ns >= 0) _seenAt["set:" + _sets[ns].name] = now;
         }
+        // the walk between looks, then the look's rhythm (it wins over auto-cycle while a look with one plays)
+        int rhythmLook = -1;
+        WalkTick(drop && !plMoved);
+        const bool rhythmed = RhythmInForce(rhythmLook) != nullptr;
+        if (!plMoved) RhythmTick(drop);
         if (_frozen || _calm)
         {
             // the look held (the hold key), or a breakdown's calm look (moodDrives): no auto-cycle
+        }
+        else if (rhythmed)
+        {
+            _lastAuto = now; // the look's rhythm moves it (README: LOOKS AND RHYTHM, which wins)
         }
         else if (_autoCycle && _autoDrops > 0)
         {
@@ -3020,6 +3240,7 @@ void MixerLab::BeforeRender()
             LoadLab(want, false); // a hard cut: the new lab preset starts from the last frame, so trails carry on
         }
     }
+    _lastTickAt = now;
     projectm_bc_set_external(6, _dropPulse ? 1.0 : 0.0);
     projectm_bc_set_external(10, _config->getBool("phraseAccents", true) ? 1.0 : 0.0); // bcx11: the lab's bar-1 accent and last-bar fill
     _renderStart = std::chrono::steady_clock::now();
@@ -3036,6 +3257,8 @@ void MixerLab::BeforeRender()
 void MixerLab::AfterRender()
 {
     ReadDrops();
+    // a look's thumbnail: the frame just drawn, before the HUD goes on it
+    if (!_thumbWant.empty() && _thumbAt >= 0 && Now() >= _thumbAt && _on && _ready && Now() - _labLoadedAt > 1.5) CaptureThumb();
     // BOG_TEMPO_DEBUG=1 (tests): q5-q8 of the preset on screen once a second, for a test preset that copies bt_* there
     static const bool debugQ = getenv("BOG_TEMPO_DEBUG") != nullptr;
     if (debugQ && Now() - _debugQAt >= 1.0)
@@ -3307,7 +3530,7 @@ void MixerLab::ReadMood()
     // moodDrives is on and what is on screen is not its chapter (it was just turned on, or the last chapter came while
     // a playlist was playing or outside the lab): a chapter for the mood now, on the next bar, as the next-chapter key
     // does. The director's chapter (and the shortest-chapter time) starts again from it, so log-only time never counts.
-    if (drives && _wantChapter && !next && _mood.warm && _on && _ready && !_plOn && !_frozen)
+    if (drives && _wantChapter && !next && _mood.warm && _on && _ready && !_plOn && !_frozen && !_walkOn)
     {
         next = true;
         _catchUp = true;
@@ -3323,7 +3546,7 @@ void MixerLab::ReadMood()
             _catchUp = false;
         }
         std::string line = std::string("CHAPTER ") + MoodName(ev.mood) + " (from " + MoodName(ev.from) + "): " + ev.why + "; landed on " + ev.landed;
-        bool act = _on && _ready && (drives || ev.byHand) && !_plOn;
+        bool act = _on && _ready && (drives || ev.byHand) && !_plOn && !_walkOn;
         if (act && _frozen)
         {
             _missedChapter = ev.mood;
@@ -3335,7 +3558,8 @@ void MixerLab::ReadMood()
         {
             _chapterApplied = false;
             if (drives) _wantChapter = true; // it comes when the playlist stops, or in the lab
-            line += !drives ? "  [log only]" : !_on ? "  [not in the lab: it comes in the lab]" : _plOn ? "  [the playlist is playing: it comes when it stops]" : "  [the lab is not ready]";
+            line += !drives ? "  [log only]" : !_on ? "  [not in the lab: it comes in the lab]" : _plOn ? "  [the playlist is playing: it comes when it stops]"
+                    : _walkOn ? "  [the walk is on: it picks the looks]" : "  [the lab is not ready]";
         }
         if (!_chapterName.empty() && act && !_frozen) line += "  -> " + _chapterName;
         poco_information(_logger, "mood: " + line);
@@ -3903,6 +4127,7 @@ bool MixerLab::EditFile(const std::string& file, std::vector<LineOp> ops)
         if (was != op.oldText) return false;
     }
     std::sort(ops.begin(), ops.end(), [](const LineOp& a, const LineOp& b) { return a.line > b.line; });
+    BackupFile(file);
     for (auto& op : ops)
     {
         int at = std::min(op.line, static_cast<int>(lines.size()));
@@ -4569,7 +4794,7 @@ bool MixerLab::PanelShown() const
 
 bool MixerLab::HudWanted() const
 {
-    return _hudOn || Now() - _toastAt < ToastLife() + 0.1 || Now() < _drawnUntil;
+    return _hudOn || Now() - _toastAt < ToastLife() + 0.1 || Now() < _drawnUntil || (_led.open && _on) || _keyCard;
 }
 
 void MixerLab::DrawHud(ImFont* font)
@@ -4588,11 +4813,14 @@ void MixerLab::DrawHud(ImFont* font)
     float opacity = std::min(1.0f, std::max(0.0f, static_cast<float>(_config->getDouble("hudOpacity", 0.8))));
 
     _panelHovered = false;
-    if (_hudOn)
+    if (_led.open && !_on) _led.open = false;
+    if (_led.open) DrawEditor(font, size * 0.72f, opacity); // the look editor and browser (the panel waits under it)
+    else if (_hudOn)
     {
         if (PanelShown()) DrawPanel(font, size * 0.75f, opacity);
         else DrawCompact(font, size, opacity);
     }
+    if (_keyCard) DrawKeyCardOverlay(font, size * 0.72f);
     DrawToast(font, size);
 
     // The mouse pointer: shown while it moves (or rests on the panel), hidden 3 s after it stops, even in fullscreen.
@@ -4606,10 +4834,10 @@ void MixerLab::DrawHud(ImFont* font)
     bool menu = Poco::Util::Application::instance().getSubsystem<ProjectMGUI>().Visible();
     if (!menu)
     {
-        bool show = now - _lastMouseMove < 3.0 || (_panelHovered && PanelShown()) || _edit.active;
+        bool show = now - _lastMouseMove < 3.0 || (_panelHovered && PanelShown()) || _edit.active || _led.open;
         ImGui::SetMouseCursor(show ? ImGuiMouseCursor_Arrow : ImGuiMouseCursor_None);
     }
-    if (_hudOn || now - _toastAt < ToastLife() + 0.1) _drawnUntil = now + 3.5; // keep drawing (nothing) until the pointer is hidden
+    if (_hudOn || _led.open || now - _toastAt < ToastLife() + 0.1) _drawnUntil = now + 3.5; // keep drawing (nothing) until the pointer is hidden
 }
 
 void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
@@ -4643,6 +4871,15 @@ void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
         {
             lines.push_back(_on ? ">MIXER LAB   " + SetText() : "PRESET  " + _currentPreset);
             if (_on && _encOn) lines.push_back(std::string(_encCallback ? ">CALLBACK " : ">ENCOUNTER ") + _encName); // cast and encounters
+            if (_on && _walkOn)
+            {
+                lines.push_back(">" + WalkText());
+                if (_walkCrumbs.size() > 1)
+                {
+                    std::vector<std::string> v(_walkCrumbs.end() - std::min<size_t>(5, _walkCrumbs.size()), _walkCrumbs.end());
+                    lines.push_back("        " + Join(v, "  >  "));
+                }
+            }
             if (_on && !LockedText().empty()) // random rows: the ones a random pick leaves alone
                 lines.push_back("LOCKED  " + LockedText() + "   (" + KeyName("random_row_next") + " / " + KeyName("random_row_toggle") + ")");
         }
@@ -4671,7 +4908,13 @@ void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
                                                      (_c.sel[kBackPal] > 0 ? " \xC2\xB7 " + Label(kBackPal, _c.sel[kBackPal]) : "")
                                                : std::string()) +
                             "   (" + KeyName("back_prev") + "/" + KeyName("back_next") + ", " + KeyName("backstyle_next") + ")");
-        else if (item == "auto") lines.push_back(_autoCycle ? ">AUTO    on   (" + KeyName("auto") + ")" : "AUTO    off   (" + KeyName("auto") + ")");
+        else if (item == "auto")
+        {
+            int rl = -1;
+            const Rhythm* rh = RhythmInForce(rl);
+            if (rh && rl >= 0) lines.push_back(">RHYTHM  " + _groups[rl].name + "  " + RhythmText(*rh) + (_rhythmPush ? Poco::format("  push %+d", _rhythmPush) : std::string()));
+            else lines.push_back(_autoCycle ? ">AUTO    on   (" + KeyName("auto") + ")" : "AUTO    off   (" + KeyName("auto") + ")");
+        }
         else if (item == "audio") lines.push_back("AUDIO   " + app.getSubsystem<AudioCapture>().AudioDeviceName());
         else if (item == "fps") lines.push_back("FPS     " + std::to_string(static_cast<int>(std::lround(_fps))));
         else if (item == "keys") lines.push_back("random " + KeyName("random") + "  save " + KeyName("save") + "  drop " + KeyName("drop") + "  lab " + KeyName("lab"));
@@ -4930,6 +5173,14 @@ void MixerLab::PollControl()
     if (_controlFile.empty()) return;
     ImGuiIO& io = ImGui::GetIO();
     if (_releaseMouse > 0 && --_releaseMouse == 0) io.AddMouseButtonEvent(0, false);
+    if (!_mouseQueue.empty() && _releaseMouse == 0)
+    {
+        // a click with Shift, a right click or a double click: one event a frame
+        auto ev = _mouseQueue.front();
+        _mouseQueue.erase(_mouseQueue.begin());
+        if (ev.second == 2 || ev.second == 3) io.AddKeyEvent(ImGuiMod_Shift, ev.second == 2);
+        else io.AddMouseButtonEvent(ev.first, ev.second == 1);
+    }
     if (Now() - _lastControl < 0.05) return;
     _lastControl = Now();
     std::ifstream f(_controlFile);
@@ -4958,6 +5209,14 @@ void MixerLab::PollControl()
             else KeyUp(ev);
         }
         else if (cmd == "action") DoAction(a, false);
+        else if (cmd == "play") // play <look name>: as a double click in the look browser (tests)
+        {
+            std::string rest = Trim(line.substr(line.find("play") + 4));
+            PlayLook(rest, "the control file");
+        }
+        else if (cmd == "type") io.AddInputCharactersUTF8(line.substr(line.find("type") + 5).c_str()); // into the text box in use (tests)
+        else if (cmd == "uidump") _uiDump = true; // the look editor's widgets: their places into the log (for clicks)
+        else if (cmd == "walkdue") { _walkElapsed = _walkDwell; } // tests: the dwell is up now
         else if (cmd == "set") _config->setString(a, b); // a setting for this run (bogCouture.<a>), e.g. set moodDrives true
         else if (cmd == "savemood") SaveMoodDrives(a == "true"); // as the menu's Save as Default (writes the settings file)
         else if (cmd == "help" || cmd == "settings" || cmd == "menu")
@@ -4971,10 +5230,26 @@ void MixerLab::PollControl()
         {
             io.AddMousePosEvent(static_cast<float>(atof(a.c_str())), static_cast<float>(atof(b.c_str())));
             _lastMouseMove = Now();
-            if (cmd == "click")
+            std::string how;
+            in >> how;
+            if (cmd == "click" && how.empty())
             {
                 io.AddMouseButtonEvent(0, true);
                 _releaseMouse = 3; // let go a few frames later
+            }
+            else if (cmd == "click")
+            {
+                // click x y shift | right | double
+                int button = how == "right" ? 1 : 0;
+                if (how == "shift") _mouseQueue.push_back({0, 2});
+                _mouseQueue.push_back({button, 1});
+                _mouseQueue.push_back({button, 0});
+                if (how == "double")
+                {
+                    _mouseQueue.push_back({0, 1});
+                    _mouseQueue.push_back({0, 0});
+                }
+                if (how == "shift") _mouseQueue.push_back({0, 3});
             }
         }
         poco_information_f1(_logger, "control: %s", line);
@@ -5010,18 +5285,18 @@ void MixerLab::DrawGroupsColumn(float width, float height, float rowHeight)
         ImGui::PushStyleColor(ImGuiCol_Header, TEAL);
         if (ImGui::Selectable(text.c_str(), shown, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(0, rowHeight - fs * 0.3f)))
         {
-            if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) BeginEdit(static_cast<int>(g));
+            if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) OpenEditor(_groups[g].name, false);
             _shownGroup = shown ? -1 : static_cast<int>(g);
             _targetGroup = static_cast<int>(g);
         }
         ImGui::PopStyleColor(2);
-        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) BeginEdit(static_cast<int>(g));
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Right)) OpenEditor(_groups[g].name, false);
         if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
         {
             ImGui::BeginTooltip();
             ImGui::TextColored(ACCENT, "%s", _groups[g].name.c_str());
             ImGui::TextUnformatted(_groups[g].text.c_str());
-            ImGui::TextColored(DIM, "click: show its parts.  double or right click: edit");
+            ImGui::TextColored(DIM, "click: show its parts.  double or right click: the look editor");
             ImGui::EndTooltip();
         }
         ImGui::PopID();
@@ -5030,11 +5305,11 @@ void MixerLab::DrawGroupsColumn(float width, float height, float rowHeight)
     {
         ImGui::TextColored(DIM, "no groups yet");
     }
-    if (ImGui::SmallButton("+ new group")) BeginEdit(-1);
+    if (ImGui::SmallButton("+ new look")) OpenEditor("", true);
     if (_shownGroup >= 0 && _shownGroup < static_cast<int>(_groups.size()))
     {
         ImGui::SameLine();
-        if (ImGui::SmallButton("edit")) BeginEdit(_shownGroup);
+        if (ImGui::SmallButton("edit")) OpenEditor(_groups[_shownGroup].name, false);
     }
 
     // the named sets
@@ -5342,7 +5617,12 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
             ImGui::SameLine();
             ImGui::TextColored(ACCENT, "%s", _encName.c_str());
         }
-        else if (!_fromGroup.empty())
+        if (_walkOn)
+        {
+            ImGui::SameLine(0, size * 1.2f);
+            ImGui::TextColored(ACCENT, "%s", WalkText().c_str());
+        }
+        else if (!_encOn && !_fromGroup.empty())
         {
             ImGui::SameLine(0, size * 1.2f);
             ImGui::TextColored(DIM, "from");
@@ -5524,7 +5804,9 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
             button("RANDOM  " + KeyName("random"), "a new combination (from the set when groups are on)", false, "random");
             button("SAVE  " + KeyName("save"), "this combination into saved_mixes.txt", false, "save");
             button("DROP  " + KeyName("drop"), "fire the drop", false, "drop");
-            button("AS GROUP  " + KeyName("group_save"), "this exact combination as a new group", false, "group_save");
+            button("LOOK EDITOR  " + KeyName("look_editor"), "the look editor and browser: tick parts per row, preview, save, rhythm", false, "look_editor");
+            button("AS LOOK  " + KeyName("group_save"), "the look editor, ticked with what is on screen", false, "group_save");
+            button(_walkOn ? "WALK on  " + KeyName("walk") : "WALK off  " + KeyName("walk"), "the walk between looks", _walkOn, "walk");
             auto& audio = Poco::Util::Application::instance().getSubsystem<AudioCapture>();
             button("AUDIO " + audio.AudioDeviceName() + "  " + KeyName("audio_next"), "the next audio input", false, "audio_next");
             ImGui::NewLine();
@@ -5535,6 +5817,2914 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
     ImGui::End();
     ImGui::PopStyleColor(7);
     ImGui::PopStyleVar(7);
+    ImGui::PopFont();
+}
+
+// ------------------------------------------------------------------------------------------ LOOKS (30 Nov)
+// A look is a group (mixer_groups.txt, same line, same syntax). The look editor and browser (Shift+H) tick its parts
+// per row with a live preview of its pool; its RHYTHM (rhythm= pace= size= movers= accent= energy=) moves the
+// picture while it plays, on the beat clock; the WALK goes from look to look through the night. Every write to a
+// file goes through BackupFile first ("Source (for tinkering)/backups/", the last 50 of each file).
+
+namespace {
+
+const int ED_COLUMNS = 8; // SOURCE MOTION LOOK PALETTE FOLDS POSTS BACK BACK STYLE (with SWAP and BACK COLOUR under it)
+const int ED_COLSLOT[ED_COLUMNS] = {MixerLab::kSource, MixerLab::kMotion, MixerLab::kLook, MixerLab::kPalette,
+                                    MixerLab::kGeom, MixerLab::kPost, MixerLab::kBack, MixerLab::kBackStyle};
+const ImVec4 RED(1.0f, 0.45f, 0.4f, 1.0f);
+
+
+/// A group line: name, its fields in order (key, value), and a comment after #
+struct LineParts
+{
+    std::string name;
+    std::vector<std::pair<std::string, std::string>> f;
+    std::string comment;
+};
+
+LineParts ParseLine(const std::string& text)
+{
+    LineParts p;
+    std::string body = text;
+    auto hash = body.find('#');
+    if (hash != std::string::npos)
+    {
+        p.comment = Trim(body.substr(hash));
+        body = body.substr(0, hash);
+    }
+    auto colon = body.find(':');
+    if (colon == std::string::npos)
+    {
+        p.name = Trim(body);
+        return p;
+    }
+    p.name = Trim(body.substr(0, colon));
+    std::string rest = body.substr(colon + 1);
+    // keys as mixer.py's _slot_spans finds them: letters then '=' (spaces allowed before the '=')
+    std::vector<std::array<size_t, 3>> keys; // key start, key end, value start
+    for (size_t i = 0; i < rest.size(); i++)
+    {
+        if (!isalpha(static_cast<unsigned char>(rest[i])) || (i > 0 && isalpha(static_cast<unsigned char>(rest[i - 1])))) continue;
+        size_t j = i;
+        while (j < rest.size() && isalpha(static_cast<unsigned char>(rest[j]))) j++;
+        size_t k = j;
+        while (k < rest.size() && (rest[k] == ' ' || rest[k] == '\t')) k++;
+        if (k < rest.size() && rest[k] == '=')
+        {
+            keys.push_back({i, j, k + 1});
+            i = k;
+        }
+    }
+    for (size_t n = 0; n < keys.size(); n++)
+    {
+        size_t end = n + 1 < keys.size() ? keys[n + 1][0] : rest.size();
+        p.f.push_back({rest.substr(keys[n][0], keys[n][1] - keys[n][0]), Trim(rest.substr(keys[n][2], end - keys[n][2]))});
+    }
+    return p;
+}
+
+std::string JoinLine(const LineParts& p)
+{
+    std::string s = p.name + ":";
+    for (auto& kv : p.f) s += " " + kv.first + "=" + kv.second;
+    if (!p.comment.empty()) s += "  " + p.comment;
+    return s;
+}
+
+void SetField(LineParts& p, const std::string& key, const std::string& value, bool remove = false)
+{
+    for (size_t i = 0; i < p.f.size(); i++)
+    {
+        if (Lower(p.f[i].first) == Lower(key))
+        {
+            if (remove) p.f.erase(p.f.begin() + static_cast<long>(i));
+            else p.f[i].second = value;
+            return;
+        }
+    }
+    if (!remove) p.f.push_back({key, value});
+}
+
+/// Is this key of a group line the slot s? (folds= geoms= fold=, backcolour= ...)
+bool KeyIsSlot(const std::string& key, int s)
+{
+    std::string k = Lower(key);
+    return k == SLOT_GROUPKEY[s] || k == SLOT_JSON[s] || (s == MixerLab::kGeom && (k == "geoms" || k == "geom" || k == "fold")) ||
+           (s == MixerLab::kPost && k == "post") || (s == MixerLab::kBackPal && (k == "backcolour" || k == "backcolor")) ||
+           (s == MixerLab::kSource && k == "sources") || (s == MixerLab::kMotion && k == "motions") || (s == MixerLab::kLook && k == "looks") ||
+           (s == MixerLab::kPalette && k == "palettes");
+}
+
+/// A file-safe name for a look's thumbnail
+std::string SafeName(const std::string& s)
+{
+    std::string o;
+    for (char ch : Lower(s)) o += isalnum(static_cast<unsigned char>(ch)) ? ch : '_';
+    return o.empty() ? std::string("look") : o;
+}
+
+void PutBE(std::string& s, uint32_t v)
+{
+    for (int k = 3; k >= 0; k--) s += static_cast<char>((v >> (k * 8)) & 0xFF);
+}
+
+/// A PNG of rows of RGB (top first), made with Poco's zlib stream and CRC (no other library)
+bool WritePng(const std::string& path, int w, int h, const std::vector<unsigned char>& rgb)
+{
+    std::string raw;
+    raw.reserve(static_cast<size_t>((w * 3 + 1) * h));
+    for (int y = 0; y < h; y++)
+    {
+        raw += '\0';
+        raw.append(reinterpret_cast<const char*>(rgb.data()) + static_cast<size_t>(y) * w * 3, static_cast<size_t>(w) * 3);
+    }
+    std::ostringstream z;
+    {
+        Poco::DeflatingOutputStream d(z, Poco::DeflatingStreamBuf::STREAM_ZLIB, 6);
+        d.write(raw.data(), static_cast<std::streamsize>(raw.size()));
+        d.close();
+    }
+    auto chunk = [](std::string& out, const char* type, const std::string& data) {
+        PutBE(out, static_cast<uint32_t>(data.size()));
+        std::string td = std::string(type, 4) + data;
+        out += td;
+        Poco::Checksum crc(Poco::Checksum::TYPE_CRC32);
+        crc.update(td.data(), static_cast<unsigned>(td.size()));
+        PutBE(out, crc.checksum());
+    };
+    std::string png("\x89PNG\r\n\x1a\n", 8), ihdr;
+    PutBE(ihdr, static_cast<uint32_t>(w));
+    PutBE(ihdr, static_cast<uint32_t>(h));
+    ihdr += std::string("\x08\x02\x00\x00\x00", 5); // 8 bits, RGB, deflate, no filter method, no interlace
+    chunk(png, "IHDR", ihdr);
+    chunk(png, "IDAT", z.str());
+    chunk(png, "IEND", "");
+    std::string tmp = path + ".tmp";
+    {
+        std::ofstream f(tmp, std::ios::binary);
+        f.write(png.data(), static_cast<std::streamsize>(png.size()));
+        if (!f) return false;
+    }
+    return rename(tmp.c_str(), path.c_str()) == 0;
+}
+
+/// An 8-bit RGB or RGBA PNG (not interlaced) into RGBA rows, top first
+bool ReadPng(const std::string& path, int& w, int& h, std::vector<unsigned char>& rgba)
+{
+    std::string s = ReadFile(path);
+    if (s.size() < 33 || s.compare(0, 8, std::string("\x89PNG\r\n\x1a\n", 8)) != 0) return false;
+    auto be = [&](size_t at) {
+        return (static_cast<uint32_t>(static_cast<unsigned char>(s[at])) << 24) | (static_cast<uint32_t>(static_cast<unsigned char>(s[at + 1])) << 16) |
+               (static_cast<uint32_t>(static_cast<unsigned char>(s[at + 2])) << 8) | static_cast<uint32_t>(static_cast<unsigned char>(s[at + 3]));
+    };
+    std::string idat;
+    int ct = -1;
+    size_t at = 8;
+    while (at + 12 <= s.size())
+    {
+        uint32_t len = be(at);
+        std::string type = s.substr(at + 4, 4);
+        if (at + 12 + len > s.size()) return false;
+        if (type == "IHDR")
+        {
+            w = static_cast<int>(be(at + 8));
+            h = static_cast<int>(be(at + 12));
+            if (s[at + 16] != 8 || s[at + 18] != 0 || s[at + 19] != 0 || s[at + 20] != 0) return false; // 8 bits, deflate, filter 0, not interlaced
+            ct = static_cast<unsigned char>(s[at + 17]);
+        }
+        else if (type == "IDAT") idat += s.substr(at + 8, len);
+        else if (type == "IEND") break;
+        at += 12 + len;
+    }
+    if ((ct != 2 && ct != 6) || w <= 0 || h <= 0 || w > 4096 || h > 4096) return false;
+    int bpp = ct == 6 ? 4 : 3;
+    std::string raw;
+    try
+    {
+        std::istringstream in(idat);
+        Poco::InflatingInputStream inf(in, Poco::InflatingStreamBuf::STREAM_ZLIB);
+        std::ostringstream o;
+        o << inf.rdbuf();
+        raw = o.str();
+    }
+    catch (...)
+    {
+        return false;
+    }
+    size_t stride = static_cast<size_t>(w) * bpp;
+    if (raw.size() < (stride + 1) * static_cast<size_t>(h)) return false;
+    std::vector<unsigned char> cur(stride), prev(stride, 0);
+    rgba.assign(static_cast<size_t>(w) * h * 4, 255);
+    for (int y = 0; y < h; y++)
+    {
+        int ft = static_cast<unsigned char>(raw[y * (stride + 1)]);
+        const unsigned char* line = reinterpret_cast<const unsigned char*>(raw.data()) + y * (stride + 1) + 1;
+        for (size_t x = 0; x < stride; x++)
+        {
+            int a = x >= static_cast<size_t>(bpp) ? cur[x - bpp] : 0, b = prev[x], c = x >= static_cast<size_t>(bpp) ? prev[x - bpp] : 0;
+            int v = line[x];
+            if (ft == 1) v += a;
+            else if (ft == 2) v += b;
+            else if (ft == 3) v += (a + b) / 2;
+            else if (ft == 4)
+            {
+                int p = a + b - c, pa = std::abs(p - a), pb = std::abs(p - b), pc = std::abs(p - c);
+                v += (pa <= pb && pa <= pc) ? a : (pb <= pc ? b : c);
+            }
+            cur[x] = static_cast<unsigned char>(v & 0xFF);
+        }
+        for (int x = 0; x < w; x++)
+            for (int k = 0; k < bpp; k++) rgba[(static_cast<size_t>(y) * w + x) * 4 + k] = cur[static_cast<size_t>(x) * bpp + k];
+        prev.swap(cur);
+    }
+    return true;
+}
+
+/// A rhythm preset's fields (mixer_looks.py PRESETS)
+template <class R>
+void PresetInto(R& r, const std::string& p)
+{
+    r.preset = p;
+    for (bool& m : r.movers) m = false;
+    r.bar1Fold = r.lastStutter = false;
+    r.size = 1;
+    r.drop = "";
+    if (p == "slowburn") { r.pace = 5; r.drop = "palette"; }
+    else if (p == "pulse") { r.pace = 2; r.movers[MixerLab::kGeom] = true; r.drop = "2"; }
+    else if (p == "punchy") { r.pace = 2; r.size = 2; r.drop = "all"; }
+    else if (p == "hold") { r.pace = 0; r.drop = "all"; }
+    else r.pace = 2;
+    r.on = !p.empty() && p != "none";
+}
+
+std::string Stamp()
+{
+    auto now = std::chrono::system_clock::now();
+    std::time_t t = std::chrono::system_clock::to_time_t(now);
+    long ms = static_cast<long>(std::chrono::duration_cast<std::chrono::milliseconds>(now.time_since_epoch()).count() % 1000);
+    std::tm tm{};
+    localtime_r(&t, &tm);
+    char b[64];
+    snprintf(b, sizeof(b), "%04d-%02d-%02d_%02d%02d%02d_%03ld", tm.tm_year + 1900, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec, ms);
+    return b;
+}
+
+} // namespace
+
+int MixerLab::GroupIndex(const std::string& name) const
+{
+    for (size_t g = 0; g < _groups.size(); g++)
+        if (Lower(_groups[g].name) == Lower(name)) return static_cast<int>(g);
+    return -1;
+}
+
+bool MixerLab::BackupFile(const std::string& file)
+{
+    // a copy of the file as it is now, before it is written: <its folder>/backups/<name>.<date_time_ms>, the last 50 kept
+    if (!Poco::File(file).exists()) return true;
+    std::string dir = file.substr(0, file.find_last_of('/')) + "/backups";
+    try
+    {
+        Poco::File(dir).createDirectories();
+    }
+    catch (...)
+    {
+        poco_error_f1(_logger, "backup: could not make %s", dir);
+        return false;
+    }
+    std::string base = BaseName(file), dest = dir + "/" + base + "." + Stamp();
+    for (int k = 2; Poco::File(dest).exists(); k++) dest = dir + "/" + base + "." + Stamp() + "_" + std::to_string(k);
+    {
+        std::string text = ReadFile(file);
+        std::ofstream f(dest, std::ios::binary);
+        f.write(text.data(), static_cast<std::streamsize>(text.size()));
+        if (!f)
+        {
+            poco_error_f1(_logger, "backup: could not write %s", dest);
+            return false;
+        }
+    }
+    std::vector<std::string> mine;
+    if (DIR* d = opendir(dir.c_str()))
+    {
+        while (dirent* e = readdir(d))
+        {
+            std::string n = e->d_name;
+            if (n.rfind(base + ".", 0) == 0) mine.push_back(n);
+        }
+        closedir(d);
+    }
+    std::sort(mine.begin(), mine.end());
+    for (size_t i = 0; i + 50 < mine.size(); i++) remove((dir + "/" + mine[i]).c_str());
+    poco_information_f1(_logger, "backup: %s", dest);
+    return true;
+}
+
+bool MixerLab::SetLineField(const std::string& file, int g, const std::string& key, const std::string& value)
+{
+    if (g < 0 || g >= static_cast<int>(_groups.size())) return false;
+    LineParts p = ParseLine(_groups[g].text);
+    SetField(p, key, value, value.empty() && key == "near");
+    std::string line = JoinLine(p);
+    if (!RewriteLine(file, _groups[g].line, _groups[g].text, line)) return false;
+    _groups[g].text = line; // until the file is read again
+    StartGroupsReload();
+    return true;
+}
+
+// ---- the night's bans (NEVER): mixer_never.txt next to the groups, one pair a line: source=heels look=teletext
+
+void MixerLab::LoadBans()
+{
+    if (_bansFile.empty())
+    {
+        const char* f = getenv("BOG_NEVER_FILE");
+        _bansFile = f ? std::string(f) : _groupsFile.substr(0, _groupsFile.find_last_of('/')) + "/mixer_never.txt";
+    }
+    std::string stamp = MTime(_bansFile) + "/" + std::to_string(_parts[kSource].size());
+    if (stamp == _bansStamp) return;
+    _bansStamp = stamp;
+    _bans.clear();
+    std::istringstream in(ReadFile(_bansFile));
+    std::string line;
+    while (std::getline(in, line))
+    {
+        std::string body = Trim(line.substr(0, line.find('#')));
+        if (body.empty()) continue;
+        LineParts p = ParseLine("x:" + body);
+        if (p.f.size() != 2) continue;
+        Ban b;
+        b.text = body;
+        int got = 0;
+        for (auto& kv : p.f)
+        {
+            int slot = -1;
+            for (int s = 0; s < kSlots; s++)
+                if (Lower(kv.first) == SLOT_GROUPKEY[s] || Lower(kv.first) == SLOT_JSON[s]) slot = s;
+            if (slot < 0) break;
+            int idx = -1;
+            for (size_t i = 0; i < _parts[slot].size(); i++)
+                if (_parts[slot][i].name == Lower(kv.second)) idx = static_cast<int>(i);
+            if (idx < 0) break;
+            (got == 0 ? b.slotA : b.slotB) = slot;
+            (got == 0 ? b.a : b.b) = idx;
+            got++;
+        }
+        if (got == 2) _bans.push_back(b);
+    }
+    if (!_bans.empty()) poco_information(_logger, Poco::format("never: %z pairs in %s", _bans.size(), _bansFile));
+}
+
+bool MixerLab::SaveBans()
+{
+    BackupFile(_bansFile);
+    std::ostringstream o;
+    o << "# NEVER: pairs of parts the Mixer Lab never puts together (Shift+N adds the source and look on screen; the look\n"
+         "# browser lists them, with a button to take one out). One pair a line, e.g.  source=heels look=teletext\n";
+    for (auto& b : _bans) o << b.text << "\n";
+    std::string tmp = _bansFile + ".tmp";
+    {
+        std::ofstream f(tmp);
+        f << o.str();
+        if (!f) return false;
+    }
+    bool ok = rename(tmp.c_str(), _bansFile.c_str()) == 0;
+    _bansStamp = MTime(_bansFile) + "/" + std::to_string(_parts[kSource].size());
+    return ok;
+}
+
+bool MixerLab::Banned(const Combo& c) const
+{
+    auto has = [&](int s, int i) { return IsPick(s) ? c.sel[s] == i : (i < 48 && (c.on[s] >> i & 1ull)); };
+    for (auto& b : _bans)
+        if (has(b.slotA, b.a) && has(b.slotB, b.b)) return true;
+    return false;
+}
+
+void MixerLab::NeverNow()
+{
+    if (!_on || _parts[kSource].empty()) return;
+    LoadBans();
+    Ban b{kSource, _c.sel[kSource], kLook, _c.sel[kLook], ""};
+    b.text = "source=" + _parts[kSource][b.a].name + " look=" + _parts[kLook][b.b].name;
+    for (auto& x : _bans)
+        if (x.text == b.text) { Toast("NEVER", "already: " + Label(kSource, b.a) + " with " + Label(kLook, b.b)); return; }
+    _bans.push_back(b);
+    bool ok = SaveBans();
+    poco_information(_logger, "never: " + b.text + (ok ? "" : " (could not write " + _bansFile + ")"));
+    Pick(true); // away from it now
+    Toast("NEVER", Label(kSource, b.a) + " with " + Label(kLook, b.b) + " again   (mixer_never.txt; " + KeyName("look_editor") + " lists them)");
+}
+
+// ---- PREVIOUS: the last 20 combinations
+
+void MixerLab::HistoryTick()
+{
+    if (!_on || !_ready) return;
+    if (!_histInit)
+    {
+        _histInit = true;
+        _histCur = _c;
+        return;
+    }
+    if (_c == _histCur) return;
+    if (_histBack == 0)
+    {
+        _history.push_back(_histCur);
+        _historyFrom.push_back(_fromGroup);
+        if (_history.size() > 20)
+        {
+            _history.erase(_history.begin());
+            _historyFrom.erase(_historyFrom.begin());
+        }
+    }
+    _histBack = 0;
+    _histCur = _c;
+}
+
+void MixerLab::PreviousCombo()
+{
+    if (_history.empty())
+    {
+        Toast("PREVIOUS", "nothing before this yet");
+        return;
+    }
+    _c = _history.back();
+    _fromGroup = _historyFrom.back();
+    _history.pop_back();
+    _historyFrom.pop_back();
+    _histBack = 1; // the combination left is not remembered (pressing again goes further back)
+    FitToLab(-1, -1);
+    for (int s = 0; s < kSlots; s++) _scrollTo[s] = true;
+    Push();
+    Remember();
+    _frozen = true; // it holds, so it can be loved or kept; \ lets go
+    std::string what = Label(kSource, _c.sel[kSource]) + " / " + Label(kMotion, _c.sel[kMotion]) + " / " + Label(kLook, _c.sel[kLook]);
+    poco_information(_logger, "previous: " + what + Poco::format(" (%z more back); held", _history.size()));
+    Toast("PREVIOUS", what + "   held (" + KeyName("look_hold") + " lets go, " + KeyName("love") + " loves it)");
+}
+
+// ---- LOVE: the parts on screen into the look playing (or "Loved tonight")
+
+void MixerLab::LoveNow()
+{
+    if (!_on || _parts[kSource].empty()) return;
+    if (!_groupsLoaded)
+    {
+        Toast("LOVE", "one moment: the looks are being read");
+        return;
+    }
+    int g = LookInForce();
+    auto nameOf = [&](int s, int i) { return _parts[s][i].name; };
+    if (g < 0)
+    {
+        g = GroupIndex("Loved tonight");
+        if (g < 0)
+        {
+            // a new look of everything on screen, all "may be"
+            std::string line = "Loved tonight:";
+            for (int s : GROUP_LINE_ORDER)
+            {
+                if (IsBackSlot(s) && s != kBack && _c.sel[kBack] == 0) continue;
+                std::vector<std::string> v;
+                if (IsPick(s)) v.push_back(nameOf(s, _c.sel[s]));
+                else
+                    for (size_t i = 0; i < _parts[s].size() && i < 48; i++)
+                        if (_c.on[s] >> i & 1ull) v.push_back(nameOf(s, static_cast<int>(i)));
+                if (IsPick(s) || !v.empty()) line += std::string(" ") + SLOT_GROUPKEY[s] + "=" + Join(v, ",");
+            }
+            if (AppendLine(_groupsFile, line))
+            {
+                _lookStats["Loved tonight"].loves++;
+                _thumbWant = "Loved tonight";
+                _thumbAt = Now() + 0.2;
+                Toast("LOVE", "into a new look, Loved tonight   (" + KeyName("look_editor") + " shows it)");
+                poco_information(_logger, "love: new look Loved tonight: " + line);
+                StartGroupsReload();
+            }
+            else Note("Could not write " + _groupsFile);
+            return;
+        }
+    }
+    Group& gr = _groups[g];
+    LineParts p = ParseLine(gr.text);
+    std::vector<std::string> added;
+    for (int s : GROUP_LINE_ORDER)
+    {
+        const Spec& sp = gr.slots[s];
+        if (!sp.given || sp.any) continue; // a row the look leaves open (or * ) takes anything already
+        if (IsBackSlot(s) && s != kBack && _c.sel[kBack] == 0) continue;
+        std::vector<std::string> v;
+        if (IsPick(s))
+        {
+            if (!sp.allowed[_c.sel[s]]) v.push_back(nameOf(s, _c.sel[s]));
+        }
+        else
+            for (size_t i = 0; i < _parts[s].size() && i < 48; i++)
+                if ((_c.on[s] >> i & 1ull) && !sp.allowed[i] && !sp.always[i]) v.push_back(nameOf(s, static_cast<int>(i)));
+        if (v.empty()) continue;
+        std::string raw;
+        for (auto& kv : p.f)
+            if (KeyIsSlot(kv.first, s)) raw = kv.second;
+        std::string nv = Trim(raw).empty() ? Join(v, ",") : raw + "," + Join(v, ",");
+        bool set = false;
+        for (auto& kv : p.f)
+            if (KeyIsSlot(kv.first, s)) { kv.second = nv; set = true; }
+        if (!set) p.f.push_back({SLOT_GROUPKEY[s], nv});
+        for (auto& n : v) added.push_back(n);
+    }
+    _lookStats[gr.name].loves++;
+    if (added.empty())
+    {
+        Toast("LOVE", gr.name + " has all of this already (loved " + std::to_string(_lookStats[gr.name].loves) + "x tonight)");
+        poco_information(_logger, "love: " + gr.name + " (nothing new to add)");
+        return;
+    }
+    std::string line = JoinLine(p);
+    if (RewriteLine(_groupsFile, gr.line, gr.text, line))
+    {
+        gr.text = line;
+        Toast("LOVE", "+ " + Join(added, ", ") + "   into " + gr.name);
+        poco_information(_logger, "love: " + gr.name + " + " + Join(added, ", "));
+        StartGroupsReload();
+    }
+    else
+    {
+        Toast("LOVE", "mixer_groups.txt changed; try again", true);
+        StartGroupsReload();
+    }
+}
+
+// ---- thumbnails: <the groups' folder>/look_thumbs/<safe name>.png, 256 pixels across, of the picture (not the HUD)
+
+std::string MixerLab::ThumbPath(const std::string& look) const
+{
+    std::string dir = _thumbDir.empty() ? _groupsFile.substr(0, _groupsFile.find_last_of('/')) + "/look_thumbs" : _thumbDir;
+    return dir + "/" + SafeName(look) + ".png";
+}
+
+MixerLab::Thumb* MixerLab::ThumbFor(const std::string& look)
+{
+    Thumb& t = _thumbs[Lower(look)];
+    double now = Now();
+    if (now - t.checked < (t.tex ? 5.0 : 1.5)) return t.tex ? &t : nullptr;
+    if (_thumbLoadsThisFrame >= 3) return t.tex ? &t : nullptr;
+    t.checked = now;
+    std::string path = ThumbPath(look), stamp = MTime(path);
+    if (stamp == t.stamp) return t.tex ? &t : nullptr;
+    _thumbLoadsThisFrame++;
+    t.stamp = stamp;
+    int w = 0, h = 0;
+    std::vector<unsigned char> rgba;
+    if (stamp.empty() || !ReadPng(path, w, h, rgba))
+    {
+        if (t.tex) glDeleteTextures(1, &t.tex);
+        t.tex = 0;
+        return nullptr;
+    }
+    GLint prev = 0, align = 4;
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &prev);
+    glGetIntegerv(GL_UNPACK_ALIGNMENT, &align);
+    if (!t.tex) glGenTextures(1, &t.tex);
+    glBindTexture(GL_TEXTURE_2D, t.tex);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, w, h, 0, GL_RGBA, GL_UNSIGNED_BYTE, rgba.data());
+    glPixelStorei(GL_UNPACK_ALIGNMENT, align);
+    glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(prev));
+    t.w = w;
+    t.h = h;
+    return &t;
+}
+
+void MixerLab::CaptureThumb()
+{
+    // after projectM drew the frame and before the HUD: the window's back buffer holds the picture only. Scaled down
+    // through a small framebuffer of our own and read back (a few hundred kilobytes, once).
+    std::string look = _thumbWant;
+    GLint vp[4] = {0, 0, 0, 0};
+    glGetIntegerv(GL_VIEWPORT, vp);
+    int W = vp[2], H = vp[3];
+    if (W < 64 || H < 64) return;
+    const int tw = 256, th = std::max(64, std::min(256, static_cast<int>(std::lround(256.0 * H / W))));
+    static GLuint fbo = 0, rb = 0;
+    static int fw = 0, fh = 0;
+    GLint prevRead = 0, prevDraw = 0, prevRb = 0, packAlign = 4;
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &prevRead);
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &prevDraw);
+    glGetIntegerv(GL_RENDERBUFFER_BINDING, &prevRb);
+    glGetIntegerv(GL_PACK_ALIGNMENT, &packAlign);
+    if (!fbo || fw != tw || fh != th)
+    {
+        if (!fbo)
+        {
+            glGenFramebuffers(1, &fbo);
+            glGenRenderbuffers(1, &rb);
+        }
+        glBindRenderbuffer(GL_RENDERBUFFER, rb);
+        glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, tw, th);
+        glBindFramebuffer(GL_FRAMEBUFFER, fbo);
+        glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, rb);
+        fw = tw;
+        fh = th;
+    }
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, fbo);
+    glBlitFramebuffer(0, 0, W, H, 0, 0, tw, th, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, fbo);
+    std::vector<unsigned char> px(static_cast<size_t>(tw) * th * 3), rows(px.size());
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, tw, th, GL_RGB, GL_UNSIGNED_BYTE, px.data());
+    glPixelStorei(GL_PACK_ALIGNMENT, packAlign);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(prevRead));
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(prevDraw));
+    glBindRenderbuffer(GL_RENDERBUFFER, static_cast<GLuint>(prevRb));
+    double sum = 0;
+    for (int y = 0; y < th; y++) // GL's rows are bottom first
+        memcpy(&rows[static_cast<size_t>(y) * tw * 3], &px[static_cast<size_t>(th - 1 - y) * tw * 3], static_cast<size_t>(tw) * 3);
+    for (unsigned char v : rows) sum += v;
+    double mean = sum / static_cast<double>(rows.size()) / 255.0;
+    static int dark = 0;
+    if (mean < 0.012 && ++dark < 6)
+    {
+        _thumbAt = Now() + 2.0; // a black frame (a load, a breakdown): again in a moment
+        return;
+    }
+    dark = 0;
+    _thumbWant.clear();
+    std::string path = ThumbPath(look);
+    try
+    {
+        Poco::File(path.substr(0, path.find_last_of('/'))).createDirectories();
+    }
+    catch (...)
+    {
+    }
+    bool ok = WritePng(path, tw, th, rows);
+    _thumbs[Lower(look)].checked = -100;
+    poco_information(_logger, Poco::format("thumbnail: %s (%dx%d, mean %.2f)%s", path, tw, th, mean, std::string(ok ? "" : " FAILED")));
+}
+
+// ---- the look editor
+
+void MixerLab::EdSeed(const std::string& look, bool fromScreen)
+{
+    int g = look.empty() ? -1 : GroupIndex(look);
+    LookSnap& c = _led.cur;
+    c = LookSnap();
+    for (int s = 0; s < kSlots; s++) c.tick[s].assign(_parts[s].size(), 0);
+    _led.undo.clear();
+    _led.dirty = false;
+    _led.confirm = 0;
+    _led.nearText[0] = 0;
+    if (g >= 0 && !fromScreen)
+    {
+        const Group& gr = _groups[g];
+        _led.editing = gr.name;
+        _led.origText = gr.text;
+        _led.origLine = gr.line;
+        snprintf(_led.name, sizeof(_led.name), "%s", gr.name.c_str());
+        for (int s = 0; s < kSlots; s++)
+        {
+            const Spec& sp = gr.slots[s];
+            c.given[s] = sp.given;
+            for (size_t i = 0; i < _parts[s].size(); i++)
+                c.tick[s][i] = sp.any ? 1 : (sp.always[i] && !IsPick(s)) ? 2 : (sp.allowed[i] || sp.always[i]) ? 1 : 0;
+        }
+        for (int m : gr.moods)
+            if (m >= 0 && m < 5) c.mood[m] = true;
+        c.rh = gr.rhythm;
+        std::vector<std::string> nb = gr.nearNames;
+        for (auto& b : gr.nearBlock) nb.push_back("!" + b);
+        snprintf(_led.nearText, sizeof(_led.nearText), "%s", Join(nb, ",").c_str());
+        _led.sel = gr.name;
+    }
+    else
+    {
+        // from what is on screen: every part on it ticked, all "may be" (folds and posts too: nothing is forced on)
+        _led.editing.clear();
+        _led.origText.clear();
+        _led.origLine = 0;
+        std::string base = _parts[kSource].empty() ? std::string("look") : _parts[kSource][_c.sel[kSource]].name + " " +
+                                                                              _parts[kMotion][_c.sel[kMotion]].name + " " + _parts[kLook][_c.sel[kLook]].name;
+        std::string name = base;
+        for (int k = 2; GroupIndex(name) >= 0; k++) name = base + " " + std::to_string(k);
+        snprintf(_led.name, sizeof(_led.name), "%s", name.c_str());
+        for (int s = 0; s < kSlots; s++)
+        {
+            if (IsBackSlot(s) && s != kBack && _c.sel[kBack] == 0) continue; // no back: style, swap and colour left open
+            c.given[s] = true;
+            c.touched[s] = true;
+            if (IsPick(s))
+            {
+                if (_c.sel[s] < static_cast<int>(c.tick[s].size())) c.tick[s][_c.sel[s]] = 1;
+            }
+            else
+                for (size_t i = 0; i < _parts[s].size() && i < 48; i++) c.tick[s][i] = (_c.on[s] >> i & 1ull) ? 1 : 0;
+        }
+        _led.dirty = true;
+    }
+    _led.pin = false;
+    _led.previewSteps = 0;
+}
+
+void MixerLab::OpenEditor(const std::string& look, bool fromScreen)
+{
+    if (!_on || !_ready) return;
+    if (!_led.open)
+    {
+        _led.before = _c;
+        _led.groupOnBefore = _groupOn;
+        _led.fromBefore = _fromGroup;
+        _led.played = false;
+        _led.focus = 0;
+        _led.col = 0;
+        _led.row = 0;
+        _led.marked.clear();
+        _led.renaming = _led.merging = false;
+    }
+    _led.open = true;
+    EdSeed(look, fromScreen || look.empty());
+    _led.scrollToSel = true;
+    LoadBans();
+    poco_information(_logger, "look editor: open on " + (look.empty() || fromScreen ? std::string("the screen (") + _led.name + ")" : look));
+    Toast("LOOK EDITOR", std::string(look.empty() || fromScreen ? "what is on screen" : look) + "   (" + KeyName("look_editor") + " closes, " +
+                             KeyName("ed_enter") + " saves)");
+}
+
+void MixerLab::CloseEditor(bool keep)
+{
+    if (!_led.open) return;
+    if (!keep && !_led.played)
+    {
+        // Cancel: what was on screen (and the set) when it opened
+        _c = _led.before;
+        if (_led.groupOnBefore.size() == _groupOn.size()) _groupOn = _led.groupOnBefore;
+        _fromGroup = _led.fromBefore;
+        FitToLab(-1, -1);
+        Push();
+    }
+    _led.open = false;
+    _led.confirm = 0;
+    poco_information(_logger, std::string("look editor: closed") + (keep ? "" : " (cancelled)"));
+    Toast("LOOK EDITOR", keep ? "closed" : "closed, nothing saved");
+}
+
+void MixerLab::EdPush()
+{
+    _led.undo.push_back(_led.cur);
+    if (_led.undo.size() > 30) _led.undo.erase(_led.undo.begin());
+    _led.dirty = true;
+}
+
+void MixerLab::EdUndo()
+{
+    if (_led.undo.empty())
+    {
+        Toast("UNDO", "nothing to undo");
+        return;
+    }
+    _led.cur = _led.undo.back();
+    _led.undo.pop_back();
+    EdFit();
+    Toast("UNDO", std::to_string(_led.undo.size()) + " more");
+}
+
+void MixerLab::EdTick(int slot, int index, int how)
+{
+    if (slot < 0 || slot >= kSlots || index < 0 || index >= static_cast<int>(_led.cur.tick[slot].size())) return;
+    EdPush();
+    char& t = _led.cur.tick[slot][index];
+    if (how == 0) t = t ? 0 : 1;
+    else if (how == 1) t = IsPick(slot) ? (t ? 0 : 1) : (t == 2 ? 1 : 2);
+    else if (how == 2) t = std::max<char>(t, 1);
+    else t = 0;
+    _led.cur.touched[slot] = true;
+    bool any = std::find_if(_led.cur.tick[slot].begin(), _led.cur.tick[slot].end(), [](char v) { return v != 0; }) != _led.cur.tick[slot].end();
+    _led.cur.given[slot] = IsPick(slot) ? any : true;
+    poco_information(_logger, Poco::format("look editor: %s %s %s", std::string(SLOT_TITLE[slot]), _parts[slot][index].name,
+                                           std::string(t == 2 ? "ALWAYS" : t == 1 ? "ticked" : "off")));
+    EdFit();
+}
+
+void MixerLab::EdColumn(int slot, int what)
+{
+    if (slot < 0 || slot >= kSlots) return;
+    EdPush();
+    auto& v = _led.cur.tick[slot];
+    for (auto& t : v)
+    {
+        if (what == 0) t = t == 2 ? 2 : 1;
+        else if (what == 1) t = 0;
+        else t = t ? 0 : 1;
+    }
+    _led.cur.touched[slot] = true;
+    bool any = std::find_if(v.begin(), v.end(), [](char x) { return x != 0; }) != v.end();
+    _led.cur.given[slot] = IsPick(slot) ? any : true;
+    const char* names[] = {"all", "none", "inverted"};
+    poco_information(_logger, Poco::format("look editor: %s %s", std::string(SLOT_TITLE[slot]), std::string(names[what])));
+    Toast(SLOT_TITLE[slot], names[what]);
+    EdFit();
+}
+
+void MixerLab::PoolFor(int g, int slot, std::vector<char>& allowed, std::vector<char>& always, bool& grouped) const
+{
+    // the parts a row may have in look g (-2: the editor's ticks): named in the look, else from the other looks in
+    // the set that name it, else every part
+    size_t n = _parts[slot].size();
+    allowed.assign(n, 0);
+    always.assign(n, 0);
+    grouped = true;
+    if (g == -2)
+    {
+        if (_led.cur.given[slot])
+        {
+            for (size_t i = 0; i < n && i < _led.cur.tick[slot].size(); i++)
+            {
+                allowed[i] = _led.cur.tick[slot][i] != 0;
+                always[i] = _led.cur.tick[slot][i] == 2 && !IsPick(slot);
+            }
+            return;
+        }
+        allowed.assign(n, 1);
+        grouped = false;
+        return;
+    }
+    if (g >= 0 && g < static_cast<int>(_groups.size()) && _groups[g].slots[slot].given)
+    {
+        allowed = _groups[g].slots[slot].allowed;
+        always = _groups[g].slots[slot].always;
+        for (size_t i = 0; i < n; i++) allowed[i] = allowed[i] || always[i];
+        return;
+    }
+    bool any = false;
+    for (int o : ActiveGroups())
+    {
+        const Spec& sp = _groups[o].slots[slot];
+        if (o == g || !sp.given) continue;
+        any = true;
+        for (size_t i = 0; i < n; i++)
+        {
+            allowed[i] = allowed[i] || sp.allowed[i] || sp.always[i];
+            always[i] = always[i] || sp.always[i];
+        }
+    }
+    if (!any)
+    {
+        allowed.assign(n, 1);
+        grouped = false;
+    }
+}
+
+void MixerLab::EdFit()
+{
+    // the live preview: what is on screen comes into the ticked pool at once (unless pinned)
+    if (!_led.open || _led.pin) return;
+    Combo c = _c;
+    std::vector<char> al, aw;
+    bool grouped;
+    for (int s = 0; s < kSlots; s++)
+    {
+        PoolFor(-2, s, al, aw, grouped);
+        if (IsPick(s))
+        {
+            if (s > kBack && c.sel[kBack] <= 0) continue;
+            if (c.sel[s] < static_cast<int>(al.size()) && al[c.sel[s]]) continue;
+            std::vector<int> pool;
+            for (size_t i = 0; i < al.size(); i++)
+                if (al[i]) pool.push_back(static_cast<int>(i));
+            if (!pool.empty()) c.sel[s] = pool[_rng() % pool.size()];
+        }
+        else
+            for (size_t i = 0; i < al.size() && i < 48; i++)
+            {
+                if (!al[i]) c.on[s] &= ~(1ull << i);
+                if (aw[i]) c.on[s] |= 1ull << i;
+            }
+    }
+    RequiresFix(c, -1, -1, true);
+    if (c == _c) return;
+    _c = c;
+    FitToLab(-1, -1);
+    Push();
+}
+
+std::string MixerLab::RhythmFields(const Rhythm& r) const
+{
+    // the fields as written on the line: the preset, then only what differs from it
+    if (!r.on) return "";
+    Rhythm base;
+    PresetInto(base, r.preset == "custom" ? std::string() : r.preset);
+    std::vector<std::string> f;
+    if (!r.preset.empty() && r.preset != "none") f.push_back("rhythm=" + r.preset);
+    if (r.pace != base.pace || r.preset.empty() || r.preset == "custom") f.push_back(std::string("pace=") + RHYTHM_PACES[std::max(0, std::min(6, r.pace))]);
+    if (r.size != base.size) f.push_back(std::string("size=") + RHYTHM_SIZES[std::max(1, std::min(4, r.size)) - 1]);
+    bool same = true;
+    std::vector<std::string> mv;
+    for (int s = 0; s < kSlots; s++)
+    {
+        same = same && r.movers[s] == base.movers[s];
+        if (r.movers[s]) mv.push_back(SLOT_GROUPKEY[s]);
+    }
+    if (!same) f.push_back("movers=" + (mv.empty() ? std::string("all") : Join(mv, ",")));
+    if (r.drop != base.drop || r.bar1Fold != base.bar1Fold || r.lastStutter != base.lastStutter)
+    {
+        std::vector<std::string> a;
+        if (!r.drop.empty()) a.push_back("drop:" + r.drop);
+        if (r.bar1Fold) a.push_back("bar1:fold");
+        if (r.lastStutter) a.push_back("last:stutter");
+        f.push_back("accent=" + (a.empty() ? std::string("none") : Join(a, ",")));
+    }
+    if (!r.energy) f.push_back("energy=off");
+    return Join(f, " ");
+}
+
+std::string MixerLab::RhythmText(const Rhythm& r) const
+{
+    if (!r.on) return "";
+    std::string s = r.preset.empty() || r.preset == "custom" ? std::string("custom") : r.preset;
+    s += std::string(" (") + RHYTHM_PACES[std::max(0, std::min(6, r.pace))];
+    if (r.pace > 0) s += std::string(" x") + RHYTHM_SIZES[std::max(1, std::min(4, r.size)) - 1];
+    if (!r.drop.empty()) s += ", drop " + r.drop;
+    return s + ")";
+}
+
+std::string MixerLab::EdLine() const
+{
+    const LookSnap& c = _led.cur;
+    LineParts p = _led.origText.empty() ? LineParts() : ParseLine(_led.origText);
+    LineParts o;
+    o.name = Trim(_led.name);
+    o.comment = p.comment;
+    auto oldRaw = [&](int s) -> std::string {
+        for (auto& kv : p.f)
+            if (KeyIsSlot(kv.first, s)) return kv.second;
+        return "\x01";
+    };
+    for (int s : GROUP_LINE_ORDER)
+    {
+        if (!c.touched[s] && !_led.origText.empty())
+        {
+            std::string raw = oldRaw(s);
+            if (raw != "\x01") o.f.push_back({SLOT_GROUPKEY[s], raw});
+            continue;
+        }
+        if (!c.given[s]) continue;
+        std::vector<std::string> v;
+        size_t n = c.tick[s].size(), k = 0;
+        for (size_t i = 0; i < n; i++) k += c.tick[s][i] ? 1 : 0;
+        bool allMay = k == n && n > 1 && std::none_of(c.tick[s].begin(), c.tick[s].end(), [](char t) { return t == 2; });
+        if (allMay) v.push_back("*"); // every part, and new parts join
+        else
+            for (size_t i = 0; i < n; i++)
+                if (c.tick[s][i]) v.push_back((c.tick[s][i] == 2 && !IsPick(s) ? "+" : "") + _parts[s][i].name);
+        if (v.empty() && IsPick(s)) continue;
+        o.f.push_back({SLOT_GROUPKEY[s], Join(v, ",")});
+    }
+    std::vector<std::string> moods;
+    for (int m = 0; m < 5; m++)
+        if (c.mood[m]) moods.push_back(BogCouture::MoodName(m));
+    if (!moods.empty()) o.f.push_back({"mood", Join(moods, ",")});
+    std::string rf = RhythmFields(c.rh);
+    if (!rf.empty())
+    {
+        LineParts r = ParseLine("x: " + rf);
+        for (auto& kv : r.f) o.f.push_back(kv);
+    }
+    std::string nearText = Trim(_led.nearText);
+    if (!nearText.empty()) o.f.push_back({"near", nearText});
+    return JoinLine(o);
+}
+
+bool MixerLab::EdSave(bool asNew)
+{
+    std::string name = Trim(_led.name);
+    if (name.empty() || name.find(':') != std::string::npos || name.find('#') != std::string::npos || name.find('+') != std::string::npos ||
+        Lower(name).find("bog") != std::string::npos)
+    {
+        Toast("NAME", "a name, please, without : # + (and no \"bog\")", true);
+        return false;
+    }
+    int g = asNew ? -1 : GroupIndex(_led.editing);
+    int clash = GroupIndex(name);
+    if (asNew && clash >= 0)
+    {
+        std::string base = name;
+        for (int k = 2; GroupIndex(name) >= 0; k++) name = base + " " + std::to_string(k);
+        snprintf(_led.name, sizeof(_led.name), "%s", name.c_str());
+    }
+    else if (clash >= 0 && clash != g)
+    {
+        Toast("NAME", "there is a look called " + name + " already (" + KeyName("ed_save_new") + " saves as a new one)", true);
+        return false;
+    }
+    std::string line = EdLine();
+    if (asNew && !_led.origText.empty())
+    {
+        // a copy of an edited look: its untouched rows as they were written
+        LineParts lp = ParseLine(line);
+        lp.name = name;
+        line = JoinLine(lp);
+    }
+    bool ok = g >= 0 ? RewriteLine(_groupsFile, _groups[g].line, _groups[g].text, line) : AppendLine(_groupsFile, line);
+    if (!ok)
+    {
+        Toast("LOOK", "mixer_groups.txt changed since it was read; try again in a second", true);
+        StartGroupsReload();
+        return false;
+    }
+    if (g >= 0)
+    {
+        _groups[g].text = line;
+        if (Lower(_groups[g].name) != Lower(name)) _groups[g].name = name;
+    }
+    poco_information(_logger, std::string("look editor: saved ") + (g >= 0 ? "(rewrote line " + std::to_string(_groups[g].line) + ") " : "(new) ") + line);
+    Toast("LOOK SAVED", name);
+    _led.editing = name;
+    _led.origText = line;
+    _led.sel = name;
+    _led.dirty = false;
+    for (bool& t : _led.cur.touched) t = false;
+    _thumbWant = name;
+    _thumbAt = Now() + 0.1;
+    StartGroupsReload();
+    return true;
+}
+
+void MixerLab::PlayLook(const std::string& look, const std::string& why)
+{
+    int g = GroupIndex(look);
+    if (g < 0 || !_on) return;
+    _groupOn.assign(_groups.size(), 0);
+    _groupOn[g] = 1;
+    _recalledSet = -1;
+    _shownGroup = _targetGroup = g;
+    NewChapterRamp();
+    if (_led.open) _led.played = true;
+    if (_walkOn && _walkLook != _groups[g].name)
+    {
+        _walkLook = _groups[g].name;
+        _walkElapsed = 0;
+        _walkDue = false;
+        _walkCrumbs.push_back(_walkLook);
+        if (_walkCrumbs.size() > 8) _walkCrumbs.erase(_walkCrumbs.begin());
+    }
+    bool wasOpen = _led.open;
+    _led.open = false; // a real pick from the look (the preview would refit it)
+    Pick(true, true);
+    _led.open = wasOpen;
+    _fromGroup = _groups[g].name;
+    if (!Poco::File(ThumbPath(look)).exists())
+    {
+        _thumbWant = _groups[g].name;
+        _thumbAt = Now() + 4.0;
+    }
+    poco_information(_logger, "look: playing " + _groups[g].name + " (" + why + ")");
+    Toast("LOOK", _groups[g].name + (_groups[g].rhythm.on ? "   rhythm " + RhythmText(_groups[g].rhythm) : std::string()));
+}
+
+bool MixerLab::DeleteLook(const std::string& look)
+{
+    int g = GroupIndex(look);
+    if (g < 0) return false;
+    std::vector<LineOp> ops{{_groups[g].line, _groups[g].text, 1, ""}};
+    if (!EditFile(_groupsFile, ops))
+    {
+        Toast("LOOK", "mixer_groups.txt changed since it was read; try again", true);
+        StartGroupsReload();
+        return false;
+    }
+    std::vector<std::string> inSets;
+    for (auto& st : _sets)
+        for (auto& n : st.groups)
+            if (Lower(n) == Lower(look)) inSets.push_back(st.name);
+    poco_information(_logger, "look editor: deleted " + look + " (line " + std::to_string(_groups[g].line) + ")" +
+                                  (inSets.empty() ? "" : "; named sets that name it: " + Join(inSets, ", ")));
+    remove(ThumbPath(look).c_str());
+    _groups.erase(_groups.begin() + g);
+    _groupOn.erase(_groupOn.begin() + g);
+    _groupsLoaded = false; // the line numbers moved: no writes until it is read again
+    Toast("LOOK DELETED", look + (inSets.empty() ? "" : "   (still named in " + Join(inSets, ", ") + ")"));
+    StartGroupsReload();
+    return true;
+}
+
+bool MixerLab::RenameLook(const std::string& look, const std::string& to)
+{
+    int g = GroupIndex(look);
+    std::string name = Trim(to);
+    if (g < 0 || name.empty() || name.find_first_of(":#+") != std::string::npos || Lower(name).find("bog") != std::string::npos)
+    {
+        Toast("NAME", "a name, please, without : # + (and no \"bog\")", true);
+        return false;
+    }
+    if (GroupIndex(name) >= 0 && GroupIndex(name) != g)
+    {
+        Toast("NAME", "there is a look called " + name + " already", true);
+        return false;
+    }
+    LineParts p = ParseLine(_groups[g].text);
+    p.name = name;
+    std::string line = JoinLine(p);
+    if (!RewriteLine(_groupsFile, _groups[g].line, _groups[g].text, line))
+    {
+        Toast("LOOK", "mixer_groups.txt changed; try again", true);
+        StartGroupsReload();
+        return false;
+    }
+    // the named sets that name it follow (mixer_sets.txt, with its backup)
+    std::vector<LineOp> ops;
+    for (auto& st : _sets)
+    {
+        bool hit = false;
+        for (auto& n : st.groups) hit = hit || Lower(n) == Lower(look);
+        if (!hit) continue;
+        std::string text = st.text;
+        size_t colon = text.find(':');
+        std::string head = text.substr(0, colon + 1), rest = text.substr(colon + 1), out;
+        size_t at = 0;
+        while (at <= rest.size())
+        {
+            size_t plus = rest.find('+', at);
+            std::string piece = rest.substr(at, plus == std::string::npos ? std::string::npos : plus - at);
+            std::string t = Trim(piece);
+            // the last piece carries auto= and mood=: compare the name before them
+            size_t tail = t.find(" auto=") != std::string::npos ? t.find(" auto=") : t.find(" mood=");
+            std::string nm = Trim(tail == std::string::npos ? t : t.substr(0, tail));
+            if (Lower(nm) == Lower(look)) piece.replace(piece.find(nm), nm.size(), name);
+            out += piece;
+            if (plus == std::string::npos) break;
+            out += "+";
+            at = plus + 1;
+        }
+        ops.push_back({st.line, st.text, 0, head + out});
+    }
+    if (!ops.empty() && !EditFile(_setsFile, ops)) Toast("SETS", "mixer_sets.txt changed: its sets still say " + look, true);
+    std::string oldThumb = ThumbPath(look), newThumb = ThumbPath(name);
+    if (Poco::File(oldThumb).exists() && oldThumb != newThumb) rename(oldThumb.c_str(), newThumb.c_str());
+    if (_lookStats.count(look)) _lookStats[name] = _lookStats[look];
+    _groups[g].name = name;
+    _groups[g].text = line;
+    if (_led.sel == look) _led.sel = name;
+    if (_led.editing == look)
+    {
+        _led.editing = name;
+        _led.origText = line;
+        snprintf(_led.name, sizeof(_led.name), "%s", name.c_str());
+    }
+    if (_walkLook == look) _walkLook = name;
+    poco_information(_logger, "look editor: renamed " + look + " -> " + name + Poco::format(" (%z named sets follow)", ops.size()));
+    Toast("RENAMED", look + "  ->  " + name);
+    StartGroupsReload();
+    return true;
+}
+
+bool MixerLab::DuplicateLook(const std::string& look)
+{
+    int g = GroupIndex(look);
+    if (g < 0) return false;
+    std::string base = _groups[g].name + " copy", name = base;
+    for (int k = 2; GroupIndex(name) >= 0; k++) name = base + " " + std::to_string(k);
+    LineParts p = ParseLine(_groups[g].text);
+    p.name = name;
+    if (!AppendLine(_groupsFile, JoinLine(p))) return false;
+    std::string t = ThumbPath(look);
+    if (Poco::File(t).exists()) Poco::File(t).copyTo(ThumbPath(name));
+    _led.sel = name;
+    _led.scrollToSel = true;
+    poco_information(_logger, "look editor: duplicated " + _groups[g].name + " as " + name);
+    Toast("DUPLICATE", name);
+    StartGroupsReload();
+    return true;
+}
+
+bool MixerLab::MergeLooks(const std::vector<std::string>& looks, const std::string& nameIn)
+{
+    // one look from several: the union of their parts (a row any of them leaves open stays open) and of their always
+    std::string name = Trim(nameIn);
+    if (looks.size() < 2) { Toast("MERGE", "mark two looks or more first (" + KeyName("ed_tick") + " in the browser, or their boxes)", true); return false; }
+    if (name.empty() || name.find_first_of(":#+") != std::string::npos || Lower(name).find("bog") != std::string::npos || GroupIndex(name) >= 0)
+    {
+        Toast("NAME", "a new name for the merged look, please", true);
+        return false;
+    }
+    std::vector<int> gs;
+    for (auto& l : looks)
+        if (GroupIndex(l) >= 0) gs.push_back(GroupIndex(l));
+    std::string line = name + ":";
+    for (int s : GROUP_LINE_ORDER)
+    {
+        bool open = false, anyNamed = false;
+        std::vector<char> al(_parts[s].size(), 0), aw(_parts[s].size(), 0);
+        for (int g : gs)
+        {
+            const Spec& sp = _groups[g].slots[s];
+            if (!sp.given || sp.any) { open = true; continue; }
+            anyNamed = true;
+            for (size_t i = 0; i < al.size(); i++)
+            {
+                al[i] = al[i] || sp.allowed[i] || sp.always[i];
+                aw[i] = aw[i] || sp.always[i];
+            }
+        }
+        if (open || !anyNamed) continue;
+        std::vector<std::string> v;
+        for (size_t i = 0; i < al.size(); i++)
+            if (al[i]) v.push_back((aw[i] && !IsPick(s) ? "+" : "") + _parts[s][i].name);
+        if (v.empty() && IsPick(s)) continue;
+        line += std::string(" ") + SLOT_GROUPKEY[s] + "=" + Join(v, ",");
+    }
+    std::vector<std::string> moods;
+    for (int m = 0; m < 5; m++)
+        for (int g : gs)
+            if (std::find(_groups[g].moods.begin(), _groups[g].moods.end(), m) != _groups[g].moods.end())
+            {
+                moods.push_back(BogCouture::MoodName(m));
+                break;
+            }
+    if (!moods.empty()) line += " mood=" + Join(moods, ",");
+    for (int g : gs)
+        if (_groups[g].rhythm.on)
+        {
+            line += " " + RhythmFields(_groups[g].rhythm);
+            break;
+        }
+    if (!AppendLine(_groupsFile, line)) return false;
+    poco_information(_logger, "look editor: merged " + Join(looks, " + ") + " into " + line);
+    Toast("MERGED", Poco::format("%z looks into ", gs.size()) + name);
+    _led.sel = name;
+    _led.marked.clear();
+    _led.scrollToSel = true;
+    _thumbWant.clear();
+    StartGroupsReload();
+    return true;
+}
+
+std::vector<std::string> MixerLab::FilteredLooks() const
+{
+    std::vector<std::string> out;
+    std::string f = Lower(Trim(_led.filter));
+    std::vector<std::string> words;
+    std::istringstream in(f);
+    std::string w;
+    while (in >> w) words.push_back(w);
+    for (auto& g : _groups)
+    {
+        bool ok = true;
+        for (auto& x : words) ok = ok && g.search.find(x) != std::string::npos;
+        if (ok) out.push_back(g.name);
+    }
+    return out;
+}
+
+bool MixerLab::EditorKey(const std::string& a)
+{
+    if (a.empty()) return false;
+    auto& L = _led;
+    // a question on screen: Return says yes, any other editor key no
+    if (L.confirm)
+    {
+        int q = L.confirm;
+        L.confirm = 0;
+        if (a == "ed_enter")
+        {
+            if (q == 1) DeleteLook(L.sel);
+            else if (q == 2) CloseEditor(false);
+            else if (q == 3)
+            {
+                L.sel = L.pending;
+                EdSeed(L.pending, false);
+            }
+        }
+        else Toast("LOOK EDITOR", "left as it was");
+        return true;
+    }
+    int slot = ED_COLSLOT[std::max(0, std::min(ED_COLUMNS - 1, L.col))];
+    // the BACK STYLE column holds SWAP and BACK COLOUR under it: its rows run on into theirs
+    auto rowSlot = [&](int col, int row, int& idx) {
+        int s = ED_COLSLOT[col];
+        idx = row;
+        if (s == kBackStyle)
+        {
+            int a1 = static_cast<int>(_parts[kBackStyle].size()), a2 = static_cast<int>(_parts[kBackSwap].size());
+            if (row >= a1 + a2) { idx = row - a1 - a2; return static_cast<int>(kBackPal); }
+            if (row >= a1) { idx = row - a1; return static_cast<int>(kBackSwap); }
+        }
+        return s;
+    };
+    auto rows = [&](int col) {
+        int s = ED_COLSLOT[col];
+        return s == kBackStyle ? static_cast<int>(_parts[kBackStyle].size() + _parts[kBackSwap].size() + _parts[kBackPal].size())
+                               : static_cast<int>(_parts[s].size());
+    };
+    if (a == "ed_pane")
+    {
+        L.focus = 1 - L.focus;
+        Toast("LOOK EDITOR", L.focus ? "the browser (Up / Down, Return plays)" : "the columns (arrows, Space ticks)");
+        return true;
+    }
+    if (a == "ed_pin")
+    {
+        L.pin = !L.pin;
+        Toast("PREVIEW", L.pin ? "pinned: this combination holds" : "rolling through the ticked parts");
+        return true;
+    }
+    if (a == "ed_undo") { EdUndo(); return true; }
+    if (a == "ed_save_new") { EdSave(true); return true; }
+    if (a == "ed_name") { L.focusName = true; return true; }
+    if (a == "ed_filter") { L.focus = 1; L.focusFilter = true; return true; }
+    if (L.focus == 1)
+    {
+        std::vector<std::string> list = FilteredLooks();
+        int at = -1;
+        for (size_t i = 0; i < list.size(); i++)
+            if (list[i] == L.sel) at = static_cast<int>(i);
+        if (a == "ed_up" || a == "ed_down")
+        {
+            if (list.empty()) return true;
+            at = at < 0 ? 0 : std::max(0, std::min(static_cast<int>(list.size()) - 1, at + (a == "ed_up" ? -1 : 1)));
+            L.sel = list[at];
+            L.scrollToSel = true;
+            if (!L.dirty || L.editing.empty()) EdSeed(L.sel, false);
+            else Toast("LOOK", "unsaved changes to " + std::string(L.name) + ": " + KeyName("ed_enter") + " in the columns saves");
+            return true;
+        }
+        if (a == "ed_right" || a == "ed_left") { L.focus = 0; return true; }
+        if (L.sel.empty() || GroupIndex(L.sel) < 0) return true;
+        if (a == "ed_enter") PlayLook(L.sel, "the browser");
+        else if (a == "ed_tick")
+        {
+            if (L.marked.count(L.sel)) L.marked.erase(L.sel);
+            else L.marked.insert(L.sel);
+            Toast("MERGE", Poco::format("%z marked", L.marked.size()));
+        }
+        else if (a == "ed_dup") DuplicateLook(L.sel);
+        else if (a == "ed_rename")
+        {
+            L.renaming = true;
+            L.focusRename = true;
+            snprintf(L.renameBuf, sizeof(L.renameBuf), "%s", L.sel.c_str());
+        }
+        else if (a == "ed_delete")
+        {
+            L.confirm = 1;
+            Toast("DELETE", L.sel + "?   " + KeyName("ed_enter") + " yes, any other key no");
+        }
+        else if (a == "ed_merge")
+        {
+            L.merging = true;
+            L.focusMerge = true;
+            snprintf(L.mergeBuf, sizeof(L.mergeBuf), "%s", (L.marked.empty() ? std::string("Merged") : *L.marked.begin() + " and more").c_str());
+        }
+        return true;
+    }
+    // the columns
+    if (a == "ed_left" || a == "ed_right")
+    {
+        L.col = Wrap(L.col + (a == "ed_left" ? -1 : 1), ED_COLUMNS);
+        L.row = std::min(L.row, std::max(0, rows(L.col) - 1));
+        L.scrollCursor = true;
+        int idx, s = rowSlot(L.col, L.row, idx);
+        Toast(SLOT_TITLE[s], idx < static_cast<int>(_parts[s].size()) ? _parts[s][idx].label : std::string("-"));
+        return true;
+    }
+    if (a == "ed_up" || a == "ed_down")
+    {
+        L.row = Wrap(L.row + (a == "ed_up" ? -1 : 1), static_cast<size_t>(std::max(1, rows(L.col))));
+        L.scrollCursor = true;
+        return true;
+    }
+    if (a == "ed_enter") { EdSave(false); return true; }
+    if (a == "ed_tick" || a == "ed_always")
+    {
+        int idx, s = rowSlot(L.col, L.row, idx);
+        EdTick(s, idx, a == "ed_tick" ? (L.cur.tick[s][idx] == 2 ? 3 : 0) : 1);
+        int t = L.cur.tick[s][idx];
+        Toast(SLOT_TITLE[s], _parts[s][idx].label + (t == 2 ? "   ALWAYS on" : t == 1 ? "   ticked" : "   off"));
+        return true;
+    }
+    if (a == "ed_all" || a == "ed_none" || a == "ed_invert")
+    {
+        int idx, s = rowSlot(L.col, L.row, idx);
+        EdColumn(s, a == "ed_all" ? 0 : a == "ed_none" ? 1 : 2);
+        return true;
+    }
+    (void)slot;
+    return true; // the browser's keys do nothing in the columns
+}
+
+// ---- rhythm
+
+int MixerLab::LookInForce() const
+{
+    std::vector<int> a = ActiveGroups();
+    if (a.empty()) return -1;
+    for (int g : a)
+        if (_groups[g].name == _fromGroup) return g;
+    if (a.size() == 1) return a[0];
+    for (int g : a)
+        if (_groups[g].rhythm.on) return g;
+    return -1;
+}
+
+const MixerLab::Rhythm* MixerLab::RhythmInForce(int& look) const
+{
+    static Rhythm preview, walkDefault;
+    static std::string walkPreset = "-";
+    if (_led.open)
+    {
+        look = -2;
+        if (_led.cur.rh.on) return &_led.cur.rh;
+        // no rhythm of its own: a gentle roll through the pool, two rows every 2 bars
+        PresetInto(preview, "custom");
+        preview.pace = 3;
+        preview.size = 2;
+        preview.drop = "all";
+        preview.on = true;
+        return &preview;
+    }
+    look = LookInForce();
+    if (look < 0) return nullptr;
+    if (_groups[look].rhythm.on) return &_groups[look].rhythm;
+    if (_walkOn)
+    {
+        std::string p = _config->getString("walkRhythm", "slowburn");
+        if (p != walkPreset)
+        {
+            walkPreset = p;
+            PresetInto(walkDefault, p);
+            walkDefault.on = true;
+        }
+        return &walkDefault;
+    }
+    return nullptr;
+}
+
+int MixerLab::Energy() const
+{
+    // the music's energy for the rhythm: -1 in a breakdown (or a sparse stretch), +1 for the 8 bars after a drop and
+    // over the last bar of the phrase (the build), else 0
+    if (_mood.breakdown || _calm) return -1;
+    if (_mood.warm && _mood.mood == BogCouture::kMoodSparse && _mood.confidence > 0.5) return -1;
+    if (_barStarts - _dropBar < 8) return 1;
+    if (_tempo.locked && _tempo.barInPhrase == 15) return 1;
+    return 0;
+}
+
+bool MixerLab::RhythmStep(int look, int rowsWanted, const bool* movers, bool foldsOnly, const std::string& why)
+{
+    // one step: `rowsWanted` rows of the movers change within the look's pool. Pick rows: another of the allowed parts;
+    // folds and posts: one optional part flips (on while fewer than the intensity allows are on, else one goes off).
+    // Locked rows (random rows) stay; the night's memory, the bans and the lab's texture budget are respected.
+    const bool editor = look == -2;
+    const double intensity = editor ? 1.0 : Intensity();
+    const int cap = intensity < 0.2 ? 0 : intensity < 0.6 ? 1 : intensity < 1.05 ? 2 : intensity < 1.3 ? 3 : 4;
+    bool anyMover = false;
+    for (int s = 0; s < kSlots && movers; s++) anyMover = anyMover || movers[s];
+    std::vector<int> eligible;
+    std::vector<char> al[kSlots], aw[kSlots];
+    for (int s = 0; s < kSlots; s++)
+    {
+        if (foldsOnly && s != kGeom) continue;
+        if (!foldsOnly && anyMover && !movers[s]) continue;
+        if (!editor && !_rollRow[s]) continue;
+        if (s > kBack && IsBackSlot(s) && _c.sel[kBack] <= 0) continue;
+        bool grouped;
+        PoolFor(look, s, al[s], aw[s], grouped);
+        int n = 0;
+        if (IsPick(s))
+        {
+            for (size_t i = 0; i < al[s].size(); i++) n += al[s][i] && static_cast<int>(i) != _c.sel[s];
+        }
+        else
+            for (size_t i = 0; i < al[s].size() && i < 48; i++) n += (al[s][i] && !aw[s][i]) || ((_c.on[s] >> i & 1ull) && !aw[s][i]);
+        if (n > 0) eligible.push_back(s);
+    }
+    if (eligible.empty()) return false;
+    const bool memory = _config->getBool("noRepeat", true);
+    const double cool = std::max(1.0, _config->getDouble("noRepeatMinutes", 20.0)) * 60.0;
+    std::uniform_real_distribution<double> u01(0.0, 1.0);
+    struct C
+    {
+        Combo c;
+        double w;
+        std::string what;
+    };
+    std::vector<C> cands;
+    for (int tries = 0; tries < 16 && cands.size() < 8; tries++)
+    {
+        Combo c = _c;
+        std::vector<int> rows = eligible;
+        std::shuffle(rows.begin(), rows.end(), _rng);
+        rows.resize(std::min(rows.size(), static_cast<size_t>(std::max(1, rowsWanted))));
+        std::vector<std::string> what;
+        for (int s : rows)
+        {
+            if (IsPick(s))
+            {
+                std::vector<int> pool;
+                for (size_t i = 0; i < al[s].size(); i++)
+                    if (al[s][i] && static_cast<int>(i) != c.sel[s]) pool.push_back(static_cast<int>(i));
+                if (pool.empty()) continue;
+                if (s == kBack && al[s][0] && c.sel[kBack] > 0 && u01(_rng) < std::max(0.0, std::min(1.0, _config->getDouble("randomBackNoneShare", 0.4))))
+                    c.sel[s] = 0;
+                else c.sel[s] = pool[_rng() % pool.size()];
+                what.push_back(std::string(SLOT_TOAST[s]) + " " + _parts[s][c.sel[s]].name);
+            }
+            else
+            {
+                std::vector<int> canOn, canOff;
+                int onCount = 0;
+                for (size_t i = 0; i < al[s].size() && i < 48; i++)
+                {
+                    bool on = c.on[s] >> i & 1ull;
+                    if (aw[s][i]) continue;
+                    if (on) { canOff.push_back(static_cast<int>(i)); onCount++; }
+                    else if (al[s][i]) canOn.push_back(static_cast<int>(i));
+                }
+                bool turnOn = !canOn.empty() && (onCount < std::max(1, cap) || canOff.empty()) && (canOff.empty() || u01(_rng) < 0.55);
+                if (turnOn)
+                {
+                    int i = canOn[_rng() % canOn.size()];
+                    c.on[s] |= 1ull << i;
+                    RequiresFix(c, s, i, true);
+                    what.push_back("+ " + std::string(SLOT_TOAST[s]) + " " + _parts[s][i].name);
+                }
+                else if (!canOff.empty())
+                {
+                    int i = canOff[_rng() % canOff.size()];
+                    c.on[s] &= ~(1ull << i);
+                    RequiresFix(c, s, i, false);
+                    what.push_back("- " + std::string(SLOT_TOAST[s]) + " " + _parts[s][i].name);
+                }
+            }
+        }
+        RequiresFix(c, -1, -1, true);
+        if (c == _c || LabFor(c) < 0 || Banned(c)) continue;
+        if (c.sel[kBack] > 0 && c.sel[kBack] < static_cast<int>(_parts[kBack].size()) && _parts[kBack][c.sel[kBack]].name == _parts[kSource][c.sel[kSource]].name)
+            continue; // the front behind itself
+        double w = 1.0;
+        if (memory && !editor)
+        {
+            if (c.sel[kSource] != _c.sel[kSource]) w *= Freshness("s:" + _parts[kSource][c.sel[kSource]].name, cool);
+            if (_combosSeen.count(ComboKey(c))) w *= 0.002;
+        }
+        cands.push_back({c, w, Join(what, ", ")});
+    }
+    if (cands.empty()) return false;
+    double sum = 0;
+    for (auto& k : cands) sum += k.w;
+    double r = u01(_rng) * sum;
+    size_t i = 0;
+    for (; i + 1 < cands.size() && r > cands[i].w; i++) r -= cands[i].w;
+    _c = cands[i].c;
+    for (int s = 0; s < kSlots; s++) _scrollTo[s] = true;
+    Push();
+    if (!editor) Remember();
+    _lastRhythmChange = Now();
+    std::string name = editor ? std::string("(preview) ") + _led.name : look >= 0 ? _groups[look].name : std::string("-");
+    poco_information(_logger, Poco::format("rhythm: %s %s: %s (bar %d/16, beat %d, energy %d, push %d)", name, why, cands[i].what,
+                                           _tempo.barInPhrase + 1, _tempo.beatInBar + 1, Energy(), _rhythmPush));
+    return true;
+}
+
+void MixerLab::RhythmTick(bool drop)
+{
+    if (!_on || !_ready || _frozen || _calm) return;
+    if (_led.open && _led.pin) return;
+    int look = -1;
+    const Rhythm* r = RhythmInForce(look);
+    if (!r) return;
+    std::string name = look == -2 ? std::string("(editor)") : _groups[look].name;
+    if (name != _rhythmLook)
+    {
+        _rhythmLook = name;
+        _rhythmPush = 0;
+        _stutterOn = false;
+    }
+    const bool energyOn = r->energy && _config->getBool("rhythmEnergy", true) && look != -2;
+    int energy = energyOn ? Energy() : 0;
+    if (energy != _energySeen)
+    {
+        poco_information(_logger, Poco::format("rhythm: energy %d -> %d (%s) for %s", _energySeen, energy,
+                                               std::string(energy > 0 ? "a build or a drop: faster, more rows" : energy < 0 ? "a breakdown: slower, or holding" : "steady"), name));
+        _energySeen = energy;
+    }
+    // the pace: one step faster (and a row more) per energy and push step; a breakdown one step slower, holding past 8 bars
+    int pace = r->pace;
+    if (pace > 0)
+    {
+        // faster with the energy and the push, but never past one step a bar unless the look itself asks for the beat
+        int up = std::max(0, energy) + _rhythmPush;
+        pace = std::max(r->pace == 1 ? 1 : 2, pace - up);
+        if (energy < 0) pace = pace + 1 > 5 ? 0 : pace + 1;
+        pace = std::min(6, pace);
+    }
+    int size = std::max(1, std::min(4, r->size + std::max(0, energy) + _rhythmPush));
+    const double gap = Now() - _lastRhythmChange;
+    const double minGap = std::max(0.3, _config->getDouble("rhythmMinGap", 1.0)); // no two changes closer: the flash rule
+    bool allRows[kSlots]{};
+    if (drop && !r->drop.empty()) _dropPendingAt = Now(); // a drop inside the gap waits for it (up to a second)
+    if (Now() - _dropPendingAt > 1.2) _dropPendingAt = -100;
+    if (_dropPendingAt > 0 && !r->drop.empty() && gap >= minGap)
+    {
+        _dropPendingAt = -100;
+        // a walk drop is an encounter now and then, at the encounter share
+        if (_walkOn && look >= 0 && EncountersOn() && std::uniform_real_distribution<double>(0.0, 1.0)(_rng) <
+                                                         std::max(0.0, std::min(1.0, _config->getDouble("encounterShare", 0.33))))
+        {
+            if (PickEncounter(0, true, false)) { _lastRhythmChange = Now(); return; }
+        }
+        if (r->drop == "all")
+        {
+            if (look == -2) RhythmStep(look, 99, allRows, false, "drop: all");
+            else
+            {
+                Pick(true);
+                _lastRhythmChange = Now();
+                poco_information(_logger, "rhythm: " + name + " drop: all (a new pick from the look)");
+            }
+        }
+        else if (isdigit(static_cast<unsigned char>(r->drop[0]))) RhythmStep(look, atoi(r->drop.c_str()), allRows, false, "drop: " + r->drop + " rows");
+        else
+        {
+            bool one[kSlots]{};
+            int s = r->drop == "swap" ? kBack : -1;
+            for (int k = 0; k < kSlots && s < 0; k++)
+                if (r->drop == SLOT_GROUPKEY[k]) s = k;
+            if (s >= 0)
+            {
+                one[s] = true;
+                RhythmStep(look, 1, one, false, "drop: " + r->drop);
+            }
+        }
+        return;
+    }
+    // the last bar's stutter: a fold on at beat 3 of bar 16, off again on bar 1
+    if (r->lastStutter && _tempo.locked)
+    {
+        if (_stutterOn && _tempo.phraseStart && _stutterFold >= 0)
+        {
+            _c.on[kGeom] &= ~(1ull << _stutterFold);
+            RequiresFix(_c, kGeom, _stutterFold, false);
+            Push();
+            _stutterOn = false;
+            _lastRhythmChange = Now();
+            poco_information(_logger, "rhythm: " + name + " stutter off on bar 1");
+            return;
+        }
+        if (!_stutterOn && _tempo.beatStart && _tempo.barInPhrase == 15 && _tempo.beatInBar == 2 && gap >= minGap)
+        {
+            std::vector<char> al, aw;
+            bool grouped;
+            PoolFor(look, kGeom, al, aw, grouped);
+            std::vector<int> off;
+            for (size_t i = 0; i < al.size() && i < 48; i++)
+                if (al[i] && !(_c.on[kGeom] >> i & 1ull)) off.push_back(static_cast<int>(i));
+            if (!off.empty() && _rollRow[kGeom])
+            {
+                _stutterFold = off[_rng() % off.size()];
+                Combo c = _c;
+                c.on[kGeom] |= 1ull << _stutterFold;
+                if (LabFor(c) >= 0 && !Banned(c))
+                {
+                    _c = c;
+                    Push();
+                    _stutterOn = true;
+                    _lastRhythmChange = Now();
+                    poco_information(_logger, "rhythm: " + name + " stutter: + fold " + _parts[kGeom][_stutterFold].name + " (bar 16, beat 3)");
+                }
+            }
+            return;
+        }
+    }
+    if (_tempo.phraseStart && r->bar1Fold && gap >= minGap)
+    {
+        RhythmStep(look, 1, allRows, true, "bar 1: a fold");
+        return;
+    }
+    if (pace <= 0 || gap < minGap) return;
+    int beats = RHYTHM_BEATS[pace];
+    bool due = beats == 1 ? _tempo.beatStart
+                          : beats == 4 ? _tempo.barStart
+                                       : (_tempo.barStart && ((_tempo.bars % (beats / 4)) + beats / 4) % (beats / 4) == 0);
+    if (!due) return;
+    std::string why = std::string("step every ") + RHYTHM_PACES[pace] + " x" + RHYTHM_SIZES[size - 1];
+    RhythmStep(look, size == 4 ? 99 : size, r->movers, false, why);
+}
+
+// ---- the walk between looks
+
+const std::vector<std::pair<int, double>>& MixerLab::Neighbours(int g)
+{
+    // two looks are neighbours when they name the same parts (source, palette, look, back): each shared part counts by
+    // how rare it is among the looks (a palette every look has counts for little), over the smaller list. near= adds
+    // a strong link, near=!X blocks one. The best 8 a look, worked out once each time the file is read.
+    static const std::vector<std::pair<int, double>> none;
+    std::string stamp = _groupsStamp + "/" + std::to_string(_groups.size());
+    if (stamp != _neighbourStamp)
+    {
+        _neighbourStamp = stamp;
+        _neighbours.clear();
+        const int slots[] = {kSource, kPalette, kLook, kBack};
+        const double weight[] = {1.0, 0.6, 0.5, 0.7};
+        size_t n = _groups.size();
+        std::vector<std::vector<int>> lists[4];
+        std::vector<double> idf[4];
+        for (int k = 0; k < 4; k++)
+        {
+            int s = slots[k];
+            lists[k].resize(n);
+            std::vector<int> count(_parts[s].size(), 0);
+            for (size_t g2 = 0; g2 < n; g2++)
+            {
+                const Spec& sp = _groups[g2].slots[s];
+                if (!sp.given || sp.any) continue;
+                for (size_t i = 0; i < sp.allowed.size(); i++)
+                    if (sp.allowed[i] && !(s == kBack && i == 0)) lists[k][g2].push_back(static_cast<int>(i));
+                if (lists[k][g2].size() > 12) lists[k][g2].clear(); // a long list says little
+                for (int i : lists[k][g2]) count[i]++;
+            }
+            idf[k].resize(count.size());
+            for (size_t i = 0; i < count.size(); i++) idf[k][i] = count[i] ? std::log(static_cast<double>(n + 1) / count[i]) / std::log(static_cast<double>(n + 1)) : 0.0;
+        }
+        std::vector<std::vector<std::pair<int, double>>> all(n);
+        for (size_t a = 0; a < n; a++)
+            for (size_t b = a + 1; b < n; b++)
+            {
+                double sc = 0;
+                for (int k = 0; k < 4; k++)
+                {
+                    const auto &la = lists[k][a], &lb = lists[k][b];
+                    if (la.empty() || lb.empty()) continue;
+                    double shared = 0;
+                    for (int i : la)
+                        if (std::find(lb.begin(), lb.end(), i) != lb.end()) shared += idf[k][i];
+                    sc += weight[k] * shared / static_cast<double>(std::min(la.size(), lb.size()));
+                }
+                auto named = [&](size_t x, size_t y, const std::vector<std::string>& v) {
+                    for (auto& nm : v)
+                        if (Lower(nm) == Lower(_groups[y].name)) return true;
+                    (void)x;
+                    return false;
+                };
+                if (named(a, b, _groups[a].nearNames) || named(b, a, _groups[b].nearNames)) sc += 3.0;
+                if (named(a, b, _groups[a].nearBlock) || named(b, a, _groups[b].nearBlock)) sc = 0;
+                if (sc >= 0.12)
+                {
+                    all[a].push_back({static_cast<int>(b), sc});
+                    all[b].push_back({static_cast<int>(a), sc});
+                }
+            }
+        for (size_t a = 0; a < n; a++)
+        {
+            auto& v = all[a];
+            std::sort(v.begin(), v.end(), [](auto& x, auto& y) { return x.second > y.second; });
+            if (v.size() > 8) v.resize(8);
+            _neighbours[static_cast<int>(a)] = v;
+        }
+        poco_information(_logger, Poco::format("walk: neighbours worked out for %z looks", n));
+    }
+    auto it = _neighbours.find(g);
+    return it == _neighbours.end() ? none : it->second;
+}
+
+std::string MixerLab::WalkChoose(bool longJump, std::string& reason)
+{
+    // the next look: now and then a THROWBACK (a look from earlier tonight, rested walkThrowbackMinutes, favourites
+    // first: loved and long-played), else a NEIGHBOUR of this one by how close and how fresh (a changeover: two steps
+    // away). With Mood Drives Chapters on, looks whose mood= fits the music come first.
+    const double now = Now();
+    const double cool = std::max(0.1, _config->getDouble("walkThrowbackMinutes", 20.0)) * 60.0;
+    const double share = std::max(0.0, std::min(1.0, _config->getDouble("walkThrowbackShare", 0.25)));
+    std::uniform_real_distribution<double> u01(0.0, 1.0);
+    const bool moods = _config->getBool("moodDrives", false) && _mood.warm && _mood.mood >= 0;
+    auto moodW = [&](int g) {
+        if (!moods || _groups[g].moods.empty()) return 1.0;
+        return std::find(_groups[g].moods.begin(), _groups[g].moods.end(), _mood.mood) != _groups[g].moods.end() ? 3.0 : 0.15;
+    };
+    auto pickW = [&](const std::vector<std::pair<int, double>>& c) -> int {
+        double sum = 0;
+        for (auto& x : c) sum += x.second;
+        if (sum <= 0) return -1;
+        double r = u01(_rng) * sum;
+        for (auto& x : c)
+        {
+            if (r <= x.second) return x.first;
+            r -= x.second;
+        }
+        return c.back().first;
+    };
+    int cur = GroupIndex(_walkLook);
+    if (u01(_rng) < (longJump ? 0.5 : share))
+    {
+        std::vector<std::pair<int, double>> c;
+        for (auto& st : _lookStats)
+        {
+            int g = GroupIndex(st.first);
+            if (g < 0 || g == cur || st.second.visits == 0 || st.second.lastEnd < 0 || now - st.second.lastEnd < cool) continue;
+            c.push_back({g, (1.0 + 2.0 * st.second.loves + st.second.playSeconds / 300.0) * moodW(g)});
+        }
+        int g = pickW(c);
+        if (g >= 0)
+        {
+            const LookStats& st = _lookStats[_groups[g].name];
+            reason = Poco::format("throwback (last on %s ago, loved %d, played %s)", Clock(now - st.lastEnd), st.loves, Clock(st.playSeconds));
+            return _groups[g].name;
+        }
+    }
+    std::vector<std::pair<int, double>> c;
+    std::set<int> direct;
+    if (cur >= 0)
+        for (auto& nb : Neighbours(cur)) direct.insert(nb.first);
+    if (cur >= 0)
+    {
+        if (longJump)
+        {
+            for (int d : direct)
+                for (auto& nb : Neighbours(d))
+                    if (nb.first != cur && !direct.count(nb.first))
+                        c.push_back({nb.first, nb.second * Freshness("look:" + _groups[nb.first].name, cool) * moodW(nb.first)});
+        }
+        if (c.empty())
+            for (auto& nb : Neighbours(cur)) c.push_back({nb.first, nb.second * Freshness("look:" + _groups[nb.first].name, cool) * moodW(nb.first)});
+    }
+    int g = pickW(c);
+    if (g >= 0)
+    {
+        reason = longJump && !direct.count(g) ? "a longer jump (two steps away)" : "neighbour";
+        for (auto& nb : cur >= 0 ? Neighbours(cur) : std::vector<std::pair<int, double>>())
+            if (nb.first == g) reason += Poco::format(" (closeness %.2f)", nb.second);
+        if (moods && !_groups[g].moods.empty()) reason += std::string(", mood ") + BogCouture::MoodName(_mood.mood);
+        return _groups[g].name;
+    }
+    // no neighbours: any look, fresh first
+    for (size_t k = 0; k < _groups.size(); k++)
+        if (static_cast<int>(k) != cur) c.push_back({static_cast<int>(k), Freshness("look:" + _groups[k].name, cool) * moodW(static_cast<int>(k))});
+    g = pickW(c);
+    reason = "any look (no neighbours)";
+    return g >= 0 ? _groups[g].name : std::string();
+}
+
+void MixerLab::WalkMove(const std::string& to, const std::string& reason, bool longJump)
+{
+    int g = GroupIndex(to);
+    if (g < 0) return;
+    const Combo out = _c;
+    const std::string from = _walkLook;
+    _groupOn.assign(_groups.size(), 0);
+    _groupOn[g] = 1;
+    _recalledSet = -1;
+    _shownGroup = _targetGroup = g;
+    NewChapterRamp();
+    EndEncounter(true);
+    // the BRIDGE: the first pick in the new look keeps something of the one going out (the source, palette or back; a
+    // throwback carries the back or the palette across)
+    const bool throwback = reason.rfind("throwback", 0) == 0;
+    std::vector<Combo> sharing, others;
+    std::set<std::string> keys;
+    for (int tries = 0; tries < 48 && sharing.size() < 12; tries++)
+    {
+        int f;
+        Combo c = PickOnce({g}, f, Intensity());
+        if (LabFor(c) < 0 || Banned(c) || c == out || !keys.insert(ComboKey(c)).second) continue;
+        bool shares = c.sel[kSource] == out.sel[kSource] || c.sel[kPalette] == out.sel[kPalette] || (out.sel[kBack] > 0 && c.sel[kBack] == out.sel[kBack]);
+        if (throwback) shares = c.sel[kPalette] == out.sel[kPalette] || (out.sel[kBack] > 0 && c.sel[kBack] == out.sel[kBack]);
+        (shares ? sharing : others).push_back(c);
+    }
+    Combo pick = out;
+    std::string kept;
+    auto carriedText = [&](const Combo& c) {
+        std::vector<std::string> v;
+        if (!throwback && c.sel[kSource] == out.sel[kSource]) v.push_back("the source " + Label(kSource, c.sel[kSource]));
+        if (c.sel[kPalette] == out.sel[kPalette]) v.push_back("the palette " + Label(kPalette, c.sel[kPalette]));
+        if (out.sel[kBack] > 0 && c.sel[kBack] == out.sel[kBack]) v.push_back("the back " + Label(kBack, c.sel[kBack]));
+        return Join(v, ", ");
+    };
+    const bool memory = _config->getBool("noRepeat", true);
+    auto fresh = [&](std::vector<Combo>& v) {
+        std::vector<Combo> f;
+        for (auto& c : v)
+            if (!memory || !_combosSeen.count(ComboKey(c))) f.push_back(c);
+        return f.empty() ? v : f;
+    };
+    if (!sharing.empty())
+    {
+        auto f = fresh(sharing);
+        pick = f[_rng() % f.size()];
+        kept = "kept " + carriedText(pick);
+    }
+    else
+    {
+        // none shares by itself: carry one across where the look allows it, else the palette anyway (for the crossing)
+        Combo base = out; // (the look holds nothing the lab can show: it stays)
+        if (!others.empty())
+        {
+            auto f = fresh(others);
+            base = f[_rng() % f.size()];
+        }
+        std::vector<int> order = throwback ? std::vector<int>{kBack, kPalette} : std::vector<int>{kPalette, kBack, kSource};
+        bool done = false;
+        for (int s : order)
+        {
+            if (s == kBack && out.sel[kBack] <= 0) continue;
+            std::vector<char> al, aw;
+            bool grouped;
+            PoolFor(g, s, al, aw, grouped);
+            if (out.sel[s] >= static_cast<int>(al.size()) || !al[out.sel[s]] || !_rollRow[s]) continue;
+            Combo c = base;
+            c.sel[s] = out.sel[s];
+            if (s == kBack)
+                for (int k = 1; k < 4; k++) c.sel[kBack + k] = out.sel[kBack + k];
+            if (LabFor(c) < 0 || Banned(c)) continue;
+            pick = c;
+            kept = "carried " + carriedText(c);
+            done = true;
+            break;
+        }
+        if (!done)
+        {
+            pick = base;
+            pick.sel[kPalette] = out.sel[kPalette];
+            if (LabFor(pick) < 0) pick = base;
+            kept = pick.sel[kPalette] == out.sel[kPalette] ? "carried the palette " + Label(kPalette, pick.sel[kPalette]) + " (outside the look, for the crossing)"
+                                                           : "nothing shared (the lab could not hold it)";
+        }
+    }
+    _c = pick;
+    _fromGroup = _groups[g].name;
+    for (int s = 0; s < kSlots; s++) _scrollTo[s] = true;
+    FitToLab(-1, -1);
+    Push();
+    Remember();
+    _lastRhythmChange = Now();
+    double now = Now();
+    if (!from.empty()) _lookStats[from].lastEnd = now;
+    LookStats& st = _lookStats[_groups[g].name];
+    st.visits++;
+    st.lastStart = now;
+    st.lastEnd = now;
+    _seenAt["look:" + _groups[g].name] = now;
+    _walkLook = _groups[g].name;
+    _walkCrumbs.push_back(_walkLook);
+    if (_walkCrumbs.size() > 8) _walkCrumbs.erase(_walkCrumbs.begin());
+    double lo = std::max(0.05, _config->getDouble("walkDwellMin", 3.0)), hi = std::max(lo, _config->getDouble("walkDwellMax", 6.0));
+    _walkDwell = std::uniform_real_distribution<double>(lo, hi)(_rng) * 60.0;
+    _walkElapsed = 0;
+    _walkDue = _walkLong = false;
+    _walkNext = WalkChoose(false, _walkNextWhy);
+    if (!_thumbWant.empty() || !Poco::File(ThumbPath(_walkLook)).exists())
+    {
+        if (_thumbWant.empty()) { _thumbWant = _walkLook; _thumbAt = now + 5.0; }
+    }
+    std::string what = Label(kSource, _c.sel[kSource]) + " / " + Label(kMotion, _c.sel[kMotion]) + " / " + Label(kLook, _c.sel[kLook]) +
+                       (_c.sel[kPalette] > 0 ? " / " + Label(kPalette, _c.sel[kPalette]) : "") + (_c.sel[kBack] > 0 ? " over " + Label(kBack, _c.sel[kBack]) : "");
+    poco_information(_logger, Poco::format("walk: %s: %s -> %s (bar %d/16, beat %d); bridge: %s; %s; dwell %s; next: %s (%s)%s", reason,
+                                           from.empty() ? std::string("(start)") : from, _walkLook, _tempo.barInPhrase + 1, _tempo.beatInBar + 1, kept,
+                                           what, Clock(_walkDwell), _walkNext, _walkNextWhy, std::string(longJump ? " [changeover]" : "")));
+}
+
+void MixerLab::WalkToggle(bool on, const std::string& why)
+{
+    if (on == _walkOn) return;
+    _walkOn = on;
+    _config->setBool("walk", on);
+    poco_information(_logger, std::string("walk: ") + (on ? "ON" : "off") + " (" + why + ")");
+    if (on)
+    {
+        if (!_on) EnterLab();
+        _walkLook.clear();
+        int g = LookInForce();
+        if (g >= 0)
+        {
+            _walkLook = _groups[g].name;
+            _walkCrumbs.push_back(_walkLook);
+            _lookStats[_walkLook].visits++;
+            _lookStats[_walkLook].lastStart = Now();
+            double lo = std::max(0.05, _config->getDouble("walkDwellMin", 3.0)), hi = std::max(lo, _config->getDouble("walkDwellMax", 6.0));
+            _walkDwell = std::uniform_real_distribution<double>(lo, hi)(_rng) * 60.0;
+            _walkElapsed = 0;
+            _walkNext = WalkChoose(false, _walkNextWhy);
+        }
+        Toast("WALK", "on" + (_walkLook.empty() ? std::string(": a first look on the next bar") : ": from " + _walkLook) + "   (" +
+                          KeyName("walk_next") + " next look, " + KeyName("walk_stay") + " stay)");
+    }
+    else Toast("WALK", "off: the look stays, auto-cycle and chapters as before");
+}
+
+void MixerLab::WalkStatsTick(double dt)
+{
+    // how long each look plays tonight (the throwbacks' favourites), and its thumbnail the first time it plays
+    int g = LookInForce();
+    if (g < 0 || !_on || dt <= 0 || dt > 1.0) return;
+    LookStats& st = _lookStats[_groups[g].name];
+    if (st.lastStart < 0 || Now() - st.lastEnd > 2.0)
+    {
+        st.lastStart = Now();
+        if (!_walkOn) st.visits++;
+    }
+    st.playSeconds += dt;
+    st.lastEnd = Now();
+    if (_thumbWant.empty() && Now() - st.lastStart > 4.0 && Now() - _labLoadedAt > 2.0 && !_led.open)
+    {
+        Thumb& t = _thumbs[Lower(_groups[g].name)];
+        if (t.stamp.empty() && Now() - t.checked > 3.0 && MTime(ThumbPath(_groups[g].name)).empty())
+        {
+            t.checked = Now();
+            _thumbWant = _groups[g].name;
+            _thumbAt = Now();
+        }
+    }
+}
+
+void MixerLab::WalkTick(bool drop)
+{
+    (void)drop;
+    if (!_walkOn || !_on || !_ready || !_groupsLoaded || _frozen || _plOn || _led.open || _groups.empty()) return;
+    double now = Now();
+    double dt = std::max(0.0, std::min(0.5, now - _lastTickAt));
+    if (_walkLook.empty() || GroupIndex(_walkLook) < 0)
+    {
+        if (!_tempo.barStart && _tempo.everLocked) return;
+        // a first look: the favourite of tonight, else any
+        std::string reason = "start";
+        int best = -1;
+        double bw = -1;
+        for (auto& st : _lookStats)
+        {
+            int g = GroupIndex(st.first);
+            double w = st.second.loves * 2.0 + st.second.playSeconds / 300.0;
+            if (g >= 0 && w > bw) { bw = w; best = g; }
+        }
+        if (best < 0) best = static_cast<int>(_rng() % _groups.size());
+        WalkMove(_groups[best].name, reason, false);
+        return;
+    }
+    int e = Energy();
+    _walkElapsed += dt * (e > 0 ? 1.3 : e < 0 ? 0.7 : 1.0); // the dwell passes faster in a build, slower in a breakdown
+    if (_mood.changeover && _walkElapsed > 45.0 && !_walkLong)
+    {
+        _walkLong = _walkDue = true;
+        _walkDueAt = now;
+        _walkDueBars = _barStarts;
+        poco_information(_logger, "walk: a DJ changeover (" + _mood.changeoverWhy + "): a longer jump on the next bar");
+    }
+    if (!_walkDue && _walkElapsed >= _walkDwell)
+    {
+        _walkDue = true;
+        _walkDueAt = now;
+        _walkDueBars = _barStarts;
+    }
+    if (!_walkDue) return;
+    // land on bar 1 of the phrase (a changeover or the key: the next bar); if bar 1 does not come in 17 bars, any bar
+    bool land = _walkLong ? _tempo.barStart : (_tempo.phraseStart || (_tempo.barStart && _barStarts - _walkDueBars > 17));
+    if (!land) return;
+    std::string reason, to;
+    bool moodOff = false;
+    if (!_walkLong && !_walkNext.empty() && GroupIndex(_walkNext) >= 0)
+    {
+        int g = GroupIndex(_walkNext);
+        moodOff = _config->getBool("moodDrives", false) && _mood.warm && !_groups[g].moods.empty() &&
+                  std::find(_groups[g].moods.begin(), _groups[g].moods.end(), _mood.mood) == _groups[g].moods.end();
+        if (!moodOff)
+        {
+            to = _walkNext;
+            reason = _walkNextWhy;
+        }
+    }
+    if (to.empty()) to = WalkChoose(_walkLong, reason);
+    if (to.empty()) return;
+    if (_walkLong) reason = "changeover: " + reason;
+    WalkMove(to, reason, _walkLong);
+}
+
+std::string MixerLab::WalkText() const
+{
+    if (!_walkOn) return "";
+    std::string s = "WALK  " + (_walkLook.empty() ? std::string("(starting)") : _walkLook);
+    if (!_walkNext.empty())
+        s += "  -> next: " + _walkNext + (_walkDue ? std::string(" on the next phrase") : " in " + Clock(std::max(0.0, _walkDwell - _walkElapsed)));
+    if (_frozen) s += "  (held)";
+    if (_plOn) s += "  (the playlist plays)";
+    return s;
+}
+
+// ---- the look editor and browser, drawn (Shift+H): a window over the lower part of the screen, the picture above it
+
+namespace {
+void UiRect(std::map<std::string, std::array<float, 4>>* rects, const std::string& name)
+{
+    if (!rects) return;
+    ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+    (*rects)[name] = {a.x, a.y, b.x, b.y};
+}
+} // namespace
+
+void MixerLab::DrawEdColumn(int slot, float width, float height, float rowH, int col)
+{
+    auto& L = _led;
+    float fs = ImGui::GetFontSize();
+    ImGuiIO& io = ImGui::GetIO();
+    auto* rects = _uiDump ? &_uiRects : nullptr;
+    std::vector<int> slots{slot};
+    if (slot == kBackStyle) slots = {kBackStyle, kBackSwap, kBackPal};
+    // the title, how many are ticked, and all / none / invert
+    int ticked = 0;
+    for (char t : L.cur.tick[slot]) ticked += t ? 1 : 0;
+    bool kcol = L.focus == 0 && L.col == col;
+    ImGui::TextColored(kcol ? ACCENT : Alpha(ACCENT, 0.85f), "%s", SLOT_TITLE[slot]);
+    if (kcol)
+    {
+        ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+        ImGui::GetWindowDrawList()->AddLine(ImVec2(a.x, b.y + 1), ImVec2(b.x, b.y + 1), ImGui::GetColorU32(ACCENT), std::max(1.0f, fs * 0.08f));
+    }
+    ImGui::SameLine();
+    std::string status = !L.cur.given[slot] ? (IsPick(slot) ? std::string("any") : std::string("left open"))
+                         : ticked == 0      ? std::string("none")
+                                            : std::to_string(ticked) + "/" + std::to_string(_parts[slot].size());
+    ImGui::TextColored(DIM, "%s", status.c_str());
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
+        ImGui::SetTooltip(IsPick(slot) ? "ticked: one of these is picked. None ticked: any (left to the set)"
+                                       : "ticked: may be on.  ALWAYS (Shift-click, Option-click or right click): always on.\nNone ticked: none of them");
+    auto small = [&](const char* text, const char* tip, const std::string& id) {
+        ImGui::PushFont(nullptr, fs * 0.82f);
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(fs * 0.18f, 0.0f));
+        bool hit = ImGui::SmallButton(text);
+        ImGui::PopStyleVar();
+        ImGui::PopFont();
+        UiRect(rects, id);
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) ImGui::SetTooltip("%s", tip);
+        return hit;
+    };
+    ImGui::PushID(slot);
+    if (small("all", "tick every part of this row (A)", "ed.all." + std::string(SLOT_GROUPKEY[slot]))) EdColumn(slot, 0);
+    ImGui::SameLine(0, fs * 0.2f);
+    if (small("none", "untick them all (N)", "ed.none." + std::string(SLOT_GROUPKEY[slot]))) EdColumn(slot, 1);
+    ImGui::SameLine(0, fs * 0.2f);
+    if (small("inv", "invert: ticked off, unticked on (I)", "ed.inv." + std::string(SLOT_GROUPKEY[slot]))) EdColumn(slot, 2);
+    ImGui::PopID();
+
+    ImGui::BeginChild((std::string("edcol") + SLOT_JSON[slot]).c_str(), ImVec2(width, std::max(rowH * 2, height)),
+                      ImGuiChildFlags_None, ImGuiWindowFlags_NoNav);
+    auto* dl = ImGui::GetWindowDrawList();
+    int rowIndex = 0;
+    for (int s : slots)
+    {
+        if (s != slot)
+        {
+            int tk = 0;
+            for (char t : L.cur.tick[s]) tk += t ? 1 : 0;
+            ImGui::Dummy(ImVec2(1, fs * 0.2f));
+            ImGui::TextColored(Alpha(ACCENT, 0.85f), "%s", SLOT_TITLE[s]);
+            ImGui::SameLine();
+            ImGui::TextColored(DIM, "%s", !L.cur.given[s] ? "any" : (std::to_string(tk) + "/" + std::to_string(_parts[s].size())).c_str());
+            ImGui::SameLine();
+            ImGui::PushID(s);
+            if (small("all", "tick every one", "ed.all." + std::string(SLOT_GROUPKEY[s]))) EdColumn(s, 0);
+            ImGui::SameLine(0, fs * 0.2f);
+            if (small("none", "untick them all", "ed.none." + std::string(SLOT_GROUPKEY[s]))) EdColumn(s, 1);
+            ImGui::PopID();
+        }
+        for (size_t i = 0; i < _parts[s].size(); i++, rowIndex++)
+        {
+            int t = i < L.cur.tick[s].size() ? L.cur.tick[s][i] : 0;
+            bool onScreen = IsPick(s) ? _c.sel[s] == static_cast<int>(i) : (i < 48 && (_c.on[s] >> i & 1ull));
+            ImGui::PushID(s * 1000 + static_cast<int>(i));
+            ImGui::PushStyleColor(ImGuiCol_Header, Alpha(t == 2 ? TEAL : ACCENT, 0.18f));
+            ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(1, 1, 1, 0.12f));
+            ImGui::PushStyleColor(ImGuiCol_HeaderActive, Alpha(ACCENT, 0.3f));
+            bool clicked = ImGui::Selectable("##part", t != 0, ImGuiSelectableFlags_None, ImVec2(width - fs * 0.9f, rowH - fs * 0.1f));
+            ImGui::PopStyleColor(3);
+            UiRect(rects, "ed.tick." + std::string(SLOT_GROUPKEY[s]) + "." + _parts[s][i].name);
+            bool right = ImGui::IsItemClicked(ImGuiMouseButton_Right);
+            if (clicked) EdTick(s, static_cast<int>(i), (io.KeyShift || io.KeyAlt || io.KeySuper) ? 1 : 0);
+            else if (right) EdTick(s, static_cast<int>(i), 1);
+            if (clicked || right)
+            {
+                L.focus = 0;
+                L.col = col;
+                L.row = rowIndex;
+            }
+            ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+            float bs = fs * 0.78f, bx = a.x + fs * 0.25f, by = a.y + (b.y - a.y - bs) * 0.5f;
+            // the box: empty; ticked (yellow, a tick); ALWAYS (teal, a plus, and the word)
+            if (t == 0) dl->AddRect(ImVec2(bx, by), ImVec2(bx + bs, by + bs), ImGui::GetColorU32(Alpha(INK, 0.55f)), fs * 0.12f, 0, std::max(1.0f, fs * 0.07f));
+            else
+            {
+                dl->AddRectFilled(ImVec2(bx, by), ImVec2(bx + bs, by + bs), ImGui::GetColorU32(t == 2 ? TEAL : ACCENT), fs * 0.12f);
+                float th = std::max(1.5f, fs * 0.11f);
+                if (t == 1)
+                {
+                    dl->AddLine(ImVec2(bx + bs * 0.2f, by + bs * 0.52f), ImVec2(bx + bs * 0.42f, by + bs * 0.74f), ImGui::GetColorU32(DARK), th);
+                    dl->AddLine(ImVec2(bx + bs * 0.42f, by + bs * 0.74f), ImVec2(bx + bs * 0.8f, by + bs * 0.26f), ImGui::GetColorU32(DARK), th);
+                }
+                else
+                {
+                    dl->AddLine(ImVec2(bx + bs * 0.5f, by + bs * 0.18f), ImVec2(bx + bs * 0.5f, by + bs * 0.82f), ImGui::GetColorU32(DARK), th);
+                    dl->AddLine(ImVec2(bx + bs * 0.18f, by + bs * 0.5f), ImVec2(bx + bs * 0.82f, by + bs * 0.5f), ImGui::GetColorU32(DARK), th);
+                }
+            }
+            float tx = bx + bs + fs * 0.4f, rx = b.x - fs * 0.85f;
+            if (s == kPalette)
+            {
+                DrawSwatch(static_cast<int>(i), tx, a.y + (b.y - a.y) * 0.22f, fs * 1.5f, (b.y - a.y) * 0.56f);
+                tx += fs * 1.9f;
+            }
+            if (t == 2 && rx - tx > fs * 9.5f) // the word too, where there is room
+            {
+                const char* w = "always";
+                float tw = ImGui::CalcTextSize(w).x * 0.75f;
+                dl->AddText(ImGui::GetFont(), fs * 0.75f, ImVec2(rx - tw, a.y + (b.y - a.y - fs * 0.75f) * 0.5f), ImGui::GetColorU32(TEAL), w);
+                rx -= tw + fs * 0.3f;
+            }
+            dl->PushClipRect(ImVec2(tx, a.y), ImVec2(rx, b.y), true);
+            dl->AddText(ImVec2(tx, a.y + (b.y - a.y - fs) * 0.5f), ImGui::GetColorU32(t == 2 ? TEAL : t == 1 ? INK : Alpha(INK, 0.6f)), _parts[s][i].label.c_str());
+            dl->PopClipRect();
+            if (onScreen) // on screen now (the live preview)
+                dl->AddCircleFilled(ImVec2(b.x - fs * 0.45f, (a.y + b.y) * 0.5f), fs * 0.2f, ImGui::GetColorU32(ACCENT));
+            if (L.focus == 0 && L.col == col && L.row == rowIndex)
+            {
+                dl->AddRect(a, b, ImGui::GetColorU32(ACCENT), fs * 0.15f, 0, std::max(1.0f, fs * 0.08f));
+                if (L.scrollCursor)
+                {
+                    ImGui::SetScrollHereY(0.5f);
+                    L.scrollCursor = false;
+                }
+            }
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) PartTooltip(s, static_cast<int>(i));
+            ImGui::PopID();
+        }
+    }
+    ImGui::EndChild();
+}
+
+void MixerLab::DrawBrowser(float width, float height, float rowH)
+{
+    auto& L = _led;
+    float fs = ImGui::GetFontSize();
+    auto* rects = _uiDump ? &_uiRects : nullptr;
+    ImGui::BeginChild("lookbrowser", ImVec2(width, height), ImGuiChildFlags_None, ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoScrollbar);
+    ImGui::TextColored(L.focus == 1 ? ACCENT : Alpha(ACCENT, 0.85f), "LOOKS");
+    if (L.focus == 1)
+    {
+        ImVec2 a = ImGui::GetItemRectMin(), b = ImGui::GetItemRectMax();
+        ImGui::GetWindowDrawList()->AddLine(ImVec2(a.x, b.y + 1), ImVec2(b.x, b.y + 1), ImGui::GetColorU32(ACCENT), std::max(1.0f, fs * 0.08f));
+    }
+    std::vector<std::string> list = FilteredLooks();
+    ImGui::SameLine();
+    ImGui::TextColored(DIM, "%zu%s", list.size(), Trim(L.filter).empty() ? "" : (" of " + std::to_string(_groups.size())).c_str());
+    ImGui::SameLine();
+    if (L.focusFilter)
+    {
+        ImGui::SetKeyboardFocusHere();
+        L.focusFilter = false;
+    }
+    ImGui::SetNextItemWidth(std::max(fs * 6, ImGui::GetContentRegionAvail().x));
+    if (ImGui::InputTextWithHint("##lookfilter", "filter: a name or a part (gilt, heels)", L.filter, sizeof(L.filter))) L.scrollToSel = true;
+    UiRect(rects, "br.filter");
+
+    float actionsH = rowH * 5.2f + fs * 0.6f;
+    float listH = std::max(rowH * 4, height - ImGui::GetCursorPosY() - actionsH);
+    float th = rowH * 1.9f, tw = th * 1.6f;
+    ImGui::BeginChild("looklist", ImVec2(width, listH), ImGuiChildFlags_None, ImGuiWindowFlags_NoNav);
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(fs * 0.3f, 0.0f));
+    auto* dl = ImGui::GetWindowDrawList();
+    int inForce = LookInForce();
+    int selAt = -1;
+    for (size_t i = 0; i < list.size(); i++)
+        if (list[i] == L.sel) selAt = static_cast<int>(i);
+    if (L.scrollToSel && selAt >= 0)
+    {
+        ImGui::SetScrollY(std::max(0.0f, selAt * (th + fs * 0.25f) - listH * 0.4f));
+        L.scrollToSel = false;
+    }
+    ImGuiListClipper clip;
+    clip.Begin(static_cast<int>(list.size()), th + fs * 0.25f);
+    while (clip.Step())
+    {
+        for (int r = clip.DisplayStart; r < clip.DisplayEnd; r++)
+        {
+            const std::string& name = list[r];
+            int g = GroupIndex(name);
+            if (g < 0) continue;
+            const Group& gr = _groups[g];
+            ImGui::PushID(name.c_str());
+            bool sel = name == L.sel;
+            ImVec2 at = ImGui::GetCursorScreenPos();
+            ImGui::SetNextItemAllowOverlap();
+            ImGui::PushStyleColor(ImGuiCol_Header, Alpha(TEAL, 0.32f));
+            ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(1, 1, 1, 0.10f));
+            ImGui::PushStyleColor(ImGuiCol_HeaderActive, Alpha(TEAL, 0.45f));
+            bool clicked = ImGui::Selectable("##row", sel, ImGuiSelectableFlags_AllowDoubleClick, ImVec2(width - fs * 1.2f, th));
+            ImGui::PopStyleColor(3);
+            ImVec2 after = ImGui::GetCursorScreenPos();
+            UiRect(rects, "br.row." + name);
+            bool dbl = clicked && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal))
+            {
+                ImGui::BeginTooltip();
+                ImGui::PushTextWrapPos(fs * 34);
+                ImGui::TextColored(ACCENT, "%s", gr.name.c_str());
+                ImGui::TextUnformatted(gr.text.c_str());
+                ImGui::TextColored(DIM, "click: show it in the editor (and preview it).  double click: play it");
+                ImGui::PopTextWrapPos();
+                ImGui::EndTooltip();
+            }
+            if (clicked && !dbl)
+            {
+                L.focus = 1;
+                if (name != L.sel || L.editing != name)
+                {
+                    if (L.dirty && !L.editing.empty() && L.editing != name)
+                    {
+                        L.pending = name;
+                        L.confirm = 3;
+                    }
+                    else
+                    {
+                        L.sel = name;
+                        EdSeed(name, false);
+                    }
+                }
+            }
+            if (dbl) PlayLook(name, "double click in the browser");
+            // the mark box (MERGE)
+            float bs = fs * 0.8f;
+            ImGui::SetCursorScreenPos(ImVec2(at.x + fs * 0.2f, at.y + (th - bs) * 0.5f));
+            bool marked = L.marked.count(name) > 0;
+            ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(fs * 0.05f, fs * 0.05f));
+            ImGui::PushStyleColor(ImGuiCol_CheckMark, TEAL);
+            if (ImGui::Checkbox("##mark", &marked))
+            {
+                if (marked) L.marked.insert(name);
+                else L.marked.erase(name);
+            }
+            ImGui::PopStyleColor();
+            ImGui::PopStyleVar();
+            UiRect(rects, "br.mark." + name);
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) ImGui::SetTooltip("mark it to MERGE with others");
+            // the thumbnail
+            ImVec2 ta(at.x + fs * 1.6f, at.y + fs * 0.1f), tb(ta.x + tw, ta.y + th - fs * 0.2f);
+            if (Thumb* t = ThumbFor(name))
+                dl->AddImage(ImTextureRef(static_cast<ImTextureID>(t->tex)), ta, tb);
+            else
+            {
+                dl->AddRectFilled(ta, tb, ImGui::GetColorU32(ImVec4(1, 1, 1, 0.05f)));
+                dl->AddText(ImGui::GetFont(), fs * 0.7f, ImVec2(ta.x + fs * 0.3f, ta.y + (tb.y - ta.y) * 0.5f - fs * 0.35f), ImGui::GetColorU32(Alpha(DIM, 0.8f)), "no picture");
+            }
+            dl->AddRect(ta, tb, ImGui::GetColorU32(ImVec4(1, 1, 1, sel ? 0.5f : 0.15f)));
+            // its name, and what it is: mood, rhythm, playing
+            float tx = tb.x + fs * 0.5f;
+            bool playing = g == inForce;
+            dl->PushClipRect(ImVec2(tx, at.y), ImVec2(at.x + width - fs * 1.3f, at.y + th), true);
+            if (playing) dl->AddCircleFilled(ImVec2(tx + fs * 0.3f, at.y + th * 0.12f + fs * 0.5f), fs * 0.25f, ImGui::GetColorU32(ACCENT));
+            dl->AddText(ImVec2(tx + (playing ? fs * 0.8f : 0.0f), at.y + th * 0.12f), ImGui::GetColorU32(playing ? ACCENT : INK), gr.name.c_str());
+            std::vector<std::string> tags;
+            for (int m : gr.moods) tags.push_back(BogCouture::MoodName(m));
+            std::string line2 = Join(tags, ",");
+            if (gr.rhythm.on) line2 += std::string(line2.empty() ? "" : " \xC2\xB7 ") + RhythmText(gr.rhythm);
+            if (_lookStats.count(gr.name) && _lookStats[gr.name].loves > 0) line2 += std::string(line2.empty() ? "" : " \xC2\xB7 ") + "loved " + std::to_string(_lookStats[gr.name].loves);
+            if (line2.empty()) line2 = "no mood, no rhythm";
+            dl->AddText(ImGui::GetFont(), fs * 0.85f, ImVec2(tx, at.y + th * 0.55f), ImGui::GetColorU32(DIM), line2.c_str());
+            dl->PopClipRect();
+            ImGui::SetCursorScreenPos(after);
+            ImGui::Dummy(ImVec2(1, fs * 0.25f));
+            ImGui::PopID();
+        }
+    }
+    clip.End();
+    ImGui::PopStyleVar();
+    if (list.empty()) ImGui::TextColored(DIM, _groups.empty() ? "no looks yet: G or + NEW makes one" : "nothing matches the filter");
+    ImGui::EndChild();
+
+    // what to do with the picked look
+    auto button = [&](const std::string& text, const std::string& tip, const std::string& id, bool lit = false, bool enabled = true) {
+        ImGui::PushStyleColor(ImGuiCol_Button, lit ? Alpha(ACCENT, 0.85f) : ImVec4(1, 1, 1, enabled ? 0.10f : 0.04f));
+        ImGui::PushStyleColor(ImGuiCol_Text, lit ? DARK : (enabled ? INK : Alpha(INK, 0.4f)));
+        bool hit = ImGui::SmallButton(text.c_str()) && enabled;
+        ImGui::PopStyleColor(2);
+        UiRect(rects, id);
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) ImGui::SetTooltip("%s", tip.c_str());
+        return hit;
+    };
+    bool have = GroupIndex(L.sel) >= 0;
+    if (L.confirm == 1)
+    {
+        ImGui::TextColored(RED, "Delete %s?", L.sel.c_str());
+        ImGui::SameLine();
+        if (button("yes, delete", "it goes from mixer_groups.txt (a backup is kept)", "br.delete.yes")) { L.confirm = 0; DeleteLook(L.sel); }
+        ImGui::SameLine();
+        if (button("no", "keep it", "br.delete.no")) L.confirm = 0;
+    }
+    else if (L.renaming)
+    {
+        ImGui::TextColored(TEAL, "RENAME");
+        ImGui::SameLine();
+        if (L.focusRename) { ImGui::SetKeyboardFocusHere(); L.focusRename = false; }
+        ImGui::SetNextItemWidth(fs * 12);
+        bool enter = ImGui::InputText("##rename", L.renameBuf, sizeof(L.renameBuf), ImGuiInputTextFlags_EnterReturnsTrue);
+        ImGui::SameLine();
+        if (button("ok", "rename it (named sets that name it follow)", "br.rename.ok") || enter)
+        {
+            if (RenameLook(L.sel, L.renameBuf)) L.renaming = false;
+        }
+        ImGui::SameLine();
+        if (button("cancel", "", "br.rename.cancel")) L.renaming = false;
+    }
+    else if (L.merging)
+    {
+        ImGui::TextColored(TEAL, "MERGE %zu as", L.marked.size());
+        ImGui::SameLine();
+        if (L.focusMerge) { ImGui::SetKeyboardFocusHere(); L.focusMerge = false; }
+        ImGui::SetNextItemWidth(fs * 11);
+        bool enter = ImGui::InputText("##merge", L.mergeBuf, sizeof(L.mergeBuf), ImGuiInputTextFlags_EnterReturnsTrue);
+        ImGui::SameLine();
+        if (button("ok", "one new look with all their parts (the old ones stay)", "br.merge.ok") || enter)
+        {
+            std::vector<std::string> v(L.marked.begin(), L.marked.end());
+            if (MergeLooks(v, L.mergeBuf)) L.merging = false;
+        }
+        ImGui::SameLine();
+        if (button("cancel", "", "br.merge.cancel")) L.merging = false;
+    }
+    else
+    {
+        if (button("PLAY", "play the picked look (" + KeyName("ed_enter") + " in the browser, or double click)", "br.play", false, have)) PlayLook(L.sel, "the PLAY button");
+        ImGui::SameLine(0, fs * 0.25f);
+        if (button("DUPLICATE", "a copy of it (" + KeyName("ed_dup") + ")", "br.dup", false, have)) DuplicateLook(L.sel);
+        ImGui::SameLine(0, fs * 0.25f);
+        if (button("RENAME", "a new name (" + KeyName("ed_rename") + ")", "br.rename", false, have))
+        {
+            L.renaming = L.focusRename = true;
+            snprintf(L.renameBuf, sizeof(L.renameBuf), "%s", L.sel.c_str());
+        }
+        ImGui::SameLine(0, fs * 0.25f);
+        if (button("DELETE", "take it out of mixer_groups.txt, after asking (" + KeyName("ed_delete") + ")", "br.delete", false, have)) L.confirm = 1;
+        ImGui::SameLine(0, fs * 0.25f);
+        if (button("MERGE " + std::to_string(L.marked.size()), "the marked looks as one new look (" + KeyName("ed_merge") + "; mark with the boxes or " + KeyName("ed_tick") + ")",
+                   "br.merge", false, L.marked.size() >= 2))
+        {
+            L.merging = L.focusMerge = true;
+            snprintf(L.mergeBuf, sizeof(L.mergeBuf), "%s", (*L.marked.begin() + " and more").c_str());
+        }
+        ImGui::SameLine(0, fs * 0.25f);
+        if (button("+ NEW", "a new look from what is on screen", "br.new")) OpenEditor("", true);
+    }
+    // its neighbours (the walk): pin one (near=), or block it (near=!)
+    if (have)
+    {
+        int g = GroupIndex(L.sel);
+        ImGui::TextColored(DIM, "near:");
+        const auto& nb = Neighbours(g);
+        auto setNear = [&](const std::string& who, int how) { // how: 1 pin, 2 block, 0 neither
+            std::vector<std::string> v;
+            for (auto& n : _groups[g].nearNames)
+                if (Lower(n) != Lower(who)) v.push_back(n);
+            for (auto& n : _groups[g].nearBlock)
+                if (Lower(n) != Lower(who)) v.push_back("!" + n);
+            if (how == 1) v.push_back(who);
+            if (how == 2) v.push_back("!" + who);
+            if (SetLineField(_groupsFile, g, "near", Join(v, ",")))
+            {
+                if (how == 1) _groups[g].nearNames.push_back(who);
+                Toast("NEAR", how == 1 ? "pinned " + who : how == 2 ? "blocked " + who : "let go of " + who);
+                _neighbourStamp.clear();
+            }
+        };
+        int shown = 0;
+        for (auto& x : nb)
+        {
+            if (shown >= 3) break;
+            const std::string& nm = _groups[x.first].name;
+            bool pinned = false;
+            for (auto& n : _groups[g].nearNames) pinned = pinned || Lower(n) == Lower(nm);
+            ImGui::SameLine(0, fs * 0.4f);
+            ImGui::PushID(nm.c_str());
+            std::string shortName = nm.size() > 16 ? nm.substr(0, 15) + "." : nm;
+            if (button((pinned ? "* " : "") + shortName, nm + Poco::format("\ncloseness %.2f: click to show it", x.second), "br.near." + nm)) { L.sel = nm; L.scrollToSel = true; EdSeed(nm, false); }
+            ImGui::SameLine(0, fs * 0.1f);
+            if (button(pinned ? "unpin" : "pin", pinned ? "no longer always a neighbour" : "always a neighbour (near=)", "br.pin." + nm)) setNear(nm, pinned ? 0 : 1);
+            ImGui::SameLine(0, fs * 0.1f);
+            if (button("x", "never a neighbour (near=!)", "br.block." + nm)) setNear(nm, 2);
+            ImGui::PopID();
+            shown++;
+        }
+        for (auto& b : _groups[g].nearBlock)
+        {
+            ImGui::SameLine(0, fs * 0.4f);
+            ImGui::PushID(("b" + b).c_str());
+            if (button("!" + b, "blocked: click to let go", "br.unblock." + b)) setNear(b, 0);
+            ImGui::PopID();
+        }
+        if (nb.empty() && _groups[g].nearBlock.empty())
+        {
+            ImGui::SameLine();
+            ImGui::TextColored(DIM, "none (it shares no source, palette, look or back)");
+        }
+    }
+    // NEVER: the banned pairs
+    LoadBans();
+    ImGui::TextColored(Alpha(RED, 0.9f), "NEVER %zu", _bans.size());
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) ImGui::SetTooltip("pairs never put together (mixer_never.txt); the buttons ban the pair on screen now");
+    const int pairs[][2] = {{kSource, kLook}, {kSource, kBack}, {kMotion, kLook}, {kLook, kPalette}};
+    const char* pairNames[] = {"src+look", "src+back", "motion+look", "look+pal"};
+    for (auto& pr : pairs)
+    {
+        ImGui::SameLine(0, fs * 0.3f);
+        std::string t = pairNames[&pr - pairs];
+        ImGui::PushID(t.c_str());
+        std::string a = Label(pr[0], _c.sel[pr[0]]), b = Label(pr[1], _c.sel[pr[1]]);
+        if (button(t, "never " + a + " with " + b + " again", "br.never." + t, false, !(pr[1] == kBack && _c.sel[kBack] == 0)))
+        {
+            Ban x{pr[0], _c.sel[pr[0]], pr[1], _c.sel[pr[1]], std::string(SLOT_GROUPKEY[pr[0]]) + "=" + _parts[pr[0]][_c.sel[pr[0]]].name + " " +
+                                                                   SLOT_GROUPKEY[pr[1]] + "=" + _parts[pr[1]][_c.sel[pr[1]]].name};
+            bool dup = false;
+            for (auto& y : _bans) dup = dup || y.text == x.text;
+            if (!dup)
+            {
+                _bans.push_back(x);
+                SaveBans();
+                poco_information(_logger, "never: " + x.text);
+                Toast("NEVER", a + " with " + b);
+            }
+        }
+        ImGui::PopID();
+    }
+    ImGui::BeginChild("bans", ImVec2(width, std::max(rowH, ImGui::GetContentRegionAvail().y)), ImGuiChildFlags_None, ImGuiWindowFlags_NoNav);
+    for (size_t i = 0; i < _bans.size(); i++)
+    {
+        ImGui::PushID(static_cast<int>(i) + 7000);
+        if (i % 2) ImGui::SameLine(0, fs);
+        std::string t = Label(_bans[i].slotA, _bans[i].a) + " + " + Label(_bans[i].slotB, _bans[i].b);
+        if (button("x", "take it out (mixer_never.txt)", "br.unban." + std::to_string(i)))
+        {
+            poco_information(_logger, "never: taken out " + _bans[i].text);
+            _bans.erase(_bans.begin() + static_cast<long>(i));
+            SaveBans();
+            ImGui::PopID();
+            break;
+        }
+        ImGui::SameLine(0, fs * 0.2f);
+        ImGui::TextColored(INK, "%s", t.c_str());
+        ImGui::PopID();
+    }
+    ImGui::EndChild();
+    ImGui::EndChild();
+}
+
+void MixerLab::DrawRhythmRow(float size)
+{
+    auto& L = _led;
+    Rhythm& r = L.cur.rh;
+    float fs = ImGui::GetFontSize();
+    auto* rects = _uiDump ? &_uiRects : nullptr;
+    auto changed = [&]() { L.dirty = true; };
+    ImGui::TextColored(ACCENT, "RHYTHM");
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
+        ImGui::SetTooltip("how the look moves while it plays, on the beat clock (it wins over auto-cycle)\nslowburn: a row every 8 bars, the palette on the drop\n"
+                          "pulse: the source holds, a fold flips every bar, 2 rows on the drop\npunchy: 2 rows every bar, everything on the drop\nhold: only the drop changes it");
+    for (int p = 0; p < 5; p++)
+    {
+        ImGui::SameLine(0, size * 0.3f);
+        bool lit = p == 0 ? !r.on : r.on && r.preset == RHYTHM_PRESETS[p];
+        ImGui::PushStyleColor(ImGuiCol_Button, lit ? Alpha(ACCENT, 0.85f) : ImVec4(1, 1, 1, 0.10f));
+        ImGui::PushStyleColor(ImGuiCol_Text, lit ? DARK : INK);
+        if (ImGui::SmallButton(RHYTHM_PRESETS[p]))
+        {
+            EdPush();
+            PresetInto(r, p == 0 ? std::string() : RHYTHM_PRESETS[p]);
+            changed();
+            poco_information(_logger, std::string("look editor: rhythm ") + RHYTHM_PRESETS[p]);
+        }
+        ImGui::PopStyleColor(2);
+        UiRect(rects, std::string("rh.") + RHYTHM_PRESETS[p]);
+    }
+    if (!r.on)
+    {
+        ImGui::SameLine(0, size);
+        ImGui::TextColored(DIM, "no rhythm: it plays by auto-cycle, as before (the preview rolls two rows every 2 bars)");
+    }
+    else
+    {
+        auto combo = [&](const char* label, int* v, const char* const* items, int n, const char* tip) {
+            ImGui::SameLine(0, size * 0.8f);
+            ImGui::TextColored(DIM, "%s", label);
+            ImGui::SameLine(0, size * 0.25f);
+            ImGui::SetNextItemWidth(fs * 4.6f);
+            int before = *v;
+            ImGui::Combo((std::string("##") + label).c_str(), v, items, n);
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) ImGui::SetTooltip("%s", tip);
+            if (*v != before)
+            {
+                int now = *v;
+                *v = before;
+                EdPush();
+                *v = now;
+                if (r.preset.empty() || r.preset == "none") r.preset = "custom";
+                changed();
+            }
+        };
+        combo("pace", &r.pace, RHYTHM_PACES, 7, "how often a step comes, on the beat clock (none: only the drop and the accents)");
+        int sz = r.size - 1;
+        combo("rows", &sz, RHYTHM_SIZES, 4, "how many rows change at each step");
+        r.size = sz + 1;
+        int d = 0;
+        for (int k = 0; k < 13; k++)
+            if ((k == 0 && r.drop.empty()) || (k > 0 && r.drop == RHYTHM_DROPS[k])) d = k;
+        int d0 = d;
+        combo("on the drop", &d, RHYTHM_DROPS, 13, "what changes on the drop: all (a new pick), a number of rows, swap (a new back), or one row");
+        if (d != d0) r.drop = d == 0 ? std::string() : RHYTHM_DROPS[d];
+        auto check = [&](const char* label, bool* v, const char* tip) {
+            ImGui::SameLine(0, size * 0.8f);
+            bool b = *v;
+            ImGui::PushStyleColor(ImGuiCol_CheckMark, ACCENT);
+            if (ImGui::Checkbox(label, &b))
+            {
+                EdPush();
+                *v = b;
+                changed();
+            }
+            ImGui::PopStyleColor();
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) ImGui::SetTooltip("%s", tip);
+        };
+        ImGui::TextColored(DIM, "   accents");
+        ImGui::SameLine();
+        check("bar 1: a fold", &r.bar1Fold, "on bar 1 of every phrase one fold flips");
+        check("last bar: stutter", &r.lastStutter, "a fold comes on at beat 3 of the phrase's last bar and goes off on bar 1");
+        check("follow the energy", &r.energy, "builds and drops: a step faster and a row more; breakdowns: slower, or holding\n(the setting rhythmEnergy turns it off everywhere)");
+        // which rows move
+        ImGui::TextColored(DIM, "   moves");
+        bool any = false;
+        for (int s = 0; s < kSlots; s++) any = any || r.movers[s];
+        for (int s : GROUP_LINE_ORDER)
+        {
+            ImGui::SameLine(0, size * 0.25f);
+            bool lit = any ? r.movers[s] : true;
+            ImGui::PushStyleColor(ImGuiCol_Button, lit ? Alpha(TEAL, any ? 0.75f : 0.35f) : ImVec4(1, 1, 1, 0.08f));
+            ImGui::PushStyleColor(ImGuiCol_Text, lit && any ? DARK : INK);
+            ImGui::PushID(s + 300);
+            if (ImGui::SmallButton(Lower(SLOT_TITLE[s]).c_str()))
+            {
+                EdPush();
+                r.movers[s] = !r.movers[s];
+                if (r.preset.empty()) r.preset = "custom";
+                changed();
+            }
+            ImGui::PopID();
+            ImGui::PopStyleColor(2);
+            UiRect(rects, std::string("rh.mover.") + SLOT_GROUPKEY[s]);
+        }
+        ImGui::SameLine(0, size * 0.4f);
+        ImGui::TextColored(DIM, any ? "(only the lit rows move)" : "(every row may move: click to choose)");
+    }
+    // near= (the walk's neighbours), as text
+    if (!r.on) ImGui::TextColored(DIM, "   near");
+    else
+    {
+        ImGui::SameLine(0, size);
+        ImGui::TextColored(DIM, "near");
+    }
+    ImGui::SameLine(0, size * 0.25f);
+    ImGui::SetNextItemWidth(std::max(fs * 8, ImGui::GetContentRegionAvail().x));
+    if (ImGui::InputTextWithHint("##near", "neighbour looks for the walk: A, B, !C (blocked)", L.nearText, sizeof(L.nearText))) changed();
+}
+
+void MixerLab::DrawEditor(ImFont* font, float size, float opacity)
+{
+    auto& L = _led;
+    ImGuiIO& io = ImGui::GetIO();
+    float W = io.DisplaySize.x, H = io.DisplaySize.y;
+    if (_uiDump) _uiRects.clear();
+    auto* rects = _uiDump ? &_uiRects : nullptr;
+    ImGui::PushFont(font, size);
+    float fs = size, pad = size * 0.55f, rowH = size * 1.35f;
+    float x0 = W * 0.008f, y0 = H * std::max(0.0f, std::min(0.6f, static_cast<float>(_config->getDouble("editorTop", 0.30)))), w = W - x0 * 2, h = H - y0 - H * 0.008f;
+    ImGui::SetNextWindowPos(ImVec2(x0, y0));
+    ImGui::SetNextWindowSize(ImVec2(w, h));
+    ImGui::SetNextWindowBgAlpha(std::max(0.55f, 0.88f * opacity));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(pad, pad));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, size * 0.35f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(size * 0.3f, size * 0.22f));
+    ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, size * 0.55f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, size * 0.2f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(size * 0.35f, size * 0.12f));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.03f, 0.03f, 0.04f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, ImVec4(0, 0, 0, 0));
+    ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(1, 1, 1, 0.10f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, ImVec4(1, 1, 1, 0.20f));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, Alpha(ACCENT, 0.7f));
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(1, 1, 1, 0.10f));
+    ImGui::PushStyleColor(ImGuiCol_Text, INK);
+    ImGui::PushStyleColor(ImGuiCol_PopupBg, ImVec4(0.06f, 0.06f, 0.07f, 0.97f));
+    constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+                                       ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse | ImGuiWindowFlags_NoCollapse;
+    if (ImGui::Begin("##BogLookEditor", nullptr, flags))
+    {
+        auto button = [&](const std::string& text, const std::string& tip, const std::string& id, bool lit = false) {
+            ImGui::PushStyleColor(ImGuiCol_Button, lit ? Alpha(ACCENT, 0.85f) : ImVec4(1, 1, 1, 0.10f));
+            ImGui::PushStyleColor(ImGuiCol_Text, lit ? DARK : INK);
+            bool hit = ImGui::Button(text.c_str());
+            ImGui::PopStyleColor(2);
+            UiRect(rects, id);
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) ImGui::SetTooltip("%s", tip.c_str());
+            return hit;
+        };
+        // the top line: the name, the mood tags, save / save as new / undo / pin / cancel / close
+        ImGui::TextColored(ACCENT, "LOOK EDITOR");
+        ImGui::SameLine(0, size);
+        ImGui::TextColored(DIM, "%s", L.editing.empty() ? "new look" : "editing");
+        ImGui::SameLine();
+        if (L.focusName)
+        {
+            ImGui::SetKeyboardFocusHere();
+            L.focusName = false;
+        }
+        ImGui::SetNextItemWidth(fs * 13);
+        if (ImGui::InputText("##lookname", L.name, sizeof(L.name))) L.dirty = true;
+        UiRect(rects, "ed.name");
+        // the buttons first (they must be on screen), the mood tags on the next line
+        ImGui::SameLine(0, size);
+        if (button("SAVE  " + KeyName("ed_enter"), "write it into mixer_groups.txt (a backup first), and take its picture", "ed.save", L.dirty)) EdSave(false);
+        ImGui::SameLine(0, size * 0.3f);
+        if (button("SAVE AS NEW  " + KeyName("ed_save_new"), "a new look of these ticks (the one edited stays as it was)", "ed.savenew")) EdSave(true);
+        ImGui::SameLine(0, size * 0.3f);
+        if (button("UNDO  " + KeyName("ed_undo") + (L.undo.empty() ? std::string() : " (" + std::to_string(L.undo.size()) + ")"), "the last tick back (up to 30)", "ed.undo")) EdUndo();
+        ImGui::SameLine(0, size * 0.3f);
+        if (button(L.pin ? "PINNED  " + KeyName("ed_pin") : "PIN  " + KeyName("ed_pin"),
+                   L.pin ? "the preview holds this combination: click to roll again" : "hold the preview still, to tick around it", "ed.pin", L.pin))
+            L.pin = !L.pin;
+        ImGui::SameLine(0, size * 0.3f);
+        if (button("CANCEL", "close without saving: what was on screen comes back", "ed.cancel")) CloseEditor(false);
+        ImGui::SameLine(0, size * 0.3f);
+        if (button("CLOSE  " + KeyName("look_editor"), "close, keeping what is on screen" + std::string(L.dirty ? " (asks first: unsaved changes)" : ""), "ed.close"))
+        {
+            if (L.dirty) L.confirm = 2;
+            else CloseEditor(true);
+        }
+        if (L.dirty)
+        {
+            ImGui::SameLine(0, size * 0.5f);
+            ImGui::TextColored(Alpha(ACCENT, 0.9f), "unsaved");
+        }
+        ImGui::TextColored(DIM, "mood");
+        for (int m = 0; m < 5; m++)
+        {
+            ImGui::SameLine(0, size * 0.2f);
+            bool lit = L.cur.mood[m];
+            ImGui::PushStyleColor(ImGuiCol_Button, lit ? TEAL : ImVec4(1, 1, 1, 0.08f));
+            ImGui::PushStyleColor(ImGuiCol_Text, lit ? DARK : INK);
+            ImGui::PushID(m + 200);
+            if (ImGui::SmallButton(BogCouture::MoodName(m)))
+            {
+                EdPush();
+                L.cur.mood[m] = !L.cur.mood[m];
+            }
+            ImGui::PopID();
+            ImGui::PopStyleColor(2);
+            UiRect(rects, std::string("ed.mood.") + BogCouture::MoodName(m));
+            if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) ImGui::SetTooltip("the music this look suits (mood=), for chapters and the walk");
+        }
+        // a question, in the window (never a system dialog)
+        if (L.confirm == 2 || L.confirm == 3)
+        {
+            ImGui::TextColored(RED, L.confirm == 2 ? "Close with unsaved changes to %s?" : "Unsaved changes to %s: leave them?", L.name);
+            ImGui::SameLine();
+            if (button("save", "save them first", "ed.q.save"))
+            {
+                int q = L.confirm;
+                L.confirm = 0;
+                if (EdSave(false))
+                {
+                    if (q == 2) CloseEditor(true);
+                    else { L.sel = L.pending; EdSeed(L.pending, false); }
+                }
+            }
+            ImGui::SameLine();
+            if (button(L.confirm == 2 ? "close without saving" : "leave them", "", "ed.q.discard"))
+            {
+                int q = L.confirm;
+                L.confirm = 0;
+                if (q == 2) CloseEditor(false);
+                else { L.sel = L.pending; EdSeed(L.pending, false); }
+            }
+            ImGui::SameLine();
+            if (button("keep editing", "", "ed.q.keep")) L.confirm = 0;
+        }
+        // the hint line: the keys for the side in use
+        std::string hint = L.focus == 0
+                               ? "arrows move  " + KeyName("ed_tick") + " tick  " + KeyName("ed_always") + " ALWAYS  " + KeyName("ed_all") + " " +
+                                     KeyName("ed_none") + " " + KeyName("ed_invert") + " all/none/inv  " + KeyName("ed_pane") + " browser  |  click ticks, Shift-click or right click: ALWAYS"
+                               : "Up Down look  " + KeyName("ed_enter") + " play  " + KeyName("ed_tick") + " mark  " + KeyName("ed_dup") + " dup  " +
+                                     KeyName("ed_rename") + " rename  " + KeyName("ed_delete") + " delete  " + KeyName("ed_merge") + " merge  " + KeyName("ed_filter") +
+                                     " filter  " + KeyName("ed_pane") + " columns  |  double click plays";
+        if (L.confirm != 2 && L.confirm != 3)
+        {
+            ImGui::SameLine(0, size * 1.2f);
+            ImGui::PushFont(nullptr, size * 0.85f);
+            ImGui::TextColored(DIM, "%s", hint.c_str());
+            ImGui::PopFont();
+        }
+
+        // the body: the browser on the left, the columns on the right, the rhythm under them
+        float top = ImGui::GetCursorPosY();
+        float rhythmH = rowH * 3.3f;
+        float bodyH = h - top - pad - rhythmH;
+        float bw = std::max(fs * 15, std::min(fs * 25, w * 0.21f));
+        ImGui::BeginGroup();
+        DrawBrowser(bw, bodyH + rhythmH, rowH);
+        ImGui::EndGroup();
+        ImGui::SameLine(0, size * 0.8f);
+        ImGui::BeginGroup();
+        float cx = ImGui::GetCursorPosX(), avail = w - cx - pad, gap = size * 0.45f;
+        float cw = (avail - gap * (ED_COLUMNS - 1)) / ED_COLUMNS;
+        for (int col = 0; col < ED_COLUMNS; col++)
+        {
+            ImGui::SetCursorPos(ImVec2(cx + col * (cw + gap), top));
+            ImGui::BeginGroup();
+            DrawEdColumn(ED_COLSLOT[col], cw, bodyH - rowH * 2.2f, rowH, col);
+            ImGui::EndGroup();
+        }
+        ImGui::SetCursorPos(ImVec2(cx, top + bodyH + size * 0.25f));
+        ImGui::BeginGroup();
+        DrawRhythmRow(size);
+        ImGui::EndGroup();
+        ImGui::EndGroup();
+        L.scrollToSel = false;
+        _panelHovered = _panelHovered || ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
+    }
+    ImGui::End();
+    ImGui::PopStyleColor(8);
+    ImGui::PopStyleVar(7);
+    ImGui::PopFont();
+    if (_uiDump)
+    {
+        _uiDump = false;
+        for (auto& r : _uiRects)
+            poco_information(_logger, Poco::format("ui: %s %.0f %.0f %.0f %.0f", r.first, static_cast<double>(r.second[0]), static_cast<double>(r.second[1]),
+                                                   static_cast<double>(r.second[2]), static_cast<double>(r.second[3])));
+    }
+}
+
+void MixerLab::DrawKeyCardOverlay(ImFont* font, float size)
+{
+    // Shift+I: the essential keys first, big, then everything (the Quick Help card) under them
+    ImGuiIO& io = ImGui::GetIO();
+    float W = io.DisplaySize.x, H = io.DisplaySize.y;
+    ImGui::PushFont(font, size);
+    ImGui::SetNextWindowPos(ImVec2(W * 0.06f, H * 0.05f));
+    ImGui::SetNextWindowSize(ImVec2(W * 0.88f, H * 0.9f));
+    ImGui::SetNextWindowBgAlpha(0.92f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(size, size * 0.8f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, size * 0.4f);
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.03f, 0.03f, 0.04f, 1.0f));
+    ImGui::PushStyleColor(ImGuiCol_Text, INK);
+    constexpr ImGuiWindowFlags flags = ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoSavedSettings |
+                                       ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoCollapse;
+    if (ImGui::Begin("##BogKeyCard", nullptr, flags))
+    {
+        ImGui::TextColored(ACCENT, "THE KEYS");
+        ImGui::SameLine();
+        ImGui::TextColored(DIM, "   %s closes this card.  Every key is in keys.txt next to the settings.", KeyName("key_card").c_str());
+        auto k = [&](const char* a) { return KeyNames(a); };
+        std::vector<std::pair<std::string, std::string>> top = {
+            {k("lab"), "Mixer Lab on / off"},
+            {k("random"), "a new combination"},
+            {k("look_hold"), "hold the look (tap: hold / let go)"},
+            {k("drop"), "fire the drop"},
+            {k("intensity_less") + "  " + k("intensity_more"), "less / more (and the look's rhythm slower / faster)"},
+            {k("combo_back"), "PREVIOUS: the combination before (it holds)"},
+            {k("love"), "LOVE: this into the look playing"},
+            {k("never"), "NEVER: this source with this look"},
+            {k("look_editor"), "the look editor and browser"},
+            {k("walk") + "  " + k("walk_next") + "  " + k("walk_stay"), "the walk: on / off, next look now, stay here"},
+            {k("bar_one"), "bar 1 of the phrase now"},
+            {k("hud"), "the panel (hold: peek)"}};
+        ImGui::PushFont(font, size * 1.25f);
+        if (ImGui::BeginTable("essentials", 2, ImGuiTableFlags_SizingFixedFit))
+        {
+            for (auto& r : top)
+            {
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex(0);
+                ImGui::TextColored(ACCENT, "%s", r.first.c_str());
+                ImGui::TableSetColumnIndex(1);
+                ImGui::TextUnformatted(("    " + r.second).c_str());
+            }
+            ImGui::EndTable();
+        }
+        ImGui::PopFont();
+        ImGui::Separator();
+        ImGui::PushFont(font, size * 0.82f);
+        DrawKeyCard();
+        ImGui::PopFont();
+    }
+    ImGui::End();
+    ImGui::PopStyleColor(2);
+    ImGui::PopStyleVar(2);
     ImGui::PopFont();
 }
 
@@ -5694,6 +8884,51 @@ void MixerLab::DrawMenu()
         ImGui::MenuItem(keys.c_str(), "", false, false);
         ImGui::EndMenu();
     }
+    if (ImGui::BeginMenu("Looks"))
+    {
+        if (ImGui::MenuItem("Look Editor and Browser", KeyName("look_editor").c_str(), _led.open)) DoAction("look_editor", false);
+        if (ImGui::MenuItem("New Look from the Screen", KeyName("group_save").c_str())) DoAction("group_save", false);
+        if (ImGui::MenuItem("Previous Combination", KeyName("combo_back").c_str(), false, !_history.empty())) DoAction("combo_back", false);
+        if (ImGui::MenuItem("Love This (into the look playing)", KeyName("love").c_str(), false, _on)) DoAction("love", false);
+        if (ImGui::MenuItem("Never This Source with This Look", KeyName("never").c_str(), false, _on)) DoAction("never", false);
+        if (ImGui::MenuItem("The Key Card on Screen", KeyName("key_card").c_str(), _keyCard)) DoAction("key_card", false);
+        ImGui::Separator();
+        bool en = _config->getBool("rhythmEnergy", true);
+        if (ImGui::MenuItem("Rhythm Follows the Energy", "", en))
+        {
+            _config->setBool("rhythmEnergy", !en);
+            ProjectMSDLApplication::instance().UserConfiguration()->setBool("bogCouture.rhythmEnergy", !en);
+        }
+        int rl = -1;
+        const Rhythm* rh = RhythmInForce(rl);
+        ImGui::MenuItem(rh && rl >= 0 ? ("Rhythm now: " + _groups[rl].name + " " + RhythmText(*rh)).c_str() : "Rhythm now: none (auto-cycle as before)", "", false, false);
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu("Walk Between Looks"))
+    {
+        bool saved = _config->getBool("walk", false);
+        if (ImGui::MenuItem("Walk", KeyName("walk").c_str(), _walkOn)) DoAction("walk", false);
+        if (ImGui::MenuItem("  Save as Default (at launch)", _walkOn ? "on" : "off")) SaveSetting("walk", _walkOn ? "true" : "false");
+        (void)saved;
+        if (ImGui::MenuItem("Next Look Now", KeyName("walk_next").c_str(), false, _walkOn)) DoAction("walk_next", false);
+        if (ImGui::MenuItem("Stay Here (3 min more)", KeyName("walk_stay").c_str(), false, _walkOn)) DoAction("walk_stay", false);
+        ImGui::MenuItem(_walkOn ? WalkText().c_str() : "(off: sets, chapters and auto-cycle as before)", "", false, false);
+        auto& user = *ProjectMSDLApplication::instance().UserConfiguration();
+        auto slider = [&](const char* label, const char* key, float lo, float hi, float def, const char* fmt) {
+            float v = static_cast<float>(_config->getDouble(key, def));
+            ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9);
+            if (ImGui::SliderFloat(label, &v, lo, hi, fmt))
+            {
+                _config->setDouble(key, v);
+                user.setDouble(std::string("bogCouture.") + key, v);
+            }
+        };
+        slider("A Look Stays at Least (min)", "walkDwellMin", 0.5f, 15.0f, 3.0f, "%.1f");
+        slider("A Look Stays at Most (min)", "walkDwellMax", 0.5f, 20.0f, 6.0f, "%.1f");
+        slider("Throwbacks After (min)", "walkThrowbackMinutes", 1.0f, 60.0f, 20.0f, "%.0f");
+        slider("Throwback Share", "walkThrowbackShare", 0.0f, 1.0f, 0.25f, "%.2f");
+        ImGui::EndMenu();
+    }
     if (ImGui::MenuItem("Random Combination", KeyName("random").c_str())) DoAction("random", false);
     if (ImGui::MenuItem("Auto-Cycle", KeyName("auto").c_str(), _autoCycle)) DoAction("auto", false);
     if (ImGui::MenuItem("Auto-Cycle: Seconds / 1 2 4 Drops / 8 Bars / Phrase", KeyName("auto_mode").c_str())) DoAction("auto_mode", false);
@@ -5737,7 +8972,7 @@ void MixerLab::DrawMenu()
         ImGui::EndMenu();
     }
     if (ImGui::MenuItem("Save This Combination", KeyName("save").c_str(), false, _on)) DoAction("save", false);
-    if (ImGui::MenuItem("Save as a Group", KeyName("group_save").c_str(), false, _on)) DoAction("group_save", false);
+    if (ImGui::MenuItem("Save as a Look (the look editor)", KeyName("group_save").c_str(), false, _on)) DoAction("group_save", false);
     if (ImGui::MenuItem("Fire the Drop", KeyName("drop").c_str(), false, _on)) DoAction("drop", false);
     ImGui::EndMenu();
 }
@@ -5791,13 +9026,19 @@ void MixerLab::DrawKeyCard()
                      {k("auto_mode"), "auto-cycle: seconds / 1 2 4 drops / 8 bars / phrase"},
                      {k("drop"), "fire the drop"},
                      {k("save"), "save combination (saved_mixes.txt)"}}},
+        {"LOOKS AND THE WALK (30 Nov)", {{k("look_editor"), "the look editor and browser (G: from the screen)"},
+                                         {k("combo_back"), "PREVIOUS combination (it holds)"},
+                                         {k("love"), "LOVE: into the look playing / Loved tonight"},
+                                         {k("never"), "NEVER this source with this look"},
+                                         {k("walk") + "  " + k("walk_next") + "  " + k("walk_stay"), "walk on / off, next look, stay here"},
+                                         {k("key_card"), "this card on screen"}}},
         {"RANDOM ROWS (which rows a random pick changes)", {{k("random_row_next"), "highlight the next row (a toast says which)"},
                                                             {k("random_row_toggle"), "that row: changed by random / locked"},
                                                             {"click a title", "the same, in the panel ([L] = locked)"}}},
         {"GROUPS AND SETS", {{"Shift 1 - 9", "group 1-9 in / out of the set"},
                              {k("set_clear"), "clear the set (everything)"},
                              {k("group_solo_prev") + "  " + k("group_solo_next"), "solo previous / next group"},
-                             {k("group_save"), "save combination as a group"},
+                             {k("group_save"), "the look editor, from the screen"},
                              {k("group_add"), "add last-changed part to the group"},
                              {k("set_prev") + "  " + k("set_next"), "named set back / on"},
                              {k("set_save"), "save the set as a named set"}}},
@@ -5877,7 +9118,10 @@ std::vector<std::pair<std::string, std::string>> MixerLab::ShortcutHelp() const
         {"Mood: What It Hears / Forget Tonight's Memory", k("mood_show") + " / " + k("memory_reset")},
         {"Mixer Lab: Group 1-9 In/Out of the Set, Clear", "Shift 1-9, " + k("set_clear")},
         {"Mixer Lab: Solo Previous / Next Group", k("group_solo_prev") + " / " + k("group_solo_next")},
-        {"Mixer Lab: Save as Group / Add Part to Group", k("group_save") + " / " + k("group_add")},
+        {"Mixer Lab: New Look from the Screen / Add Part to Group", k("group_save") + " / " + k("group_add")},
+        {"Looks: Editor and Browser / Previous / Love / Never", k("look_editor") + " / " + k("combo_back") + " / " + k("love") + " / " + k("never")},
+        {"Looks: The Walk On/Off / Next Look / Stay Here", k("walk") + " / " + k("walk_next") + " / " + k("walk_stay")},
+        {"The Key Card on Screen", k("key_card")},
         {"Mixer Lab: Named Set Back / On / Save", k("set_prev") + " / " + k("set_next") + " / " + k("set_save")},
         {"Playlist: On/Off, Previous / Next Entry, Restart Entry", k("playlist") + ", " + k("playlist_prev") + " / " + k("playlist_next") + ", " + k("playlist_restart")},
         {"Playlist: Previous / Next Playlist", k("playlist_pick_prev") + " / " + k("playlist_pick_next")},

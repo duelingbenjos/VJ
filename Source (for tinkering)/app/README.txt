@@ -114,6 +114,15 @@ crowd sees whatever is on it). The mouse is an extra. Help > Quick Help > "Bog C
     Shift+R    an encounter now: somebody from the cast in one of the places, to suit the mood
     Shift+T    a callback now: a cast member from earlier tonight comes back, somewhere it has not been
 
+  LOOKS AND THE WALK (in the lab; 30 Nov; LOOKS, below)
+    Shift+H          the look editor and browser (on the look playing, else on what is on screen); again: closes
+    G                the look editor, ticked with what is on screen (all "may be": nothing forced on)
+    Shift+Backspace  PREVIOUS: the combination before this one; again: further back (20). It holds (\ lets go)
+    Shift+Return     LOVE: what is on screen into the look playing (or into a look called "Loved tonight")
+    Shift+N          NEVER: this source with this look, never again (mixer_never.txt)
+    Shift+O  P  U    the walk between looks on / off, the next look now, stay here 3 minutes more
+    Shift+I          the key card on screen (everywhere)
+
   RANDOM ROWS (in the lab; 29 Nov): which rows a random pick changes
     Y          the highlight to the next row (SOURCE, MOTION, FOLDS, LOOK, PALETTE, POSTS, BACK, BACK STYLE, SWAP,
                BACK COLOUR, round); the toast says which and whether it is on, e.g. "RANDOM  BACK on"
@@ -297,7 +306,9 @@ A group is a handful of parts that work together: "Source (for tinkering)/mixer_
   group the current combination came from. "+ new group" (or double click / right click a group to edit it): click
   parts to tick them (folds and posts: once = may be on, twice = always on), set a column's header to "out", "any"
   or "these", type a name, save. A new group is added to the file; an edited one has its line rewritten.
-- G saves the current combination as a group (named after its parts; rename it in the panel). Shift+G adds the part
+- G opens the look editor ticked with the current combination (30 Nov; before, it wrote the exact combination as a
+  line at once, folds and posts as "+", always on: that is why ffbars, closedown, osd and tube seemed always on in
+  the groups saved that way). Shift+G adds the part
   you changed last to the group you picked last.
 - The app reads the file again when it changes, so you can edit it in a text editor while the app runs.
 Named sets: "Source (for tinkering)/mixer_sets.txt", e.g.  Beasts at night: Beasts + Night tape  auto=8
@@ -306,6 +317,110 @@ the named sets; Shift+B saves the groups that are on as a new one ("Set 2"; doub
 One preset per group (up to 8 scenes drawn from it, changing like the Mix presets; seeded, so the same every time):
     python3 mixer.py --group-presets [names]        (into "Mixer groups" at the pack root, or BOG_OUT=<folder>)
 Both files are read by mixer.py (python3 mixer.py --groups-json shows what it makes of them), and the app uses that.
+
+LOOKS: THE LOOK EDITOR, THE BROWSER, RHYTHM AND THE WALK (30 Nov)
+Benji: "not intuitive at all ... I just need a better interface for toggling on and off looks - saving those as
+groups". A LOOK is a group: the same line in mixer_groups.txt, the same syntax. The app calls them looks.
+THE LOOK EDITOR AND BROWSER (Shift+H, or LOOK EDITOR in the panel's strip, or Mixer > Looks; the mouse and the keys
+both work). A window over the lower two thirds of the screen ("Editor Top", editorTop 0.30); the picture shows above
+and through it.
+  - Left: the BROWSER, every look with its picture (a thumbnail), its mood and its rhythm. The filter box keeps the
+    looks whose name, line or parts have every word typed (gilt, heels). Click a look: it opens in the editor and the
+    preview rolls through it. Double click (or Return in the browser): PLAY it (it becomes the set, alone). Under the
+    list: PLAY, DUPLICATE, RENAME (named sets that name it follow), DELETE (it asks, in the window), MERGE (mark two
+    or more with their boxes or Space, then MERGE and a name: one new look with the union of their parts and of their
+    always; a row any of them leaves open stays open; the old ones stay), + NEW (from the screen). Then the look's
+    NEIGHBOURS (the walk, below) with pin (near=) and x (near=!), and the NEVER list (below) with a button per pair.
+  - Right: a column per row: SOURCE, MOTION, LOOK, PALETTE, FOLDS, POSTS, BACK, BACK STYLE (with SWAP and BACK COLOUR
+    under it). Every part has a box: tick any number. Folds and posts ticked are "may be on" (yellow tick); a second,
+    deliberate action makes one ALWAYS on (teal box with a plus, and the word ALWAYS): Shift-click, Option-click or a
+    right click (two-finger click on the trackpad), or Shift+Space. Each column: all, none, invert. A row with nothing
+    ticked is left open (any part, from the set); folds or posts with none ticked: none of them. The yellow dot is what
+    is on screen now.
+  - LIVE PREVIEW: while the editor is open the picture keeps rolling through combinations of the ticked parts at the
+    look's rhythm (no rhythm: two rows every 2 bars), and a tick that rules out what is on screen changes it at once.
+    PIN (P) holds the combination still, to tick around it.
+  - The top line: the name, the mood tags (mood=), SAVE (Return: writes or rewrites the look's line), SAVE AS NEW
+    (Shift+Return), UNDO (Z, the last 30 ticks), PIN, CANCEL (closes; what was on screen comes back), CLOSE (keeps what
+    is on screen; asks first if something is unsaved). The rhythm row is under the columns (below), then near=.
+  - Keys in the editor (keys.txt, ed_*): arrows move (Up / Down the part, Left / Right the column), Space ticks,
+    Shift+Space ALWAYS, A / N / I all / none / invert, P pin, Z undo, Return save, Shift+Return save as new, Tab to the
+    browser and back. In the browser: Up / Down the look (shown in the editor), Return play, Space mark, D duplicate,
+    R rename, Backspace delete (Return says yes), M merge, F the filter box; Shift+N the name box. A question on
+    screen: Return is yes, any other editor key no. Typing in a box: the keys are the box's.
+  - Saving takes the look's THUMBNAIL from the picture (not the HUD): "Source (for tinkering)/look_thumbs/<name>.png"
+    (256 pixels across). A look with none gets one about 4 s after it first plays.
+  - BACKUPS: every write of mixer_groups.txt (and mixer_sets.txt, mixer_playlists.txt, mixer_never.txt), by the
+    editor, G, Shift+G, Shift+B, LOVE, the playlist keys, copies the file first into "Source (for tinkering)/backups/"
+    as <file>.<date_time_ms>; the last 50 of each are kept.
+  - Untouched rows of an edited look keep their text as written (wildcards like gabba* stay); a row you changed is
+    written out as its ticks (all ticked: *).
+RHYTHM: how a look moves while it plays. On its line (mixer_looks.py reads it; python3 mixer.py --groups-json shows
+it), or in the editor's rhythm row:
+    rhythm=slowburn | pulse | punchy | hold      a preset; the fields after it change it:
+    pace=none | beat | bar | 2bars | 4bars | 8bars | phrase     a step every so often, on the beat clock (2bars and
+                                                 longer on the phrase grid: 8bars on bars 1 and 9, phrase on bar 1)
+    size=1 | 2 | 3 | all                         rows changed at each step
+    movers=folds,palette ...                     the rows it may change (source motion folds look palette posts back
+                                                 backstyle backswap backpal; left out: all)
+    accent=drop:all | drop:2 | drop:swap | drop:palette (any row), bar1:fold, last:stutter
+                                                 on the drop: a new pick from the look (all), N rows, a new back
+                                                 (swap) or one row; bar 1 of the phrase: a fold flips; the phrase's last
+                                                 bar: a fold comes on at beat 3 and goes off on bar 1
+    energy=off                                   not following the music's energy (on unless off)
+  The presets:
+    slowburn  pace=8bars size=1 accent=drop:palette          one row every 8 bars, the palette changes on the drop
+    pulse     pace=bar size=1 movers=folds accent=drop:2     the source holds, a fold flips every bar, 2 rows on the drop
+    punchy    pace=bar size=2 accent=drop:all                2 rows every bar, everything on the drop
+    hold      pace=none accent=drop:all                      it changes only on the drop
+  e.g.  Heels pulse: source=heels,bags look=clean,crt folds=mirror,kaleido,twins rhythm=pulse
+        Ceefax burn: source=ttx* palette=ceefax,teletext rhythm=slowburn accent=drop:palette,bar1:fold
+  - A step changes rows within the look's pool: a pick row to another of its parts, folds and posts one part flipped
+    (on while fewer are on than the intensity allows, else one off). Locked rows (RANDOM ROWS) stay; the night's
+    memory weighs the choices (a whole combination already shown is all but never chosen); NEVER pairs are never made;
+    never two changes within 1 s ("rhythmMinGap"; a drop that comes inside it waits for it), so a fold flipping on the beat stays under the flash cap.
+  - ENERGY FOLLOWING (on: "Rhythm Follows the Energy" in Mixer > Looks, rhythmEnergy): for the 8 bars after a drop
+    (the presets' drop, or the beat tracker's when it puts bar 1 on it, not a fill) and over the phrase's last bar, a step faster (8bars -> 4bars -> 2bars -> bar; never past one step a bar unless the look says pace=beat) and a row more; in a breakdown (and
+    a sparse stretch) a step slower, holding past 8 bars. The log says each change ("rhythm: energy 0 -> 1").
+  - Shift+] / Shift+[ (more / less) also push the look's pace and rows a step up or down (up to 2), until another look.
+  - The hold key (\) holds the rhythm too; so does a breakdown's calm look (moodDrives).
+  - WHICH WINS: while a look with a rhythm plays (the look the combination came from, or the only one on), the rhythm
+    moves the picture and auto-cycle waits, a named set's auto= too. A look without a rhythm plays by auto-cycle exactly
+    as before (and a set of several looks without rhythms too). A playlist entry still moves on by its own rule.
+  - The log: "rhythm: T Pulse heels step every bar x1: + FOLD mirror (bar 5/16, beat 1, energy 0, push 0)".
+PREVIOUS (Shift+Backspace): the last 20 combinations on screen, one step back at a time; it holds the look (\ lets
+go) so it can be loved. LOVE (Shift+Return): the parts on screen that the look playing does not have yet go into its
+line (only rows it names: a row it leaves open takes anything already); with no look playing, into "Loved tonight"
+(made the first time). The walk counts loves (favourites come back). NEVER (Shift+N): the source and look on screen
+never together again: "Source (for tinkering)/mixer_never.txt", one pair a line (source=heels look=teletext; any two
+rows), read again when it changes; the browser lists them with an x each, and has buttons for source + look, source +
+back, motion + look, look + palette. KEY CARD (Shift+I): the dozen keys that matter live, big, then all of them.
+THE WALK BETWEEN LOOKS (Shift+O; Mixer > Walk Between Looks; walk = true in the settings file to start with it on;
+off by default). Benji: "turn it on, DJs play all night, it reliably plays visuals that look good and evolve slowly".
+  - The looks are the stops. Two looks are NEIGHBOURS when they name the same parts: source, palette, look, back, each
+    shared part counted by how rare it is among the looks, over the shorter list; near=A,B on a look's line adds a
+    strong link, near=!C blocks one. The browser shows a look's neighbours ("near:"), with pin and x.
+  - A look plays by its rhythm (a look without one: walkRhythm, slowburn). After its dwell (walkDwellMin to
+    walkDwellMax minutes, 3-6; passing faster in builds and after drops, slower in breakdowns) the walk moves on, on
+    bar 1 of the phrase (if it does not come within 17 bars, on a bar), to a neighbour, by closeness and freshness.
+  - THE BRIDGE: the first pick in the new look keeps at least one thing of the one going out: its source, palette or
+    back (where the new look allows it; else the palette, for the crossing). Then its rhythm takes over.
+  - THROWBACKS: now and then (walkThrowbackShare 0.25) a look from earlier tonight comes back, once it has rested
+    walkThrowbackMinutes (20), favourites first (loved, played long). It carries the back or the palette of what is on
+    screen across, so it reads as a callback. Exact combinations still never repeat (the night's memory).
+  - MOOD: with Mood Drives Chapters on, looks whose mood= fits the music come first (3x; a tagged look that does not
+    fit 0.15x). A DJ changeover moves on at the next bar, with a longer jump (two steps away, or a throwback).
+  - While it walks, named sets and chapters do not switch (chapters are only logged: "[the walk is on]"); encounters
+    still come at their share on drops; a playlist that plays wins (the walk waits); \ holds it; locks and NEVER apply.
+  - Keys: Shift+O on / off, Shift+P the next look now (on the next bar), Shift+U stay here 3 minutes more. HUD: the
+    panel's top line and the compact HUD say "WALK <look> -> next: <look> in 2:10", with the last few looks under it.
+  - The log, a line a move: "walk: neighbour (closeness 0.84): A -> B (bar 1/16, beat 1); bridge: kept the palette gilt;
+    heels / none / clean / gilt; dwell 4:12; next: C (neighbour)", also "throwback (last on 21:40 ago, loved 2, played
+    6:10)", "changeover: a longer jump", "start".
+  - Settings (the settings file; the Esc menu has sliders): walk, walkRhythm, walkDwellMin, walkDwellMax,
+    walkThrowbackMinutes, walkThrowbackShare.
+TESTS (the control file also takes: play <look>, uidump (the editor's widgets' places into the log), type <text>,
+click x y shift|right|double, walkdue): see LOOK TESTS at the end.
 
 CAST AND ENCOUNTERS (29 Nov; "Source (for tinkering)/mixer_encounters.txt")
 Benji: things feel flat, with little cross-referencing between the pictures; he wants "world and humour building",

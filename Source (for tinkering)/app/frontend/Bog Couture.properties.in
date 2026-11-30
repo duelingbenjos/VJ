@@ -217,6 +217,27 @@ bogCouture.callbackMaxMinutes = 25
 bogCouture.randomLocked =
 bogCouture.randomBackNoneShare = 0.4
 
+# Looks and their rhythm (30 Nov; the README's LOOKS, RHYTHM AND THE WALK). A look with rhythm= on its line moves by it
+# while it plays (it wins over auto-cycle). rhythmEnergy: the rhythm follows the music (a step faster and a row more in
+# builds and after drops, slower or holding in breakdowns); a look's own energy=off turns it off for that look.
+# rhythmMinGap: no two rhythm changes closer than this (seconds; the flash rule). editorTop: where the look editor's
+# window starts, as a share of the screen's height (the picture shows above it).
+bogCouture.rhythmEnergy = true
+bogCouture.rhythmMinGap = 1.0
+bogCouture.editorTop = 0.30
+
+# The walk between looks (Shift+O, or Mixer > Walk Between Looks): looks one after another through the night, each
+# moving by its rhythm (a look without one: walkRhythm), moving on after walkDwellMin to walkDwellMax minutes (faster
+# in builds, slower in breakdowns), on bar 1 of the phrase, to a neighbour (looks sharing parts, near= on their line),
+# the first pick keeping a source, palette or back across. Now and then (walkThrowbackShare) a look from earlier comes
+# back, after walkThrowbackMinutes, favourites first. While it walks, sets and chapters do not switch. Off by default.
+bogCouture.walk = false
+bogCouture.walkRhythm = slowburn
+bogCouture.walkDwellMin = 3
+bogCouture.walkDwellMax = 6
+bogCouture.walkThrowbackMinutes = 20
+bogCouture.walkThrowbackShare = 0.25
+
 # Auto-cycle picks only from the groups that are on (the set), when any are (R always does)
 bogCouture.autoUsesSet = true
 
