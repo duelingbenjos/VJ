@@ -1,0 +1,217 @@
+BOG COUTURE.APP - WHERE THE TIME GOES (performance pass, night of 29-30 Nov 2026)
+
+The Mac: 2019 16" MacBook Pro (i9, Radeon Pro 5500M), lid open, on the built-in 3072x1920 Retina screen.
+It throttles within about a minute of hard work: CPU_Speed_Limit fell from 100 to 20-27 in every run tonight and
+stayed there. Every number below was taken in that state (the state the gig will be in), so treat them as
+"hot Mac" numbers: a cool Mac runs the same frames 2-3x faster.
+
+
+1. HOW IT WAS MEASURED
+
+GPU and frame cost: mactest/perf.sh (new). One launch of the rig's app plays a list of presets, 4 s each, uncapped
+(--fps=0 --vsync=0), drawn 1400x875 (BOG_RENDER_WIDTH=1400). mactest/ftlog.c (new, injected) waits for the GPU at
+every frame (glFinish), so each frame time is that frame's whole cost, and logs it. A cheap reference (source ttxtv,
+nothing else) plays between every two tests; each test is compared with the reference either side of it, so the Mac
+slowing down half way through moves both alike. Two or three passes, the second in reverse order.
+Each play is summed up by its 25th percentile frame: with the Mac throttled and a browser busy on the same GPU the
+slow frames are mostly other people's, and the median wandered by 2-3 ms between passes (the fastest tenth was
+steadier in one run and meaningless in another). Noise floor: about +-0.5 ms; a part measured below 0 is just cheaper
+than the reference's own teletext. The frame times include the CPU's share at a CPU limit of 20 (glFinish stops the
+two overlapping), so they are larger than what the GPU alone spends.
+Each part is measured alone on top of the reference, as mixer.py --emit makes it (one combination, no lab).
+
+CPU: BOG_PERFLOG=1 (new, in the app) logs every 2 s how long each step of the render loop took on the CPU.
+The beat tracker and mood detector run on the audio thread, not the render loop; they were timed offline on the
+test track (274 s of audio, the app's own code, 735-sample blocks as SDL hands them over).
+
+Real use (section 5): app/../mactest-style runs at the real settings (60 fps cap, vertical sync on, as his settings
+file has it), frame intervals logged without glFinish, 40 s each, before and after, in the 1400x875 rig window
+(full width = 2800x1750 on the Retina screen).
+
+
+2. THE RANKED TABLE (extra ms a frame over the reference, 1400x875, Mac throttled to a CPU limit of 20-27)
+
+SOURCES (the warp shader, drawn every frame - these dominate)
+  gimbal     +9.2   tesseract  +9.1   slerp      +8.9   teapots    +5.4   julia      +4.0   salmon     +4.0
+  fireworks  +3.8   bags       +2.9   lipstick   +2.7   botanica   +2.5   heels      +2.2   deck       +1.9
+  hopf       +1.7   globes     +1.6   fields     +1.6   dandelion  +1.2   herdtunnel +1.0   gears      +0.9
+  everything else +0.4 or less (half of them at or under the teletext reference)
+MOTIONS (all cheap)
+  phosphor +1.1, meltdown +0.8, chladni +0.7, beam +0.6, tilemelt/fractal/jetstream +0.5, the rest 0.4 or less
+FOLDS (all cheap)
+  twins +0.9, road +0.6, stompkal +0.6, blockshift +0.5, rewind/tvwall +0.4, the rest 0.3 or less
+LOOKS
+  hologram +1.4, teletext +0.4, hexmarquee/causeway +0.3, the rest within the noise
+POSTS
+  osd +1.6, hud +1.1, newsstrap +1.1, camcorder +0.9, rain +0.8, tape +0.7, ffbars/tvbezels +0.6, the rest 0.3 or less
+PALETTES
+  all within the noise (0.2 or less: they are a few lines of maths each)
+BACK LAYER (a back source drawn in the comp shader behind the reference, style "depth"; styles and swaps over puca)
+  back sources: heels +4.2, fields +3.6, globes +3.5, deck +3.2, saints +2.2, gabbacube +2.2, ttxnews +2.1,
+                kells +1.7, morph +1.6, clarkepan +1.3, murmur +1.1, interlace +1.0, puca +0.5
+  slogan boards: neon +0.6, ttx +0.3
+  styles: double/silhouette +1.2, tv/wallpaper/depth +1.1, window +1.0, diptych +0.9, giant +0.7, peek +0.6
+  swap on the drop +1.0, colour "complement" +0.9
+  A back costs about what its source costs as a front, plus about 1 ms for the style. The heaviest sources (hopf,
+  gimbal, tesseract, julia) are already kept out of the back.
+THE LAB ITSELF (the lab preset holding a combination, against the same combination made alone by mixer_special.py)
+  ceefax teletext (ttxnews, teletext look, ceefax, closedown)   lab +3.2   alone +0.5    2.8 ms less
+  puca over a murmur back, tunnel, hexled                       lab +3.1   alone +0.1    3.0 ms less
+  saints, gilt, mirror                                          lab +1.7   alone +0.5    1.2 ms less
+  julia, crt, tube                                              lab +4.5   alone +3.3    1.3 ms less
+  heels, melt, nightvis, tape                                   lab +3.8   alone +3.5    0.3 ms less
+  tesseract + fields back, the works                            too noisy to call (spread 7-11 ms)
+  So on a hot Mac the lab's shared shader costs 1-3 ms a frame: up to 40% of a cheap combination's frame (his
+  teletext favourites), less for a heavy one. (The earlier "10-12%" was a cool Mac and a heavy combination.)
+
+TOP OFFENDERS: the raymarched and iterated sources - gimbal, tesseract, slerp, julia, hopf - and teapots, salmon,
+fireworks. Nothing in the comp shader (folds, looks, posts, palettes) costs more than 1.6 ms; a busy front of a fold,
+a look, two posts and a palette adds about 3-4 ms, a back with its style 1.5-5 ms. The source is the thing to watch,
+then the back.
+
+
+3. CPU
+
+Audio thread (offline, the app's own code on the test track; Mac at full speed, multiply by up to 5 when throttled):
+  beat tracker   2.4% of one core (393 us per 735-sample block)
+  mood detector  1.7% of one core (278 us per block; one 2048-point FFT per hop)
+Neither runs on the render thread and together they are a few percent of one of eight cores, so they were left as
+they are. (The mood detector holds its lock through its FFT; the render thread's read waits for it at worst 0.3 ms.)
+
+Render thread (BOG_PERFLOG, the app capped at 60 with vertical sync, 1400 wide, ms a frame):
+                          projectM's frame  lab     panel/menu/HUD   all but the wait for the screen
+  a pack preset               0.55          0.07      0.01            0.7
+  the lab                     0.6-0.7       0.1-0.2   0.01-0.07       0.8-1.0
+  the lab, panel open         0.64          0.09      0.78            1.6
+  the Esc menu open           0.62          0.09      0.09            0.85
+  (projectM's frame includes its audio FFT and the per-frame code; the CPU's part of each frame is about 1 ms of 16.7.)
+So the CPU side of a frame is small. The panel costs 0.8 ms a frame while it is open and nothing when it is shut
+(projectMSDL already skips Dear ImGui entirely when nothing is up).
+
+PRESET LOADS - the worst stalls of the night:
+  a single combination (mixer.py --emit, ~20 KB): no stall measurable above the noise (under 40 ms).
+  a lab preset (150-180 KB): 0.2-1.0 s to load and translate, then the graphics driver compiles its shaders when they
+  are first drawn: 7-13 s of frozen picture for one not used before since the app started (0.75-1 s for one whose
+  shaders the driver still has). Random picks and rhythm steps that land in another lab preset hit this.
+  "Warm Up the Lab at Start" (off by default) does all of them at start instead; on a hot Mac that is minutes, not the
+  "about 1 s each" its help says. For a gig: turn it on and start the app well before the set (see section 7).
+
+
+4. WHAT CHANGED TONIGHT
+
+App (patches/frontend-bc.patch, RenderLoop and the settings tab; nothing in MixerLab.cpp):
+- ADAPTIVE RENDER SIZE (Mixer Lab & HUD tab: "Adaptive Render Size", on; "Narrowest", 800). When a 2 s stretch of
+  frames averages over 12% past the budget (the frame cap, or the screen's refresh with vertical sync) and most of
+  its frames are late too, the picture is drawn narrower: 1400, 1200, 1000, 800 (from full size: 2560, 1920, 1600
+  first), as many steps at once as the lateness says. After 30 s that keep up it tries one step wider, and goes back
+  if that runs late (then waits twice as long, up to 4 min, before trying again). If narrower does not help (the Mac
+  short of CPU, not pixels) it goes back and leaves the size alone for 2 minutes. Not counted: the first 6 s after start
+  and any frame over 0.1 s (a preset compiling). A faint line bottom left says so for 3 s (bogCouture.adaptiveNote,
+  on); the log has "Adaptive render size: ..." lines. The render size setting stays what it is: this only ever
+  draws narrower than it, never wider.
+- The engine keeps the picture over a size change (patches/libprojectm-bcx.patch, MilkdropPreset::RenderFrame): the
+  last frame is copied out and scaled into the new buffers, so trails and feedback carry on instead of a black frame.
+- FRAME CAP (same tab: "Frame Cap", 60 / 50 / 45 / 30; default 60). It is projectM.fps (the Window tab's FPS) with
+  four buttons. The limiter now times in microseconds on a fixed schedule (it counted whole milliseconds, so "60" was
+  62.5 and "45" was 45.5, and slept from the end of each frame, so it drifted). With vertical sync on and the cap at
+  or above the screen's refresh rate, the limiter stays out of it and the swap paces the frames (two clocks pacing
+  one frame judder). Match the screen: 50 or 25 on a 50 Hz projector, 60 or 30 on a 60 Hz screen; 45 on 60 Hz shows
+  some frames twice.
+- VSYNC: checked. His settings ask for vertical sync with adaptive sync; on this Mac SDL accepts the adaptive mode
+  (swap interval -1: late frames go out at once instead of waiting a whole refresh). The log now says what it got:
+  "Frame pacing: swap interval -1 ..., screen 60 Hz, frame cap 60, limiter 0."
+- HUD: projectMSDL already skips Dear ImGui entirely when no menu, panel, toast or HUD is up; the panel open costs
+  (see section 3). Nothing else to skip.
+- BOG_PERFLOG=1: every 2 s, where each frame's CPU time went (events, audio, lab, render, gui, swap, limiter).
+- SPECIALISER ("Specialise the Lab When Late", on; "Always", off): see BACKGROUND SPECIALISATION below.
+
+Sources (mixer_parts/pictures.py, originals.py), same pictures (section 6):
+- slerp: an edge's colour is worked out 3 times a pixel instead of 12.
+- gimbal, hopf: the raymarch stops at the surface or once past everything (it ran all 52 / 48 steps everywhere).
+- julia: a pixel stops iterating once it has escaped (it ran all 40 iterations everywhere).
+- tesseract: the 16-corner search for the circle round the shape now only runs inside a fixed circle that holds
+  every circle it can be (most of the screen skips it).
+- salmon: the sky is worked out only above the waterline and the water only below it (each was done everywhere),
+  and the reflection only within 0.2 of the line.
+Motions were left alone (another worker's flash fix is in motions.py tonight; no motion is in the top ten anyway).
+
+
+5. BEFORE AND AFTER
+
+Sources alone (perf.sh, 1400x875, hot Mac, extra ms a frame over the reference; 25th percentile / median frame):
+  gimbal      4.0 -> 3.4   / 13.8 -> 2.3        julia      4.2 -> 0.8 / 3.5 -> 0
+  slerp       7.5 -> 6.1   /  7.2 -> 4.9        salmon     3.8 -> 0.7 / 2.4 -> 0.6
+  tesseract   9.1 -> 7.7   / 14.4 -> 11.4       hopf       3.0 -> 0.6 / 2.6 -> 0
+  teapots     5.3 -> 2.9   /  7.1 -> 5.6
+  (Each checked with every input pinned: the same picture before and after, PSNR 44-53 dB, the same as one preset
+  against itself, 47 dB - the difference is the grain. Flashes unchanged: mixtest.sh, worst 0 a second.)
+
+Real use: the app as he runs it (60 fps cap, vertical sync), a 60 s run each, the Mac throttled (CPU limit 20-27),
+1400x875 window (full width = 2800x1750 on the Retina screen). BEFORE = the app as installed before tonight with
+the lab preset holding the combination; AFTER = tonight's app, the same lab preset with tonight's parts.
+  heavy = tesseract, trails, hexled, kaleido + tape, amber, over a fields back in a window
+  typical = ttxnews, no motion, teletext look, ceefax, closedown (his late-night broadcast taste)
+
+                         fps    p50     p95     p99 ms   frames over 25 ms   render width
+  heavy   full  BEFORE   15.9   63.1    81.8    87.2     99.9%               2800
+  heavy   full  AFTER    47.9   18.6    31.8    33.6     26.8%               2800 -> 1920 -> 1400 ... 800
+  heavy   1400  BEFORE   51.0   17.7    32.5    34.0     16.1%               1400
+  heavy   1400  AFTER    58.8   16.7    20.9    26.0      1.8%               1400, briefly 1000/800
+  typical full  BEFORE   36.7   27.2    43.4    48.7     54.1%               2800
+  typical full  AFTER    58.2   16.7    22.5    30.5      2.3%               2800 -> 1920 -> 1600 -> 1400
+  typical 1400  BEFORE   60.0   16.7    18.7    19.1      0%                 1400
+  typical 1400  AFTER    60.0   16.7    18.7    19.0      0%                 1400
+  heavy   full  AFTER, adaptive off   16.5 fps (the new parts alone barely move this one: the lab and the back are
+                                      most of it)
+  heavy   full  AFTER, cap 50         47.9 fps, p95 29 ms;  cap 30: 29.0 fps (steady at the cap)
+Most of the gain on a hot Mac is the adaptive render size. In the heavy full-width run it went all the way to 800:
+below 1400 the frames stayed at ~20 ms whatever the size (the CPU, throttled to a quarter, was the limit), and it
+tried 1200, saw no gain and went back, then tried again 30 s later. That hold is now 2 minutes. The specialiser
+(section 6) was not active in these runs (the presets were played as files, not through the lab).
+
+
+6. BACKGROUND SPECIALISATION (built tonight; on by default only while the frames run late)
+
+What there is:
+- mixer_special.py / mixer.py --specialise <combo>: the lab preset for one combination alone. Same per-frame code
+  (so the drop, the capped flash, the phrase accents, the back's swap and its amount behave exactly as in the lab and
+  the app drives it the same way), the same part code in the same order, but only the parts in use, no `if`s, and
+  the back's choices as constants. About 25 KB against the lab preset's 160 KB. Checked against the lab preset holding
+  the same combination with every input pinned: the same picture (PSNR 47-53 dB, the same as one preset against
+  itself, 47 dB: the difference is the grain).
+- The engine (libprojectm-bcx.patch): projectm_bc_specialise_in swaps such a preset in for the one on screen and keeps
+  the old one aside; projectm_bc_specialise_out puts it back. Both carry every per-frame variable over by name (the
+  clock, the counters, the swap state; projectm_bc_carry_state_next does the same for an ordinary load) and copy the
+  warp's feedback picture across as it is, so trails and motion carry on; going back needs no compile at all.
+  projectm_bc_get_external reads back what the app set in bcx1-16.
+- The app (RenderLoop::SpecialiseTick): reads the lab's choices back from the engine, so the Mixer Lab itself does
+  not take part. Once they have stayed the same for 4 s (bogCouture.specialiseAfter) it runs mixer_special.py --bcx
+  on a background thread (0.7 s), swaps the result in, and swaps back the moment any choice changes (before the frame
+  that shows the change). Results are kept for the run and made again when a part file changes.
+  Settings (Mixer Lab & HUD tab): "Specialise the Lab When Late" (bogCouture.specialiseWhenLate, ON): only while the
+  frames run late - the adaptive render size has gone narrower, or a 2 s stretch ran late in the last 30 s (so it
+  needs Adaptive Render Size on); once in, it stays until the combination changes. "Always" (bogCouture.specialise,
+  OFF): whether or not they are late.
+
+Tested end to end in the app (lab on, then a random pick): made in 0.7 s, swapped in, swapped back, flashes at most
+2 a second, no jump in the picture. But:
+- the first time each combination is swapped in, the graphics driver compiles the new shaders when they are first
+  drawn: a frozen frame of 0.15-0.5 s, once per combination per run;
+- against 1-3 ms a frame saved (THE LAB ITSELF, section 2).
+So it only steps in when the frames are late anyway, where one short freeze buys smoother frames for as long as the
+combination stays. "Always" is worth making the default once that compile happens off the render thread (a second
+GL context sharing objects with the first, drawing the new preset once off screen on another thread before the swap).
+
+The bigger use for the same machinery (not done): the 7-13 s freezes when a pick lands in a lab preset the driver
+has not compiled yet (section 3). A specialised preset compiles in well under a second, so the app could show the
+combination specialised at once while the lab preset is compiled later (or warmed in the background), and never
+freeze on a lab load. That needs the background compile above, and the Mixer Lab's LoadLab to ask for it.
+
+
+7. RECOMMENDATIONS FOR THE GIG
+- Keep Adaptive Render Size on (default). Leave Render Width at 1400.
+- Frame Cap: 60 on a 60 Hz screen; if the Mac is hot or the night is long, 30 (half the heat, still smooth on 60 Hz).
+  On a 50 Hz projector, 50 (or 25).
+- Turn on "Warm Up the Lab at Start" and start the app well before the set, lid open, on the 96 W charger.
+- The heaviest sources (gimbal, tesseract, slerp, teapots, julia, salmon, fireworks) cost 4-9 ms each at 1400 wide on
+  a hot Mac even after tonight; with a back, a busy front and full width they are what makes it drop frames.

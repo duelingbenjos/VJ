@@ -358,7 +358,7 @@ index 75894f1..5c6f150 100644
  
      if (key == "projectM.hardCutDuration")
 diff --git a/src/RenderLoop.cpp b/src/RenderLoop.cpp
-index 7d428e0..f23b72c 100644
+index 7d428e0..c11cd1c 100644
 --- a/src/RenderLoop.cpp
 +++ b/src/RenderLoop.cpp
 @@ -1,6 +1,21 @@
@@ -512,7 +512,7 @@ index 7d428e0..f23b72c 100644
  
      if (renderWidth != _renderWidth || renderHeight != _renderHeight)
      {
-@@ -213,9 +314,407 @@ void RenderLoop::CheckViewportSize()
+@@ -213,9 +314,417 @@ void RenderLoop::CheckViewportSize()
          _renderWidth = renderWidth;
          _renderHeight = renderHeight;
  
@@ -603,9 +603,12 @@ index 7d428e0..f23b72c 100644
 +
 +void RenderLoop::SpecialiseTick()
 +{
-+    // Bog Couture: background specialisation (bogCouture.specialise, OFF by default: see app/PERF.txt - the swap itself
-+    // is seamless, but the driver compiles the new shaders when they are first drawn, a 0.15-0.5 s freeze once per new
-+    // combination, for 0-10% less GPU time; worth it only once that compile is moved off the render thread). The Mixer Lab's presets hold many
++    // Bog Couture: background specialisation. bogCouture.specialise (off): always; bogCouture.specialiseWhenLate (on):
++    // only while the frames run late (the adaptive render size has gone narrower, or a late stretch in the last 30 s).
++    // A specialised preset costs 1-3 ms a frame less than the lab preset on a hot Mac (up to 40% for a cheap
++    // combination), but the first time each combination is swapped in the graphics driver compiles it as it is first
++    // drawn: a 0.15-0.5 s freeze, once per combination per run (see app/PERF.txt). Once in, it stays until the
++    // combination changes, even if the frames recover. The Mixer Lab's presets hold many
 +    // parts behind `if`s, which costs GPU time; once the lab has shown one combination for bogCouture.specialiseAfter
 +    // seconds (4), mixer_special.py makes the lab preset for that combination alone (same per-frame code, same part code,
 +    // nothing else) on a background thread, and the engine swaps it in for the lab preset, carrying the per-frame state
@@ -616,7 +619,10 @@ index 7d428e0..f23b72c 100644
 +    auto& config = Poco::Util::Application::instance().config();
 +    const double now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
 +    bool specialised = projectm_bc_specialised(_projectMHandle);
-+    bool enabled = config.getBool("bogCouture.specialise", false);
++    bool always = config.getBool("bogCouture.specialise", false);
++    bool whenLate = config.getBool("bogCouture.specialiseWhenLate", true);
++    bool enabled = always || whenLate;
++    bool allowed = always || (whenLate && (_adaptiveWidth > 0 || now - _lastLateAt < 30.0));
 +    bool labOn = projectm_bc_get_external(0) > 0.5;
 +
 +    // the combination: the lab's inputs that pick parts (not the drop, the phrase accents switch or the back's amount)
@@ -653,7 +659,7 @@ index 7d428e0..f23b72c 100644
 +        _specSince = now;
 +        return;
 +    }
-+    if (specialised || now - _specSince < config.getDouble("bogCouture.specialiseAfter", 4.0))
++    if (specialised || !allowed || now - _specSince < config.getDouble("bogCouture.specialiseAfter", 4.0))
 +    {
 +        return;
 +    }
@@ -781,7 +787,7 @@ index 7d428e0..f23b72c 100644
 +    // frames are far over); after a stretch with time to
 +    // spare it tries one step wider again, and goes back if that runs late (waiting twice as long before the next try,
 +    // up to 4 min). If a step narrower does not help (the Mac is short of CPU, not of pixels), it goes back and leaves the
-+    // size alone for 30 s. Frames over 0.1 s (a preset compiling) are not counted.
++    // size alone for 2 min. Frames over 0.1 s (a preset compiling) are not counted.
 +    auto& config = Poco::Util::Application::instance().config();
 +    bool on = config.getBool("bogCouture.adaptiveRes", true);
 +    int minWidth = std::max(320, config.getInt("bogCouture.adaptiveMinWidth", 800));
@@ -830,6 +836,10 @@ index 7d428e0..f23b72c 100644
 +    // late: on average over 12% past the budget, and most frames past it too (a few slow ones, a picture loading or
 +    // the Mac busy for a moment, are not a reason to draw smaller)
 +    bool late = mean > budget * 1.12 && median > budget * 1.05;
++    if (late)
++    {
++        _lastLateAt = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
++    }
 +    bool spare = mean <= budget * 1.04;
 +
 +    // the steps: the setting's width, then the usual sizes below it, down to the minimum
@@ -860,7 +870,7 @@ index 7d428e0..f23b72c 100644
 +        if (late && mean > _adaptBeforeMs * 0.95)
 +        {
 +            _adaptiveWidth = _adaptFrom >= _baseRenderWidth ? 0 : _adaptFrom;
-+            _adaptHold = 30.0;
++            _adaptHold = 120.0;
 +            poco_information_f2(_logger, "Adaptive render size: %?d did not help (%.1f ms a frame), back.", current, mean);
 +            AdaptNote("Render size back to " + std::to_string(_adaptFrom) + " (not the pixels)");
 +            return;
@@ -922,7 +932,7 @@ index 7d428e0..f23b72c 100644
      }
  }
  
-@@ -258,6 +757,14 @@ void RenderLoop::KeyEvent(const SDL_KeyboardEvent& event, bool down)
+@@ -258,6 +767,14 @@ void RenderLoop::KeyEvent(const SDL_KeyboardEvent& event, bool down)
      }
  
      if (!down)
@@ -938,7 +948,7 @@ index 7d428e0..f23b72c 100644
          return;
      }
 diff --git a/src/RenderLoop.h b/src/RenderLoop.h
-index 9429b1f..ebdfbe9 100644
+index 9429b1f..e37f8b6 100644
 --- a/src/RenderLoop.h
 +++ b/src/RenderLoop.h
 @@ -10,7 +10,16 @@
@@ -958,7 +968,7 @@ index 9429b1f..ebdfbe9 100644
  
  class RenderLoop
  {
-@@ -90,9 +99,64 @@ protected:
+@@ -90,9 +99,65 @@ protected:
      int _renderWidth{0};
      int _renderHeight{0};
  
@@ -988,6 +998,7 @@ index 9429b1f..ebdfbe9 100644
 +    void SpecialiseTick();
 +    std::string _specSig;                    //!< The lab's choices last frame.
 +    double _specSince{0};                    //!< Since when they have stayed the same.
++    double _lastLateAt{-1000};               //!< When a stretch of frames last ran late (AdaptTick).
 +    double _specStampAt{-100};
 +    long long _specStamp{0};                 //!< The newest part file's time.
 +    std::map<std::string, std::string> _specCache; //!< Specialised preset text by choices.
@@ -1229,7 +1240,7 @@ index aca9d88..4a84601 100644
      Poco::Logger& _logger{Poco::Logger::get("ProjectMGUI")}; //!< The class logger.
  };
 diff --git a/src/gui/SettingsWindow.cpp b/src/gui/SettingsWindow.cpp
-index fa3844d..9e2135f 100644
+index fa3844d..083627d 100644
 --- a/src/gui/SettingsWindow.cpp
 +++ b/src/gui/SettingsWindow.cpp
 @@ -53,6 +53,7 @@ void SettingsWindow::Draw()
@@ -1249,7 +1260,7 @@ index fa3844d..9e2135f 100644
  
              ImGui::TableNextRow();
              LabelWithTooltip("  Exclusive Mode Resolution",
-@@ -320,6 +321,250 @@ void SettingsWindow::DrawHelpTab() const
+@@ -320,6 +321,254 @@ void SettingsWindow::DrawHelpTab() const
      }
  }
  
@@ -1279,7 +1290,11 @@ index fa3844d..9e2135f 100644
 +            IntegerSetting("bogCouture.adaptiveMinWidth", 800, 320, 1920);
 +
 +            ImGui::TableNextRow();
-+            LabelWithTooltip("  Specialise the Lab", "Experimental. Once the lab has shown one combination for 4 s, swap in a preset made for that\ncombination alone (same picture, 0-10% less GPU time), and back on any change. The swap carries\neverything over, but the first time each combination is swapped in the graphics driver compiles\nit, a freeze of 0.15-0.5 s. Off by default.");
++            LabelWithTooltip("  Specialise the Lab When Late", "While the frames run late, once the lab has shown one combination for 4 s, swap in a preset\nmade for that combination alone: the same picture for 1-3 ms a frame less (up to 40% for a cheap\ncombination), and back to the lab preset on any change. Everything carries over, but the first\ntime each combination is swapped in the graphics driver compiles it: a freeze of 0.15-0.5 s.");
++            BooleanSetting("bogCouture.specialiseWhenLate", true);
++
++            ImGui::TableNextRow();
++            LabelWithTooltip("    Always", "Specialise whether or not the frames are late (each new combination freezes once, as above).");
 +            BooleanSetting("bogCouture.specialise", false);
 +
 +            ImGui::TableNextRow();
