@@ -2035,6 +2035,9 @@ if __name__ == "__main__":
         if probs:
             raise SystemExit("%d lint problems in the lab presets" % len(probs))
         print("OK: %d lab presets, at most %d (warp) and %d (comp) of %d texture units, lint clean" % (len(labs), w, c, SAMPLER_BUDGET))
+    elif a[:1] == ["--specialise"]:    # one combination as the lab preset for it alone (mixer_special.py): same per-frame code, no dead parts
+        import mixer_special
+        sys.stdout.write(mixer_special.special_milk(parse_combo(a[1:])))
     elif a[:1] == ["--groups-json"]:   # mixer_groups.txt and mixer_sets.txt, resolved against the parts, as JSON
         sys.stdout.write(groups_json())
     elif a[:1] == ["--encounters"]:    # mixer_encounters.txt as the app reads it (who, where, how), and its problems
