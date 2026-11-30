@@ -196,6 +196,7 @@ s = lerp(o, float3(0.90, 0.91, 0.86), form);
 # ================================================================= 121 Flash of Genius
 # The Hopf torus: the circles quaternions wind round a doughnut, rainbow fibres flowing round it, the camera drifting
 # with the clocks. The kick swells it a little, the snare brightens the fibres, a drop fattens it.
+# 30 Nov: the march stops once it has reached the surface or gone past everything (tt > 9 is never drawn), same picture.
 src("hopf", "Hopf torus", "a doughnut wound with rainbow fibres, swelling on the kick, fibres brightening on the snare",
     "121 Flash of Genius", ["org_quat", "org_clk", "hsv"], """float fa = org_clk();
 float fb = fa * 0.73;
@@ -210,7 +211,12 @@ float tr = 0.42 * (1.0 + 0.08 * q1) + 0.30 * q23;
 float tt = 0.0;
 for (int i = 0; i < 48; i++)
 {
-    tt += org_tor(ro + rd * tt, 1.0, tr);
+    float td = org_tor(ro + rd * tt, 1.0, tr);
+    tt += td;
+    if (td < 0.00001 || tt > 9.0)
+    {
+        break;
+    }
 }
 float3 p = ro + rd * tt;
 float got = step(org_tor(p, 1.0, tr), 0.01) * step(tt, 9.0);
@@ -230,6 +236,7 @@ s = lerp(bg + float3(0.12, 0.05, 0.22) * smoothstep(0.45, 0.0, length(c)) * 0.3,
 # The gimbal: three rings, gold, pink and cyan, turning inside each other (the problem quaternions solve). For the
 # first four capped flashes after a drop the middle ring swings flat and two rings lock together; the snare glints on
 # them; the formula hangs above.
+# 30 Nov: the march stops once it has reached a ring or gone past everything (tt > 9 is never drawn), same picture.
 src("gimbal", "Gimbal lock", "three gimbal rings turning inside each other; on the drop two line up and lock, the formula above",
     "121 Flash of Genius", ["org_quat", "org_clk", "org_words8", "mx_dropwin"], """float fa = org_clk();
 float drp = mx_dropwin(4.0);
@@ -245,7 +252,12 @@ rd.yz = bc_rot(rd.yz, 0.35);
 float tt = 0.0;
 for (int i = 0; i < 52; i++)
 {
-    tt += org_gim(ro + rd * tt, an).x * 0.95;
+    float td = org_gim(ro + rd * tt, an).x;
+    tt += td * 0.95;
+    if (td < 0.00001 || tt > 9.0)
+    {
+        break;
+    }
 }
 float3 p = ro + rd * tt;
 float2 gd = org_gim(p, an);
@@ -263,6 +275,7 @@ s = lerp(o, float3(0.9, 0.86, 0.72), bc_words8((c - float2(0.0, 0.235)) / float2
 
 # Slerp: a grid of wire cubes, all turning smoothly from one orientation to the next on every capped flash, the turn
 # running across the grid in a wave; the edges in i, j and k's colours, brightening on the snare.
+# 30 Nov: an edge's colour depends only on its axis, so it is worked out 3 times a pixel, not 12; same picture.
 src("slerp", "Slerp cubes", "a grid of wire cubes turning smoothly to a new orientation on every flash, in a wave across",
     "121 Flash of Genius", ["org_quat", "mx_since", "hsv"], """float3 i3 = float3(0.15, 0.85, 1.0);
 float3 j3 = float3(1.0, 0.25, 0.70);
@@ -281,6 +294,7 @@ float fa = 0.0;
 for (int i = 0; i < 3; i++)
 {
     float fj = 0.0;
+    float3 ec = lerp(lerp(i3, j3, step(0.5, fa)), k3, step(1.5, fa)) * 0.5 + bc_hsv((gid.x + gid.y) * 0.07 + q11 * 0.05 + fa * 0.12, 0.8, 0.7);
     for (int j = 0; j < 4; j++)
     {
         float s1v = step(0.5, frac(fj * 0.5)) * 2.0 - 1.0;
@@ -294,7 +308,6 @@ for (int i = 0; i < 3; i++)
         float2 pa = gl - sa;
         float2 ba = sb - sa;
         float dseg = length(pa - ba * saturate(dot(pa, ba) / max(dot(ba, ba), 0.000001)));
-        float3 ec = lerp(lerp(i3, j3, step(0.5, fa)), k3, step(1.5, fa)) * 0.5 + bc_hsv((gid.x + gid.y) * 0.07 + q11 * 0.05 + fa * 0.12, 0.8, 0.7);
         o += ec * (smoothstep(0.0022, 0.0008, dseg) * (0.85 + 0.6 * q19) + smoothstep(0.010, 0.0, dseg) * 0.10);
         fj += 1.0;
     }
@@ -426,6 +439,8 @@ NEED_DEPS.update({"org_fire": ["hash", "hsv"], "org_scene": ["hash", "hsv"], "or
 # The flying-toasters screensaver with a real brown teapot and a real white one (cut from photographs) on wings, in
 # the classic diagonal flight at three depths, faster with the bass. Every wing beats on the kick; on the snare one
 # of them loops the loop; steam sparkles on the hats; a drop turns the flight round and they come in colours.
+# 30 Nov: an empty cell (no teapot in it at that depth, about 4 in 10) skips the tracing, the wings and the colours;
+# everything it worked out was multiplied by 0 before, so the picture is the same.
 src("teapots", "Flying teapots", "real teapots on wings flying across at three depths, wings beating on the kick, a loop on the snare",
     "65 Flying Teapots", ["org_trace", "org_wing", "hash", "hsv", "rot"], """float rev = lerp(1.0, -1.0, step(0.5, frac(q24 * 0.5)));
 float fl = q11 * 0.15 + q4 * 0.30 + 0.03 * (q10 - q9);
@@ -442,17 +457,20 @@ for (int i = 0; i < 6; i++)
     float2 id = floor(g);
     float2 p = bc_rot((frac(g) - float2(0.5, 0.5)) * float2(2.2, 1.7), 0.50) * float2(rev, 1.0);
     float show = step(0.42, bc_hash(id + float2(fi, 3.0)));
-    p = bc_rot(p, step(abs(fi - floor(q27 * 5.99)), 0.5) * (1.0 - q19) * 6.2832 * step(0.02, q19));
-    float kind = 2.0 + step(0.5, frac((fi + id.x) * 0.5));
-    float v = bc_trace(p, kind);
-    float tone = saturate((v - 0.25) / 0.75);
-    float wg = org_wing(float2(-p.x * 1.6 - 0.05, p.y * 1.6 + 0.35), flap) * show;
-    float3 body = lerp(lerp(float3(0.20, 0.08, 0.03), float3(0.95, 0.80, 0.62), tone), lerp(float3(0.25, 0.25, 0.3), float3(1.0, 1.0, 1.0), tone), step(2.5, kind));
-    body = lerp(body, bc_hsv(frac(fi * 0.17 + q24 * 0.31), 0.75, 0.35 + 0.65 * tone), step(0.5, q24) * 0.8);
-    float dim = 1.0 - 0.25 * lay;
-    o = lerp(o, float3(0.45, 0.48, 0.60) * dim * (0.75 + 0.25 * step(0.0, p.y + 0.3)), wg * (1.0 - step(0.12, v)));
-    o = lerp(o, body * dim * (0.70 + 0.12 * q9), step(0.12, v) * show);
-    o += float3(1.0, 1.0, 1.0) * step(0.985, bc_hash(floor((p + float2(0.9, 0.2)) * 14.0) + float2(q28, fi))) * q21 * show * step(length(p + float2(-0.75, 0.25)), 0.35);
+    if (show > 0.5)
+    {
+        p = bc_rot(p, step(abs(fi - floor(q27 * 5.99)), 0.5) * (1.0 - q19) * 6.2832 * step(0.02, q19));
+        float kind = 2.0 + step(0.5, frac((fi + id.x) * 0.5));
+        float v = bc_trace(p, kind);
+        float tone = saturate((v - 0.25) / 0.75);
+        float wg = org_wing(float2(-p.x * 1.6 - 0.05, p.y * 1.6 + 0.35), flap) * show;
+        float3 body = lerp(lerp(float3(0.20, 0.08, 0.03), float3(0.95, 0.80, 0.62), tone), lerp(float3(0.25, 0.25, 0.3), float3(1.0, 1.0, 1.0), tone), step(2.5, kind));
+        body = lerp(body, bc_hsv(frac(fi * 0.17 + q24 * 0.31), 0.75, 0.35 + 0.65 * tone), step(0.5, q24) * 0.8);
+        float dim = 1.0 - 0.25 * lay;
+        o = lerp(o, float3(0.45, 0.48, 0.60) * dim * (0.75 + 0.25 * step(0.0, p.y + 0.3)), wg * (1.0 - step(0.12, v)));
+        o = lerp(o, body * dim * (0.70 + 0.12 * q9), step(0.12, v) * show);
+        o += float3(1.0, 1.0, 1.0) * step(0.985, bc_hash(floor((p + float2(0.9, 0.2)) * 14.0) + float2(q28, fi))) * q21 * show * step(length(p + float2(-0.75, 0.25)), 0.35);
+    }
     fi += 1.0;
 }
 s = o;

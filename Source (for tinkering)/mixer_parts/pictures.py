@@ -388,6 +388,9 @@ s = scol;
 # part in the Mixer); each corner is a sum of the turned axes and each edge adds twice one of them. Only the 32 real
 # edges are drawn (from the corner whose bit is 0); the other 32 were always pushed out of reach and added nothing.
 # Pixels outside the circle round the farthest corner (plus the glow, 0.07) skip the edges: nothing reaches them.
+# 30 Nov: that circle is only worked out (16 projections) for pixels inside a fixed one that holds every circle it can
+# be: every corner is four turned unit axes, so it lies 2 from the centre, and the two perspective divides then put it
+# at most 0.776 from the middle (at w = 1); 0.776 + 0.08 = 0.86. Most of the screen is outside it and now skips both.
 src("tesseract", "Tesseract", "a four-dimensional cube turning, edges in the colours of i, j and k, lurching on the kick",
     "59 Hamilton's Bridge", ["pic_kaxes", "pic_hamilton", "rot"], """float3 tax = pic_kaxes();
 float4 tan4 = float4(tax.x * 0.55, tax.y * 0.45, tax.z * 0.50, q11 * 0.15 + q23 * 3.0);
@@ -402,13 +405,16 @@ float4 tr1 = pic_t4r(float4(0.0, 1.0, 0.0, 0.0), tan4);
 float4 tr2 = pic_t4r(float4(0.0, 0.0, 1.0, 0.0), tan4);
 float4 tr3 = pic_t4r(float4(0.0, 0.0, 0.0, 1.0), tan4);
 float trad = 0.0;
-float tfr = 0.0;
-for (int tri = 0; tri < 16; tri++)
+if (length(ttp) < 0.86)
 {
-    float4 trw = tr0 * (step(0.5, frac(tfr * 0.5)) * 2.0 - 1.0) + tr1 * (step(0.5, frac(floor(tfr * 0.5) * 0.5)) * 2.0 - 1.0);
-    trw += tr2 * (step(0.5, frac(floor(tfr * 0.25) * 0.5)) * 2.0 - 1.0) + tr3 * (step(0.5, frac(floor(tfr * 0.125) * 0.5)) * 2.0 - 1.0);
-    trad = max(trad, length(pic_p4(trw)));
-    tfr += 1.0;
+    float tfr = 0.0;
+    for (int tri = 0; tri < 16; tri++)
+    {
+        float4 trw = tr0 * (step(0.5, frac(tfr * 0.5)) * 2.0 - 1.0) + tr1 * (step(0.5, frac(floor(tfr * 0.5) * 0.5)) * 2.0 - 1.0);
+        trw += tr2 * (step(0.5, frac(floor(tfr * 0.25) * 0.5)) * 2.0 - 1.0) + tr3 * (step(0.5, frac(floor(tfr * 0.125) * 0.5)) * 2.0 - 1.0);
+        trad = max(trad, length(pic_p4(trw)));
+        tfr += 1.0;
+    }
 }
 if (length(ttp) < trad + 0.08)
 {
@@ -466,6 +472,7 @@ s += float3(0.8, 0.85, 1.0) * step(0.9985, bc_hash(floor(c * 240.0))) * (0.3 + 0
 
 # The quaternion Julia set, a slice through it drifting in four dimensions so its shape keeps melting; the kicks
 # push the constant round (the same three turning angles as the globes), a snare runs a bright band through the bands.
+# 30 Nov: a pixel stops iterating once it has escaped (after that nothing it keeps changes), same picture.
 src("julia", "Quaternion Julia", "a quaternion Julia set melting as its slice drifts through four dimensions",
     "59 Hamilton's Bridge", ["pic_kaxes", "rot", "hsv"], """float3 jax = pic_kaxes();
 float jhb = frac(0.55 + q24 * 0.19);
@@ -483,6 +490,10 @@ for (int j = 0; j < 40; j++)
     jit += 1.0 - jesc;
     jtrap = lerp(min(jtrap, dot(jz.xy, jz.xy)), jtrap, jesc);
     jz = lerp(jz, float4(2.0, 0.0, 0.0, 0.0), jesc);
+    if (jesc > 0.5)
+    {
+        break;
+    }
 }
 float jt = jit / 40.0;
 float3 jul = bc_hsv(jt * 2.2 + jhb + q11 * 0.03, 0.85, pow(jt, 0.6)) * jesc * (0.8 + 0.6 * q19 * smoothstep(0.1, 0.0, abs(frac(jt * 6.0 - q11 * 0.5) - 0.5)));
@@ -798,6 +809,8 @@ s = ms;
 # The striped sun setting into dark water, the slogan of the visit in three moves taking turns every ten seconds:
 # two rings turning round the sun (lurching on the kick), raining down onto the water, leaping out of it in arcs.
 # The water reflects it all.
+# 30 Nov: the sky is worked out only above the waterline and the water only below it (each was done everywhere and
+# one thrown away), and the reflection only where it shows (within 0.2 of the line); same picture.
 src("salmon", "Salmon sunset", "the striped sun setting into dark water, the slogan in rings round it, raining, leaping",
     "19 Salmon of Knowledge", ["pic_salmon"], """float wl = 0.10;
 float wph = q11 / 10.0;
@@ -808,21 +821,31 @@ float wmo = wmn - 1.0 + 3.0 * step(wmn, 0.5);
 float wA = step(wmn, 0.5) * wfr + step(wmo, 0.5) * (1.0 - wfr);
 float wB = step(abs(wmn - 1.0), 0.5) * wfr + step(abs(wmo - 1.0), 0.5) * (1.0 - wfr);
 float wC = step(1.5, wmn) * wfr + step(1.5, wmo) * (1.0 - wfr);
-float3 ws = lerp(float3(0.28, 0.08, 0.05), float3(0.05, 0.01, 0.09), saturate((wl - c.y) * 3.2));
 float3 wink = lerp(float3(1.0, 0.92, 0.75), float3(1.0, 0.78, 0.90), step(0.5, frac(q10 * 0.25))) * 0.8;
-ws = lerp(ws, wink, pic_salw(c, wl, wA, wB, wC) * 0.9);
-float2 wsv = c - float2(0.0, wl + 0.01);
-float wsd = length(wsv);
-float wsun = smoothstep(0.165, 0.160, wsd) * step(0.30, frac(wsv.y * 20.0 - q11 * 0.3) + smoothstep(-0.03, -0.14, wsv.y));
-ws = lerp(ws, float3(1.0, 0.62, 0.25) * 0.85, wsun * (0.85 + 0.15 * q9));
-ws += float3(1.0, 0.45, 0.25) * smoothstep(0.012, 0.0, abs(wsd - 0.18 - 0.30 * (1.0 - q9))) * q9 * 0.5;
 float wwv = c.y - wl - 0.012 * sin(c.x * 18.0 + q11 * 3.0);
-float wk = 0.5 + 0.5 * sin(c.x * 26.0 - q11 * 1.4 + 2.0 * sin(c.y * 70.0 + q11 * 0.9)) * sin(c.y * 110.0 - q11 * 2.0);
-float3 wwat = lerp(float3(0.01, 0.02, 0.07), float3(0.03, 0.26, 0.30), wk * 0.8) * (0.75 + 0.15 * q3);
-float2 wrc = float2(c.x + 0.010 * sin(c.y * 70.0 + q11 * 4.0) + 0.006 * (wk - 0.5), 2.0 * wl - c.y);
-wwat = lerp(wwat, wink * 0.7, pic_salw(wrc, wl, wA, wB, wC) * smoothstep(0.20, 0.0, c.y - wl) * 0.55);
-wwat += float3(1.0, 0.6, 0.3) * smoothstep(0.17, 0.0, abs(c.x)) * step(0.5, frac((c.y - wl) * 40.0 + q11 * 0.8 + 0.3 * sin(c.x * 30.0))) * smoothstep(0.18, 0.0, c.y - wl) * 0.3;
-s = lerp(ws, wwat, step(0.0, wwv));
+if (wwv < 0.0)
+{
+    float3 ws = lerp(float3(0.28, 0.08, 0.05), float3(0.05, 0.01, 0.09), saturate((wl - c.y) * 3.2));
+    ws = lerp(ws, wink, pic_salw(c, wl, wA, wB, wC) * 0.9);
+    float2 wsv = c - float2(0.0, wl + 0.01);
+    float wsd = length(wsv);
+    float wsun = smoothstep(0.165, 0.160, wsd) * step(0.30, frac(wsv.y * 20.0 - q11 * 0.3) + smoothstep(-0.03, -0.14, wsv.y));
+    ws = lerp(ws, float3(1.0, 0.62, 0.25) * 0.85, wsun * (0.85 + 0.15 * q9));
+    ws += float3(1.0, 0.45, 0.25) * smoothstep(0.012, 0.0, abs(wsd - 0.18 - 0.30 * (1.0 - q9))) * q9 * 0.5;
+    s = ws;
+}
+else
+{
+    float wk = 0.5 + 0.5 * sin(c.x * 26.0 - q11 * 1.4 + 2.0 * sin(c.y * 70.0 + q11 * 0.9)) * sin(c.y * 110.0 - q11 * 2.0);
+    float3 wwat = lerp(float3(0.01, 0.02, 0.07), float3(0.03, 0.26, 0.30), wk * 0.8) * (0.75 + 0.15 * q3);
+    if (c.y - wl < 0.20)
+    {
+        float2 wrc = float2(c.x + 0.010 * sin(c.y * 70.0 + q11 * 4.0) + 0.006 * (wk - 0.5), 2.0 * wl - c.y);
+        wwat = lerp(wwat, wink * 0.7, pic_salw(wrc, wl, wA, wB, wC) * smoothstep(0.20, 0.0, c.y - wl) * 0.55);
+    }
+    wwat += float3(1.0, 0.6, 0.3) * smoothstep(0.17, 0.0, abs(c.x)) * step(0.5, frac((c.y - wl) * 40.0 + q11 * 0.8 + 0.3 * sin(c.x * 30.0))) * smoothstep(0.18, 0.0, c.y - wl) * 0.3;
+    s = wwat;
+}
 """)
 
 # ================================================================= 07 Heel Storm
