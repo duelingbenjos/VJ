@@ -385,5 +385,38 @@ the diamond of coloured lights at night      the venue's    https://www.thebrown
 the stars over the place                     the venue's    https://www.thebrownmountain.com/files/gimgs/Brown%20Mountain%20Diamond%20Stars%202024-003_v2.jpg
   ("Réaltaí / Stars 32", digital still, 2023, https://www.thebrownmountain.com/index.php/pp/8-ppp/)
 
+The Mixer's homeplace sources (30 November 2026; mixer_parts/homeplace.py: monobloc, gale, hurl, knitting, singer,
+aranwall, lawnnight). Fetched that night from Wikimedia Commons (Benji lifted the public-domain-only rule that night:
+"it's fine to use any image you can find"; each file page's licence is still listed). Cut out by "Source (for
+tinkering)/photo_tools/couture_cut.swift" ("colour") into "Source (for tinkering)/homeplace_cells", tiled into
+textures/bc_homeplace.png by homeplace_cells/make_sheet.py. The sliotar is the ball from the hurley photograph, cut with
+a drawn circle and mirrored top to bottom so its maker's name is gone; the needle is one needle cut from the photograph
+with a drawn outline; the Singer and Spartan names and badges were painted out from the paint around them.
+What it is in the pack                       Licence        Source
+white monobloc chair (cell 0)                CC BY 2.0      https://commons.wikimedia.org/wiki/File:White_Monobloc_chair.jpg
+  (photo: Seniju)
+ash hurley, and the sliotar (cells 1, 2)     CC BY-SA 3.0   https://commons.wikimedia.org/wiki/File:Hurling_Ball_and_Hurley.JPG
+  (photo: Peter Wöllauer)
+knitting needle (cell 3)                     CC BY-SA 4.0   https://commons.wikimedia.org/wiki/File:20260816_needles.jpg
+  (photo: Tn.kuvat)
+Aran honeycomb stitch (cell 4)               CC BY-SA 4.0   https://commons.wikimedia.org/wiki/File:Honeycomb_stitch_on_Aran_Sweater.jpg
+  (photo: Ww2censor)
+Aran cardigan (cell 5)                       CC BY 2.0      https://commons.wikimedia.org/wiki/File:Aran_cardigan.jpg
+  (photo: Lisa Dusseault)
+Singer 66 treadle head (cell 6)              CC BY-SA 2.0   https://commons.wikimedia.org/wiki/File:Singer_66K_Treadle_Sewing_Machine_(49632257126).png
+  (photo: Dennis van Zuijlekom)
+Singer treadle machine on its stand (cell 7) CC BY-SA 4.0   https://commons.wikimedia.org/wiki/File:Singer_sewing_machine.jpg
+  (photo: Vincent de Groot)
+green slatted bench (cell 8)                 CC BY-SA 3.0   https://commons.wikimedia.org/wiki/File:Compans_Cafarelli_-_Banc_public_-_2012-02-11.jpg
+  (photo: PierreSelim)
+rotary clothes line (cell 9)                 CC BY-SA 3.0   https://commons.wikimedia.org/wiki/File:W%C3%A4schespinne_April_2012.JPG
+  (photo: 4028mdk09)
+Singer Spartan electric machine (cell 10)    CC BY 2.0      https://commons.wikimedia.org/wiki/File:Spartan_sewing_machine_(6281208149).jpg
+  (photo: Leslie Seaton)
+skein of wool with needles (cell 11)         CC0            https://commons.wikimedia.org/wiki/File:Knotten_breiwol_met_breinaalden,_Bestanddeelnr_190-0834.jpg
+  (photo: Willem van de Poll, Nationaal Archief)
+ball of wool with needles (cell 12)          CC BY-SA 4.0   https://commons.wikimedia.org/wiki/File:20260816_needles.jpg
+  (the same photograph as the needle)
+
 Everything else in the textures folder is original: drawn by the texture scripts, or set in fonts that come
 with macOS (make_words.swift, make_glyphs.swift, make_signs.swift, make_bogtext.swift).
