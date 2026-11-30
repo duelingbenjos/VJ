@@ -875,3 +875,31 @@ Default: writes bogCouture.moodDrives into the settings file, so only with BOG_S
 pressed or clicked. Nothing reads the file without BOG_CONTROL.
 SDL_MAC_BACKGROUND_APP=1 starts it without taking the keyboard focus. BOG_GROUPS_FILE, BOG_SETS_FILE and
 BOG_PLAYLISTS_FILE point the app (and the mixer.py it runs) at test copies of those files.
+
+LOOK TESTS (30 Nov night; the rig, the control file, copies of Benji's files in a test folder: BOG_GROUPS_FILE and the
+others pointing at them, BOG_SETTINGS_DIR its own, his keys.txt copied in. His own files were never opened for
+writing.) Test looks were put in front of the copy of his groups (T Pulse heels, T Punchy owls, T Slowburn, T Hold,
+T Stutter, W Heels gilt ... with rhythm= and mood=).
+  - The editor: Shift+H opened on the look playing; ticks by click, ALWAYS by Shift-click and by right click, the arrows
+    and Space, Z undo, the palette's "all", punchy, the dark tag; Return rewrote line 1 of the copy, and mixer.py
+    --groups-json read it back as ticked (sources lipstick, bags, heels; folds +tvwall; posts +osd; mood dark; rhythm
+    punchy). G opened on the screen and saved a new look with nothing forced on (folds=fourway,tvwall,barflip). A
+    backup was made before every write (backups/mixer_groups.txt.<date_time_ms>), the thumbnail on every save and 4 s
+    after a look first played (look_thumbs/, 256 x 160). Duplicate, rename (the named sets follow), delete (asked in
+    the window, Return = yes), NEVER (mixer_never.txt got "source=heels look=hexmarquee"), LOVE (+ tape into T Hold),
+    PREVIOUS (three steps back, held), the key card: all as the log and the files show.
+  - Rhythm, one app run a look, 75 s of the test track each, the log's "rhythm:" lines: pulse changed only folds, one a
+    bar, every step on beat 1 (43 of 44; the other was the drop's 2 rows); punchy 2 rows a bar (3 after a drop), all 38
+    on beat 1; slowburn every 8 bars on bars 1 and 9, the palette on the drop; hold only on the drop ("drop: all").
+    Energy: "rhythm: energy 0 -> 1" after each drop and on the phrase's last bar, the rows going from 1 to 2 (pulse)
+    and 2 to 3 (punchy), and back to 0.
+  - Flashes (mactest flashcount.py, from 8 s after the first frame): first round, with the 0.55 s gap and the energy
+    taking pulse to every other beat, T Pulse heels measured 3 a second; after the fix (1 s gap, never past a step a
+    bar, real drops only): T Pulse heels 1, T Pulse saints 2, T Punchy heels 0, T Punchy owls 0, T Slowburn 0, T Stutter
+    1; first round also T Pulse owls 0, T Punchy saints 1, T Hold 0.
+  - The walk (dwell 0.3-0.4 min, throwbacks after 1 min at 0.5, his groups plus the test looks): every move on bar
+    1/16, beat 1 (the next-look key: the next bar); every bridge kept or carried something ("kept the source Heel
+    storm", "kept the palette gold & black", "carried the back Herd at you", once "carried the palette ... outside the
+    look"); throwbacks came back 1:05-1:33 after a look was last on, each carrying the back or the palette; with Mood
+    Drives Chapters on, the chapter was only logged ("[the walk is on]"), no look tagged with another mood was chosen
+    while the music read driving, and the next pick after it read dark was a dark one. Flashes 0 and 1 a second.

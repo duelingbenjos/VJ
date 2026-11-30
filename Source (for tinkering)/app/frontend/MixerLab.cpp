@@ -7953,7 +7953,7 @@ void MixerLab::DrawEdColumn(int slot, float width, float height, float rowH, int
         ImGui::GetWindowDrawList()->AddLine(ImVec2(a.x, b.y + 1), ImVec2(b.x, b.y + 1), ImGui::GetColorU32(ACCENT), std::max(1.0f, fs * 0.08f));
     }
     ImGui::SameLine();
-    std::string status = !L.cur.given[slot] ? (IsPick(slot) ? std::string("any") : std::string("left open"))
+    std::string status = !L.cur.given[slot] ? (IsPick(slot) ? std::string("any") : std::string("open"))
                          : ticked == 0      ? std::string("none")
                                             : std::to_string(ticked) + "/" + std::to_string(_parts[slot].size());
     ImGui::TextColored(DIM, "%s", status.c_str());
