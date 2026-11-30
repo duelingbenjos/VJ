@@ -265,5 +265,40 @@ a plate from Poe's Tales (figure 2)          Public domain  https://commons.wiki
 The Elf Hill dancers (figure 3)              Public domain  https://commons.wikimedia.org/wiki/File:Fairy_Tales_by_Hans_Andersen_(Harry_Clarke).jpg
   (Andersen, Fairy Tales (1916); PD-old)
 
+The Mixer's animals at night (30 November 2026; mixer_parts/critters.py: squirrel, sett, mink, marten, fogherd). Photographs
+on Wikimedia Commons, cut out by "Source (for tinkering)/photo_tools/trace_plus.swift" (the bark, the sett and the trail
+camera frame kept whole), the Friesian's ear tag painted out; cells in "Source (for tinkering)/critter_cells", tiled into
+textures/bc_critters.png by critter_cells/make_sheet.sh. Licence and author as given on each file page when fetched (Benji
+lifted the CC0/PD-only rule that night: some are CC BY / CC BY-SA, credited here).
+What it is in the pack                       Licence        Source (author)
+red squirrel climbing (cell 0)               CC0            https://commons.wikimedia.org/wiki/File:Sciurus_Vulgaris_Oulu_20120519_02.jpg (Estormiz)
+red squirrel leaping (1)                     CC0            https://commons.wikimedia.org/wiki/File:Ekorrhopp.jpg (Slottsviken51)
+red squirrel face on (2)                     CC0            https://commons.wikimedia.org/wiki/File:Sciurus_Vulgaris_Oulu_20141207_01.jpg (Estormiz)
+red squirrel sitting (3)                     CC0            https://commons.wikimedia.org/wiki/File:Sciurus_vulgaris_Белка_в_ЦПКиО_Санкт-Петербург_2026_02.jpg (Tsyganov Sergey)
+oak bark (4)                                 CC0            https://commons.wikimedia.org/wiki/File:Oak_tree_bark_texture.jpg (Kurt Kaiser)
+badger face on (5)                           CC BY 2.0      https://commons.wikimedia.org/wiki/File:Badger_(51280963704)_(cropped).jpg (Andy Morffew)
+badger close up (6)                          CC BY 2.0      https://commons.wikimedia.org/wiki/File:Badger_(43656010205).jpg (Mike Prince)
+badger on a trail camera (7)                 Public domain  https://commons.wikimedia.org/wiki/File:DachsCAM0059.JPG (Ewi69, PD-self)
+badger sett entrance (8)                     CC0            https://commons.wikimedia.org/wiki/File:Entrance_to_Badger_sett.jpg (Hildesvini)
+pine marten peering (9)                      CC BY-SA 2.0   https://commons.wikimedia.org/wiki/File:Pine_Marten_(Martes_martes),_Rothiemurchus_-_geograph.org.uk_-_3609879.jpg (Mike Pennington)
+mink face (10)                               Public domain  https://commons.wikimedia.org/wiki/File:American_Mink_Huron_Wetland_Management_District_South_Dakota_(53554942572).jpg (USFWS)
+mink standing in water (11)                  Public domain  https://commons.wikimedia.org/wiki/File:Mink_in_the_snow.png (Colin Canterbury/USFWS)
+mink upright (12)                            Public domain  https://commons.wikimedia.org/wiki/File:American_Mink_Huron_Wetland_Management_District_South_Dakota_(53555991438).jpg (USFWS)
+pine marten face on (13)                     CC BY-SA 3.0   https://commons.wikimedia.org/wiki/File:Martes_martes_crop.jpg (Dani Kropivnik)
+pine marten on a branch (14)                 CC BY-SA 3.0   https://commons.wikimedia.org/wiki/File:Martes_martes_in_Sweden_(cropped).jpg (Green Yoshi)
+Friesian cow face (15)                       CC BY-SA 4.0   https://commons.wikimedia.org/wiki/File:Holstein_Cow_Grazing_04.jpg (Carolyn Parsons)
+beef cow face on (16)                        CC0            https://commons.wikimedia.org/wiki/File:Cow_(165814207).jpeg (Pankovits Arthur)
+blackface ram, Pentlands (17)                Public domain  https://commons.wikimedia.org/wiki/File:Ram_in_pentlands.jpg (Kitkatcrazy)
+blackface ewe, Donegal (18)                  CC0            https://commons.wikimedia.org/wiki/File:Animals-Sheep-Road-Donegal-Ireland.JPG (Ciaran036)
+mink swimming (19)                           Public domain  https://commons.wikimedia.org/wiki/File:American_Mink_Huron_Wetland_Management_District_South_Dakota_(53556238690).jpg (USFWS)
+
+The Mixer's pixel invaders (30 November 2026; mixer_parts/invaders.py, textures/bc_pixinv.png made by "Source (for
+tinkering)/make_pixinv.swift"): the aliens, cannon, mothership, burst and the portal-tomb bunker are our own pixel
+drawings in the blocky 1978 arcade style, not copied from any game. The parish motifs are the pack's own textures pixelled
+down (bc_sdf_celtic, bc_sdf_cards, bc_fashion, bc_trace2: sources above), the animals pixelled by eye from the
+bc_critters photographs listed here; the monobloc, hurl and sliotar, Singer, Civic, Transit, the route 4 coach (the
+parish mothership) and Grennan Castle (its bunkers) pixelled by eye from bc_homeplace, bc_vehicles and bc_town (their
+sources are listed in those sections); the globe and the ogham strokes are drawn by the script.
+
 Everything else in the textures folder is original: drawn by the texture scripts, or set in fonts that come
 with macOS (make_words.swift, make_glyphs.swift, make_signs.swift, make_bogtext.swift).

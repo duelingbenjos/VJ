@@ -38,6 +38,9 @@ cast @creatures = owls, puca, morph          # not owlflight: its owls are small
 cast @machines = gabbacube, gabba, gears
 cast @maths = globes, slerp, chalk, arrows, tesseract, gimbal
 cast @goodroom = teapots, stamps, dandelion
+cast @wild = squirrel, sett, mink, marten      # 30 Nov: the red squirrel, badger, mink and pine marten at night
+cast @farm = fogherd                           # cows and sheep staring out of the fog
+cast @arcade = invaders, invparish             # the pixel invasion (invparish: rows of the pack's own motifs)
 
 # --- the places
 place @ceefax = ttxweather, ttxnews, ttxtravel, ttxtv, ttxsport, ttxstars
@@ -70,6 +73,17 @@ Lipstick on the news: who=lipstick where=ttxnews how=tv,double mood=bright,chaot
 Dandelions in the good room: who=dandelion where=goodroom how=window,double mood=sparse
 Triskele at sunset: who=gabba where=salmon how=silhouette,depth mood=driving,bright
 Tara in the fireworks: who=tara where=fireworks how=silhouette,double mood=bright
+
+# --- the wild ones and the invasion (30 Nov)
+Badger on the news: who=sett where=ttxnews,ttxweather how=tv,window mood=dark
+Squirrel in the Clarke window: who=squirrel where=clarkewin,clarkepan how=depth,window mood=dark,sparse
+Marten in the good room: who=marten where=goodroom how=tv,window mood=dark
+Mink under the moon: who=mink where=moonlake,salmon how=depth,silhouette mood=sparse,dark
+Herd on the weather: who=fogherd where=ttxweather,fields how=tv,depth mood=dark,sparse
+Parish invasion on Ceefax: who=invparish where=@ceefax how=tv,window mood=chaotic,driving
+Invaders over Kilkenny: who=invaders where=@kilkenny,@night how=depth,double mood=driving,chaotic
+The fleet behind the saints: who=@sacred,@creatures,@wild where=invfleet how=depth,double mood=driving
+Wild things at large: who=@wild,@farm where=@kilkenny,@night,@ceefax,@indoors how=depth,tv,window weight=2 mood=dark,sparse
 
 # --- by tag (the cast meets the places at random; these come up most)
 Couture on Ceefax: who=@couture where=@ceefax how=tv,depth,double weight=2
