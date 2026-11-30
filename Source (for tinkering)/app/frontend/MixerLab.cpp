@@ -7481,7 +7481,7 @@ void MixerLab::RhythmTick(bool drop)
             poco_information(_logger, "rhythm: " + name + " stutter off on bar 1");
             return;
         }
-        if (!_stutterOn && _tempo.beatStart && _tempo.barInPhrase == 15 && _tempo.beatInBar == 2 && gap >= minGap)
+        if (!_stutterOn && _tempo.beatStart && _tempo.barInPhrase == 15 && _tempo.beatInBar == 2 && gap >= 0.6) // (bar 16's own step was 2 beats ago)
         {
             std::vector<char> al, aw;
             bool grouped;
