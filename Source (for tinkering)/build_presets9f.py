@@ -81,7 +81,9 @@ H_SEG = """float bc_seg(float2 p, float2 a, float2 b)
 # the county (red) and the rest of Ireland (green) from Natural Earth's admin-1 boundaries (public domain), cut by
 # "photo tools/kk_map_fill.swift": 1024 px square, 0.80 degrees of latitude across, centred on 52.575 N 7.27 W, x
 # scaled by cos(latitude). On screen the board is 0.80 units per degree, centred at (-0.20, 0). The towns sit at
-# their real coordinates (Wikipedia); the Brown Mountain is the hill the Kilmogue portal tomb stands on.
+# their real coordinates (Wikipedia). The Brown Mountain is the venue, the Brown Mountain Diamond in NORTH Kilkenny (Benji,
+# 1 Dec 2026; it had been put on Kilmogue hill in the south): its address is Revanagh, Coolcullen (R93 E089), and the pin is
+# the centre of Reevanagh townland, 52 43' 39" N 7 07' 22" W (townlands.ie). Castlecomer's label went above its magnet to make room.
 H_KK = """sampler sampler_fc_bc_tvkk;
 float2 bc_kk(float2 c)
 {
@@ -95,13 +97,13 @@ float2 bc_kk(float2 c)
 KK_LATC, KK_LONC, KK_S, KK_CX = 52.575, -7.27, 0.80, -0.20
 # bc_tvtowns cell: (latitude, longitude)
 KK_TOWNS = {0: (52.55, -7.3833), 1: (52.5264, -7.1372), 3: (52.806, -7.21), 4: (52.54, -6.955), 8: (52.7203, -7.5826),
-            9: (52.2956, -7.2594), 11: (52.6506, -7.2514), 12: (52.405, -7.29)}
+            9: (52.2956, -7.2594), 11: (52.6506, -7.2514), 12: (52.7275, -7.1228)}
 def kk_pos(cell):
     import math
     lat, lon = KK_TOWNS[cell]
     return (KK_CX + (lon - KK_LONC) * math.cos(math.radians(KK_LATC)) * KK_S, (KK_LATC - lat) * KK_S)
 # the board's magnets in the order they go up, and which side of the magnet each label sits (checked for overlaps)
-KK_BOARD = [(3, "b"), (8, "b"), (11, "r"), (0, "l"), (4, "a"), (1, "b"), (12, "r"), (9, "r")]
+KK_BOARD = [(3, "a"), (8, "b"), (11, "r"), (0, "l"), (4, "a"), (1, "b"), (12, "r"), (9, "r")]
 
 
 def kk_magnets():

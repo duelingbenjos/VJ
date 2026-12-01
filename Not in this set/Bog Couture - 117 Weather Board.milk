@@ -267,7 +267,7 @@ warp_146=`        float4 sh = bc_wx((c - mpos - float2(0.005, 0.007) * (1.0 + 3.
 warp_147=`        s0 = lerp(s0, s0 * 0.55, sh.w * ok);
 warp_148=`        float4 mg = bc_wx((c - mpos) / sc, ty, q11);
 warp_149=`        s0 = lerp(s0, mg.xyz, mg.w * ok);
-warp_150=`        float2 lq = (c - mpos - float2(0.000, 0.048)) / float2(0.14, 0.034);
+warp_150=`        float2 lq = (c - mpos - float2(0.000, -0.048)) / float2(0.14, 0.034);
 warp_151=`        s0 = lerp(s0, float3(0.96, 0.96, 0.92), step(abs(lq.x), 0.52) * step(abs(lq.y), 0.62) * ok * 0.85);
 warp_152=`        s0 = lerp(s0, float3(0.05, 0.08, 0.15), bc_tvtowns(lq, 3.0) * ok);
 warp_153=`    }
@@ -351,7 +351,7 @@ warp_230=`        float ni = q2 - ((q2 - 6.0) - 8.0 * floor((q2 - 6.0) / 8.0));
 warp_231=`        float ok = step(6.0, q2);
 warp_232=`        float ty = lerp(floor(bc_hash(float2(ni, 3.7)) * 4.99), 0.0, heat);
 warp_233=`        float fresh = step(q2 - 0.5, ni);
-warp_234=`        float2 mpos = float2(-0.2097, 0.1360);
+warp_234=`        float2 mpos = float2(-0.1284, -0.1220);
 warp_235=`        float sc = 0.034 * (1.0 + 0.6 * fresh * q1);
 warp_236=`        float4 sh = bc_wx((c - mpos - float2(0.005, 0.007) * (1.0 + 3.0 * fresh * q1)) / sc, ty, q11);
 warp_237=`        s0 = lerp(s0, s0 * 0.55, sh.w * ok);
