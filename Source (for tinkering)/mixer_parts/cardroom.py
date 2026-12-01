@@ -663,3 +663,61 @@ for (int i = 0; i < 16; i++)
 }
 s = ho;
 """)
+
+
+# ================================================================= the hit variants (1 Dec, mixer_hits.py)
+# The card room on the drums, the calm ones left as they were. The camera takes the hits (pushed in on the kick, shoved
+# on the snare, a lurch on the drop) and:
+#   bigtwo_hit      a play slapped down on every kick (not every beat), and on the drop the game is over: the result
+#                   page (PRESIDENT, SECRETARY, a dash, SCUM) lands for six seconds
+#   courts_hit      the court slapped at you on the kick, a third knocked sideways on the snare, all three reels spun on
+#                   the drop
+#   pips_hit        the pip card slapped down on every kick (lifted, its shadow thrown, then flat), and on the drop the
+#                   pile goes up in the air, 52 pickup, drifting back over four seconds
+#   cardbacks_hit   a wave of cards turning over from somewhere new on every snare as well as on the drop
+#   housecards_hit  the house shaking on the kick, every card rocking on the snare; it falls on the drop
+import mixer_hits
+NEEDS.update(mixer_hits.NEEDS)
+NEED_DEPS.update(mixer_hits.NEED_DEPS)
+_D = "-1.154 * log(max(q23, 0.0001))"
+
+mixer_hits.hit(SOURCES, "bigtwo", "Big Two on the drums: a play slapped down on every kick, and the result page landing on the drop",
+               needs=["mx_kicks"], swaps=[
+                   ("float bb = floor(mx_beat()) + floor(q12 * 9973.0);", "float bb = q2 + floor(q12 * 9973.0);"),
+                   ("float bsince = bt_lock > 0.0 ? frac(bt_beats) * 60.0 / max(bt_bpm, 60.0) : mx_since_kick();",
+                    "float bsince = mx_since_kick();\nfloat bdw = step(0.5, q24) * step(%s, 6.0);" % _D),
+                   ("if (bk < bhd.x)", "if (bk < bhd.x && bdw < 0.5)"),
+               ])
+
+mixer_hits.hit(SOURCES, "courts", "the court cards on the drums: slapped at you on the kick, a third knocked sideways on the snare, every reel spun on the drop",
+               swaps=[
+                   ("float cH = 0.52 * (1.0 + 0.012 * q1);", "float cH = 0.52 * (1.0 + 0.09 * q1);"),
+                   ("* q19 * 0.05;", "* q19 * 0.20;"),
+                   ("float cspin = step(cmod, 0.5) * (1.0 - smoothstep(0.0, 0.9, bt_barpos));",
+                    "float cspin = max(step(cmod, 0.5) * (1.0 - smoothstep(0.0, 0.9, bt_barpos)), step(0.5, q24) * (1.0 - smoothstep(0.0, 1.2, %s)));" % _D),
+               ])
+
+mixer_hits.hit(SOURCES, "pips", "the pips on the drums: the card slapped down on every kick, the pile thrown in the air on the drop",
+               swaps=[
+                   ("/ (0.50 * (1.0 + 0.02 * q1));", "/ (0.50 * (1.0 + 0.22 * q1));"),
+                   ("float2 psh = (c - pctr - float2(0.015, 0.02)) / 0.50;",
+                    "float2 psh = (c - pctr - float2(0.015, 0.02) * (1.0 + 4.0 * q1)) / (0.50 * (1.0 + 0.22 * q1));"),
+                   ("float pfm = 1.0;",
+                    "float pfm = 1.0;\nfloat pdt = %s;\nfloat pfly = step(0.5, q24) * smoothstep(0.0, 0.7, pdt) * (1.0 - smoothstep(2.5, 4.0, pdt));" % _D),
+                   ("* float2(0.70, 0.36);", "* float2(0.70, 0.36) * (1.0 + 2.4 * pfly);"),
+                   ("(bc_hash(float2(pb, 3.3)) - 0.5) * 2.2)", "(bc_hash(float2(pb, 3.3)) - 0.5) * (2.2 + 9.0 * pfly))"),
+               ])
+
+mixer_hits.hit(SOURCES, "cardbacks", "the card backs on the drums: a wave turning over from somewhere new on every snare, and the big one on the drop",
+               swaps=[
+                   ("float bup = max(bturn, bwave);",
+                    "float bss = mx_since_snare();\nfloat2 bso = float2(q27 - 0.5, bc_hash(float2(q27, 1.7)) - 0.5) * float2(0.8, 0.5);\n"
+                    "float bsw = step(0.5, q20) * step(bss, 0.9) * saturate(1.0 - abs(bss * 1.6 - length(bid * float2(0.135, 0.19) - bso) * 4.0) * 1.5);\n"
+                    "float bup = max(max(bturn, bwave), bsw);"),
+               ])
+
+mixer_hits.hit(SOURCES, "housecards", "the house of cards on the drums: shaking on the kick, every card rocking on the snare, falling on the drop",
+               swaps=[
+                   ("ha += 0.004 * q1 * sin(hf * 3.1 + q11 * 40.0) + step(14.5, hf) * 0.05 * q19;",
+                    "ha += 0.022 * q1 * sin(hf * 3.1 + q11 * 40.0) + step(14.5, hf) * 0.22 * q19 + 0.06 * q19 * sin(hf * 2.3 + q27 * 6.0);"),
+               ])

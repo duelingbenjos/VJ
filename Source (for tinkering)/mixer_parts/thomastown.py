@@ -333,3 +333,19 @@ float chase = 0.40 + 0.60 * exp(-head * 7.0);
 o = max(o, led * (0.70 + 0.30 * q1) * chase * (1.0 + 0.5 * q23));
 s = o;
 """)
+
+
+# ================================================================= the hit variants (1 Dec, mixer_hits.py)
+#   railcar_hit  the train timed to rush past ON bar 1 of every fourth bar (the app puts bar 1 on each drop, so it is
+#                going by as the drop lands), its lamps flaring on the kick, more sparks on the hats, and the camera
+#                shaken by it (pushed in on the kick, a lurch and a jolt on the drop). The calm one is past by bar 1.
+import mixer_hits
+NEEDS.update(mixer_hits.NEEDS)
+NEED_DEPS.update(mixer_hits.NEED_DEPS)
+
+mixer_hits.hit(SOURCES, "railcar", "the Waterford train on the drums: rushing past on the drop, lamps flaring on the kick, sparks on the hats, the camera shaking",
+               cam=(0.035, 0.012, 0.06, 0.15), swaps=[
+                   ("frac(bt_phrasepos * 0.25)", "frac(bt_phrasepos * 0.25 + 0.70)"),
+                   ("(0.75 + 0.25 * q1)", "(0.75 + 0.80 * q1)"),
+                   ("step(0.93, bc_hash(floor(c * 160.0)", "step(0.86, bc_hash(floor(c * 160.0)"),
+               ])

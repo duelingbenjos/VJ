@@ -165,3 +165,31 @@ Courts falling on the news: who=cardleaves where=ttxnews,@cardroom how=depth,tv,
 Ceefax at golden hour: who=@ceefax where=@dreamy how=tv,depth look=candyfax,clean palette=candy,pastel mood=bright,sparse
 Wild things at first light: who=@wild,@farm where=dawnflock,glowmoor how=depth,silhouette look=bloom mood=bright,sparse
 The dreamy side at large: who=@floating,goldnore,glowmoor,dawnflock where=@kilkenny,@night,@thomastown,@garden,@venue how=depth,double,giant look=bloom,haze,sunbeams mood=bright,sparse weight=2
+
+# --- hits and crossovers (1 Dec): the new cast on the drums (the _hit sources: the calm ones on the kick, snare, hats
+# and drop, see mixer_hits.py) turning up inside the scenes that won at the Denon test - the Errortext pages, Rewind's
+# tape, Ceefax, the Causeway wall, Gabba, the owl cam. Their own tags, so the calm cast's encounters stay as they were.
+cast @wildhits = squirrel_hit, sett_hit, mink_hit, marten_hit, fogherd_hit
+cast @cardhits = courts_hit, pips_hit, housecards_hit, bigtwo_hit, cardbacks_hit
+cast @arcadehits = invaders_hit, invparish_hit
+cast @roadhits = headlights_hit, wipers_hit, bus4_hit, railcar_hit
+place @favourites = errortext, gabba, owls, ttxnews, ttxtravel, ttxtv
+Squirrel across the error page: who=squirrel_hit where=errortext how=window,double palette=original,teletext mood=dark,driving weight=2
+The 4 on the Ceefax index: who=bus4_hit where=ttxtravel,ttxnews how=window,tv,drop look=clean palette=teletext,ceefax mood=driving,bright weight=2
+Courts in the rewind: who=courts_hit where=cardbacks,bigtwo how=depth,silhouette,drop folds=rewind,tape posts=osd mood=dark,driving
+Invaders on the Causeway wall: who=@arcadehits where=errortext,ttxnews,landmarks how=depth,peek look=causeway,hexled mood=driving,chaotic weight=2
+Marten on the owl cam: who=marten_hit,sett_hit where=owls how=double,tv look=nightvis palette=holly,nightgreen posts=camcorder mood=dark,sparse weight=2
+Gabba invasion: who=invaders_hit where=gabba how=double,peek look=clean palette=teletext,acid folds=marquee mood=driving,chaotic
+Big Two on the telly: who=bigtwo_hit where=ttxtv,errortext how=tv,double,drop look=clean palette=teletext mood=dark,driving
+Pips on the error page: who=pips_hit where=errortext how=window,depth palette=original,teletext folds=tape mood=driving
+The night train through Ceefax: who=railcar_hit,headlights_hit where=ttxtravel,ttxweather how=depth,tv look=clean,crt palette=teletext mood=driving,dark
+Wipers on the tape: who=wipers_hit where=errortext,ttxweather how=window,double folds=rewind,tape posts=osd mood=dark
+Herd in the Gabba fog: who=fogherd_hit where=gabba,gabbacube how=double,giant look=clean palette=teletext,original mood=dark,chaotic
+Wild things on the drums: who=@wildhits where=@favourites,@thomastown how=depth,double,peek,window mood=dark,driving weight=2
+Cards on the drums: who=@cardhits where=@favourites,@cardroom how=depth,silhouette,window,drop mood=dark,driving weight=2
+Road on the drums: who=@roadhits where=@favourites,@roads,@thomastown how=depth,double,tv mood=driving weight=2
+# and the other way round: the favourite in front, the new cast showing through it (the back runs calm)
+Visitors on the error page: who=errortext where=squirrel,marten,invaders,bus4,courts how=peek,tv mood=dark,driving
+The 4 in the corner of Ceefax: who=ttxtravel,ttxnews where=bus4 how=tv look=clean palette=teletext,ceefax mood=driving
+Owl cam, the marten's turn: who=owls where=marten,sett how=tv,double look=nightvis palette=holly posts=camcorder mood=dark,sparse
+Gabba over the invasion: who=gabba,gabbacube where=invaders,invfleet how=peek,giant look=clean,causeway palette=teletext mood=driving,chaotic

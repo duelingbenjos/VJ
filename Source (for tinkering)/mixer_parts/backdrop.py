@@ -279,7 +279,9 @@ def back_table():
     t = {"none": dict(label="none", about="no back layer: the scene as it always was", origin="none", code="")}
     t.update(BOARDS)
     for n, p in M.SOURCES.items():
-        if n not in BACK_HEAVY and n not in t:
+        # the _hit variants (mixer_hits.py) are the calm sources on the drums, made to be in front: as backs they would
+        # only add lab presets (14 on 1 Dec), so the calm one stands in for each
+        if n not in BACK_HEAVY and n not in t and not n.endswith("_hit"):
             t[n] = p
     return t
 

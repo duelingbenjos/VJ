@@ -371,3 +371,78 @@ hcol += float3(0.7, 1.0, 0.8) * crt_eyes(hp, he1, he2, 0.02) * (0.15 + 0.45 * q2
 o = lerp(o, lerp(hcol * 0.85, o, hfog), step(0.12, hv) * hclear * hfade);
 s = o;
 """)
+
+
+# ================================================================= the hit variants (1 Dec, mixer_hits.py)
+# The same animals on the drums, the calm ones left as they were. The camera takes the hits (pushed in on the kick,
+# shoved on the snare, a lurch on the drop) and each animal reacts in its own way:
+#   squirrel_hit  goes a quarter round the trunk on every kick (not every beat); one peers out round the trunk on every
+#                 snare; on the drop five squirrels bolt out from the trunk in all directions, past you
+#   sett_hit      the badger pops up out of the hole on the kick and jumps on the snare, eyes glinting hard on the hats
+#   mink_hit      the mink rears on the kick, a splash ring goes out somewhere new on every snare
+#   marten_hit    the torch catches the marten on every kick, every pair of eyes in the wood opens on the snare, and on
+#                 the drop the eyes bolt out to the edges as the marten comes at you
+#   fogherd_hit   the headlights sweep the fog on every capped flash (left and right in turn), the face in the fog steps
+#                 at you on the kick
+import mixer_hits
+NEEDS.update(mixer_hits.NEEDS)
+NEED_DEPS.update(mixer_hits.NEED_DEPS)
+_D = "-1.154 * log(max(q23, 0.0001))"
+
+mixer_hits.hit(SOURCES, "squirrel", "the red squirrel on the drums: round the trunk on every kick, peering out on the snare, five squirrels bolting at you on the drop",
+               needs=["mx_kicks"], swaps=[
+                   ("float bst = crt_step(pb);", "float bst = crt_step(mx_kicks());"),
+                   ("float pk = smoothstep(8.0, 8.6, pbar) * (1.0 - smoothstep(15.2, 15.9, pbar));",
+                    "float pk = max(smoothstep(8.0, 8.6, pbar) * (1.0 - smoothstep(15.2, 15.9, pbar)), smoothstep(0.05, 0.45, q19));"),
+               ], extra="""
+float sct = saturate(cdrop / 1.1);
+float sdw = step(0.5, q24) * step(cdrop, 1.1);
+for (int j = 0; j < 5; j++)
+{
+float sfa = float(j) * 1.2566 + q12 * 6.2832 + q24 * 0.7;
+float2 sdir = float2(cos(sfa), sin(sfa) * 0.55);
+float ssz = 0.14 + 0.32 * sct;
+float2 scp = (c - sdir * sct * 0.85) / ssz;
+scp.x *= sign(sdir.x + 0.001);
+float scv = crt_cell(scp, 1.0) * sdw;
+float sco = crt_tone(scv);
+o = lerp(o, lerp(float3(0.30, 0.09, 0.03), float3(0.95, 0.48, 0.20), sco) * sco * 0.45, step(0.12, scv));
+}
+""")
+
+mixer_hits.hit(SOURCES, "sett", "the badger on the drums: popping up out of the sett on the kick, jumping on the snare, eyes flaring on the hats",
+               swaps=[
+                   ("float be = smoothstep(1.0, 10.0, pb) * (1.0 - smoothstep(60.0, 63.5, pb));",
+                    "float be = max(smoothstep(1.0, 10.0, pb) * (1.0 - smoothstep(60.0, 63.5, pb)), 0.75 * smoothstep(0.1, 0.6, q1));"),
+                   ("- 0.006 * q1)) / bsz;", "- 0.025 * q1 - 0.05 * q19)) / bsz;"),
+                   ("(0.25 + 0.6 * q21);", "(0.25 + 1.4 * q21);"),
+               ])
+
+mixer_hits.hit(SOURCES, "mink", "the mink on the drums: rearing on the kick, a splash ring somewhere new on every snare, a dive on the drop",
+               needs=["mx_since"], swaps=[
+                   ("float msz = 0.27 * (1.0 + 0.03 * q1);", "float msz = 0.27 * (1.0 + 0.12 * q1);"),
+               ], extra="""
+float rsn = mx_since_snare();
+float2 rsq = float2(c.x - (q27 - 0.5) * 0.6, (c.y - wl - 0.004) * 5.0);
+float rsr = abs(length(rsq) - (0.02 + rsn * 0.40));
+o += float3(0.35, 0.40, 0.50) * smoothstep(0.008, 0.0, rsr) * saturate(1.0 - rsn * 1.5) * step(wl, c.y) * step(0.5, q20) * 0.6;
+""")
+
+mixer_hits.hit(SOURCES, "marten", "the pine marten on the drums: the torch catching it on every kick, every pair of eyes opening on the snare, the eyes bolting on the drop",
+               swaps=[
+                   ("float2 ec = float2(eh.x * 0.9 - 0.45, eh.y * 0.30 - 0.12);",
+                    "float2 ec = float2(eh.x * 0.9 - 0.45, eh.y * 0.30 - 0.12) * (1.0 + 2.2 * saturate(cdrop / 1.2) * step(cdrop, 1.2));"),
+                   ("float eon = step(0.35, bc_hash(float2(floor(pb) + fj * 7.0, mbar)));",
+                    "float eon = max(step(0.35, bc_hash(float2(floor(pb) + fj * 7.0, mbar))), step(0.3, q19));"),
+                   ("float mon = smoothstep(3.0, 4.5, m4) * (1.0 - smoothstep(15.0, 15.9, m4));",
+                    "float mon = max(smoothstep(3.0, 4.5, m4) * (1.0 - smoothstep(15.0, 15.9, m4)), smoothstep(0.2, 0.6, q1));"),
+               ])
+
+mixer_hits.hit(SOURCES, "fogherd", "the herd in the fog on the drums: the headlights sweeping the fog on every capped flash, the face stepping at you on the kick",
+               needs=["mx_since"], swaps=[
+                   ("float swx = -0.8 + cdrop * 1.3;",
+                    "float swt = min(cdrop, mx_since_flash() * 2.0);\nfloat swx = (1.0 - 2.0 * step(0.5, frac(q10 * 0.5))) * (-0.8 + swt * 1.3);"),
+                   ("float sweep = exp(-swd * swd) * step(cdrop, 1.4);", "float sweep = exp(-swd * swd) * step(swt, 1.4);"),
+                   ("* step(cdrop, 1.4)) * (0.5 + 0.5 * dpt);", "* step(swt, 1.4)) * (0.5 + 0.5 * dpt);"),
+                   ("float hsz = 0.30 + 0.05 * hstep + 0.01 * q1;", "float hsz = 0.30 + 0.05 * hstep + 0.06 * q1;"),
+               ])

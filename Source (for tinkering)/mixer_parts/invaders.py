@@ -63,13 +63,19 @@ def src(key, label, about, origin, needs, code):
     SOURCES[key] = dict(label=label, about=about, origin=origin, needs=needs, code=_indent(code))
 
 
-def body(PX, NC, NR, SX, SY, TOP, STEP, NS, DROP, rowcell, colours, fast=True, guns=True, glow=0.62, bunker=10, coach=False):
+def body(PX, NC, NR, SX, SY, TOP, STEP, NS, DROP, rowcell, colours, fast=True, guns=True, glow=0.62, bunker=10, coach=False, hit=False):
     """The formation's code. PX pixels across the screen; NC x NR aliens in cells SX x SY pixels; TOP the formation's top
     row (pixels from the middle, y down); STEP pixels a step, NS steps a pass, DROP pixels down at each wall.
-    rowcell: code setting float2 mcell (the sheet cell of row rj's frame 0). colours: code setting float3 rcol by rj."""
+    rowcell: code setting float2 mcell (the sheet cell of row rj's frame 0). colours: code setting float3 rcol by rj.
+    hit (1 Dec, the _hit variants): the formation steps on every kick (eight passes, then a fresh wave), the cannon fires
+    on every snare (the shot lands in a quarter of a second and that alien bursts), the stars glint on the hats, and the
+    drop bursts the whole formation row by row from the bottom while the mothership crosses; two seconds later a new wave."""
     fw = NC * SX
     steps = ("float S = pb < 32.0 ? floor(pb) : (pb < 48.0 ? 32.0 + floor((pb - 32.0) * 2.0) : 64.0 + floor((pb - 48.0) * 4.0));"
              if fast else "float S = floor(pb);")
+    if hit:
+        steps = "float S = inv_mod(q2, %.1f);\nfloat pf = inv_mod(q20, 60.0) + min(mx_since_snare() / 0.25, 1.0);" % (NS * 8)
+    F = "pf" if hit else "pb"
     code = f"""float pb = inv_pb();
 float cdrop = inv_sincedrop();
 float seed = inv_mod(floor(q12 * 11.0) + inv_phrase() * 3.0, 11.0);
@@ -88,22 +94,20 @@ float fr = inv_mod(S, 2.0);
 {rowcell}
 {colours}
 float k0 = inv_mod(3.0 * (ci - seed), 11.0);
-float dieAt = {("5.0 + k0 + 11.0 * (%.1f - rj)" % (NR - 1)) if guns else "999.0"};
-float dropburst = step({NR - 1.5:.1f}, rj) * step(cdrop, 0.45);
-float alive = step(pb, dieAt) * (1.0 - step({NR - 1.5:.1f}, rj) * step(cdrop, 0.45 + pb * 60.0 / max(bt_bpm, 60.0)) * step(0.5, q24));
-float burst = (step(dieAt, pb) * step(pb, dieAt + 0.4) + dropburst * step(0.5, q24)) * inF;
+float dieAt = {("%s + k0 + 11.0 * (%.1f - rj)" % ("1.0" if hit else "5.0", NR - 1)) if guns else "999.0"};
+{HITDEATH if hit else CALMDEATH}
 float av = inv_spr(l, mcell.x + fr, mcell.y) * alive * inF;
 float bv = inv_spr(l, 7.0, 0.0) * burst * (1.0 - alive * (1.0 - dropburst));
 float3 o = rcol * (step(0.6, av) + 0.30 * step(0.2, av) * step(av, 0.6));
 o = max(o, float3(1.0, 0.85, 0.55) * step(0.6, bv) * 0.75);
 """
     if guns:
-        code += f"""float kb = floor(pb) - 4.0;
+        code += f"""float kb = floor({F}) - {"0.0" if hit else "4.0"};
 float fireOn = step(0.0, kb) * step(kb, {NC * NR - 1:.1f});
 float ti = inv_mod(4.0 * kb + seed, 11.0);
 float tp = inv_mod(4.0 * (kb - 1.0) + seed, 11.0);
 float tj = {NR - 1:.1f} - floor(kb / 11.0);
-float ph = frac(pb);
+float ph = frac({F});
 float tx = fo.x + floor(ti) * {SX:.1f} + {SX * 0.5:.1f};
 float txp = fo.x + floor(tp) * {SX:.1f} + {SX * 0.5:.1f};
 float cxp = lerp(txp, tx, smoothstep(0.0, 0.15, ph) * step(1.0, kb)) * fireOn + ({-PX * 0.32:.1f}) * (1.0 - fireOn);
@@ -130,16 +134,33 @@ tv *= step(saturate(pb / 64.0) * 0.55 * (1.2 - tl.y / 16.0), wear);
 o = max(o, float3(0.30, 0.85, 0.40) * step(0.6, tv) * 0.45);
 float shipOn = step(56.0, pb);
 float shx = {-PX * 0.5 - 20.0:.1f} + (pb - 56.0) / 8.0 * {PX + 40.0:.1f};
-{{SHIP}}o = max(o, SHIPCOL * (step(0.6, shv) * 0.70 + step(0.2, shv) * step(shv, 0.6) * 0.30));
+{HITSHIP if hit else ''}{{SHIP}}o = max(o, SHIPCOL * (step(0.6, shv) * 0.70 + step(0.2, shv) * step(shv, 0.6) * 0.30));
 """
+    code = code.replace("NRm15", "%.1f" % (NR - 1.5)).replace("NRm1", "%.1f" % (NR - 1)).replace("SHIPX0", "%.1f" % (-PX * 0.5 - 20.0)).replace("SHIPW", "%.1f" % (PX + 40.0))
     code = code.replace("{SHIP}", SHIP_COACH if coach else SHIP_OWN).replace("SHIPY", "%.1f" % (TOP - 8.0))
     code = code.replace("SHIPCOL", "float3(0.95, 0.92, 0.88)" if coach else "float3(1.0, 0.25, 0.30)")
     code += f"""float scan = 0.78 + 0.22 * step(0.5, frac(g.y));
-float star = step(0.985, bc_hash(floor(g * 0.5))) * 0.05 * (0.6 + 0.4 * sin(q11 * 0.7 + bc_hash(floor(g * 0.5) + 3.0) * 6.28));
+float star = step(0.985, bc_hash(floor(g * 0.5))) * {"(0.05 + 0.12 * q21)" if hit else "0.05"} * (0.6 + 0.4 * sin(q11 * 0.7 + bc_hash(floor(g * 0.5) + 3.0) * 6.28));
 s = o * scan + float3(star, star, star * 1.2) + float3(0.004, 0.004, 0.008);
 """
     return code
 
+
+# the formation's losses: the calm game (one shot a beat; the bottom row bursting on the drop) and the hit variant's (a
+# shot a snare, the burst showing from when it lands until 0.6 s after the snare; the drop bursting every row in turn
+# from the bottom, 0.09 s apart, and the formation gone for two seconds)
+CALMDEATH = """float dropburst = step(NRm15, rj) * step(cdrop, 0.45);
+float alive = step(pb, dieAt) * (1.0 - step(NRm15, rj) * step(cdrop, 0.45 + pb * 60.0 / max(bt_bpm, 60.0)) * step(0.5, q24));
+float burst = (step(dieAt, pb) * step(pb, dieAt + 0.4) + dropburst * step(0.5, q24)) * inF;"""
+HITDEATH = """float rdl = (NRm1 - rj) * 0.09;
+float dropburst = step(rdl, cdrop) * step(cdrop, rdl + 0.40);
+float alive = step(pf, dieAt - 0.001) * (1.0 - step(rdl, cdrop) * step(cdrop, 2.2) * step(0.5, q24));
+float burst = (step(dieAt - 0.001, pf) * step(pf, dieAt + 0.4) * step(0.24, mx_since_snare()) * step(mx_since_snare(), 0.6) + dropburst * step(0.5, q24)) * inF;"""
+# the hit variant's mothership also crosses over the two seconds after the drop
+HITSHIP = """float shd = step(0.5, q24) * step(cdrop, 2.0);
+shipOn = max(shipOn, shd);
+shx = lerp(shx, SHIPX0 + cdrop * 0.5 * SHIPW, shd);
+"""
 
 # the mothership: our own (row 0 cells 8-9), or the route 4 coach (row 6, 32 wide, cells 0-1 and 2-3 for frame two)
 SHIP_OWN = """float2 sl = g - float2(floor(shx) - 8.0, SHIPY - 8.0);
@@ -180,3 +201,23 @@ src("invparish", "Parish invaders", "the invasion in our own iconography: rows o
     "new: the pack's own pictures pixelled down (make_pixinv.swift)",
     ["inv_sheet", "hash", "mx_since"],
     body(PX=300.0, NC=11, NR=4, SX=19, SY=18, TOP=-66.0, STEP=3.0, NS=24, DROP=4.0, rowcell=PARISH_ROWS, colours=PARISH_COLS, bunker=14, coach=True))
+
+
+# ================================================================= the hit variants (1 Dec, mixer_hits.py)
+# The same games, played on the drums: the formation steps on every kick, the cannon fires on every snare, the stars glint
+# on the hats; the drop bursts the whole formation row by row from the bottom with the mothership crossing, and the
+# camera takes the hits (pushed in on the kick, shoved on the snare, a lurch on the drop).
+import mixer_hits
+NEEDS.update(mixer_hits.NEEDS)
+NEED_DEPS.update(mixer_hits.NEED_DEPS)
+
+src("invaders_hit", "Pixel invaders (hit)", "the invaders on the drums: a step every kick, a shot every snare, the whole formation bursting row by row on the drop",
+    "new: our own sprites in the 1978 arcade style (make_pixinv.swift); the hit variant (mixer_hits.py)",
+    ["inv_sheet", "hash", "mx_since", "hit_cam"],
+    body(PX=260.0, NC=11, NR=5, SX=16, SY=13, TOP=-60.0, STEP=3.0, NS=24, DROP=5.0, rowcell=CLASSIC_ROWS, colours=CLASSIC_COLS, hit=True))
+src("invparish_hit", "Parish invaders (hit)", "the parish invasion on the drums: a step every kick, a shot every snare, every row bursting on the drop",
+    "new: the pack's own pictures pixelled down (make_pixinv.swift); the hit variant (mixer_hits.py)",
+    ["inv_sheet", "hash", "mx_since", "hit_cam"],
+    body(PX=300.0, NC=11, NR=4, SX=19, SY=18, TOP=-66.0, STEP=3.0, NS=24, DROP=4.0, rowcell=PARISH_ROWS, colours=PARISH_COLS, bunker=14, coach=True, hit=True))
+for _k in ("invaders_hit", "invparish_hit"):
+    SOURCES[_k]["code"] = "    float2 hitc = hit_cam(c, 0.035, 0.010, 0.035, 0.0);\n" + mixer_hits._C.sub("hitc", SOURCES[_k]["code"])

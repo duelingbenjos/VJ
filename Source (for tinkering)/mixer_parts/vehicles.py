@@ -501,3 +501,39 @@ float fr = tex2D(sampler_noise_lq, float2(c.x * 29.0 + c.y * 2.0, c.y * 1.4 - q1
 o += float3(0.9, 0.75, 0.55) * smoothstep(0.86, 0.96, fr) * fcone * (0.5 + 0.4 * q21);
 s = o;
 """)
+
+
+# ================================================================= the hit variants (1 Dec, mixer_hits.py)
+# The vehicles on the drums, the calm ones left as they were. The camera takes the hits harder than the animals (pushed in
+# on the kick, shoved on the snare, and on the drop a lurch and a jolt in, like a coach braking), and:
+#   headlights_hit  a car every two bars instead of four, its lamps flaring on every kick
+#   wipers_hit      a full sweep of the wipers on every kick, the headlamps flicking on the kick, the rain glinting on
+#                   the hats
+#   bus4_hit        the coach bobbing on its springs on the kick, lurching forward on the drop, and confetti on every
+#                   drop as well as when it pulls in
+import mixer_hits
+NEEDS.update(mixer_hits.NEEDS)
+NEED_DEPS.update(mixer_hits.NEED_DEPS)
+_D = "-1.154 * log(max(q23, 0.0001))"
+
+mixer_hits.hit(SOURCES, "headlights", "headlights on the drums: a car every two bars, its lamps flaring on every kick, the camera lurching on the drop",
+               cam=(0.035, 0.012, 0.05, 0.12), swaps=[
+                   ("float hn = floor(hb / 4.0) + floor(q12 * 5.0) + q24;", "float hn = floor(hb / 2.0) + floor(q12 * 5.0) + q24;"),
+                   ("float ht = frac(hb / 4.0);", "float ht = frac(hb / 2.0);"),
+                   ("(0.55 + 0.10 * q1 + 0.30 * q9)", "(0.55 + 0.45 * q1 + 0.30 * q9)"),
+               ])
+
+mixer_hits.hit(SOURCES, "wipers", "the FR-V on the drums: a sweep of the wipers on every kick, the headlamps flicking, the rain glinting on the hats",
+               needs=["mx_since"], cam=(0.03, 0.012, 0.05, 0.10), swaps=[
+                   ("float wph = frac(veh_beats() * 0.5);", "float wph = saturate(mx_since_kick() / 0.42);"),
+                   ("(0.025 + 0.35 * wwide + 0.04 * q21)", "(0.025 + 0.35 * wwide + 0.18 * q21)"),
+                   ("(0.45 + 0.10 * q1 + 0.30 * q9)", "(0.45 + 0.35 * q1 + 0.30 * q9)"),
+               ])
+
+mixer_hits.hit(SOURCES, "bus4", "the 4 on the drums: bobbing on its springs on the kick, lurching on the drop, confetti on every drop",
+               cam=(0.03, 0.010, 0.07, 0.22), swaps=[
+                   ("float2 bpos = float2(lerp(0.30, 0.04, be), -0.035 + 0.34 * bsz);",
+                    "float bjt = %s;\nfloat2 bpos = float2(lerp(0.30, 0.04, be) + 0.05 * step(0.5, q24) * exp(-bjt * 3.0) * sin(bjt * 14.0), -0.035 + 0.34 * bsz - 0.006 * q1 * bsz);" % _D),
+                   ("float bcf = bstop * (1.0 - smoothstep(3.0, 4.0, bp));",
+                    "float bcf = max(bstop * (1.0 - smoothstep(3.0, 4.0, bp)), step(0.5, q24) * (1.0 - smoothstep(4.0, 6.0, bjt)));"),
+               ])
