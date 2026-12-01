@@ -542,8 +542,9 @@ FOR TINKERING
                                               the hand masks and the colour atlas tool used for the places
   make_cards.swift                          - cuts the playing cards out of the museum scans into bc_cards.png
   make_tvnews.swift                         - the six o'clock news lettering (bc_tvnews.png: straps, captions,
-                                              clock, ticker) for the Mixer's tvnews source and post. Where every
-                                              news item comes from: TELETEXT NEWS SOURCES.txt
+                                              clock, ticker) and the story pictures (tvnews_cells/) for the
+                                              Mixer's tvnews post (an overlay). Where every news item comes from:
+                                              TELETEXT NEWS SOURCES.txt
   make_tvwords.swift                        - the telly variants' lettering and the Kilkenny towns (bc_tvwords,
                                               bc_tvtowns)
   landgrid.swift                            - cuts the land in a satellite picture into teletext blocks (the

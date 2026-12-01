@@ -144,3 +144,8 @@ Owls on the forecourt: who=owls,owlflight where=forecourt,carpark how=depth,wind
 Heels on the forecourt: who=heels,bags where=forecourt how=depth,giant mood=driving
 Saints and couture in the car park: who=@couture,@sacred where=@roads how=depth,window,giant mood=dark,driving
 Vehicles at large: who=@vehicles where=@kilkenny,@night,@ceefax,@roads how=depth,double,tv weight=2 mood=driving,dark
+
+# --- the six o'clock news (1 Dec): the news is an overlay now (posts=+tvnews), so it goes over a front and a place
+Wild things on the six o'clock news: who=@wild,@farm where=@kilkenny,@thomastown how=depth,window posts=+tvnews mood=dark,sparse
+The 4 on the six o'clock news: who=bus4 where=@roads,@thomastown how=depth,giant posts=+tvnews mood=driving
+Hurling on the six o'clock news: who=hurl where=@garden,@kilkenny how=depth,double posts=+tvnews mood=driving

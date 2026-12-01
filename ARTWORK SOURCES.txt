@@ -418,6 +418,27 @@ skein of wool with needles (cell 11)         CC0            https://commons.wiki
 ball of wool with needles (cell 12)          CC BY-SA 4.0   https://commons.wikimedia.org/wiki/File:20260816_needles.jpg
   (the same photograph as the needle)
 
+The six o'clock news pictures (1 December 2026; mixer_parts/tvnews.py, the tvnews post; textures/bc_tvnews.png, the
+colour strip under the lettering). The still in the box over the newsreader's shoulder for each headline, cut from
+photographs and shrunk to 96 x 72 (Source (for tinkering)/tvnews_cells/make_cells.sh). Benji: any image is fine.
+What it is in the pack                       Licence        Source
+INISTIOGE: the bridge over the Nore (0)      Public domain  https://commons.wikimedia.org/wiki/File:Bridge_in_Inistioge_in_2008.jpg
+  (photo: Edward)
+CASTLECOMER: the street, turned to dusk and  Public domain  https://commons.wikimedia.org/wiki/File:Castlecomer_in_County_Kilkenny_in_Ireland.jpg
+  strung with drawn festival lights (1)       (photo: Sarah777 at English Wikipedia)
+STOP/GO ON THE R704: the GO board (2)        CC BY-SA 2.0   https://commons.wikimedia.org/wiki/File:Traffic_control_STOP-GO_sign_-_geograph.org.uk_-_6380580.jpg
+  (photo: Andrew Tatlow; taken in Britain)
+BEDTIME BOOKS: Kilkenny's Carnegie library   CC BY-SA 4.0   https://commons.wikimedia.org/wiki/File:Kilkenny_Carnegie_library.jpg
+  (3) (photo: Sheila1988)
+ROUTE 4: the coach (4)                       CC BY 2.0      the vehicles' coach above (vehicle_cells/bus_f.png):
+  https://commons.wikimedia.org/wiki/File:171-D-1259_Bus_Eireann_LC304_VDL_Futura_FHD2_(42421399940).jpg
+BALLYHALE: teams marching before the 2009    Public domain  https://commons.wikimedia.org/wiki/File:2009_All_Ireland_Final_teams_marching_before_game.jpg
+  All-Ireland final, Croke Park (5)           (photo: Paul Ryan; the crowd in front cropped out)
+WATERFORD ROAD WORKS: a roundabout dug up    CC BY-SA 2.0   https://commons.wikimedia.org/wiki/File:Roadworks_on_roundabout_-_geograph.org.uk_-_475054.jpg
+  (6) (photo: Nick Smith; taken in Britain)
+CHRISTMAS MARKET ON THE PARADE: Kilkenny     CC BY 2.0      https://commons.wikimedia.org/wiki/File:Kilkenny_Castle,_The_Parade,_Kilkenny.jpg
+  Castle (7) (photo: Robert Linsdell)
+
 Everything else in the textures folder is original: drawn by the texture scripts, or set in fonts that come
 with macOS (make_words.swift, make_glyphs.swift, make_signs.swift, make_bogtext.swift).
 
