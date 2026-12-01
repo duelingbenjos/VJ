@@ -532,4 +532,18 @@ POSTS = {
     col = lerp(col, xra_in * 1.1, saturate(xra_dr + xra_run));
     col += float3(0.25, 0.27, 0.30) * smoothstep(0.06, 0.0, length(xra_dv + float2(0.05, 0.06))) * xra_dr;
 """),
+    # The foil flecks, opt-in (1 Dec 2026, Benji's "white dots in nearly every scene": they were in the shared
+    # reaction layer, build_presets.HM_REACT, on every hat in every preset; he chose to make them an overlay). Warm-white
+    # specks in a 5-pixel grid, about 1 cell in 290 on each hat, a new scatter each hat, about three times as many for
+    # the two seconds after a drop. The hash is Dave Hoskins' sine-free one (the old sine hash lined up diagonally),
+    # and the hat count wraps at 256 so it never grows big enough to lose precision. Its values bunch towards the top less
+    # than the old one's, so the threshold is 0.9928 for the same 1 cell in 290 (0.9792 at the drop: 3 in 290). Small
+    # specks: no flash.
+    "foil": dict(label="foil flecks", about="warm-white foil specks glinting on every hi-hat, a new scatter each hat, thicker after a drop",
+                 origin="the old reaction layer (every pack preset until 1 Dec)", needs=[], code="""    float2 xfo_p = floor(uv * texsize.xy / 5.0) + float2(37.0, 113.0) * (q28 - 256.0 * floor(q28 / 256.0));
+    float3 xfo_h = frac(float3(xfo_p.x, xfo_p.y, xfo_p.x) * 0.1031);
+    xfo_h += dot(xfo_h, xfo_h.yzx + float3(33.33, 33.33, 33.33));
+    float xfo_r = frac((xfo_h.x + xfo_h.y) * xfo_h.z);
+    col += float3(1.0, 0.95, 0.8) * step(0.9928 - 0.0136 * q23, xfo_r) * q21 * (0.4 + 0.6 * q22);
+"""),
 }

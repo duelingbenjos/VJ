@@ -298,14 +298,13 @@ HM_BOIL = """    float bst = floor(q11 * 10.0);
 #   drop  q23   the picture lunges 10% towards you and colour and brightness surge, easing off over about 2 s
 #   energy q22  breakdowns sit at 70% brightness and muted colour, so the drop has somewhere to go
 #   tops  q29   colour follows how present the highs are (filter sweeps drain it)
-#   hats  q21   foil flecks: about 1 in 290 five-pixel cells lights up on each hat
+#   hats  q21   nothing here since 1 Dec 2026: the foil flecks (warm-white specks on every hat, Benji's "white dots")
+#               are now the Mixer's opt-in "foil" post (mixer_parts/screens.py)
 #   strobe q9   the rate-capped channel (never more than 2 a second): a brightness pop on kicks and snares
 # Snare, hat and rush are not rate-capped, so they never change the brightness of the whole screen.
 HM_REACT = """    float rxl = dot(col, float3(0.30, 0.55, 0.15));
     col = lerp(float3(rxl, rxl, rxl), col, (0.60 + 0.40 * q22) * (0.82 + 0.18 * q29) * 1.12 + 0.35 * q23);
     col *= (0.70 + 0.30 * q22) * (1.0 + 0.30 * q9 * q22 + 0.15 * q23);
-    float rxh = frac(sin(dot(floor(uv * texsize.xy / 5.0), float2(12.9898, 78.233)) + q28 * 3.7) * 43758.5453);
-    col += float3(1.0, 0.95, 0.8) * step(0.9965, rxh) * q21 * (0.4 + 0.6 * q22);
 """
 HM_PRINT = """    float2 hpx = uv * texsize.xy;
     float2 hrt = float2(hpx.x * 0.966 - hpx.y * 0.259, hpx.x * 0.259 + hpx.y * 0.966) / 6.0;

@@ -197,20 +197,18 @@ comp_42=`    col.x = lerp(col.x, tex2D(sampler_main, u2 + float2(0.01 * glt, 0.0
 comp_43=`    float rxl = dot(col, float3(0.30, 0.55, 0.15));
 comp_44=`    col = lerp(float3(rxl, rxl, rxl), col, (0.60 + 0.40 * q22) * (0.82 + 0.18 * q29) * 1.12 + 0.35 * q23);
 comp_45=`    col *= (0.70 + 0.30 * q22) * (1.0 + 0.30 * q9 * q22 + 0.15 * q23);
-comp_46=`    float rxh = frac(sin(dot(floor(uv * texsize.xy / 5.0), float2(12.9898, 78.233)) + q28 * 3.7) * 43758.5453);
-comp_47=`    col += float3(1.0, 0.95, 0.8) * step(0.9965, rxh) * q21 * (0.4 + 0.6 * q22);
-comp_48=`    float2 hpx = uv * texsize.xy;
-comp_49=`    float2 hrt = float2(hpx.x * 0.966 - hpx.y * 0.259, hpx.x * 0.259 + hpx.y * 0.966) / 6.0;
-comp_50=`    float2 hcc = frac(hrt) - float2(0.5, 0.5);
-comp_51=`    float hlm = dot(col, float3(0.30, 0.55, 0.15));
-comp_52=`    float hdot = smoothstep(0.08, -0.08, length(hcc) - 0.62 * sqrt(saturate(hlm)));
-comp_53=`    col = lerp(col, col * lerp(0.35, 1.25, hdot), 0.40);
-comp_54=`    col = lerp(col, floor(col * 6.0 + float3(0.5, 0.5, 0.5)) / 6.0, 0.45);
-comp_55=`    float gst = floor(q11 * 12.0);
-comp_56=`    float grn = tex2D(sampler_noise_lq, uv * texsize.xy / 256.0 + float2(gst * 0.37, gst * 0.61)).x;
-comp_57=`    col *= 0.90 + 0.14 * grn;
-comp_58=`    float dst = step(0.996, tex2D(sampler_noise_lq, uv * 3.1 + float2(gst * 0.13, gst * 0.71)).y);
-comp_59=`    col = lerp(col, float3(0.06, 0.05, 0.05), dst * 0.8);
-comp_60=`    col = max(col, float3(0.045, 0.035, 0.03));
-comp_61=`    ret = col;
-comp_62=`}
+comp_46=`    float2 hpx = uv * texsize.xy;
+comp_47=`    float2 hrt = float2(hpx.x * 0.966 - hpx.y * 0.259, hpx.x * 0.259 + hpx.y * 0.966) / 6.0;
+comp_48=`    float2 hcc = frac(hrt) - float2(0.5, 0.5);
+comp_49=`    float hlm = dot(col, float3(0.30, 0.55, 0.15));
+comp_50=`    float hdot = smoothstep(0.08, -0.08, length(hcc) - 0.62 * sqrt(saturate(hlm)));
+comp_51=`    col = lerp(col, col * lerp(0.35, 1.25, hdot), 0.40);
+comp_52=`    col = lerp(col, floor(col * 6.0 + float3(0.5, 0.5, 0.5)) / 6.0, 0.45);
+comp_53=`    float gst = floor(q11 * 12.0);
+comp_54=`    float grn = tex2D(sampler_noise_lq, uv * texsize.xy / 256.0 + float2(gst * 0.37, gst * 0.61)).x;
+comp_55=`    col *= 0.90 + 0.14 * grn;
+comp_56=`    float dst = step(0.996, tex2D(sampler_noise_lq, uv * 3.1 + float2(gst * 0.13, gst * 0.71)).y);
+comp_57=`    col = lerp(col, float3(0.06, 0.05, 0.05), dst * 0.8);
+comp_58=`    col = max(col, float3(0.045, 0.035, 0.03));
+comp_59=`    ret = col;
+comp_60=`}

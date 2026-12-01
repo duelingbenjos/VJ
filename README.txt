@@ -439,7 +439,8 @@ Every preset, old and new, reacts to more than the kick:
 - Kick: zoom punch, lurches, the main flash (as before).
 - Snare: slices of the picture jump sideways for the length of the hit; in a roll they jump further.
   The Vol. 5 presets add their own snare move (ghost copies, white rings, stamped animals).
-- Hats: foil flecks light up across the picture; in Vol. 5, seams, spokes and outlines glint.
+- Hats: in Vol. 5, seams, spokes and outlines glint. (The foil flecks, white specks on every hat in
+  every preset, came out on 1 Dec 2026; they are the Mixer's "foil" post now, for when you want them.)
 - Breakdown and drop: when the tune strips back, the picture drops to about 70% brightness with muted
   colour. When it comes back (or a snare roll lets go) the picture lunges towards you and colour and
   brightness surge for a couple of seconds. Vol. 5 presets also reverse direction or change inks.
@@ -498,7 +499,7 @@ Full-screen flashes, inversions and drop surges all go through one channel that 
 than twice a second, whatever the tempo. Kicks and drops use it, and snares do when the kicks are
 sparse, so the pack flashes more often than it used to but never faster than that. A kick that
 lands inside the half-second after a flash still punches, at about half strength. Snare, hat and
-roll reactions are kept local (slices, flecks, outlines).
+roll reactions are kept local (slices, outlines).
 Measured, not just designed: with a real jungle track playing (breakdown, drop and 9 seconds of
 groove), every one of the 114 presets the pack had then came in at 2 or fewer full-screen flashes in its busiest second,
 counting any rise and fall of at least 10% of full white in the whole-screen brightness. The Vol. 7 and
