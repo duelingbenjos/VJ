@@ -144,15 +144,3 @@ Owls on the forecourt: who=owls,owlflight where=forecourt,carpark how=depth,wind
 Heels on the forecourt: who=heels,bags where=forecourt how=depth,giant mood=driving
 Saints and couture in the car park: who=@couture,@sacred where=@roads how=depth,window,giant mood=dark,driving
 Vehicles at large: who=@vehicles where=@kilkenny,@night,@ceefax,@roads how=depth,double,tv weight=2 mood=driving,dark
-
-# --- homeplace (30 Nov): the garden furniture, the hurl, the knitting and the sewing machine; the garden and the Aran as places
-cast @homeplace = monobloc, gale, hurl, knitting, singer
-place @garden = lawnnight, aranwall
-Stack in the good room: who=monobloc where=goodroom how=window,depth mood=sparse,driving
-Hurl on the sport results: who=hurl where=ttxsport how=tv,double,drop mood=driving,chaotic
-Knitting on the weather: who=knitting where=ttxweather how=tv,window mood=sparse,dark
-Stitching over the postcard: who=singer where=postcard,landmarks how=depth,double mood=driving
-Gale over the Nore: who=gale where=moonlake,salmon how=depth,silhouette mood=chaotic,dark
-Saints on the lawn: who=@sacred where=lawnnight how=depth,giant mood=dark,sparse
-Couture on the Aran: who=@couture where=aranwall how=depth,wallpaper mood=dark,driving
-Homeplace at large: who=@homeplace where=@kilkenny,@night,@garden,@indoors how=depth,double,window weight=2 mood=driving,dark
