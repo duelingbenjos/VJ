@@ -2,11 +2,11 @@
 parse_groups (30 Nov 2026). They change nothing in the presets; only the app uses them.
 
 RHYTHM: how the look moves while it plays (the app's README, LOOKS AND RHYTHM):
-    rhythm=slowburn | pulse | punchy | hold        a preset (below); any of the fields after it changes it
+    rhythm=slowburn | pulse | punchy | hold | float   a preset (below); any of the fields after it changes it
     pace=beat | bar | 2bars | 4bars | 8bars | phrase | none     how often a step comes (on the beat clock)
     size=1 | 2 | 3 | all                            how many rows change at each step
     movers=source,motion,folds,look,palette,posts,back,backstyle,backswap,backpal   which rows may change (all)
-    accent=drop:all | drop:2 | drop:swap | drop:palette ,bar1:fold ,last:stutter    extra moves on the drop, on
+    accent=drop:all | drop:2 | drop:swap | drop:palette | drop:swell ,bar1:fold ,last:stutter   extra moves on the drop, on
                                                     bar 1 of the phrase and over the phrase's last bar
     energy=on | off                                 follow the music's energy (faster on builds and drops, holding in
                                                     breakdowns); on unless off
@@ -15,6 +15,13 @@ RHYTHM: how the look moves while it plays (the app's README, LOOKS AND RHYTHM):
     pulse      pace=bar size=1 movers=folds accent=drop:2     the source holds, a fold toggles every bar, 2 rows on the drop
     punchy     pace=bar size=2 accent=drop:all                2 rows every bar, everything on the drop
     hold       pace=none accent=drop:all                      only the drop changes it
+    float      pace=4bars size=1 accent=drop:swell             (1 Dec, the dreamy looks) a row every 4 bars, and every change
+                                                    dissolves: a soft haze rises over the bar's last beat, the change
+                                                    lands under it on the bar and it clears over a second (the warp holds
+                                                    the last frame, so a new source fades in). drop:swell: the haze rises
+                                                    for 0.8 s and clears over 2.6 s, one row changing at its top - a swell
+                                                    of light instead of a hit. In Bog Couture.app only (bcx1 carries the
+                                                    haze; mixer.py LAB_VEIL)
 NEAR (for the walk between looks): near=Other look,Another,!Not this one   (neighbours by name; ! blocks one)
 """
 
@@ -29,8 +36,9 @@ PRESETS = dict(
     pulse=dict(pace="bar", size="1", movers=["folds"], accents=["drop:2"]),
     punchy=dict(pace="bar", size="2", movers=[], accents=["drop:all"]),
     hold=dict(pace="none", size="1", movers=[], accents=["drop:all"]),
+    float=dict(pace="4bars", size="1", movers=[], accents=["drop:swell"]),
 )
-ACCENTS = ("drop:all", "drop:1", "drop:2", "drop:3", "drop:swap", "bar1:fold", "last:stutter")
+ACCENTS = ("drop:all", "drop:1", "drop:2", "drop:3", "drop:swap", "drop:swell", "bar1:fold", "last:stutter")
 
 
 def _row(w):
@@ -86,7 +94,7 @@ def parse_field(key, value, look, problems, where):
             elif a.startswith("drop:") and _row(a[5:]) in ROWS:
                 acc.append("drop:" + _row(a[5:]))
             else:
-                problems.append("%s: accent %r: wants drop:all, drop:2, drop:swap, drop:<row>, bar1:fold, last:stutter" % (where, a))
+                problems.append("%s: accent %r: wants drop:all, drop:2, drop:swap, drop:swell, drop:<row>, bar1:fold, last:stutter" % (where, a))
         r["accents"] = acc
     elif k == "energy":
         if lv not in ("on", "off", "yes", "no", "true", "false", "1", "0"):

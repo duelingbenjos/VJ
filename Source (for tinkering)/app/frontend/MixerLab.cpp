@@ -203,9 +203,9 @@ const std::vector<std::string> EDITOR_ACTIONS = {"ed_left", "ed_right", "ed_up",
                                                  "ed_rename", "ed_delete", "ed_merge", "ed_filter", "ed_name"};
 const char* RHYTHM_PACES[] = {"none", "beat", "bar", "2bars", "4bars", "8bars", "phrase"};
 const int RHYTHM_BEATS[] = {0, 1, 4, 8, 16, 32, 64};
-const char* RHYTHM_PRESETS[] = {"none", "slowburn", "pulse", "punchy", "hold"};
+const char* RHYTHM_PRESETS[] = {"none", "slowburn", "pulse", "punchy", "hold", "float"};
 const char* RHYTHM_SIZES[] = {"1", "2", "3", "all"};
-const char* RHYTHM_DROPS[] = {"nothing", "all", "1", "2", "3", "swap", "source", "motion", "look", "palette", "folds", "posts", "back"};
+const char* RHYTHM_DROPS[] = {"nothing", "all", "1", "2", "3", "swap", "source", "motion", "look", "palette", "folds", "posts", "back", "swell"};
 const char* LOOK_ACTIONS[] = {"look_editor", "combo_back", "love", "never", "walk", "walk_next", "walk_stay"};
 
 const char* LOOKS_KEYS_BLOCK = R"(
@@ -1859,7 +1859,7 @@ double MixerLab::Now() const
 
 void MixerLab::Push() const
 {
-    projectm_bc_set_external(0, _on ? 1.0 : 0.0);
+    projectm_bc_set_external(0, _on ? 1.0 + VeilNow() : 0.0);                            // bcx1: the lab is on (+ the float veil)
     projectm_bc_set_external(1, _c.sel[kSource]);
     projectm_bc_set_external(2, _c.sel[kMotion]);
     projectm_bc_set_external(3, _c.sel[kLook]);
@@ -2161,7 +2161,7 @@ void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
     // cast and encounters: a callback that is due comes first; else about one pick in three (encounterShare) is an
     // encounter. Not the first pick of a chapter (the bridge). Otherwise the pick as always, with the back as it was
     // before any encounter.
-    if (!bridge && EncountersOn() && _ready)
+    if (!bridge && !_pickNoEncounter && EncountersOn() && _ready)
     {
         _picksSeen++;
         bool due = false;
@@ -3242,6 +3242,7 @@ void MixerLab::BeforeRender()
     }
     _lastTickAt = now;
     projectm_bc_set_external(6, _dropPulse ? 1.0 : 0.0);
+    projectm_bc_set_external(0, _on ? 1.0 + VeilNow() : 0.0); // bcx1: the float rhythm's veil rides on the lab's on flag
     projectm_bc_set_external(10, _config->getBool("phraseAccents", true) ? 1.0 : 0.0); // bcx11: the lab's bar-1 accent and last-bar fill
     _renderStart = std::chrono::steady_clock::now();
 
@@ -6053,6 +6054,7 @@ void PresetInto(R& r, const std::string& p)
     else if (p == "pulse") { r.pace = 2; r.movers[MixerLab::kGeom] = true; r.drop = "2"; }
     else if (p == "punchy") { r.pace = 2; r.size = 2; r.drop = "all"; }
     else if (p == "hold") { r.pace = 0; r.drop = "all"; }
+    else if (p == "float") { r.pace = 4; r.drop = "swell"; } // every change through the veil (VeilNow), the drop a swell
     else r.pace = 2;
     r.on = !p.empty() && p != "none";
 }
@@ -6875,7 +6877,9 @@ void MixerLab::PlayLook(const std::string& look, const std::string& why)
     }
     bool wasOpen = _led.open;
     _led.open = false; // a real pick from the look (the preview would refit it)
+    _pickNoEncounter = true; // played by hand: the look itself first (encounters come on its later picks)
     Pick(true, true);
+    _pickNoEncounter = false;
     _led.open = wasOpen;
     _fromGroup = _groups[g].name;
     if (!Poco::File(ThumbPath(look)).exists())
@@ -7396,6 +7400,33 @@ bool MixerLab::RhythmStep(int look, int rowsWanted, const bool* movers, bool fol
     return true;
 }
 
+double MixerLab::VeilNow() const
+{
+    // up over the rise (smoothly), the change at the top, then clearing over the fall
+    const double t = Now() - _veilStart;
+    if (t < 0.0 || t > _veilRise + _veilFall) return 0.0;
+    auto ss = [](double x) {
+        x = std::max(0.0, std::min(1.0, x));
+        return x * x * (3.0 - 2.0 * x);
+    };
+    return t < _veilRise ? ss(t / _veilRise) : 1.0 - ss((t - _veilRise) / _veilFall);
+}
+
+void MixerLab::VeilStep(int look, int rows, const bool* movers, bool all, const std::string& why, double rise, double fall)
+{
+    // the float rhythm's step: the veil starts rising now and the step itself waits for its top (RhythmTick)
+    _veilPend = true;
+    _veilLook = look;
+    _veilRows = rows;
+    _veilAll = all;
+    _veilWhy = why;
+    for (int s = 0; s < kSlots; s++) _veilMovers[s] = movers && movers[s];
+    _veilStart = Now();
+    _veilRise = rise;
+    _veilFall = fall;
+    _lastRhythmChange = Now();
+}
+
 void MixerLab::RhythmTick(bool drop)
 {
     if (!_on || !_ready || _frozen || _calm) return;
@@ -7403,6 +7434,21 @@ void MixerLab::RhythmTick(bool drop)
     int look = -1;
     const Rhythm* r = RhythmInForce(look);
     if (!r) return;
+    // the float rhythm: a step waiting under the veil lands at its top
+    if (_veilPend && Now() - _veilStart >= _veilRise)
+    {
+        _veilPend = false;
+        if (_veilAll && _veilLook != -2)
+        {
+            Pick(true);
+            _lastRhythmChange = Now();
+            poco_information(_logger, "rhythm: " + _rhythmLook + " " + _veilWhy + " (a new pick from the look, under the veil)");
+        }
+        else RhythmStep(_veilLook, _veilAll ? 99 : _veilRows, _veilMovers, false, _veilWhy + " (under the veil)");
+        return;
+    }
+    if (_veilPend) return;
+    const bool floaty = r->preset == "float";
     std::string name = look == -2 ? std::string("(editor)") : _groups[look].name;
     if (name != _rhythmLook)
     {
@@ -7442,6 +7488,18 @@ void MixerLab::RhythmTick(bool drop)
                                                          std::max(0.0, std::min(1.0, _config->getDouble("encounterShare", 0.33))))
         {
             if (PickEncounter(0, true, false)) { _lastRhythmChange = Now(); return; }
+        }
+        if (floaty || r->drop == "swell")
+        {
+            // a swell: the veil rises for 0.8 s and clears over 2.6, the drop's change inside it (swell: one row)
+            bool one[kSlots]{};
+            int rows = 1;
+            bool all = r->drop == "all";
+            if (isdigit(static_cast<unsigned char>(r->drop[0]))) rows = atoi(r->drop.c_str());
+            for (int k = 0; k < kSlots; k++)
+                if (r->drop == SLOT_GROUPKEY[k] || (r->drop == "swap" && k == kBack)) one[k] = true;
+            VeilStep(look, rows, one, all, "drop: " + r->drop, 0.8, 2.6);
+            return;
         }
         if (r->drop == "all")
         {
@@ -7513,6 +7571,18 @@ void MixerLab::RhythmTick(bool drop)
     }
     if (pace <= 0 || gap < minGap) return;
     int beats = RHYTHM_BEATS[pace];
+    if (floaty && beats >= 4)
+    {
+        // the veil rises over the bar's last beat, so the change lands on the bar
+        if (r->pace >= 3) beats = std::max(beats, 8); // ... and brings a step every 2 bars at most, not every bar
+        const long next = _tempo.bars + 1;
+        bool soon = _tempo.beatStart && _tempo.beatInBar == 3 && (beats == 4 || ((next % (beats / 4)) + beats / 4) % (beats / 4) == 0);
+        if (!soon) return;
+        size = r->size; // float stays calm: the energy never adds rows ...
+        double rise = std::max(0.25, std::min(0.6, 60.0 / std::max(60.0, _tempo.bpm > 0 ? _tempo.bpm : 120.0)));
+        VeilStep(look, size == 4 ? 99 : size, r->movers, false, std::string("float every ") + RHYTHM_PACES[pace] + " x" + RHYTHM_SIZES[size - 1], rise, 1.1);
+        return;
+    }
     bool due = beats == 1 ? _tempo.beatStart
                           : beats == 4 ? _tempo.barStart
                                        : (_tempo.barStart && ((_tempo.bars % (beats / 4)) + beats / 4) % (beats / 4) == 0);
@@ -8396,8 +8466,9 @@ void MixerLab::DrawRhythmRow(float size)
     ImGui::TextColored(ACCENT, "RHYTHM");
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
         ImGui::SetTooltip("how the look moves while it plays, on the beat clock (it wins over auto-cycle)\nslowburn: a row every 8 bars, the palette on the drop\n"
-                          "pulse: the source holds, a fold flips every bar, 2 rows on the drop\npunchy: 2 rows every bar, everything on the drop\nhold: only the drop changes it");
-    for (int p = 0; p < 5; p++)
+                          "pulse: the source holds, a fold flips every bar, 2 rows on the drop\npunchy: 2 rows every bar, everything on the drop\nhold: only the drop changes it\n"
+                          "float: a row every 4 bars, each change dissolving through a soft haze on the bar, the drop a slow swell of light");
+    for (int p = 0; p < 6; p++)
     {
         ImGui::SameLine(0, size * 0.3f);
         bool lit = p == 0 ? !r.on : r.on && r.preset == RHYTHM_PRESETS[p];
@@ -8443,10 +8514,10 @@ void MixerLab::DrawRhythmRow(float size)
         combo("rows", &sz, RHYTHM_SIZES, 4, "how many rows change at each step");
         r.size = sz + 1;
         int d = 0;
-        for (int k = 0; k < 13; k++)
+        for (int k = 0; k < 14; k++)
             if ((k == 0 && r.drop.empty()) || (k > 0 && r.drop == RHYTHM_DROPS[k])) d = k;
         int d0 = d;
-        combo("on the drop", &d, RHYTHM_DROPS, 13, "what changes on the drop: all (a new pick), a number of rows, swap (a new back), or one row");
+        combo("on the drop", &d, RHYTHM_DROPS, 14, "what changes on the drop: all (a new pick), a number of rows, swap (a new back), one row, or swell (a slow swell of light with one row changing inside it)");
         if (d != d0) r.drop = d == 0 ? std::string() : RHYTHM_DROPS[d];
         auto check = [&](const char* label, bool* v, const char* tip) {
             ImGui::SameLine(0, size * 0.8f);

@@ -88,7 +88,7 @@ def specialise(sc, punch=0.05, vig=0.5):
     back = M._has_back(sc)
     ST = [sc["backstyle"]]
     warp = M._needs([src, mot]) + "shader_body\n{\n" + M.C0 + "    float3 s = float3(0.0, 0.0, 0.0);\n" + _fixed(src) + \
-        "    float3 col = s;\n" + _fixed(mot) + "    ret = col;\n}\n"
+        "    float3 col = s;\n" + _fixed(mot) + M.LAB_VEIL_WARP + "    ret = col;\n}\n"
     bright = M._uses_bright(G)
     comp = M._needs([M.GEOMS[n] for n in G] + [look] + [M.POSTS[n] for n in P] +
                     (M.BACKDROP["parts_for"]([sc["back"]], ST) if back else [])) + "shader_body\n{\n" + _decode(sc) + \
@@ -103,6 +103,7 @@ def specialise(sc, punch=0.05, vig=0.5):
         comp += "    {\n" + M._indent(M.palette_code(sc["palette"])) + "    }\n"
     if back:
         comp += M.BACKDROP["post"]
+    comp += M.LAB_VEIL_COMP
     for q in [n for n in M.POSTS if n in P]:
         comp += _fixed(M.POSTS[q])
     comp += """    float2 vc = (uv - float2(0.5, 0.5)) * aspect.xy;

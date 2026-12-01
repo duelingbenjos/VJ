@@ -173,7 +173,8 @@ PALETTES
 A palette recolours the picture after the look and before the posts (so tape noise stays grey): it maps brightness,
 dark to bright, through a few colours. The twenty-five: original (no change, the default), mono, Causeway, tape blue,
 night green, amber CRT, hypercolour, teletext (hard steps), acid, Kilkenny, closedown, blood, and (28 Nov) Ceefax,
-Spectrum loader, test card, VHS bleed, lipstick, gold & black, pearl, heather, gorse, lichen, holly, UV, laser. In mixer.py they are
+Spectrum loader, test card, VHS bleed, lipstick, gold & black, pearl, heather, gorse, lichen, holly, UV, laser, and
+(1 Dec, the dreamy side: THE DREAMY SIDE below) pastel, golden hour, dawn, Kodak fade, candy (hard steps). In mixer.py they are
 data (PALETTES: the colours, and steps / keep / mix); a parts file can add more. No palette makes any part of the
 picture brighter, so none can add a flash: mixer.py checks every one when it loads, and refuses a palette whose
 colours are too bright for their place. R and C leave the palette alone unless a group in the set names palettes.
@@ -357,13 +358,13 @@ and through it.
     written out as its ticks (all ticked: *).
 RHYTHM: how a look moves while it plays. On its line (mixer_looks.py reads it; python3 mixer.py --groups-json shows
 it), or in the editor's rhythm row:
-    rhythm=slowburn | pulse | punchy | hold      a preset; the fields after it change it:
+    rhythm=slowburn | pulse | punchy | hold | float   a preset; the fields after it change it:
     pace=none | beat | bar | 2bars | 4bars | 8bars | phrase     a step every so often, on the beat clock (2bars and
                                                  longer on the phrase grid: 8bars on bars 1 and 9, phrase on bar 1)
     size=1 | 2 | 3 | all                         rows changed at each step
     movers=folds,palette ...                     the rows it may change (source motion folds look palette posts back
                                                  backstyle backswap backpal; left out: all)
-    accent=drop:all | drop:2 | drop:swap | drop:palette (any row), bar1:fold, last:stutter
+    accent=drop:all | drop:2 | drop:swap | drop:palette (any row), drop:swell, bar1:fold, last:stutter
                                                  on the drop: a new pick from the look (all), N rows, a new back
                                                  (swap) or one row; bar 1 of the phrase: a fold flips; the phrase's last
                                                  bar: a fold comes on at beat 3 and goes off on bar 1
@@ -373,6 +374,14 @@ it), or in the editor's rhythm row:
     pulse     pace=bar size=1 movers=folds accent=drop:2     the source holds, a fold flips every bar, 2 rows on the drop
     punchy    pace=bar size=2 accent=drop:all                2 rows every bar, everything on the drop
     hold      pace=none accent=drop:all                      it changes only on the drop
+    float     pace=4bars size=1 accent=drop:swell            (1 Dec, for the dreamy looks) a row every 4 bars, and
+              nothing cuts: a soft haze rises over the bar's last beat, the change lands under it on the bar, and it
+              clears over a second (the picture under it holds its last frame, so a new source fades in rather than
+              appears). drop:swell (any rhythm may use it): the haze rises for 0.8 s and clears over 2.6 s with one
+              row changing at its top - a swell of light instead of a hit. With float every drop accent goes through
+              the haze (drop:all a new pick inside it). The haze reaches the lab as bcx1 = 1 + the haze (mixer.py
+              LAB_VEIL); a specialised preset carries it too. The log: "rhythm: <look> float every 4bars x1: ...
+              (under the veil)". walkRhythm may be float.
   e.g.  Heels pulse: source=heels,bags look=clean,crt folds=mirror,kaleido,twins rhythm=pulse
         Ceefax burn: source=ttx* palette=ceefax,teletext rhythm=slowburn accent=drop:palette,bar1:fold
   - A step changes rows within the look's pool: a pick row to another of its parts, folds and posts one part flipped
@@ -421,6 +430,28 @@ off by default). Benji: "turn it on, DJs play all night, it reliably plays visua
     walkThrowbackMinutes, walkThrowbackShare.
 TESTS (the control file also takes: play <look>, uidump (the editor's widgets' places into the log), type <text>,
 click x y shift|right|double, walkdue): see LOOK TESTS at the end.
+
+THE DREAMY SIDE (1 Dec; mixer_parts/dreamy.py). Benji asked for a second aesthetic, "more dreamy & upbeat", and
+left the choice open. It is the same night from dusk to dawn, with the same places and cast:
+  - SOURCES: goldnore (golden hour on the Nore: Grennan Castle against a low sun, the river in gold, dust and midges),
+    glowmoor (the moor at night, cottongrass glowing mint and violet, glow-worms, a pine marten's eyes), chairsky
+    (the monobloc chairs and the bench floating up through a dawn sky of real cumulus, spun round on the drop),
+    cardleaves (the old court cards falling like leaves through dappled light) and dawnflock (first light over the
+    venue's lane, a murmuration of starlings turning over the trees, the diamond still lit). One new sheet,
+    bc_dream.png (cottongrass and cumulus photographs, "ARTWORK SOURCES.txt"); the rest reuses bc_town, bc_bmd,
+    bc_homeplace and bc_courts.
+  - LOOKS, the soft counterparts to crt and teletext: bloom (soft focus, warm halos), film haze (a faded print:
+    lifted blacks, halation, a light leak, grain), sunbeams (light shafts and dust motes from a drifting sun) and
+    pastel Ceefax (round candy cells that swell and shrink with the picture instead of snapping). Each takes the
+    reaction layer's capped pop down to 8% and swells on the drop instead, so a soft bright picture stays well under
+    the flash rule.
+  - PALETTES: pastel, golden hour, dawn, Kodak fade, candy.  RHYTHM: float (above).
+  - LOOKS in mixer_groups.txt under "# Dreamy (1 Dec)", all mood=bright, near= each other and a few dark looks (Owl
+    cam, Ceefax after midnight, Postcards from Kilkenny, Puca and the starlings), so the walk drifts in and back out;
+    the named set "Dreamy" (mood=bright) is them as a chapter. Encounters cross the two worlds (owls in golden hour,
+    invaders over a pastel sky, saints in the morning light, the marten in the glowing moor...).
+  - To try it: Tab (the lab), Shift+H and pick a dreamy look in the browser (Return plays it), or V / B to the set
+    "Dreamy"; with the walk on (Shift+O) it wanders in through the near= links.
 
 CAST AND ENCOUNTERS (29 Nov; "Source (for tinkering)/mixer_encounters.txt")
 Benji: things feel flat, with little cross-referencing between the pictures; he wants "world and humour building",

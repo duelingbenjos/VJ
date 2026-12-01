@@ -149,3 +149,19 @@ Vehicles at large: who=@vehicles where=@kilkenny,@night,@ceefax,@roads how=depth
 Wild things on the six o'clock news: who=@wild,@farm where=@kilkenny,@thomastown how=depth,window posts=+tvnews mood=dark,sparse
 The 4 on the six o'clock news: who=bus4 where=@roads,@thomastown how=depth,giant posts=+tvnews mood=driving
 Hurling on the six o'clock news: who=hurl where=@garden,@kilkenny how=depth,double posts=+tvnews mood=driving
+
+# --- the dreamy side (1 Dec): the dusk-to-dawn places, and the dark cast wandering into them (and back out)
+cast @floating = chairsky, cardleaves             # the chairs and the courts, floating loose
+place @dreamy = goldnore, glowmoor, chairsky, cardleaves, dawnflock
+Owls out at golden hour: who=owls,owlflight where=goldnore how=depth,silhouette look=bloom,sunbeams mood=bright,sparse weight=2
+Invaders over a pastel sky: who=invaders,invfleet where=chairsky,dawnflock how=depth,double palette=pastel,dawn mood=bright,chaotic
+Saints in the morning light: who=@sacred where=dawnflock,goldnore how=window,depth look=bloom,haze mood=bright,sparse
+The marten in the glowing moor: who=marten,sett where=glowmoor how=depth,silhouette mood=sparse,bright
+Couture in the clouds: who=@couture where=chairsky how=depth,giant look=bloom palette=pastel,original mood=bright,driving
+The 4 at dawn: who=bus4,railcar where=dawnflock,goldnore how=depth,silhouette look=haze mood=bright,driving
+Gabba at golden hour: who=gabba,gabbacube where=goldnore,glowmoor how=depth,double look=bloom mood=bright,chaotic
+Chairs on the weather: who=chairsky where=ttxweather,ttxstars how=tv,double mood=bright,sparse
+Courts falling on the news: who=cardleaves where=ttxnews,@cardroom how=depth,tv,double mood=bright
+Ceefax at golden hour: who=@ceefax where=@dreamy how=tv,depth look=candyfax,clean palette=candy,pastel mood=bright,sparse
+Wild things at first light: who=@wild,@farm where=dawnflock,glowmoor how=depth,silhouette look=bloom mood=bright,sparse
+The dreamy side at large: who=@floating,goldnore,glowmoor,dawnflock where=@kilkenny,@night,@thomastown,@garden,@venue how=depth,double,giant look=bloom,haze,sunbeams mood=bright,sparse weight=2

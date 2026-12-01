@@ -439,6 +439,19 @@ WATERFORD ROAD WORKS: a roundabout dug up    CC BY-SA 2.0   https://commons.wiki
 CHRISTMAS MARKET ON THE PARADE: Kilkenny     CC BY 2.0      https://commons.wikimedia.org/wiki/File:Kilkenny_Castle,_The_Parade,_Kilkenny.jpg
   Castle (7) (photo: Robert Linsdell)
 
+The dreamy sources (1 December 2026; mixer_parts/dreamy.py; textures/bc_dream.png, keyed out of the photographs by
+Source (for tinkering)/dream_cells/make_sheet.py). Benji: any image is fine. The other dreamy sources reuse the sheets
+above (Grennan Castle, the venue's lane and diamond, the monobloc chair and bench, the courts).
+What it is in the pack                       Licence        Source
+the field of glowing cottongrass (cell 0)    CC BY-SA 2.0   https://commons.wikimedia.org/wiki/File:Common_Cottongrass_(Eriophorum_angustifolium),_Haroldswick_-_geograph.org.uk_-_8357918.jpg
+  (photo: Mike Pennington; the tufts keyed off the grass)
+cumulus puffs (cell 1)                       CC BY-SA 4.0   https://commons.wikimedia.org/wiki/File:White_Cumulus_Clouds_against_Blue_Sky_(4).jpg
+  (photo: Lance Vanlewen; the sky keyed out)
+a row of cumulus (cell 2)                    CC BY-SA 4.0   https://commons.wikimedia.org/wiki/File:White_Cumulus_Clouds_against_Blue_Sky_(2).jpg
+  (photo: Lance Vanlewen; the sky keyed out)
+two heads of cottongrass, close (cell 3)     CC BY-SA 2.0   https://commons.wikimedia.org/wiki/File:Bog_Cotton_(Eriophorum_angustifolium)_-_geograph.org.uk_-_6502235.jpg
+  (photo: Neil Theasby; cut out by the Mac)
+
 Everything else in the textures folder is original: drawn by the texture scripts, or set in fonts that come
 with macOS (make_words.swift, make_glyphs.swift, make_signs.swift, make_bogtext.swift).
 

@@ -906,7 +906,27 @@ def main(only=None):
 # a frame fires the drop. Every lab preset holds every palette (they are a few lines of maths each). Nothing reloads
 # when a slot changes, so changes are instant and the motion's trails carry over. bcx1 is 1 while the lab is on.
 # (A shader's q-variables are 32-bit floats: 24 bits each is all they hold exactly.)
-LAB_FRAME = ["q31=bcx2; q32=bcx3; q13=bcx4; q17=bcx5; q18=bcx6; q14=bcx9; q15=bcx10; q16=bcx8; dpend=max(dpend,above(bcx7,0.5));"]
+LAB_FRAME = ["q31=bcx2; q32=bcx3+64*floor(min(1,max(0,bcx1-1))*255+0.5); q13=bcx4; q17=bcx5; q18=bcx6; q14=bcx9; q15=bcx10; q16=bcx8; dpend=max(dpend,above(bcx7,0.5));"]
+# THE VEIL (1 Dec, the float rhythm: mixer_looks.py): bcx1 is 1 + the veil (0..1) while the app dissolves a change,
+# packed into q32 above the motion (q32 = motion + 64 x veil x 255). While it is up, the warp holds the last frame
+# (a new source fades in under it, at 5% a frame at the top) and the comp lays a soft glow of the picture's blur over
+# everything (92% at the top), so a change of look, palette or folds lands unseen and clears into view. 0 otherwise:
+# nothing changes for any other rhythm. mixer_special.py runs the same two pieces.
+LAB_VEIL_WARP = """    float lab_veil = floor(q32 / 64.0 + 0.001) / 255.0;
+    if (lab_veil > 0.002)
+    {
+        float3 lab_prev = tex2D(sampler_main, c / aspect.xy + float2(0.5, 0.5)).xyz;
+        float lab_k = 1.0 - 0.95 * lab_veil;
+        col = lab_prev + (col - lab_prev) * lab_k + clamp(col - lab_prev, float3(-0.006, -0.006, -0.006), float3(0.006, 0.006, 0.006)) * (1.0 - lab_k);
+    }
+"""
+LAB_VEIL_COMP = """    float lab_veil = floor(q32 / 64.0 + 0.001) / 255.0;
+    if (lab_veil > 0.002)
+    {
+        float3 lab_haze = (GetBlur2(u0) * 0.70 + GetBlur1(u0) * 0.45) * float3(1.05, 0.98, 0.94);
+        col = lerp(col, lab_haze, 0.92 * lab_veil * lab_veil * (3.0 - 2.0 * lab_veil));
+    }
+"""
 # The phrase in the lab (Bog Couture.app's beat clock, bt_*; bcx11 = 1 while the "Phrase Accents in the Lab" setting is
 # on, and only while the beat is heard, bt_lock above 0.4):
 #   bar 1 of each phrase hits harder: the capped flash fires on it with half a drop's surge (q23 = 0.45) - or, if a
@@ -964,7 +984,8 @@ def build_lab(punch=0.05, vig=0.5, S=None, M=None, G=None, L=None, P=None, B=Non
     gi, pi = list(GEOMS), list(POSTS)
     warp = _needs([SOURCES[n] for n in S] + [MOTIONS[n] for n in M]) + "shader_body\n{\n" + C0 + \
         "    float3 s = float3(0.0, 0.0, 0.0);\n" + _chain("q31", S, SOURCES) + \
-        "    float3 col = s;\n" + _chain("q32", M, MOTIONS) + "    ret = col;\n}\n"
+        "    float3 col = s;\n    float lab_mo = q32 - 64.0 * floor(q32 / 64.0 + 0.001);\n" + _chain("lab_mo", M, MOTIONS) + \
+        LAB_VEIL_WARP + "    ret = col;\n}\n"
     bright = _uses_bright(G)
     back = len(B) > 1
     comp = _needs([GEOMS[n] for n in G] + [LOOKS[n] for n in L] + [POSTS[n] for n in P] +
@@ -981,6 +1002,7 @@ def build_lab(punch=0.05, vig=0.5, S=None, M=None, G=None, L=None, P=None, B=Non
         comp += "    if (bkx_pal > 0.5)\n    {\n" + _indent(_chain("bkx_pal", pals, {n: dict(code=palette_code(n)) for n in PALETTES})) + "    }\n"
     if back:
         comp += BACKDROP["post"]
+    comp += LAB_VEIL_COMP
     for q in P:
         comp += _toggle("q18", pi.index(q), POSTS[q])
     comp += """    float2 vc = (uv - float2(0.5, 0.5)) * aspect.xy;

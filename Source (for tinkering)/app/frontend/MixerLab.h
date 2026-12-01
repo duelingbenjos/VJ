@@ -352,6 +352,8 @@ private:
     const Rhythm* RhythmInForce(int& look) const;
     void RhythmTick(bool drop);
     bool RhythmStep(int look, int rows, const bool* movers, bool foldsOnly, const std::string& why);
+    void VeilStep(int look, int rows, const bool* movers, bool all, const std::string& why, double rise, double fall);
+    double VeilNow() const;     //!< the float rhythm's veil, 0..1 (into the lab as bcx1 = 1 + veil)
     int Energy() const;
     void LoveNow();
     void NeverNow();
@@ -719,6 +721,14 @@ private:
     std::map<int, std::vector<std::pair<int, double>>> _neighbours;
     double _lastTickAt{0};
     bool _walkNowKey{false};
+    bool _pickNoEncounter{false}; //!< PlayLook's pick: a look played by hand shows the look itself, never an encounter
+    // the float rhythm (rhythm=float): a change waits under a soft veil that rises to it and clears after it, so it
+    // dissolves instead of cutting; the lab reads the veil from bcx1 (1 + veil while the lab is on: mixer.py LAB_VEIL)
+    bool _veilPend{false}, _veilAll{false};
+    int _veilLook{-1}, _veilRows{1};
+    bool _veilMovers[kSlots]{};
+    std::string _veilWhy;
+    double _veilStart{-100}, _veilRise{0.4}, _veilFall{1.0};
     double _dropPendingAt{-100}; //!< a drop that came inside the rhythm's gap: its accent, as soon as the gap allows (1 s at most)     //!< the next-look key: on the next bar
     bool _uiDump{false};         //!< the control file's "uidump": the editor's widgets' places into the log
     std::map<std::string, std::array<float, 4>> _uiRects;
