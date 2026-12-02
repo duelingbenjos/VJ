@@ -217,6 +217,13 @@ bogCouture.callbackMaxMinutes = 25
 bogCouture.randomLocked =
 bogCouture.randomBackNoneShare = 0.4
 
+# The cost budget (2 Dec; the README's COST BUDGET). Every part has a measured GPU cost (mixer_costs.py: ms a frame at
+# 1400 wide on the 2019 MacBook Pro). Random picks, auto-cycle, rhythm steps, the walk and encounters keep a combination
+# under the budget: an optional post goes first, then the back, then an optional fold; never the source or the look.
+# A look played by hand still plays (with a HEAVY toast if nothing in it fits). -1 = the budget in mixer_costs.py,
+# 0 = no budget, or a number of ms (lower for a weaker machine).
+bogCouture.costBudget = -1
+
 # Looks and their rhythm (30 Nov; the README's LOOKS, RHYTHM AND THE WALK). A look with rhythm= on its line moves by it
 # while it plays (it wins over auto-cycle). rhythmEnergy: the rhythm follows the music (a step faster and a row more in
 # builds and after drops, slower or holding in breakdowns); a look's own energy=off turns it off for that look.

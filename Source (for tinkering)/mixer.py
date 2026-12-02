@@ -1216,11 +1216,69 @@ def lab_presets():
     return out
 
 
+# ---------------------------------------------------------------- the cost budget (mixer_costs.py)
+# Each part's GPU cost, ms a frame at 1400x875 on the 2019 MacBook Pro, measured alone over the ttxtv reference with
+# mactest/perf.sh (a back with its "depth" style; a back style, swap or colour as what it adds to depth). The app sums
+# them for a combination and keeps random picks, rhythm steps, the walk and encounters under BUDGET (lab.json carries
+# both); --group-presets does the same. A part not in the table counts as its slot's DEFAULT until it is measured.
+try:
+    import mixer_costs
+    COSTS, COST_DEFAULT, COST_BUDGET = mixer_costs.COSTS, mixer_costs.DEFAULT, mixer_costs.BUDGET
+    FOLD_MULT = getattr(mixer_costs, "LOOK_FOLD_MULT", {})
+except ImportError:
+    COSTS, COST_DEFAULT, COST_BUDGET, FOLD_MULT = {}, {}, 0.0, {}
+
+
+def part_cost(slot, name):
+    return COSTS.get(slot, {}).get(name, COST_DEFAULT.get(slot, 0.0))
+
+
+def combo_cost(c):
+    """pick()'s combination (dict of slot -> name or list) in ms; a back's style, swap and colour only with a back."""
+    total = 0.0
+    for slot, table in SLOTS:
+        v = c.get(slot)
+        if slot in BACK_SLOTS[1:] and c.get("backs", "none") == "none":
+            continue
+        k = 1.0 + FOLD_MULT.get(c.get("looks"), 0.0) if slot == "geoms" else 1.0   # tearing folds under a many-read look
+        for n in (v if isinstance(v, (list, tuple)) else [v] if v else []):
+            total += part_cost(slot, n) * k
+    return total
+
+
+def fit_budget(c, spec=None, keep_back=False, budget=None):
+    """Slims c (in place) to the budget as the app does: the optional posts (heaviest first), then the back (where the
+    group allows none), then the optional folds. spec: the group's slots (its always-on parts stay). True if it fits."""
+    budget = COST_BUDGET if budget is None else budget
+    if budget <= 0 or combo_cost(c) <= budget:
+        return True
+    spec = spec or {}
+    def drop(slot):
+        always = set(spec.get(slot, {}).get("always", []))
+        while combo_cost(c) > budget:
+            opt = [n for n in c[slot] if n not in always and part_cost(slot, n) > 0.05]
+            if not opt:
+                return
+            n = max(opt, key=lambda n: part_cost(slot, n))
+            c[slot] = [x for x in c[slot] if x != n]
+            for other in TOGGLES:        # what needed it goes too (the tape post without the tape fold)
+                c[other] = [x for x in c[other] if n not in dict(SLOTS)[other][x].get("requires", {}).get(slot, [])]
+    drop("posts")
+    bspec = spec.get("backs")
+    if combo_cost(c) > budget and not keep_back and c.get("backs", "none") != "none" and (not bspec or "none" in bspec["allowed"]):
+        c["backs"] = "none"
+    drop("geoms")
+    return combo_cost(c) <= budget
+
+
 def parts_info():
     """Every part, slot by slot, in --list order: name, label, about, origin, requires (the app's view of mixer.py)."""
     out = {slot: [dict(name=n, label=table[n].get("label", n), about=table[n].get("about", ""),
-                       origin=table[n].get("origin", ""), requires=table[n].get("requires", {})) for n in table]
+                       origin=table[n].get("origin", ""), requires=table[n].get("requires", {}),
+                       cost=round(part_cost(slot, n), 2)) for n in table]
            for slot, table in SLOTS}
+    for e in out["looks"]:
+        e["fold_mult"] = FOLD_MULT.get(e["name"], 0.0)
     for e in out["palettes"]:
         e["stops"] = [list(c) for c in PALETTES[e["name"]].get("stops") or []]
         e["steps"] = bool(PALETTES[e["name"]].get("steps"))
@@ -1268,7 +1326,7 @@ def lab_all(d):
     for f in os.listdir(d):
         if f.startswith("lab_") and f.endswith(".milk") and f not in keep:
             os.remove(os.path.join(d, f))
-    manifest = dict(format=2, budget=SAMPLER_BUDGET, mixer=os.path.abspath(__file__), slots=parts_info(),
+    manifest = dict(format=2, budget=SAMPLER_BUDGET, cost_budget=COST_BUDGET, mixer=os.path.abspath(__file__), slots=parts_info(),
                     labs=[e for f, milk, e in labs], inputs=_inputs(), parts_dir=os.path.join(HERE, "mixer_parts"),
                     parts_files=_parts_files())
     _write_if_changed(os.path.join(d, "lab.json"), json.dumps(manifest, indent=1) + "\n")
@@ -1562,6 +1620,8 @@ def group_presets(only=None):
                 break
             c, _ = pick(groups, [gi], state, rng)
             state = c
+            if not fit_budget(c, groups[gi]["slots"]) and (scenes or attempt < 40):
+                continue                 # over the cost budget even slimmed (a group with nothing lighter still gets one)
             if _key(c) in keys:
                 continue
             sc = _combo_scene(c)
@@ -2085,6 +2145,26 @@ if __name__ == "__main__":
     elif a[:1] == ["--specialise"]:    # one combination as the lab preset for it alone (mixer_special.py): same per-frame code, no dead parts
         import mixer_special
         sys.stdout.write(mixer_special.special_milk(parse_combo(a[1:])))
+    elif a[:1] == ["--costs"]:         # the cost budget: each look's picks, how many fit (slimmed) and the heaviest left
+        import random
+        groups, sets, problems = load_groups()
+        base = dict(sources="ttxtv", motions="none", looks="clean", palettes="original", geoms=[], posts=[], backs="none",
+                    backstyles="depth", backswaps="still", backpals="same")
+        print("budget %.1f (mixer_costs.py; the app's bogCouture.costBudget, -1 = this)" % COST_BUDGET)
+        rows = []
+        for gi, g in enumerate(groups):
+            rng, fit, worst, heavy = random.Random(gi), 0, 0.0, None
+            for i in range(200):
+                c, _ = pick(groups, [gi], dict(base), rng)
+                raw = combo_cost(c)
+                ok = fit_budget(c, g["slots"])
+                fit += ok
+                if raw > worst:
+                    worst, heavy = raw, c
+            rows.append((fit / 2.0, worst, g["name"], heavy))
+        for share, worst, name, c in sorted(rows):
+            print("%5.0f%% fit  heaviest %5.1f  %-34s %s %s %s %s+%s+%s back=%s" % (share, worst, name[:34], c["sources"],
+                  c["motions"], c["looks"], ",".join(c["geoms"]) or "-", ",".join(c["posts"]) or "-", c["palettes"], c.get("backs")))
     elif a[:1] == ["--groups-json"]:   # mixer_groups.txt and mixer_sets.txt, resolved against the parts, as JSON
         sys.stdout.write(groups_json())
     elif a[:1] == ["--encounters"]:    # mixer_encounters.txt as the app reads it (who, where, how), and its problems

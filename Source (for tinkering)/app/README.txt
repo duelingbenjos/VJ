@@ -885,6 +885,26 @@ PLAYLIST TESTS (27 Nov, the test track through BlackHole, the app driven by BOG_
   - , . M, Shift , . (which playlist), Shift / (it saved "Set 4" in the sets file first), Shift M, ; ' and Shift ;
     changed the file as they should; so did the panel's buttons and a double click on an entry.
 
+THE COST BUDGET (2 Dec; Benji: "some of the combinations are extremely heavy and kill the performance")
+Every part has a weight: roughly the ms a frame it adds at 1400x875 on the 2019 MacBook Pro ("Source (for
+tinkering)/mixer_costs.py", from mactest/perf.sh; PERF.txt, 2 DECEMBER, has the measurements). mixer.py puts them in
+lab.json with the budget (BUDGET, 9.0), and the app adds a combination's parts up (a look such as offair, homevideo or
+hologram makes every fold dearer: LOOK_FOLD_MULT). The budget is what the Mac can carry at about 60 frames a second
+on top of the lab's own cost.
+  - Random picks (R), auto-cycle, playlists and chapters: a combination over the budget is slimmed first - its optional
+    posts go (heaviest first), then the back (where the look allows none), then its optional folds. The source, motion,
+    look and palette, and whatever the look always wants (+), stay. If it is still over, it is only picked when the look
+    has nothing lighter. The log's pick lines end "cost x/9.0 ms".
+  - Encounters: the same, but the back stays (it is the point); an encounter still over is passed over.
+  - Rhythm steps never make a combination heavier past the budget; the bar-16 stutter fold is skipped if it would.
+  - The walk: its bridge picks prefer combinations that fit, and a carried part that would go over is not carried.
+  - A look played by hand (the browser, Return, double click) plays as asked; if nothing in it fits, a HEAVY toast says
+    so ("8.2 ms over a 9.0 ms budget, it may stutter"). The editor's live preview is never slimmed.
+  - bogCouture.costBudget (settings file): -1 = the budget in mixer_costs.py, 0 = no budget, or a number of ms (about 5
+    for a weaker machine such as an Iris Xe box).
+  - python3 mixer.py --costs lists every look: how many of its picks fit, and its heaviest combination.
+  - mixer.py --group-presets keeps the group presets under the budget the same way.
+
 PRESET CHANGES
 Measured on the test track, a change every 4 s (worst frame each second, ms):
     old app (Steam 4.1.0 + fastlocale):  typically 80-250, worst 400-830

@@ -10,6 +10,8 @@
 # Each play is summed up by its 25th percentile frame time (PERF_PCT=0.25): with the Mac throttled and a browser on the
 # GPU, the slow frames are mostly other people's, and the median wandered by 2-3 ms between passes; the fastest tenth
 # was steadier in one run and meaningless in another (the frames split into two bands); the quarter mark held in both.
+# PERF_W / PERF_H: another window size (with BOG_RENDER_WIDTH=$PERF_W, more pixels: the GPU's share of each frame
+# grows over the CPU's, which on a throttled Mac is most of the noise).
 # Prints a table: label, frame ms, p95 ms, reference ms, extra ms (frame - reference), ratio; one line per test,
 # the passes combined (mean extra, worst p95). The raw frame log is $T/perf/ft.log, the switch times $T/perf/sw.log.
 source "$(dirname "$0")/common.sh"
@@ -60,9 +62,9 @@ n=$(wc -l < "$W/order.txt" | tr -d ' ')
 export BOG_CONTROL="$W/ctl"; : > "$BOG_CONTROL"; : > "$W/sw.log"
 export BOG_FTLOG="$W/ft.log"; rm -f "$BOG_FTLOG"
 lim() { pmset -g therm | awk '/CPU_Speed_Limit/{print $3}'; }
-for i in $(seq 1 40); do [ "$(lim)" = 100 ] && break; sleep 3; done
+for i in $(seq 1 ${PERF_COOL_WAIT:-40}); do [ "$(lim)" = 100 ] && break; sleep 3; done   # PERF_COOL_WAIT: 3 s steps to wait for an unthrottled CPU
 echo "cpu limit at start: $(lim); $n plays of $SECS s (about $((n * SECS / 60)) min)" >&2
-start "glcheck ftlog fastlocale" "$W/p" 1400 875 56 --fps=0 --vsync=0
+start "glcheck ftlog fastlocale" "$W/p" "${PERF_W:-1400}" "${PERF_H:-875}" 56 --fps=0 --vsync=0
 [ $? -ne 1 ] || { stop; echo "NO FRAME"; exit 1; }
 for ((j = 1; j <= n; j++)); do
   echo "$(python3 -c 'import time; print("%.4f" % time.time())') $(lim)" >> "$W/sw.log"

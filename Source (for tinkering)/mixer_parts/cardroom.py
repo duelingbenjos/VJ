@@ -434,6 +434,9 @@ s = max(cfl, max(co, cso * (1.0 - step(0.01, cin))));
 # following. Bars 15-16: still. Bar 1: the punter's card is turned: the queen, or (more often) not, and the cheat's hand
 # slides in with his ace; then her card is turned too. One round in four has five cards; one in four the lady is a hole
 # in the card, a rim of light round black, so the back style "window" shows the back through her.
+# 2 Dec (performance): a card is only drawn for pixels within its reach (0.70 of its height, plus its shadow), and the
+# hustle's timings are worked out once a swap, not twice, and only up to the swap going on now (the later ones change
+# nothing yet: the loop was 9 ms of a 15 ms frame); the same picture.
 src("lady", "Find the Lady", "three old cards hustled faster through the phrase under La Tour's hands; the queen turned on the drop, or the cheat's ace",
     "new: the mid-1800s English deck (bc_cards), Victorian card backs, the hands from Georges de La Tour's The Cheat with the Ace of Diamonds",
     ["cr_deck", "cr_room", "cr_dark", "hash", "rot"], """float lq = bt_phrasepos - 1.0;
@@ -451,10 +454,15 @@ float la = -1.0;
 float lb2 = -1.0;
 float le = 0.0;
 float fj = 0.0;
+float t1 = 0.0;
 for (int j = 0; j < 30; j++)
 {
-    float t0 = 48.0 * pow(fj / 30.0, 0.7);
-    float t1 = 48.0 * pow((fj + 1.0) / 30.0, 0.7);
+    float t0 = t1;
+    if (t0 > lt)
+    {
+        break;
+    }
+    t1 = 48.0 * pow((fj + 1.0) / 30.0, 0.7);
     float dur = max((t1 - t0) * 0.8, 0.35);
     float sa = floor(bc_hash(float2(lstart * 1.3 + fj, 5.5)) * ln);
     float sb = sa + 1.0 + floor(bc_hash(float2(fj, lstart + 2.2)) * (ln - 1.0));
@@ -485,24 +493,34 @@ for (int k = 0; k < 5; k++)
     float xb = (lb2 - (ln - 1.0) * 0.5) * lsp;
     lpos = lerp(lpos, float2(lerp(xa, xb, lee), 0.03 - 0.10 * sin(3.14159 * lee)), isA);
     lpos = lerp(lpos, float2(lerp(xb, xa, lee), 0.03 + 0.04 * sin(3.14159 * lee)), isB);
-    float lady = step(abs(lfk - lL), 0.5);
-    float up = max(lshow, max(lrev * step(abs(lfk - lpick), 0.5), ltrue * lady));
-    float fl = cos(3.14159 * up);
-    float2 lp = bc_rot(c - lpos, 0.04 * sin(lfk * 2.1 + lq * 0.7) * (1.0 - lshow)) / (lH * (1.0 + 0.10 * (isA + isB) * sin(3.14159 * lee)));
-    lp.x /= max(abs(fl), 0.04);
-    float cov = smoothstep(0.012, -0.012, bc_cardd(lp)) * step(lfk, ln - 0.5) * step(0.04, abs(fl));
-    float lfc = lerp(lerp(0.0, 11.0, step(0.5, frac(lfk * 0.5))), 2.0, step(1.5, abs(lfk - lL)));
-    float3 face = bc_card(lp, lerp(lfc, 5.0, lady)).xyz;
-    face = cr_dark(face, float3(0.30, 0.27, 0.22), 0.0) * 0.85;
-    float hole = lady * lwin;
-    face = lerp(face, float3(0.0, 0.0, 0.0), hole * step(bc_cardd(lp), -0.035));
-    face += float3(1.0, 0.85, 0.55) * hole * smoothstep(0.02, 0.0, abs(bc_cardd(lp) + 0.03)) * 0.7;
-    float3 bk = cr_dark(cr_back(lp * float2(0.714 / 0.69, 1.0) * 0.98, lbk), float3(0.10, 0.08, 0.07), 0.3) * 0.6;
-    float3 card = lerp(bk, face, step(0.0, -fl));
-    card *= 1.0 - 0.45 * smoothstep(-0.03, 0.0, bc_cardd(lp));
-    float2 lsh = (c - lpos - float2(0.012, 0.018)) / lH;
-    lo *= 1.0 - 0.6 * smoothstep(0.03, -0.03, bc_cardd(lsh)) * step(lfk, ln - 0.5);
-    lo = lerp(lo, card, cov);
+    if (lfk < ln - 0.5 && length(c - lpos) < lH * 0.70 + 0.025)
+    {
+        float lady = step(abs(lfk - lL), 0.5);
+        float up = max(lshow, max(lrev * step(abs(lfk - lpick), 0.5), ltrue * lady));
+        float fl = cos(3.14159 * up);
+        float2 lp = bc_rot(c - lpos, 0.04 * sin(lfk * 2.1 + lq * 0.7) * (1.0 - lshow)) / (lH * (1.0 + 0.10 * (isA + isB) * sin(3.14159 * lee)));
+        lp.x /= max(abs(fl), 0.04);
+        float cov = smoothstep(0.012, -0.012, bc_cardd(lp)) * step(lfk, ln - 0.5) * step(0.04, abs(fl));
+        float2 lsh = (c - lpos - float2(0.012, 0.018)) / lH;
+        lo *= 1.0 - 0.6 * smoothstep(0.03, -0.03, bc_cardd(lsh)) * step(lfk, ln - 0.5);
+        if (cov > 0.0)
+        {
+            float3 card;
+            if (fl < 0.0)
+            {
+                float lfc = lerp(lerp(0.0, 11.0, step(0.5, frac(lfk * 0.5))), 2.0, step(1.5, abs(lfk - lL)));
+                float3 face = bc_card(lp, lerp(lfc, 5.0, lady)).xyz;
+                face = cr_dark(face, float3(0.30, 0.27, 0.22), 0.0) * 0.85;
+                float hole = lady * lwin;
+                face = lerp(face, float3(0.0, 0.0, 0.0), hole * step(bc_cardd(lp), -0.035));
+                card = face + float3(1.0, 0.85, 0.55) * hole * smoothstep(0.02, 0.0, abs(bc_cardd(lp) + 0.03)) * 0.7;
+            }
+            else
+                card = cr_dark(cr_back(lp * float2(0.714 / 0.69, 1.0) * 0.98, lbk), float3(0.10, 0.08, 0.07), 0.3) * 0.6;
+            card *= 1.0 - 0.45 * smoothstep(-0.03, 0.0, bc_cardd(lp));
+            lo = lerp(lo, card, cov);
+        }
+    }
     lfk += 1.0;
 }
 float lmid = (lerp(la, lb2, 0.5) - (ln - 1.0) * 0.5) * lsp;
@@ -521,6 +539,7 @@ s = lo;
 # A real pip card, big, its count the beat: the ace on beat 1, the two, the three, the four (the four cards of one suit
 # from one 19th-century deck), each beat turning it over to the next in a flick; a new suit is dealt in from the side
 # on each bar, and the bars before lie about dim on the felt, a few at a time. Kick: the card thumps. Hats: a glint.
+# 2 Dec (performance): a card's picture is only looked up inside the card; the same picture.
 src("pips", "Pips count the beat", "a real pip card counting the bar, one pip a beat, a new suit dealt in each bar onto a dim pile",
     "new: a 19th-century pip deck (British Museum 1896,0501.806)",
     ["cr_room", "cr_dark", "hash", "rot"], """float pbn = cr_barn() + floor(q12 * 40.0);
@@ -536,17 +555,18 @@ for (int i = 0; i < 6; i++)
     float pb = pbn - pfm;
     float2 pc = float2(bc_hash(float2(pb, 1.1)) - 0.5, bc_hash(float2(pb, 2.2)) - 0.5) * float2(0.70, 0.36);
     float2 pq = bc_rot(c - pc, (bc_hash(float2(pb, 3.3)) - 0.5) * 2.2) / 0.30;
-    float pin = step(cr_rbox(pq, float2(0.25, 0.5), 0.04), 0.0);
-    float3 pt = cr_dark(cr_pip(pq, floor(bc_hash(float2(pb, 4.1)) * 3.999) * 4.0 + 3.0), float3(0.09, 0.075, 0.06), 1.0);
-    po = lerp(po, pt * (0.30 - 0.04 * pfm), pin);
+    if (cr_rbox(pq, float2(0.25, 0.5), 0.04) <= 0.0)
+        po = cr_dark(cr_pip(pq, floor(bc_hash(float2(pb, 4.1)) * 3.999) * 4.0 + 3.0), float3(0.09, 0.075, 0.06), 1.0) * (0.30 - 0.04 * pfm);
     pfm += 1.0;
 }
 float2 pctr = lerp(float2(0.62, -0.06), float2(0.0, 0.0), pdeal);
 float2 pq0 = bc_rot(c - pctr, lerp(0.9, 0.04 * sin(pbn * 1.7), pdeal)) / (0.50 * (1.0 + 0.02 * q1));
 pq0.x /= max(psq, 0.05);
-float pin0 = step(cr_rbox(pq0, float2(0.25, 0.5), 0.035), 0.0);
-float3 pt0 = cr_dark(cr_pip(pq0, psu * 4.0 + pbt), float3(0.13, 0.11, 0.085), 1.0);
-pt0 *= 1.0 - 0.5 * smoothstep(-0.02, 0.0, cr_rbox(pq0, float2(0.25, 0.5), 0.035));
+float prb0 = cr_rbox(pq0, float2(0.25, 0.5), 0.035);
+float pin0 = step(prb0, 0.0);
+float3 pt0 = float3(0.0, 0.0, 0.0);
+if (pin0 > 0.0)
+    pt0 = cr_dark(cr_pip(pq0, psu * 4.0 + pbt), float3(0.13, 0.11, 0.085), 1.0) * (1.0 - 0.5 * smoothstep(-0.02, 0.0, prb0));
 float2 psh = (c - pctr - float2(0.015, 0.02)) / 0.50;
 po *= 1.0 - 0.7 * step(cr_rbox(psh, float2(0.25, 0.5), 0.04), 0.0);
 po = lerp(po, pt0, pin0);

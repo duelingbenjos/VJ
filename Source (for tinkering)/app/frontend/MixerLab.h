@@ -150,6 +150,8 @@ private:
         std::vector<std::pair<int, int>> requires; //!< (slot, index) this part needs on with it
         std::vector<std::array<float, 3>> stops;   //!< a palette's colours, dark to bright (for the panel's swatch)
         bool steps{false};                         //!< a palette in hard bands
+        double cost{0.0};                          //!< GPU ms a frame it adds (mixer_costs.py, measured with perf.sh)
+        double foldMult{0.0};                      //!< a look: each fold costs (1 + this) times under it (mixer_costs.py)
     };
     struct Lab
     {
@@ -406,6 +408,12 @@ private:
     void DrawSlot(Combo& c, int s, const std::vector<char>& allowed, const std::vector<char>& always, bool grouped, double intensity);
     void Pick(bool forAuto, bool quiet = false, bool bridge = false);
     void RequiresFix(Combo& c, int slot, int index, bool turnedOn) const;
+    // the cost budget (mixer_costs.py via lab.json; bogCouture.costBudget): what a combination costs the GPU a frame,
+    // and slimming one that is over (optional posts, then the back, then optional folds; never the source or look)
+    double CostOf(const Combo& c) const;
+    double CostBudget() const;
+    bool OverBudget(const Combo& c) const;
+    bool FitBudget(Combo& c, const Group* g, bool keepBack, std::string* dropped = nullptr) const;
     std::vector<char> Allowed(int slot) const;
     std::vector<int> ActiveGroups() const;
     void Step(int slot, int dir, bool jump);
@@ -542,6 +550,7 @@ private:
     bool _groupsReloadAgain{false};
     std::string _groupsStamp;
     std::string _manifestStamp;                                  //!< lab.json's mtime when it was read ("" = none)
+    double _labCostBudget{0.0};                                  //!< lab.json's cost_budget (ms; 0 = no budget)
     std::vector<std::pair<std::string, std::string>> _inputs;    //!< what the lab was made from: path, mtime
     std::string _partsDir;
     std::vector<std::string> _partsFiles;

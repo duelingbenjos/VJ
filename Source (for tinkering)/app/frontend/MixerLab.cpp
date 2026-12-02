@@ -1431,6 +1431,8 @@ bool MixerLab::LoadManifest()
                     }
                 }
                 p.steps = o->optValue<bool>("steps", false);
+                p.cost = o->optValue<double>("cost", 0.0);
+                p.foldMult = o->optValue<double>("fold_mult", 0.0);
                 index[s][p.name] = static_cast<int>(parts[s].size());
                 parts[s].push_back(p);
             }
@@ -1498,6 +1500,7 @@ bool MixerLab::LoadManifest()
         }
         for (int s = 0; s < kSlots; s++) _parts[s] = parts[s];
         _labs = labs;
+        _labCostBudget = root->optValue<double>("cost_budget", 0.0);
         _manifestStamp = stamp;
     }
     catch (const std::exception& e)
@@ -2056,6 +2059,80 @@ void MixerLab::RequiresFix(Combo& c, int slot, int index, bool turnedOn) const
     }
 }
 
+double MixerLab::CostOf(const Combo& c) const
+{
+    // What the combination adds to a frame on the GPU, in ms (each part measured alone over a cheap reference with
+    // mactest/perf.sh at 1400x875, mixer_costs.py), summed; it ranks the heaviest combinations measured on 2 Dec first.
+    double sum = 0.0;
+    // a look that reads the picture many times makes every fold dearer (its reads stop sharing the texture cache)
+    const double foldK = 1.0 + (c.sel[kLook] >= 0 && c.sel[kLook] < static_cast<int>(_parts[kLook].size()) ? _parts[kLook][c.sel[kLook]].foldMult : 0.0);
+    for (int s = 0; s < kSlots; s++)
+    {
+        if (s > kBack && IsBackSlot(s) && c.sel[kBack] <= 0) continue; // no back: its style, swap and colour cost nothing
+        if (IsPick(s))
+        {
+            if (c.sel[s] >= 0 && c.sel[s] < static_cast<int>(_parts[s].size())) sum += _parts[s][c.sel[s]].cost;
+        }
+        else
+        {
+            for (size_t i = 0; i < _parts[s].size() && i < 48; i++)
+                if (c.on[s] >> i & 1ull) sum += _parts[s][i].cost * (s == kGeom ? foldK : 1.0);
+        }
+    }
+    return sum;
+}
+
+double MixerLab::CostBudget() const
+{
+    // bogCouture.costBudget: below 0 (the default) = lab.json's (mixer_costs.py BUDGET), 0 = no budget, else that many ms
+    double b = _config->getDouble("costBudget", -1.0);
+    return b < 0.0 ? _labCostBudget : b;
+}
+
+bool MixerLab::OverBudget(const Combo& c) const
+{
+    double b = CostBudget();
+    return b > 0.0 && CostOf(c) > b + 1e-6;
+}
+
+bool MixerLab::FitBudget(Combo& c, const Group* g, bool keepBack, std::string* dropped) const
+{
+    // Slims a combination that is over the budget, the cheapest loss first: the optional posts (heaviest first), then
+    // the back (where none is allowed), then the optional folds. What the look always wants (+) and the source, motion,
+    // look and palette stay. True when it fits (or there is no budget).
+    if (!OverBudget(c)) return true;
+    auto alwaysOn = [&](int s, size_t i) {
+        return g && g->slots[s].given && i < g->slots[s].always.size() && g->slots[s].always[i];
+    };
+    std::vector<std::string> gone;
+    auto dropHeaviest = [&](int s) {
+        while (OverBudget(c))
+        {
+            int best = -1;
+            for (size_t i = 0; i < _parts[s].size() && i < 48; i++)
+                if ((c.on[s] >> i & 1ull) && !alwaysOn(s, i) && _rollRow[s] && (best < 0 || _parts[s][i].cost > _parts[s][best].cost))
+                    best = static_cast<int>(i);
+            if (best < 0 || _parts[s][best].cost <= 0.05) return;
+            c.on[s] &= ~(1ull << best);
+            RequiresFix(c, s, best, false);
+            gone.push_back(_parts[s][best].name);
+        }
+    };
+    dropHeaviest(kPost);
+    if (OverBudget(c) && !keepBack && c.sel[kBack] > 0 && _rollRow[kBack])
+    {
+        bool noneOk = !g || !g->slots[kBack].given || (!g->slots[kBack].allowed.empty() && g->slots[kBack].allowed[0]);
+        if (noneOk)
+        {
+            gone.push_back("the back " + _parts[kBack][c.sel[kBack]].name);
+            c.sel[kBack] = 0;
+        }
+    }
+    dropHeaviest(kGeom);
+    if (dropped) *dropped = Join(gone, ", ");
+    return !OverBudget(c);
+}
+
 MixerLab::Combo MixerLab::PickOnce(const std::vector<int>& active, int& from, double intensity)
 {
     // The set rule (mixer.py pick() does the same): choose one active group; every slot it specifies is drawn from it;
@@ -2186,6 +2263,7 @@ void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
         Combo c;
         int from;
         double w;
+        bool fits;
     };
     std::vector<Cand> cands;
     std::set<std::string> keys;
@@ -2193,6 +2271,7 @@ void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
     for (int tries = 0; tries < 48 && cands.size() < 16; tries++)
     {
         Combo c = PickOnce(active, from, intensity);
+        bool fits = FitBudget(c, from >= 0 ? &_groups[from] : nullptr, false);
         if (LabFor(c) < 0 || Banned(c)) continue;
         if (c == _c) continue;
         std::string key = ComboKey(c);
@@ -2209,7 +2288,7 @@ void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
             if (_combosSeen.count(key)) w *= 0.002;
         }
         if (sameTwice) w *= 0.05;
-        cands.push_back({c, from, w});
+        cands.push_back({c, from, w, fits});
     }
     if (cands.empty() && std::none_of(std::begin(_rollRow), std::end(_rollRow), [](bool b) { return b; }))
     {
@@ -2247,6 +2326,9 @@ void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
             if (wn > 0 && wb > 0)
                 for (auto& k : cands) k.w *= k.c.sel[kBack] == 0 ? share / wn : (1.0 - share) / wb;
         }
+        // the cost budget: a combination over it even slimmed comes up only when the look has nothing lighter
+        for (auto& k : cands)
+            if (!k.fits) k.w *= 1e-4;
         double sum = 0;
         for (auto& k : cands) sum += k.w;
         double r = std::uniform_real_distribution<double>(0.0, sum)(_rng);
@@ -2270,7 +2352,7 @@ void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
                        (_c.sel[kPalette] > 0 ? " / " + Label(kPalette, _c.sel[kPalette]) : "") +
                        (_c.sel[kBack] > 0 ? "  over " + Label(kBack, _c.sel[kBack]) + " (" + Label(kBackStyle, _c.sel[kBackStyle]) + ")" : "") + tag;
     char ibuf[64];
-    snprintf(ibuf, sizeof(ibuf), " [intensity %.2f, %zu fresh choices", intensity, cands.size());
+    snprintf(ibuf, sizeof(ibuf), " [intensity %.2f, %zu fresh choices, cost %.1f/%.1f ms", intensity, cands.size(), CostOf(_c), CostBudget());
     std::string ib = std::string(ibuf) + (LockedText().empty() ? "" : ", locked: " + LockedText()) + "]";
     if (!bridged.empty()) what += " (bridge: " + bridged + ")";
     if (quiet) poco_information(_logger, "playlist pick: " + what + ib);
@@ -2440,6 +2522,7 @@ bool MixerLab::PickEncounter(int mode, bool forAuto, bool quiet)
                 std::string src = nameOf(kSource, c.sel[kSource]), back = nameOf(kBack, c.sel[kBack]);
                 if (c.sel[kBack] <= 0 || back == src) continue;          // a place behind, and never the front behind itself
                 if (callback && beenTo.count(back)) continue;             // a callback: somewhere new
+                if (!FitBudget(c, &e.g, true)) continue;                  // over the cost budget even without its posts and folds
                 if (LabFor(c) < 0 || c == _c || Banned(c)) continue;
                 std::string key = ComboKey(c);
                 if (!keys.insert(key).second) continue;
@@ -6889,6 +6972,13 @@ void MixerLab::PlayLook(const std::string& look, const std::string& why)
     }
     poco_information(_logger, "look: playing " + _groups[g].name + " (" + why + ")");
     Toast("LOOK", _groups[g].name + (_groups[g].rhythm.on ? "   rhythm " + RhythmText(_groups[g].rhythm) : std::string()));
+    if (OverBudget(_c)) // played by hand: it plays, but it says so (every combination the look allows is over the budget)
+    {
+        char cb[96];
+        snprintf(cb, sizeof(cb), "%.1f ms over a %.1f ms budget", CostOf(_c) - CostBudget(), CostBudget());
+        poco_warning(_logger, "look: " + _groups[g].name + " is heavy: " + Label(kSource, _c.sel[kSource]) + ", " + cb);
+        Toast("HEAVY", _groups[g].name + ": " + cb + " (it may stutter)");
+    }
 }
 
 bool MixerLab::DeleteLook(const std::string& lookIn)
@@ -7372,6 +7462,7 @@ bool MixerLab::RhythmStep(int look, int rowsWanted, const bool* movers, bool fol
         }
         RequiresFix(c, -1, -1, true);
         if (c == _c || LabFor(c) < 0 || Banned(c)) continue;
+        if (OverBudget(c) && CostOf(c) > CostOf(_c) + 1e-6) continue; // never a step heavier past the cost budget
         if (c.sel[kBack] > 0 && c.sel[kBack] < static_cast<int>(_parts[kBack].size()) && _parts[kBack][c.sel[kBack]].name == _parts[kSource][c.sel[kSource]].name)
             continue; // the front behind itself
         double w = 1.0;
@@ -7552,7 +7643,7 @@ void MixerLab::RhythmTick(bool drop)
                 _stutterFold = off[_rng() % off.size()];
                 Combo c = _c;
                 c.on[kGeom] |= 1ull << _stutterFold;
-                if (LabFor(c) >= 0 && !Banned(c))
+                if (LabFor(c) >= 0 && !Banned(c) && !OverBudget(c))
                 {
                     _c = c;
                     Push();
@@ -7759,17 +7850,24 @@ void MixerLab::WalkMove(const std::string& to, const std::string& reason, bool l
     // the BRIDGE: the first pick in the new look keeps something of the one going out (the source, palette or back; a
     // throwback carries the back or the palette across)
     const bool throwback = reason.rfind("throwback", 0) == 0;
-    std::vector<Combo> sharing, others;
+    std::vector<Combo> sharing, others, heavy;
     std::set<std::string> keys;
     for (int tries = 0; tries < 48 && sharing.size() < 12; tries++)
     {
         int f;
         Combo c = PickOnce({g}, f, Intensity());
+        bool light = FitBudget(c, &_groups[g], false);
         if (LabFor(c) < 0 || Banned(c) || c == out || !keys.insert(ComboKey(c)).second) continue;
+        if (!light)
+        {
+            heavy.push_back(c); // over the cost budget even slimmed: only if the look has nothing lighter
+            continue;
+        }
         bool shares = c.sel[kSource] == out.sel[kSource] || c.sel[kPalette] == out.sel[kPalette] || (out.sel[kBack] > 0 && c.sel[kBack] == out.sel[kBack]);
         if (throwback) shares = c.sel[kPalette] == out.sel[kPalette] || (out.sel[kBack] > 0 && c.sel[kBack] == out.sel[kBack]);
         (shares ? sharing : others).push_back(c);
     }
+    if (sharing.empty() && others.empty()) others = heavy;
     Combo pick = out;
     std::string kept;
     auto carriedText = [&](const Combo& c) {
@@ -7814,7 +7912,7 @@ void MixerLab::WalkMove(const std::string& to, const std::string& reason, bool l
             c.sel[s] = out.sel[s];
             if (s == kBack)
                 for (int k = 1; k < 4; k++) c.sel[kBack + k] = out.sel[kBack + k];
-            if (LabFor(c) < 0 || Banned(c)) continue;
+            if (LabFor(c) < 0 || Banned(c) || (OverBudget(c) && !OverBudget(base))) continue;
             pick = c;
             kept = "carried " + carriedText(c);
             done = true;

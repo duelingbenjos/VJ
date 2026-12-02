@@ -215,3 +215,48 @@ freeze on a lab load. That needs the background compile above, and the Mixer Lab
 - Turn on "Warm Up the Lab at Start" and start the app well before the set, lid open, on the 96 W charger.
 - The heaviest sources (gimbal, tesseract, slerp, teapots, julia, salmon, fireworks) cost 4-9 ms each at 1400 wide on
   a hot Mac even after tonight; with a back, a busy front and full width they are what makes it drop frames.
+
+
+2 DECEMBER: COMBINATIONS (Benji: "some of the combinations are extremely heavy and kill the performance")
+
+THE CONDITIONS. The Mac ran on battery with the lid shut most of the afternoon. Within 30-60 s of any GPU work the CPU
+limit fell from 100 to 20, and the reference (ttxtv alone) then swung between 4.6 ms and a flat 20.6 ms a frame (paced
+to the 50 Hz monitor). In that state one part alone measures to about +-2 ms and less: two full part runs (284 and 208
+tests) were too noisy to rank the small parts. What held: whole combinations measured from a cool start (CPU limit 100
+for the first minutes), the lab preset holding each one (mixer_special.py --pair, inputs pinned), and one-thing-out
+ablations of the worst stacks. mactest/perf.sh now takes PERF_W/PERF_H (window size) and PERF_COOL_WAIT (how long to
+wait for an unthrottled CPU).
+
+WHAT IS HEAVY. Not single parts but stacks, and one source:
+  - Taped over the teletext (lady, trails, offair, folds tape rewind pause blockshift, posts tapedover osd, back ttxnews
+    in the telly, swap on the drop, faded): 36.7 ms a frame cool (27 fps), 46 ms hot. Taking the look out: 23 ms; the
+    folds out: 36; offair alone costs about 1 ms. A look that reads the picture many times (offair's smear, homevideo's
+    bleed, hologram's edges) over folds that tear it (pause, ffwd, rewind, blockshift, stompkal) loses the texture cache.
+    Hence LOOK_FOLD_MULT in mixer_costs.py (each fold counts 3x under offair, 2.5x under homevideo and hologram).
+  - lady (Find the Lady) alone: 18.5 ms a frame (ref 4.6). Its hustle loop (30 swaps, sin hashes) ran in full on every
+    pixel: 9 ms of it.
+  - tesseract with jetstream and hologram: 20.6 ms; gimbal with chladni, teletext, fourway: 16.5 ms.
+  - Most of his looks' heaviest combinations: 13-17 ms cool (60-75 fps), 20-30 ms hot.
+Roughly additive: the sum of the parts' weights ranks the measured combinations right (the five heaviest by the sum were
+the five heaviest measured), except the look x folds case above. The lab preset adds 1-5 ms over the same combination
+made alone (the specialiser, on when late, takes that back).
+
+SLIMMED (same pictures: each checked with every input pinned, before against after, PSNR inf or 49.5 dB = the grain):
+  lady   the hustle stops at the swap going on now (the later ones change nothing yet), each swap's timing worked out once,
+         a card only drawn near itself and only its face or its back: 18.5 -> 7.5 ms a frame (ref 4.6)
+  pips   a card's picture only looked up inside it: extra 4-6 ms -> 0.4-0.5 ms (pips_hit the same)
+
+BEFORE AND AFTER (cool Mac, 1400x875, the lab preset holding the combination; after = the same look's combination
+slimmed to the budget and today's parts; ms a frame, 25th percentile):
+  Taped over the teletext           36.7 -> 20.7   (pause and blockshift dropped, lady 2.4x faster; most of this look's
+                                                    picks now fit and are lighter: other sources)
+  tesseract stack (jetstream, hologram, kaleido, stompkal, ffbars, tapedover, arrows wallpaper back)
+                                    21.7 -> 20.6   (posts, folds and back dropped; tesseract itself is the weight)
+  Puca and the starlings 2          17.1 ->  9.6
+  gimbal + a slerp back             16.9 -> 16.5
+  Suits under hypercolour, Night drive on VHS, Interlace in heather, Heels on videotape: 13-17 either side (under the
+  budget as they were; the differences are noise).
+
+THE BUDGET (app/README.txt, THE COST BUDGET): 9.0 in the weights' units, which with the reference and the lab's own cost
+lands about on 16.7 ms (60 fps) on this Mac cool. Rig check (copies of his files, 30 random picks): every pick 1.3-8.9
+of 9.0; "tesseract trails knit" played by hand plays, with a HEAVY toast (17.2).
