@@ -452,6 +452,13 @@ a row of cumulus (cell 2)                    CC BY-SA 4.0   https://commons.wiki
 two heads of cottongrass, close (cell 3)     CC BY-SA 2.0   https://commons.wikimedia.org/wiki/File:Bog_Cotton_(Eriophorum_angustifolium)_-_geograph.org.uk_-_6502235.jpg
   (photo: Neil Theasby; cut out by the Mac)
 
+The Y2K chrome side (2 December 2026; mixer_parts/lychee.py; textures/bc_lychee.png and bc_lyc_words.png). No
+photographs and no downloads: everything is modelled and rendered on this Mac with SceneKit by
+Source (for tinkering)/lychee_cells/make_lychee.swift (the sliotar, its cling film, barcode bars and lime sticker; the
+can of orange; the barbed spikes; the stucco; the lettering, our own stroke alphabet drawn in that file, no font).
+The style follows a hyperpop album cover Benji sent as a reference (lilac stucco, mint neon, pearl chrome, bubbles);
+nothing of it is copied: not its lettering, words, logo or its eyeball-lychee idea.
+
 Everything else in the textures folder is original: drawn by the texture scripts, or set in fonts that come
 with macOS (make_words.swift, make_glyphs.swift, make_signs.swift, make_bogtext.swift).
 
