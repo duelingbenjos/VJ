@@ -1,15 +1,13 @@
 """The dreamy side of the night (1 Dec 2026, Benji: "more dreamy & upbeat ... not sure. surprise me."). The same places,
 cast and photographs as the rest of the Mixer, seen from dusk to dawn: the Nore at Thomastown in the last of the sun,
-the moor glowing in the small hours, the garden chairs and the court cards floating loose, first light over the venue's
-lane with the starlings up. A toolkit, so any part of the Mixer can go dreamy, and any dreamy part can go dark:
+the moor glowing in the small hours, the court cards floating loose (the garden chairs were cut 2 Dec), first light
+over the venue's lane with the starlings up. A toolkit, so any part of the Mixer can go dreamy, and any dreamy part can go dark:
 
   SOURCES
     goldnore   golden hour on the Nore: Grennan Castle a soft silhouette against a low sun, light through its windows,
                the river doubling it in gold, dust in the light and a column of midges dancing on the kick
     glowmoor   the moor at night glowing: cottongrass lit from inside in mint and violet, a wave of light running through
                it on the kick, two heads close up, glow-worms drifting, a pine marten's eyes in the grass every 4 bars
-    chairsky   the monobloc chairs (and the green bench) floating up through a dawn sky of real cumulus, bobbing on the
-               beat, turning slowly; the drop spins them once
     cardleaves the court cards falling like leaves through dappled light, rocking and tumbling (plain old backs), a gust
                on the drop
     dawnflock  first light over the Brown Mountain Diamond: the venue's lane, farmhouse and trees as silhouettes, a
@@ -26,11 +24,11 @@ THE LIGHT. Every dreamy look takes the reaction layer's capped pop (build_preset
 capped flash and 15% on a drop) back down to 8% (drm_calm): a dreamy picture breathes on the kick instead of hitting.
 The drop is a SWELL instead (drm_swell: rising for 0.8 s from the drop, easing off over 3 s), so a soft, bright
 picture stays well inside the flash rule. The sources keep the part contract: they sit dark (dusk, night, the blue
-before dawn), the bright things are small (a sun, a tuft, a window, a chair) and only the drop swells a large area.
+before dawn), the bright things are small (a sun, a tuft, a window, a card) and only the drop swells a large area.
 
 One new sheet, textures/bc_dream.png (dream_cells/make_sheet.py: the cottongrass field, two skies of cumulus, two
 cottongrass heads; photographs listed in "ARTWORK SOURCES.txt"); everything else is the Mixer's own: bc_town (Grennan),
-bc_bmd (the venue), bc_homeplace (the chairs), bc_courts (the courts). No words anywhere.
+bc_bmd (the venue), bc_courts (the courts). No words anywhere.
 """
 from mixer import _indent
 
@@ -177,46 +175,6 @@ float blink = step(0.06, abs(frac(q11 * 0.37 + q12) - 0.5));
 float2 ed = (c - me) * float2(1.0, 1.0 / max(blink, 0.15));
 float eyes = exp(-dot(ed - float2(0.012, 0.0), ed - float2(0.012, 0.0)) * 90000.0) + exp(-dot(ed + float2(0.012, 0.0), ed + float2(0.012, 0.0)) * 90000.0);
 o += float3(0.85, 1.0, 0.45) * eyes * mon * 0.9;
-s = o;
-""")
-
-# ================================================================= chairsky
-# Monobloc heaven: the white garden chairs (bc_homeplace, the cut-out chair) and the green bench floating up through a
-# dawn sky, deep blue at the top to lilac and peach low down, two layers of real cumulus (bc_dream) drifting across,
-# lit pink and gold from below. Four chairs at four depths, each rising slowly (about a minute to cross), swaying,
-# turning gently, bobbing on the beat and tipping on the kick; the bench far off. The near clouds pass in front of the
-# far chairs. The drop spins every chair round once and the low sky swells.
-src("chairsky", "Monobloc heaven", "white garden chairs and the green bench floating up through a dawn sky of cumulus, bobbing on the beat, spun round on the drop",
-    "new (dreamy): the monobloc chair and bench from bc_homeplace, cumulus photographs (bc_dream)",
-    ["hp_sheet", "drm_sheet", "drm_light", "rot", "mx_beat"],
-    """float sw = drm_swell();
-float h = saturate((0.28 - c.y) / 0.56);
-float3 o = lerp(float3(0.50, 0.30, 0.30), float3(0.24, 0.16, 0.32), smoothstep(0.0, 0.45, h));
-o = lerp(o, float3(0.03, 0.045, 0.14), smoothstep(0.40, 1.0, h));
-o += float3(0.45, 0.28, 0.16) * exp(-length((c - float2(-0.20, 0.34)) * float2(0.7, 1.4)) * 4.0) * (0.35 + 0.35 * sw);
-float2 cf = drm_cloud(float2(c.x * 2.2 - q11 * 0.006, (c.y + 0.34) * 2.0), 0.0);
-o = lerp(o, lerp(float3(0.18, 0.13, 0.28), float3(0.78, 0.55, 0.52), cf.x) * (0.55 + 0.35 * (1.0 - h)), cf.y * 0.55);
-float bt = mx_beat();
-float bob = 0.006 * sin(bt * 3.1416);
-float spin = 6.2832 * smoothstep(0.0, 1.0, saturate((1.0 - q23) * 1.3)) * step(0.5, q24);
-float2 bq = (c - float2(0.30 - frac(q11 * 0.006 + q12) * 1.0 + 0.3, 0.05 - frac(q11 * 0.009 + 0.3) * 0.5 + 0.2)) / 0.09;
-float4 bn = hp_cell(bc_rot(bq, 0.2 * sin(q11 * 0.13)), 8.0);
-o = lerp(o, bn.xyz * float3(0.45, 0.50, 0.62) * 0.55, bn.w * 0.8);
-float4 ch = float4(0.0, 0.0, 0.0, 0.0);
-float2 p0 = float2(-0.30, 0.40 - frac(q11 * 0.014 + 0.10) * 0.90);
-ch = hp_cell(bc_rot((c - p0 - float2(0.02 * sin(q11 * 0.21), bob)) / 0.085, 0.4 * sin(q11 * 0.17) + spin + 0.15 * q1), 0.0);
-o = lerp(o, ch.xyz * float3(0.55, 0.55, 0.72) * 0.75, ch.w * 0.85);
-float2 p1 = float2(0.22, 0.40 - frac(q11 * 0.016 + 0.55) * 0.90);
-ch = hp_cell(bc_rot((c - p1 - float2(0.03 * sin(q11 * 0.19 + 2.0), -bob)) / 0.11, 0.5 * sin(q11 * 0.15 + 1.0) - spin - 0.15 * q1), 0.0);
-o = lerp(o, ch.xyz * float3(0.62, 0.60, 0.76) * 0.80, ch.w * 0.9);
-float2 cn = drm_cloud(float2(c.x * 1.1 - q11 * 0.012, (c.y + 0.02) * 1.6), 1.0);
-o = lerp(o, lerp(float3(0.22, 0.15, 0.30), float3(1.0, 0.70, 0.58), cn.x) * (0.62 + 0.20 * sw), cn.y * 0.80);
-float2 p2 = float2(-0.08 + 0.05 * sin(q11 * 0.05), 0.46 - frac(q11 * 0.020 + 0.80) * 1.00);
-ch = hp_cell(bc_rot((c - p2 - float2(0.0, bob * 1.5)) / 0.15, 0.35 * sin(q11 * 0.12 + 2.0) + spin + 0.12 * q1), 0.0);
-o = lerp(o, ch.xyz * lerp(float3(0.62, 0.58, 0.78), float3(1.0, 0.86, 0.76), ch.x) * 0.85, ch.w);
-float2 p3 = float2(0.36 - 0.04 * sin(q11 * 0.07), 0.52 - frac(q11 * 0.024 + 0.35) * 1.15);
-ch = hp_cell(bc_rot((c - p3 - float2(0.0, -bob * 2.0)) / 0.20, 0.30 * sin(q11 * 0.10 + 4.0) - spin - 0.10 * q1), 0.0);
-o = lerp(o, ch.xyz * lerp(float3(0.62, 0.58, 0.78), float3(1.0, 0.86, 0.76), ch.x) * 0.88, ch.w);
 s = o;
 """)
 

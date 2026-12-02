@@ -222,7 +222,7 @@ under it; the compact HUD gets a BACK line whenever a back is on):
   Lines to paste:
       Saint before the weather: source=saints motion=none look=clean back=ttxweather backstyle=tv,depth
       Heels over the Causeway: source=heels look=clean,causeway back=landmarks backstyle=depth,giant backswap=drop
-      Handbag in the Good Room: source=bags motion=none back=goodroom backstyle=window,depth backpal=same,dark
+      Handbag in the Clarke window: source=bags motion=none back=clarkewin backstyle=window,depth backpal=same,dark
       Owl over teletext: source=owls look=crt,clean back=ttx* backstyle=depth,double
       Brooch and a slogan: source=tara motion=none back=board_* backstyle=depth,giant,tv
       Slogan peeks: source=* back=board_* backstyle=peek,double backswap=both mood=chaotic
@@ -434,12 +434,12 @@ click x y shift|right|double, walkdue): see LOOK TESTS at the end.
 THE DREAMY SIDE (1 Dec; mixer_parts/dreamy.py). Benji asked for a second aesthetic, "more dreamy & upbeat", and
 left the choice open. It is the same night from dusk to dawn, with the same places and cast:
   - SOURCES: goldnore (golden hour on the Nore: Grennan Castle against a low sun, the river in gold, dust and midges),
-    glowmoor (the moor at night, cottongrass glowing mint and violet, glow-worms, a pine marten's eyes), chairsky
-    (the monobloc chairs and the bench floating up through a dawn sky of real cumulus, spun round on the drop),
+    glowmoor (the moor at night, cottongrass glowing mint and violet, glow-worms, a pine marten's eyes),
     cardleaves (the old court cards falling like leaves through dappled light) and dawnflock (first light over the
-    venue's lane, a murmuration of starlings turning over the trees, the diamond still lit). One new sheet,
-    bc_dream.png (cottongrass and cumulus photographs, "ARTWORK SOURCES.txt"); the rest reuses bc_town, bc_bmd,
-    bc_homeplace and bc_courts.
+    venue's lane, a murmuration of starlings turning over the trees, the diamond still lit); chairsky (the floating
+    garden chairs) was cut on 2 Dec with the rest of the garden furniture. One new sheet,
+    bc_dream.png (cottongrass and cumulus photographs, "ARTWORK SOURCES.txt"); the rest reuses bc_town, bc_bmd
+    and bc_courts.
   - LOOKS, the soft counterparts to crt and teletext: bloom (soft focus, warm halos), film haze (a faded print:
     lifted blacks, halation, a light leak, grain), sunbeams (light shafts and dust motes from a drifting sun) and
     pastel Ceefax (round candy cells that swell and shrink with the picture instead of snapping). Each takes the
@@ -457,7 +457,7 @@ CAST AND ENCOUNTERS (29 Nov; "Source (for tinkering)/mixer_encounters.txt")
 Benji: things feel flat, with little cross-referencing between the pictures; he wants "world and humour building",
 automatic as far as possible. So the pictures become a CAST (the saints, the heels, the handbags, the lipstick, the
 owls, the puca, the teapots, the Tara Brooch, the ogham, the gabba cube...) and the backs become PLACES (the Ceefax
-pages, the good room, the landmarks and the postcard, the fields, the moon lake, the fireworks, the slogan boards...),
+pages, the landmarks and the postcard, the fields, the moon lake, the fireworks, the slogan boards...),
 and an ENCOUNTER is somebody from the cast in front, in one of the places behind, put together a certain way. The
 cast keeps turning up: a cast member seen in one place comes back 10-25 minutes later in another (a CALLBACK).
 - The file, one encounter a line (the file's own header has all of this):

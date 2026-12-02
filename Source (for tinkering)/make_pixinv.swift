@@ -91,9 +91,8 @@ var MOTIFS: [Motif] = [
 // hand-pixelled by eye from the cut-outs (the photographs in bc_critters.png and bc_trace2.png), where pixelling the
 // photograph down by rule gave a blob at 16 pixels: '#' lit, 'o' dark detail (eyes, stripes, a dark face)
 let HAND: [String: [String]] = [
-    "monobloc": ["...##########...", "..############..", "..##o##o##o###..", "..##o##o##o###..", "..############..", "...##########...",
-                 "....########....", ".##############.", "################", ".##############.", ".##..........##.", ".##..........##.",
-                 ".##..........##.", "##............##"],
+    "salmon": [".....###........", "...#######....##", ".##########..###", "#o###o#o#####.##", "##############..",
+               ".#o#o#o#####.###", "..#########..###", "....####......##", "......##........"],
     "hurl": [".#.........###..", ".##.......#####.", "..##......##o##.", "...##......###..", "....##..........", ".....##.........",
              "......##........", ".......###......", "........####....", ".......######...", "........######..", ".........#####..",
              "..........###..."],
@@ -166,7 +165,7 @@ func ogham(_ f: Int) -> [[UInt8]] {
 }
 // later motifs from the other sheets tonight, when their textures exist: (name, file, cols, rows, cell, mode, w, h)
 let LATE: [Motif] = [
-    Motif(name: "monobloc", file: "bc_homeplace.png", cols: 4, rows: 4, cell: 0, mode: "col", w: 13, h: 15),
+    Motif(name: "salmon", file: "bc_sdf_celtic.png", cols: 4, rows: 4, cell: 11, mode: "sdf", w: 16, h: 9),   // hand-pixelled (HAND); the monobloc's slot (garden furniture cut 2 Dec)
     Motif(name: "hurl", file: "bc_homeplace.png", cols: 4, rows: 4, cell: 1, mode: "col", w: 15, h: 15),
     Motif(name: "singer", file: "bc_homeplace.png", cols: 4, rows: 4, cell: 6, mode: "col", w: 15, h: 13),
     Motif(name: "civic", file: "bc_vehicles.png", cols: 4, rows: 3, cell: 0, mode: "col", w: 16, h: 10),

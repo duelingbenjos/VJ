@@ -37,9 +37,8 @@ cast @couture = heels, bags, lipstick, silage
 cast @creatures = owls, puca, morph          # not owlflight: its owls are small and often off screen (black on the rig)
 cast @machines = gabbacube, gabba, gears
 cast @maths = globes, slerp, chalk, arrows, tesseract, gimbal
-cast @goodroom = teapots, stamps, dandelion
-cast @cards = courts, lady, pips, housecards        # the card room (30 Nov)
-cast @wild = squirrel, sett, mink, marten      # 30 Nov: the red squirrel, badger, mink and pine marten at night
+cast @cards = courts, lady, pips        # the card room (30 Nov; the house of cards cut 2 Dec)
+cast @wild = sett, mink, marten      # 30 Nov: the badger, mink and pine marten at night (the squirrel cut 2 Dec)
 cast @farm = fogherd                           # cows and sheep staring out of the fog
 cast @arcade = invaders, invparish             # the pixel invasion (invparish: rows of the pack's own motifs)
 
@@ -47,17 +46,15 @@ cast @arcade = invaders, invparish             # the pixel invasion (invparish: 
 place @ceefax = ttxweather, ttxnews, ttxtravel, ttxtv, ttxsport, ttxstars
 place @kilkenny = landmarks, postcard, fields
 place @night = moonlake, fireworks, murmur, salmon
-place @indoors = goodroom, dancefloor, clarkewin*, clarkepan*   # the Harry Clarke windows, once they are in
+place @indoors = dancefloor, clarkewin*, clarkepan*   # the Harry Clarke windows (the good room was cut 2 Dec)
 place @boards = board_ttx, board_neon, board_knit, board_enamel, board_chalk
 place @cardroom = cardbacks, bigtwo, deck
 
 # --- one on one
 Saint on the weather: who=saints where=ttxweather how=tv,depth mood=dark,sparse
 Owl reads the news: who=owls where=ttxnews how=tv,double mood=dark
-Handbag in the good room: who=bags where=goodroom how=window,depth mood=sparse,driving
 Brooch on the travel news: who=tara where=ttxtravel how=depth,giant,drop mood=driving
 Heels on the Causeway: who=heels where=landmarks how=depth,giant look=causeway mood=driving,bright
-Gabba cube in the good room: who=gabbacube where=goodroom how=tv,window mood=chaotic,driving
 Teapots over the fields: who=teapots where=fields how=depth,double mood=bright,sparse
 Puca on the telly: who=puca,morph where=ttxtv how=tv,window mood=dark
 Lipstick on the moon lake: who=lipstick where=moonlake how=depth,silhouette mood=sparse,dark
@@ -66,20 +63,17 @@ Brooch on the dance floor: who=tara where=dancefloor how=depth,giant mood=drivin
 Owls over the fireworks: who=owlflight where=fireworks how=depth,silhouette mood=bright
 Gears on the sport results: who=gears where=ttxsport how=double,tv,phrase mood=chaotic,driving
 Heels on the enamel sign: who=heels where=board_enamel,board_neon how=depth,tv mood=driving
-Globes in the good room: who=globes where=goodroom how=tv,window mood=sparse
 Hamilton does the weather: who=chalk,arrows where=ttxweather how=double,tv mood=sparse,dark
 Saint in the card tunnel: who=saints where=deck how=window,depth mood=dark,driving
 Silage bag on the lake: who=silage where=moonlake how=depth,giant mood=sparse
 Puca in the Book of Kells: who=puca where=kells,interlace how=window,depth mood=dark
 Lipstick on the news: who=lipstick where=ttxnews how=tv,double mood=bright,chaotic
-Dandelions in the good room: who=dandelion where=goodroom how=window,double mood=sparse
 Triskele at sunset: who=gabba where=salmon how=silhouette,depth mood=driving,bright
 Tara in the fireworks: who=tara where=fireworks how=silhouette,double mood=bright
 
 # --- the wild ones and the invasion (30 Nov)
 Badger on the news: who=sett where=ttxnews,ttxweather how=tv,window mood=dark
-Squirrel in the Clarke window: who=squirrel where=clarkewin,clarkepan how=depth,window mood=dark,sparse
-Marten in the good room: who=marten where=goodroom how=tv,window mood=dark
+Marten in the Clarke window: who=marten where=clarkewin,clarkepan how=depth,window mood=dark,sparse
 Mink under the moon: who=mink where=moonlake,salmon how=depth,silhouette mood=sparse,dark
 Herd on the weather: who=fogherd where=ttxweather,fields how=tv,depth mood=dark,sparse
 Parish invasion on Ceefax: who=invparish where=@ceefax how=tv,window mood=chaotic,driving
@@ -88,19 +82,18 @@ The fleet behind the saints: who=@sacred,@creatures,@wild where=invfleet how=dep
 Wild things at large: who=@wild,@farm where=@kilkenny,@night,@ceefax,@indoors how=depth,tv,window weight=2 mood=dark,sparse
 
 # --- the card room (30 Nov). The lady is in the cast, so she comes back as a callback somewhere else later on.
-Lady through the window: who=lady where=@ceefax,goodroom,clarkewin how=window,depth mood=dark,sparse
+Lady through the window: who=lady where=@ceefax,clarkewin how=window,depth mood=dark,sparse
 Courts in the card tunnel: who=courts where=deck,cardbacks how=depth,giant mood=dark,driving
 Owls watch the Big Two: who=owls,puca where=bigtwo how=tv,depth mood=dark,sparse
 Courts on Ceefax: who=courts where=bigtwo,ttxnews how=tv,double mood=dark
 Pips on the dance floor: who=pips where=dancefloor how=depth,double mood=driving
-House of cards in the good room: who=housecards where=goodroom how=window,depth mood=sparse
 Lady on the card backs: who=lady where=cardbacks how=depth,wallpaper mood=driving
 Cards at large: who=@cards where=@cardroom,@indoors,@night how=depth,window,tv weight=2
 
 # --- by tag (the cast meets the places at random; these come up most)
 Couture on Ceefax: who=@couture where=@ceefax how=tv,depth,double weight=2
 Saints at large: who=@sacred where=@kilkenny,@indoors how=depth,window,tv weight=2 mood=dark,sparse,driving
-Creatures on the telly: who=@creatures where=@ceefax,goodroom how=tv,window mood=dark,chaotic
+Creatures on the telly: who=@creatures where=@ceefax how=tv,window mood=dark,chaotic
 Machines on holiday: who=@machines where=@kilkenny,@night how=depth,double,giant mood=driving,chaotic
 Sums on a sign: who=@maths where=@boards how=tv,double mood=sparse,dark
 
@@ -118,15 +111,12 @@ Saints at the Diamond: who=@sacred where=@venue how=window,depth mood=dark,spars
 Creatures at the gate: who=owls,puca,morph where=@venue how=depth,silhouette mood=dark
 Couture at the Diamond: who=@couture where=@venue how=depth,giant mood=driving
 
-# --- homeplace (30 Nov): the garden furniture, the hurl, the knitting and the sewing machine; the garden and the Aran as places
-cast @homeplace = monobloc, gale, hurl, knitting, singer
-place @garden = lawnnight, aranwall
-Stack in the good room: who=monobloc where=goodroom how=window,depth mood=sparse,driving
+# --- homeplace (30 Nov): the hurl, the knitting and the sewing machine; the Aran as a place (the garden furniture cut 2 Dec)
+cast @homeplace = hurl, knitting, singer
+place @garden = aranwall
 Hurl on the sport results: who=hurl where=ttxsport how=tv,double,drop mood=driving,chaotic
 Knitting on the weather: who=knitting where=ttxweather how=tv,window mood=sparse,dark
 Stitching over the postcard: who=singer where=postcard,landmarks how=depth,double mood=driving
-Gale over the Nore: who=gale where=moonlake,salmon how=depth,silhouette mood=chaotic,dark
-Saints on the lawn: who=@sacred where=lawnnight how=depth,giant mood=dark,sparse
 Couture on the Aran: who=@couture where=aranwall how=depth,wallpaper mood=dark,driving
 Homeplace at large: who=@homeplace where=@kilkenny,@night,@garden,@indoors how=depth,double,window weight=2 mood=driving,dark
 
@@ -135,7 +125,6 @@ cast @vehicles = civichop, wipers, vandoors, bus4, headlights
 place @roads = forecourt, carpark
 The 4 makes the news: who=bus4 where=ttxnews,ttxtravel how=tv,double mood=driving,bright weight=2
 The 4 through the fields: who=bus4 where=fields,postcard,landmarks how=depth,giant mood=driving
-Civic outside the good room: who=civichop where=goodroom how=window,depth mood=driving,chaotic
 Wipers on the weather: who=wipers where=ttxweather how=tv,double mood=dark,sparse
 Van doors at the fireworks: who=vandoors where=fireworks,dancefloor how=depth,silhouette mood=bright,driving
 Headlights over the lake: who=headlights where=moonlake,salmon how=depth,double mood=dark,sparse
@@ -151,16 +140,15 @@ The 4 on the six o'clock news: who=bus4 where=@roads,@thomastown how=depth,giant
 Hurling on the six o'clock news: who=hurl where=@garden,@kilkenny how=depth,double posts=+tvnews mood=driving
 
 # --- the dreamy side (1 Dec): the dusk-to-dawn places, and the dark cast wandering into them (and back out)
-cast @floating = chairsky, cardleaves             # the chairs and the courts, floating loose
-place @dreamy = goldnore, glowmoor, chairsky, cardleaves, dawnflock
+cast @floating = cardleaves             # the courts, floating loose
+place @dreamy = goldnore, glowmoor, cardleaves, dawnflock
 Owls out at golden hour: who=owls,owlflight where=goldnore how=depth,silhouette look=bloom,sunbeams mood=bright,sparse weight=2
-Invaders over a pastel sky: who=invaders,invfleet where=chairsky,dawnflock how=depth,double palette=pastel,dawn mood=bright,chaotic
+Invaders over a pastel sky: who=invaders,invfleet where=dawnflock how=depth,double palette=pastel,dawn mood=bright,chaotic
 Saints in the morning light: who=@sacred where=dawnflock,goldnore how=window,depth look=bloom,haze mood=bright,sparse
 The marten in the glowing moor: who=marten,sett where=glowmoor how=depth,silhouette mood=sparse,bright
-Couture in the clouds: who=@couture where=chairsky how=depth,giant look=bloom palette=pastel,original mood=bright,driving
+Couture at first light: who=@couture where=dawnflock,goldnore how=depth,giant look=bloom palette=pastel,original mood=bright,driving
 The 4 at dawn: who=bus4,railcar where=dawnflock,goldnore how=depth,silhouette look=haze mood=bright,driving
 Gabba at golden hour: who=gabba,gabbacube where=goldnore,glowmoor how=depth,double look=bloom mood=bright,chaotic
-Chairs on the weather: who=chairsky where=ttxweather,ttxstars how=tv,double mood=bright,sparse
 Courts falling on the news: who=cardleaves where=ttxnews,@cardroom how=depth,tv,double mood=bright
 Ceefax at golden hour: who=@ceefax where=@dreamy how=tv,depth look=candyfax,clean palette=candy,pastel mood=bright,sparse
 Wild things at first light: who=@wild,@farm where=dawnflock,glowmoor how=depth,silhouette look=bloom mood=bright,sparse
@@ -169,12 +157,12 @@ The dreamy side at large: who=@floating,goldnore,glowmoor,dawnflock where=@kilke
 # --- hits and crossovers (1 Dec): the new cast on the drums (the _hit sources: the calm ones on the kick, snare, hats
 # and drop, see mixer_hits.py) turning up inside the scenes that won at the Denon test - the Errortext pages, Rewind's
 # tape, Ceefax, the Causeway wall, Gabba, the owl cam. Their own tags, so the calm cast's encounters stay as they were.
-cast @wildhits = squirrel_hit, sett_hit, mink_hit, marten_hit, fogherd_hit
-cast @cardhits = courts_hit, pips_hit, housecards_hit, bigtwo_hit, cardbacks_hit
+cast @wildhits = sett_hit, mink_hit, marten_hit, fogherd_hit
+cast @cardhits = courts_hit, pips_hit, bigtwo_hit, cardbacks_hit
 cast @arcadehits = invaders_hit, invparish_hit
 cast @roadhits = headlights_hit, wipers_hit, bus4_hit, railcar_hit
 place @favourites = errortext, gabba, owls, ttxnews, ttxtravel, ttxtv
-Squirrel across the error page: who=squirrel_hit where=errortext how=window,double palette=original,teletext mood=dark,driving weight=2
+Badger on the error page: who=sett_hit where=errortext how=window,double palette=original,teletext mood=dark,driving weight=2
 The 4 on the Ceefax index: who=bus4_hit where=ttxtravel,ttxnews how=window,tv,drop look=clean palette=teletext,ceefax mood=driving,bright weight=2
 Courts in the rewind: who=courts_hit where=cardbacks,bigtwo how=depth,silhouette,drop folds=rewind,tape posts=osd mood=dark,driving
 Invaders on the Causeway wall: who=@arcadehits where=errortext,ttxnews,landmarks how=depth,peek look=causeway,hexled mood=driving,chaotic weight=2
@@ -189,7 +177,7 @@ Wild things on the drums: who=@wildhits where=@favourites,@thomastown how=depth,
 Cards on the drums: who=@cardhits where=@favourites,@cardroom how=depth,silhouette,window,drop mood=dark,driving weight=2
 Road on the drums: who=@roadhits where=@favourites,@roads,@thomastown how=depth,double,tv mood=driving weight=2
 # and the other way round: the favourite in front, the new cast showing through it (the back runs calm)
-Visitors on the error page: who=errortext where=squirrel,marten,invaders,bus4,courts how=peek,tv mood=dark,driving
+Visitors on the error page: who=errortext where=marten,sett,invaders,bus4,courts how=peek,tv mood=dark,driving
 The 4 in the corner of Ceefax: who=ttxtravel,ttxnews where=bus4 how=tv look=clean palette=teletext,ceefax mood=driving
 Owl cam, the marten's turn: who=owls where=marten,sett how=tv,double look=nightvis palette=holly posts=camcorder mood=dark,sparse
 Gabba over the invasion: who=gabba,gabbacube where=invaders,invfleet how=peek,giant look=clean,causeway palette=teletext mood=driving,chaotic

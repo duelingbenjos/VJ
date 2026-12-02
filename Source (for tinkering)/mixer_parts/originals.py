@@ -13,11 +13,11 @@
   and (second batch, below the second NEEDS):
     teapots   65 Flying Teapots        stamps    66 Stamp Album           fireworks 73 Fireworks over the Bog
     fields    77 Forty Shades          postcard  78 Greetings from ...    moonlake  60 Rave Away
-    goodroom  22 The Good Room         landmarks 24 Landmarks in Weather  dancefloor 75 Flower of Life Dancefloor
+    landmarks 24 Landmarks in Weather  dancefloor 75 Flower of Life Dancefloor
     suits     21 Suit Marquee          canyon    40 Stack Canyon
 Skipped on purpose (28 Nov): 04 (the symbol is "celtic", the stones are in "landmarks"), 08 (its item is "heels", and
 its lettering is not on the approved list), 10 (four user-logo sheets, over a source's two), 29 (pictures already in
-"puca" / "celtic"; the blocks are the "teletext" look), 43 (four sheets; its objects are in "goodroom"), 48 and 52
+"puca" / "celtic"; the blocks are the "teletext" look), 43 (four sheets; 22's objects were "goodroom", cut 2 Dec), 48 and 52
 (their pictures are lettering off the approved list: NO MINK, the wordmark), 46 / 67 / 86 (covered by "errortext" and
 the ttx* sources, or captions off the approved list), 88 (the weather is "ttxweather"), 06 (three sheets, and its
 NEWGRANGE FASHION WEEK title is off the list).
@@ -342,18 +342,15 @@ from build_presets6 import H_TRACE, H_W9
 from build_presets3 import morph
 from build_presets9c import INK
 from build_presets9d import H_HEXN
-from photo_tiles import H_PH_HOME, H_PH_HOME_SDF, H_PH_INK, phmorph
 from places import H_PHL, H_PHLSDF, NLAND
 
 # the builders' melts (one photograph into the next through their distance fields), at the parts' own indent
-PHMORPH = textwrap.dedent(phmorph("bc_ph_home", "bc_ph_homed", "2.4", "0.0", 16))
 LMORPH = textwrap.dedent(morph("bc_ph_landsdf", "4.5", "0.0", NLAND))
 
 NEEDS.update({
     "org_trace": H_TRACE,        # bc_trace(p, k): 2 the brown teapot, 3 the white teapot and sugar bowl
     "org_words9": H_W9,          # bc_words9(p, k): 0 EIRE, 1 200, 13 Greetings from, 14 KILKENNY
     "org_knot": H_KNOT,          # sampler_fw_bc_knot: the knotwork tile
-    "org_home": H_PH_HOME + H_PH_HOME_SDF + H_PH_INK,    # the Good Room's sixteen photographed things, their outlines, the china inks
     "org_land": H_PHL + H_PHLSDF,                        # the photographed landmarks and their outlines (10 is the bolt)
     "org_ink": INK,              # bc_ink(suit, dropk): red for hearts and diamonds, bone for spades and clubs
     "org_wing": """float org_wing(float2 p, float flap)
@@ -433,7 +430,7 @@ NEEDS.update({
 """,
 })
 NEED_DEPS.update({"org_fire": ["hash", "hsv"], "org_scene": ["hash", "hsv"], "org_dance": ["hash", "hsv", "rot"],
-                  "org_ink": ["hsv"], "org_home": ["hash"]})
+                  "org_ink": ["hsv"]})
 
 # ================================================================= 65 Flying Teapots
 # The flying-toasters screensaver with a real brown teapot and a real white one (cut from photographs) on wings, in
@@ -637,49 +634,6 @@ o += oc * 0.5;
 o = lerp(o, o * float3(0.55, 0.62, 0.85) + float3(0.9, 0.9, 1.0) * step(0.93 - 0.05 * q21, bc_hash(floor(float2(c.x * 300.0, c.y * 120.0)) + float2(floor(q11 * 8.0), 0.0))) * smoothstep(0.10, 0.0, abs(c.x - 0.12 - 0.05 * sin(dr))) * 0.8, 1.0 - up);
 float mist = tex2D(sampler_noise_hq, float2(c.x * 0.25 + dr, c.y * 0.9 + 0.3)).x * tex2D(sampler_noise_hq, float2(c.x * 0.4 - dr * 0.7, c.y * 1.4)).y;
 s = lerp(o, lerp(float3(0.36, 0.35, 0.47), float3(0.6, 0.5, 0.42), dawn), saturate(mist * 3.2 - 0.25) * smoothstep(0.30, 0.0, abs(c.y - hor - 0.02)) * (0.75 - 0.45 * q22));
-""")
-
-# ================================================================= 22 The Good Room
-# The good room at night: striped floral wallpaper (three colourways, a new one every sixteen capped flashes) and a
-# lace doily turning a step on each kick; on it one of sixteen photographed household things (teapot, mug, sliced
-# pan, spud, biscuit tin, milk bottle, decanter, kettle, phone, radio, toaster, clock, ...) printed in china inks,
-# melting into the next; the gilt line round it flares on the snare and glints on the hats.
-src("goodroom", "The good room", "a photographed teapot, kettle, radio, ... on a lace doily in the good room, melting into the next",
-    "22 The Good Room", ["org_home", "hash", "mx_kicks"], """float cw = floor(q10 / 16.0 + q12 * 3.0);
-cw = cw - 3.0 * floor(cw / 3.0);
-float w1 = step(0.5, cw) * step(cw, 1.5);
-float w2 = step(1.5, cw);
-float3 wa = float3(0.86, 0.70, 0.38) * (1.0 - w1 - w2) + float3(0.62, 0.66, 0.18) * w1 + float3(1.0, 0.62, 0.72) * w2;
-float3 wb = float3(0.74, 0.55, 0.28) * (1.0 - w1 - w2) + float3(0.90, 0.46, 0.10) * w1 + float3(0.16, 0.62, 0.62) * w2;
-float3 wf = float3(0.62, 0.16, 0.20) * (1.0 - w1 - w2) + float3(0.36, 0.16, 0.06) * w1 + float3(0.72, 0.10, 0.42) * w2;
-float2 wc = c + float2(0.0, q11 * 0.012);
-float stripe = step(0.5, frac(wc.x * 9.0));
-float3 wall = lerp(wa, wb, stripe);
-float2 fl = frac(wc * 9.0) - float2(0.5, 0.5);
-float fr = length(fl);
-float fa = atan2(fl.y, fl.x);
-wall = lerp(wall, wf, smoothstep(0.02, 0.0, fr - (0.16 + 0.03 * q1) * (0.55 + 0.45 * cos(5.0 * fa + q11 * 0.5))) * (1.0 - stripe) * 0.85);
-wall = lerp(wall, float3(0.98, 0.88, 0.50), smoothstep(0.05, 0.0, fr) * (1.0 - stripe));
-float3 o = wall * 0.20 * (1.0 - 1.2 * dot(c, c));
-o = lerp(o, float3(0.10, 0.06, 0.035), step(0.17, c.y));
-o = lerp(o, float3(0.07, 0.04, 0.02), step(abs(c.y - 0.17), 0.008));
-float2 dc = c - float2(0.0, 0.035);
-float dr = length(dc) / (1.0 + 0.04 * q1);
-float da = atan2(dc.y, dc.x) + mx_kicks() * 0.30;
-float doily = step(dr, 0.222 + 0.011 * cos(da * 24.0));
-float lace = step(0.5, frac(dr * 40.0 + 0.5 * cos(da * 12.0)));
-o = lerp(o, float3(0.97, 0.95, 0.90) * (0.30 + 0.14 * lace), doily);
-float sz = 0.37 * (1.0 + 0.05 * q1);
-float2 sp = dc / sz;
-""" + PHMORPH + """float2 so = mws - float2(0.035, -0.045);
-float shd = smoothstep(0.42, 0.62, lerp(bc_ph_homed(so, mi0), bc_ph_homed(so, mi1), mt));
-o *= 1.0 - 0.40 * shd * (1.0 - mfill);
-float3 ideep = float3(0.05, 0.07, 0.25) * (1.0 - w1 - w2) + float3(0.20, 0.08, 0.02) * w1 + float3(0.22, 0.04, 0.20) * w2;
-float3 imid = float3(0.20, 0.34, 0.82) * (1.0 - w1 - w2) + float3(0.82, 0.42, 0.10) * w1 + float3(0.10, 0.58, 0.60) * w2;
-float3 ilight = float3(0.96, 0.95, 0.90) * (1.0 - w1 - w2) + float3(0.98, 0.92, 0.72) * w1 + float3(0.98, 0.92, 0.95) * w2;
-o = lerp(o, float3(0.90, 0.66, 0.20) * (0.8 + 0.6 * q19 + 0.4 * q21), mring2 * 0.8);
-o = lerp(o, bc_phink(mtone, ideep, imid, ilight) * 0.72, mfill);
-s = lerp(o, ideep, mline);
 """)
 
 # ================================================================= 24 Landmarks in Weather

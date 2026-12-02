@@ -292,7 +292,8 @@ a plate from Poe's Tales (figure 2)          Public domain  https://commons.wiki
 The Elf Hill dancers (figure 3)              Public domain  https://commons.wikimedia.org/wiki/File:Fairy_Tales_by_Hans_Andersen_(Harry_Clarke).jpg
   (Andersen, Fairy Tales (1916); PD-old)
 
-The Mixer's animals at night (30 November 2026; mixer_parts/critters.py: squirrel, sett, mink, marten, fogherd). Photographs
+The Mixer's animals at night (30 November 2026; mixer_parts/critters.py: sett, mink, marten, fogherd; the squirrel source
+was cut on 2 December 2026, its cells stay in the sheet and the parish invaders' pixel squirrel is drawn from one). Photographs
 on Wikimedia Commons, cut out by "Source (for tinkering)/photo_tools/trace_plus.swift" (the bark, the sett and the trail
 camera frame kept whole), the Friesian's ear tag painted out; cells in "Source (for tinkering)/critter_cells", tiled into
 textures/bc_critters.png by critter_cells/make_sheet.sh. Licence and author as given on each file page when fetched (Benji
@@ -323,7 +324,7 @@ The Mixer's pixel invaders (30 November 2026; mixer_parts/invaders.py, textures/
 tinkering)/make_pixinv.swift"): the aliens, cannon, mothership, burst and the portal-tomb bunker are our own pixel
 drawings in the blocky 1978 arcade style, not copied from any game. The parish motifs are the pack's own textures pixelled
 down (bc_sdf_celtic, bc_sdf_cards, bc_fashion, bc_trace2: sources above), the animals pixelled by eye from the
-bc_critters photographs listed here; the monobloc, hurl and sliotar, Singer, Civic, Transit, the route 4 coach (the
+bc_critters photographs listed here; the salmon (in the monobloc's old slot, 2 Dec), hurl and sliotar, Singer, Civic, Transit, the route 4 coach (the
 parish mothership) and Grennan Castle (its bunkers) pixelled by eye from bc_homeplace, bc_vehicles and bc_town (their
 sources are listed in those sections); the globe and the ogham strokes are drawn by the script.
 
@@ -385,8 +386,9 @@ the diamond of coloured lights at night      the venue's    https://www.thebrown
 the stars over the place                     the venue's    https://www.thebrownmountain.com/files/gimgs/Brown%20Mountain%20Diamond%20Stars%202024-003_v2.jpg
   ("Réaltaí / Stars 32", digital still, 2023, https://www.thebrownmountain.com/index.php/pp/8-ppp/)
 
-The Mixer's homeplace sources (30 November 2026; mixer_parts/homeplace.py: monobloc, gale, hurl, knitting, singer,
-aranwall, lawnnight). Fetched that night from Wikimedia Commons (Benji lifted the public-domain-only rule that night:
+The Mixer's homeplace sources (30 November 2026; mixer_parts/homeplace.py: hurl, knitting, singer, aranwall; the garden
+furniture sources monobloc, gale and lawnnight, and dreamy.py's chairsky, were cut on 2 December 2026 - the chair, bench
+and clothes line cells are still in the sheet but nothing draws them). Fetched that night from Wikimedia Commons (Benji lifted the public-domain-only rule that night:
 "it's fine to use any image you can find"; each file page's licence is still listed). Cut out by "Source (for
 tinkering)/photo_tools/couture_cut.swift" ("colour") into "Source (for tinkering)/homeplace_cells", tiled into
 textures/bc_homeplace.png by homeplace_cells/make_sheet.py. The sliotar is the ball from the hurley photograph, cut with
@@ -451,13 +453,6 @@ a row of cumulus (cell 2)                    CC BY-SA 4.0   https://commons.wiki
   (photo: Lance Vanlewen; the sky keyed out)
 two heads of cottongrass, close (cell 3)     CC BY-SA 2.0   https://commons.wikimedia.org/wiki/File:Bog_Cotton_(Eriophorum_angustifolium)_-_geograph.org.uk_-_6502235.jpg
   (photo: Neil Theasby; cut out by the Mac)
-
-The Y2K chrome side (2 December 2026; mixer_parts/lychee.py; textures/bc_lychee.png and bc_lyc_words.png). No
-photographs and no downloads: everything is modelled and rendered on this Mac with SceneKit by
-Source (for tinkering)/lychee_cells/make_lychee.swift (the sliotar, its cling film, barcode bars and lime sticker; the
-can of orange; the barbed spikes; the stucco; the lettering, our own stroke alphabet drawn in that file, no font).
-The style follows a hyperpop album cover Benji sent as a reference (lilac stucco, mint neon, pearl chrome, bubbles);
-nothing of it is copied: not its lettering, words, logo or its eyeball-lychee idea.
 
 Everything else in the textures folder is original: drawn by the texture scripts, or set in fonts that come
 with macOS (make_words.swift, make_glyphs.swift, make_signs.swift, make_bogtext.swift).

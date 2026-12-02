@@ -1,12 +1,12 @@
 """HIT variants of the Mixer's new sources (1 Dec 2026, Benji: "react to kick, snare and hats separately, and hit hard on
-the drop"). A hit variant is a second source next to the calm one, named <calm>_hit (invaders_hit, squirrel_hit, ...):
+the drop"). A hit variant is a second source next to the calm one, named <calm>_hit (invaders_hit, sett_hit, ...):
 the calm source is left exactly as it was, so a look picks one or the other (source=invaders or source=invaders_hit;
 every hit variant at once: source=*_hit). The parts files (mixer_parts/invaders.py, cardroom.py, critters.py,
 vehicles.py, thomastown.py) build theirs with hit() below, from the calm source's own code:
 
     swaps   (old, new) pairs: the calm code's lines with the beat taken off something and the kick, snare or hats put on
             (each old text must be in the code exactly once, so a change to the calm source that moves it fails loudly)
-    extra   code added just before the source's last line (s = ...), e.g. squirrels scattering on the drop
+    extra   code added just before the source's last line (s = ...), e.g. the pips thrown in the air on the drop
     cam     the camera taking the hits (HIT_CAM below): (kick punch, snare shove, drop lurch, drop zoom). The calm code's c
             is read through hitc = hit_cam(c, ...), so the whole picture takes them, as a camera on a speaker would.
             Moving the picture changes no brightness, so none of it is a flash.

@@ -1,4 +1,4 @@
-BOG COUTURE: projectM / MilkDrop preset pack (95 presets)
+BOG COUTURE: projectM / MilkDrop preset pack (94 presets)
 ===========================================================
 Celtic and pagan imagery, bog finds, landmarks, Irish weather, the Good Room, Y2K tech and
 industrial hardcore, crashed into fashion-house glamour and neo-rave silliness (UV haze,
@@ -34,7 +34,7 @@ the copy is rebuilt.
 
 SETTINGS FOR A 7-HOUR NIGHT (projectMSDL.properties)
 ----------------------------------------------------
-   projectM.displayDuration = 30        (seconds per preset; 95 presets = ~48 min loop)
+   projectM.displayDuration = 30        (seconds per preset; 94 presets = ~47 min loop)
    projectM.transitionDuration = 2
    projectM.hardCutsEnabled = true      (jumps to a new preset on a big drop)
    projectM.hardCutDuration = 15
@@ -113,10 +113,6 @@ Vol. 2: Collisions
                               triskeles in a row, one each for the kick, the snare and the hats
 
 Vol. 3: The Raid (shapes melt into each other)
-22 The Good Room            - sixteen real objects (teapot, mug, sliced pan, spud, biscuit tin, milk bottle, switch,
-                              decanter, kettle, telephone, radio, toaster, cup and saucer, clock, armchair, lamp)
-                              melting into each other on a doily, printed like transfer china in the wallpaper's
-                              inks
 24 Landmarks in Weather     - Poolbeg, St Canice's and its round tower, Kilkenny Castle, Hook Head, the Kilmogue
                               dolmen, the Spire, the Cliffs of Moher and Muiredach's high cross, cut out of
                               photographs and printed in three inks, melting into each other through rain, sun and
@@ -428,8 +424,8 @@ didn't): 85 Lotto Drum, 91 Dial-Up, 94 Calculator Words, 101 Bog Paint, 104 The 
 Constellations, 111 Fingerpost, 112 The Merries, 113 Ninety-Nine, 114 Rainbow Road and 125 Solitaire Win. Then the
 vicious pass (keep the winners and work on those): 49 Spud Slots, 55 The Joyce Tenner, 56 Wilde Pop, 57 Yeats' Gyres,
 62 Harp Strings, 63 Fairy Lights, 64 Spirograph, 68 Douze Points, 69 Snake, 70 Defrag, 76 Parish Hall Disco, 83 Ident
-Ceili, 105 Lighthouse, 107 Jellyfish, 110 Neon Chipper, 116 Pick a Card, 117 Weather Board and 120 The Count. To use
-one, copy it into Bog Couture/presets. (Some numbers are now taken by new presets, so a copied one may share its
+Ceili, 105 Lighthouse, 107 Jellyfish, 110 Neon Chipper, 116 Pick a Card, 117 Weather Board and 120 The Count. On 2
+December: 22 The Good Room. To use one, copy it into Bog Couture/presets. (Some numbers are now taken by new presets, so a copied one may share its
 number with another.)
 
 

@@ -1,12 +1,7 @@
-"""Mixer SOURCES from home in Co. Kilkenny (30 Nov 2026, Benji's ask: garden furniture, hurls, knitting needles, sewing
-machines). Each object is a real photograph cut out (homeplace_cells/, "ARTWORK SOURCES.txt"), and each one does its own
-thing on the beat rather than drifting across:
+"""Mixer SOURCES from home in Co. Kilkenny (30 Nov 2026, Benji's ask: hurls, knitting needles, sewing machines; the
+garden furniture - monobloc, gale, lawnnight - was cut on 2 Dec). Each object is a real photograph cut out
+(homeplace_cells/, "ARTWORK SOURCES.txt"), and each one does its own thing on the beat rather than drifting across:
 
-    monobloc  a stack of white plastic monobloc chairs on a dark lawn, swaying on the kick; on the drop the stack
-              topples, the chairs flying and landing all over the grass, and from the eighth flash on they hop back
-              onto the stack a step a flash
-    gale      a garden in a storm: chairs and the green bench blowing at you across the lawn, cartwheeling, every kick a
-              gust; the rotary clothes line spinning in the wind, faster on the kick; rain on the hats
     hurl      an ash hurl swinging through on every kick and the sliotar flying off it into the camera (three after a drop)
     knitting  two needles over a half-made Aran: the tips click on the hats, a new row of honeycomb stitch every bar
               (the piece grows down the screen for 20 bars, then starts again); the finished cardigan held up on a drop
@@ -14,13 +9,11 @@ thing on the beat rather than drifting across:
               line running away across the screen (it starts again from the needle on a drop)
   quieter ones, for the BACK layer:
     aranwall  Aran honeycomb stitch as a dark wall, a row up every bar, a lamp moving slowly across it
-    lawnnight the garden after dark: chairs, the bench and the clothes line, the line turning slowly, the chairs
-              rocking on the kick
 
 One sheet: textures/bc_homeplace.png (homeplace_cells/make_sheet.py), colour, 4 x 4 cells of 512 px. Colours were lifted
 into 64..255 on black when cut (couture_cut colour), so hp_cell() takes that back off and gives the cover in w.
 No words on screen; the photographs' brand names are painted out. THE PART CONTRACT at the top of mixer.py holds: dark
-grounds, the kick, snare and hats move small things, only the drop changes a large area (the cardigan, the fall).
+grounds, the kick, snare and hats move small things, only the drop changes a large area (the cardigan).
 """
 
 NEEDS = {
@@ -87,95 +80,6 @@ def src(key, label, about, origin, needs, code):
 #   hurl: the end of the grip (-0.42, -0.30), the middle of the bas (0.32, 0.145)
 #   needle: the end that was in the ball (-0.43, 0.447), the knob (0.434, -0.45)
 #   Singer 66: the needle bar under the face plate x -0.297..-0.258, from the plate (-0.034) to the needle's tip (0.227)
-
-# ================================================================= monobloc
-# The stack stands in a floodlit pool on the lawn, leaning one way and the other on each kick (more the higher up).
-# A drop knocks it: every chair flies off on its own arc (up and out), turning as it goes, lands on its side, its back
-# or upside down where its own throw takes it, and bounces. From the eighth flash after the drop the chairs hop back,
-# a step on each flash, until the stack is whole again at the twentieth. Each drop throws them somewhere new.
-src("monobloc", "Monobloc stack", "a stack of white plastic garden chairs swaying on the kick, knocked flying across the lawn on the drop and hopping back",
-    "new (homeplace): a photograph of a white monobloc chair", ["hp_sheet", "hp_lawn", "rot", "hash", "mx_since"],
-    """float3 ms = hp_lawn(c, -0.10, 0.0);
-float mtd = lerp(99.0, -0.8 * log2(max(q23, 0.00001)), step(0.5, q24));
-float mrs = smoothstep(8.0, 20.0, q30);
-float mwt = mx_since_kick();
-float mwob = exp(-mwt * 4.0) * sin(mwt * 16.0) * (step(0.5, frac(q2 * 0.5)) * 2.0 - 1.0);
-ms *= 1.0 - 0.65 * mrs * smoothstep(0.11, 0.0, length((c - float2(0.0, 0.205)) * float2(1.0, 4.5)));
-float mk = 0.0;
-for (int L = 0; L < 8; L++)
-{
-    float mh1 = bc_hash(float2(mk, 3.0 + q24));
-    float mh2 = bc_hash(float2(mk, 7.0 + q24));
-    float mh3 = bc_hash(float2(mk, 11.0 + q24));
-    float2 mp0 = float2(mk * mk * 0.0011 * mwob, 0.13 - mk * 0.027);
-    float2 mv = float2((mh1 - 0.5) * 1.1 + (mk - 3.5) * 0.04, -0.30 - 0.45 * mh2);
-    float mgy = 0.10 + 0.075 * mh3 - 0.025 * step(0.5, abs(mh3 - 0.5));
-    float mt = min(mtd, 3.0);
-    float mtl = (-mv.y + sqrt(mv.y * mv.y + 4.4 * max(mgy - mp0.y, 0.0))) / 2.2;
-    float mtt = min(mt, mtl);
-    float2 mpf = mp0 + mv * mtt + float2(0.0, 1.1 * mtt * mtt);
-    float mb = max(mt - mtl, 0.0);
-    mpf.y -= 0.025 * abs(sin(mb * 11.0)) * exp(-mb * 6.0);
-    float mrest = lerp(lerp(1.5708, -1.5708, step(0.25, mh3)), lerp(3.1416, 0.35, step(0.75, mh3)), step(0.5, mh3));
-    float mang = mrest * smoothstep(0.0, mtl, mtt);
-    float2 mpos = lerp(mpf, mp0, mrs);
-    mang = lerp(mang, mk * 0.012 * mwob, mrs);
-    float2 mpc = bc_rot(c - mpos, -mang) / 0.16;
-    float4 mch = hp_cell(mpc, 0.0);
-    float mlit = 0.40 + 0.40 * smoothstep(0.35, -0.25, mpc.x + mpc.y) - 0.012 * mk * mrs;
-    ms = lerp(ms, mch.xyz * float3(0.78, 0.80, 0.86) * mlit, mch.w);
-    mk += 1.0;
-}
-s = ms;
-""")
-
-# ================================================================= gale
-# A storm across the garden: chairs (and now and then the green bench) blowing out of the dark towards you, bouncing
-# and cartwheeling over the grass, near ones big and gone past; each kick a gust that throws them all on and turns
-# them. The rotary clothes line in the middle distance spinning in the wind, kicked round faster, the grass streaming;
-# rain slanting on the hats. Nearer things hide further ones (a depth test per pixel).
-src("gale", "Garden in a gale", "monobloc chairs and the green bench blowing at you across a lawn in a storm, the rotary line spinning, a gust on every kick",
-    "new (homeplace): photographs of a monobloc chair, a park bench and a rotary clothes line", ["hp_sheet", "hp_lawn", "rot", "hash", "mx_kicks"],
-    """float ggu = mx_kicks();
-float3 gs = hp_lawn(c, -0.10, q11 * 4.0 + ggu * 3.0);
-float gsp = q11 * 0.9 + ggu * 0.8;
-float gcs = cos(gsp);
-float2 grq = bc_rot(c - float2(0.17, -0.07), 0.05 * sin(q11 * 1.3) + 0.04 * q1) / 0.36;
-grq.x = grq.x / ((step(0.0, gcs) * 2.0 - 1.0) * max(abs(gcs), 0.07));
-float4 grt = hp_cell(grq + float2(0.0, -0.08), 9.0);
-gs = lerp(gs, grt.xyz * float3(0.40, 0.42, 0.48) * (0.55 + 0.45 * abs(gcs)), grt.w);
-float gzb = 99.0;
-float gk = 0.0;
-for (int L = 0; L < 8; L++)
-{
-    float gh1 = bc_hash(float2(gk, 1.7));
-    float gh2 = bc_hash(float2(gk, 5.3));
-    float gh3 = bc_hash(float2(gk, 9.1));
-    float gf = frac(q11 * (0.045 + 0.03 * gh1) + ggu * 0.03 + gh2);
-    float gcyc = floor(q11 * (0.045 + 0.03 * gh1) + ggu * 0.03 + gh2);
-    float gh4 = bc_hash(float2(gk, gcyc));
-    float gz = lerp(6.0, 0.9, gf);
-    float gwx = (gh4 - 0.5) * 1.4 + (gf - 0.5) * (0.5 + 0.5 * gh1);
-    float gsz = 0.17 / gz;
-    float gben = step(0.75, gh3);
-    float gsc = lerp(gsz, gsz * 1.6, gben);
-    float gpi = 3.1416 * (6.0 + 4.0 * gh1);
-    float ghop = abs(sin(gf * gpi)) * 0.7 * gsz;
-    float2 gctr = float2(gwx / gz * 0.55, -0.10 + 0.30 / gz - gsc * 0.42 - ghop);
-    float gang = (gf * (7.0 + 6.0 * gh2) + ggu * 0.5 * gh1) * (step(0.5, gh1) * 2.0 - 1.0) * (1.0 - 0.8 * gben);
-    float4 gt = hp_cell(bc_rot(c - gctr, -gang) / gsc, lerp(0.0, 8.0, gben));
-    float gfd = smoothstep(0.0, 0.15, gf) * smoothstep(1.0, 0.86, gf);
-    float ga = gt.w * step(gz, gzb) * step(0.02, gfd);
-    gs = lerp(gs, gt.xyz * lerp(float3(0.72, 0.74, 0.80), float3(1.0, 1.0, 1.0), gben) * (0.20 + 0.45 * gfd), ga);
-    gzb = lerp(gzb, gz, step(0.5, ga));
-    gk += 1.0;
-}
-float2 gr = float2((c.x - c.y * 0.35) * 150.0, 0.0);
-float gcol = floor(gr.x);
-float grn = frac(c.y * 4.0 + q11 * (2.6 + bc_hash(float2(gcol, 4.0))) + bc_hash(float2(gcol, 8.0)));
-gs += float3(0.05, 0.06, 0.08) * step(0.82, bc_hash(float2(gcol, floor(q28 * 0.5)))) * smoothstep(0.0, 0.05, grn) * smoothstep(0.25, 0.05, grn) * smoothstep(0.5, 0.0, abs(frac(gr.x) - 0.5)) * (0.3 + 0.7 * q21);
-s = gs;
-""")
 
 # ================================================================= hurl
 # A hurley from above the frame, cocked back out of sight; every kick swings it down through the middle of the screen
@@ -303,29 +207,4 @@ float2 atr = float2(0.58, 0.78) - abs(ap - float2(1.16, 1.56) * floor(ap / float
 float4 aw = hp_cell(atr - float2(0.29, 0.39), 4.0);
 float alp = 0.35 + 0.65 * smoothstep(0.55, 0.0, length(c - float2(0.30 * sin(q11 * 0.11), 0.10 * sin(q11 * 0.07))));
 s = aw.xyz * float3(0.42, 0.37, 0.30) * alp;
-""")
-
-# ================================================================= lawnnight (calm: for the BACK layer)
-# The garden after dark: three monobloc chairs and the green bench left out on the lawn, the rotary line turning
-# slowly behind them; the chairs rock a little on the kick.
-src("lawnnight", "Lawn at night", "the garden after dark: monobloc chairs and the green bench on the lawn, the rotary line turning slowly",
-    "new (homeplace): photographs of a monobloc chair, a park bench and a rotary clothes line", ["hp_sheet", "hp_lawn", "rot", "mx_since"],
-    """float3 ls = hp_lawn(c, -0.07, q11 * 0.5);
-float lsp = q11 * 0.25;
-float lcs = cos(lsp);
-float2 lrq = (c - float2(-0.20, -0.07)) / 0.24;
-lrq.x = lrq.x / ((step(0.0, lcs) * 2.0 - 1.0) * max(abs(lcs), 0.07));
-float4 lrt = hp_cell(lrq + float2(0.0, -0.10), 9.0);
-ls = lerp(ls, lrt.xyz * float3(0.30, 0.32, 0.38) * (0.6 + 0.4 * abs(lcs)), lrt.w);
-float4 lbn = hp_cell((c - float2(0.20, 0.035)) / 0.26, 8.0);
-ls = lerp(ls, lbn.xyz * 0.55, lbn.w);
-float lwt = mx_since_kick();
-float lrk = exp(-lwt * 5.0) * sin(lwt * 14.0) * 0.06;
-float4 lc1 = hp_cell(bc_rot(c - float2(-0.06, 0.115), lrk) / 0.15, 0.0);
-ls = lerp(ls, lc1.xyz * float3(0.55, 0.57, 0.62), lc1.w);
-float4 lc2 = hp_cell(bc_rot(c - float2(0.36, 0.15), 1.5708 - lrk) / 0.17, 0.0);
-ls = lerp(ls, lc2.xyz * float3(0.60, 0.62, 0.68), lc2.w);
-float4 lc3 = hp_cell(bc_rot(c - float2(-0.36, 0.19), -lrk * 0.5) / 0.19, 0.0);
-ls = lerp(ls, lc3.xyz * float3(0.62, 0.64, 0.70), lc3.w);
-s = ls;
 """)

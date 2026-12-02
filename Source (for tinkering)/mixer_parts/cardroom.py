@@ -16,7 +16,7 @@ card game they play at the Brown Mountain).
     pips       pips count the beat: a real 19th-century pip card, the ace on beat 1, the two on 2, the three, the four;
                a new suit dealt in on each bar, the bars before lying about dim on the felt
     cardbacks  a wall of Victorian card backs drifting by, one turning over to a court each bar, a wave of them on the drop
-    housecards a house of cards built one card a bar, the lady on top at bar 16; it falls on the drop
+  (the house of cards, housecards and housecards_hit, was cut on 2 Dec)
 
 THE PART CONTRACT at the top of mixer.py holds: each sets s from c, reads only the shared q-variables and the beat
 clock, sits on black or near black; the kick, snare and hats move small things, only the capped flash and the drop
@@ -581,90 +581,6 @@ bo *= 1.0 - 0.5 * smoothstep(-0.03, 0.0, cr_rbox(bq, float2(0.345, 0.5), 0.03));
 s = lerp(float3(0.01, 0.008, 0.01), bo, bin);
 """)
 
-# ================================================================= housecards
-# A house of cards built one card a bar since the last bar 1 (the app puts bar 1 on each drop): three tents and two
-# cards across them, two tents and one across, one tent, then on bar 16 the queen stands on top. The newest card slides
-# into place over its first beat. On the drop the house falls: every card tumbles to the felt and lies there while the
-# next one starts. Kick: the house trembles a little. Snare: the top card rocks. Lamp light from above.
-NEEDS["cr_house"] = """float4 cr_hcard(float i)
-{
-    float lv = step(5.5, i) + step(7.5, i) + step(11.5, i) + step(12.5, i) + step(14.5, i);
-    float x = 0.0;
-    float y = 0.0;
-    float a = 0.0;
-    float flt = 0.0;
-    float t0 = step(i, 5.5);
-    float ti = floor(i * 0.5);
-    float sd = (frac(i * 0.5) * 2.0) * 2.0 - 1.0;
-    x = lerp(x, (ti - 1.0) * 0.10 + sd * 0.019, t0);
-    y = lerp(y, 0.13, t0);
-    a = lerp(a, -sd * 0.36, t0);
-    float f0 = step(5.5, i) * step(i, 7.5);
-    x = lerp(x, (i - 6.5) * 0.10, f0);
-    y = lerp(y, 0.081, f0);
-    a = lerp(a, 1.5708, f0);
-    flt = max(flt, f0);
-    float t1 = step(7.5, i) * step(i, 11.5);
-    float ti1 = floor((i - 8.0) * 0.5);
-    float sd1 = frac((i - 8.0) * 0.5) * 4.0 - 1.0;
-    x = lerp(x, (ti1 - 0.5) * 0.10 + sd1 * 0.019, t1);
-    y = lerp(y, 0.032, t1);
-    a = lerp(a, -sd1 * 0.36, t1);
-    float f1 = step(11.5, i) * step(i, 12.5);
-    y = lerp(y, -0.017, f1);
-    a = lerp(a, 1.5708, f1);
-    flt = max(flt, f1);
-    float t2 = step(12.5, i) * step(i, 14.5);
-    float sd2 = frac((i - 13.0) * 0.5) * 4.0 - 1.0;
-    x = lerp(x, sd2 * 0.019, t2);
-    y = lerp(y, -0.066, t2);
-    a = lerp(a, -sd2 * 0.36, t2);
-    float tq = step(14.5, i);
-    y = lerp(y, -0.163, tq);
-    return float4(x, y, a, flt + 2.0 * tq);
-}
-"""
-src("housecards", "House of cards", "a house of cards built one card a bar, the queen on top at bar 16; it falls on the drop",
-    "new: Victorian card backs and a double-headed queen (bc_cardroom)",
-    ["cr_house", "cr_room", "cr_dark", "hash", "rot"], """float hn = clamp(floor(bt_bars) + 1.0, 1.0, 16.0);
-float hnew = lerp(1.0, smoothstep(0.0, 0.8, bt_barpos), step(bt_bars, 15.99));
-float htd = -1.1542 * log(max(q23, 0.000001));
-float hfall = step(0.5, q24) * step(htd, 3.0);
-float hbk = floor(bc_hash(float2(floor(q12 * 40.0), 5.0)) * 10.99);
-float2 hc0 = (c - float2(0.0, 0.183)) / 1.35 + float2(0.0, 0.183);
-float3 ho = float3(0.03, 0.022, 0.016) * smoothstep(0.55, 0.0, length(c - float2(0.0, -0.05)));
-ho = lerp(ho, float3(0.03, 0.05, 0.035) * (1.0 - 1.5 * abs(c.x)), step(0.183, c.y));
-float hf = 0.0;
-for (int i = 0; i < 16; i++)
-{
-    float4 hc = cr_hcard(hf);
-    float shown = max(step(hf, hn - 1.5), step(abs(hf - (hn - 1.0)), 0.5) * step(0.02, hnew));
-    shown = lerp(shown, 1.0, hfall);
-    float2 hp = hc.xy;
-    float ha = hc.z;
-    float isnew = step(abs(hf - (hn - 1.0)), 0.5) * (1.0 - hfall);
-    hp.y -= (1.0 - hnew) * 0.12 * isnew;
-    ha += 0.004 * q1 * sin(hf * 3.1 + q11 * 40.0) + step(14.5, hf) * 0.05 * q19;
-    float hr1 = bc_hash(float2(hf, 1.7));
-    float hr2 = bc_hash(float2(hf, 2.9));
-    float ht = clamp(htd, 0.0, 1.2) * hfall;
-    hp += float2((hr1 - 0.5) * 0.5 * ht, 0.9 * ht * ht + 0.05 * ht);
-    hp.y = min(hp.y, 0.20 + hr2 * 0.04);
-    ha += (hr2 - 0.5) * 9.0 * ht;
-    float2 hq = bc_rot(hc0 - hp, -ha) / 0.10;
-    hq.x /= lerp(lerp(0.30, 1.0, step(1.5, hc.w)), 0.09, step(abs(hc.w - 1.0), 0.5));
-    float hin = step(cr_rbox(hq, float2(0.345, 0.5), 0.04), 0.0) * step(0.5, shown);
-    float3 ht3 = hc.w > 1.5 ? cr_dh(hq * float2(0.54 / 0.69, 1.0), 2.0) : cr_back(hq, lerp(hbk, frac(hbk * 0.37 + 0.5) * 10.99, step(5.5, hf) * step(hf, 7.5)));
-    float hl = 1.1 + 0.6 * smoothstep(0.2, -0.2, hp.y);
-    float3 hcol = cr_dark(ht3, float3(0.07, 0.06, 0.05), 0.4) * hl;
-    hcol *= 1.0 - 0.5 * smoothstep(-0.03, 0.0, cr_rbox(hq, float2(0.345, 0.5), 0.04));
-    ho = lerp(ho, hcol, hin);
-    hf += 1.0;
-}
-s = ho;
-""")
-
-
 # ================================================================= the hit variants (1 Dec, mixer_hits.py)
 # The card room on the drums, the calm ones left as they were. The camera takes the hits (pushed in on the kick, shoved
 # on the snare, a lurch on the drop) and:
@@ -675,7 +591,6 @@ s = ho;
 #   pips_hit        the pip card slapped down on every kick (lifted, its shadow thrown, then flat), and on the drop the
 #                   pile goes up in the air, 52 pickup, drifting back over four seconds
 #   cardbacks_hit   a wave of cards turning over from somewhere new on every snare as well as on the drop
-#   housecards_hit  the house shaking on the kick, every card rocking on the snare; it falls on the drop
 import mixer_hits
 NEEDS.update(mixer_hits.NEEDS)
 NEED_DEPS.update(mixer_hits.NEED_DEPS)
@@ -714,10 +629,4 @@ mixer_hits.hit(SOURCES, "cardbacks", "the card backs on the drums: a wave turnin
                     "float bss = mx_since_snare();\nfloat2 bso = float2(q27 - 0.5, bc_hash(float2(q27, 1.7)) - 0.5) * float2(0.8, 0.5);\n"
                     "float bsw = step(0.5, q20) * step(bss, 0.9) * saturate(1.0 - abs(bss * 1.6 - length(bid * float2(0.135, 0.19) - bso) * 4.0) * 1.5);\n"
                     "float bup = max(max(bturn, bwave), bsw);"),
-               ])
-
-mixer_hits.hit(SOURCES, "housecards", "the house of cards on the drums: shaking on the kick, every card rocking on the snare, falling on the drop",
-               swaps=[
-                   ("ha += 0.004 * q1 * sin(hf * 3.1 + q11 * 40.0) + step(14.5, hf) * 0.05 * q19;",
-                    "ha += 0.022 * q1 * sin(hf * 3.1 + q11 * 40.0) + step(14.5, hf) * 0.22 * q19 + 0.06 * q19 * sin(hf * 2.3 + q27 * 6.0);"),
                ])

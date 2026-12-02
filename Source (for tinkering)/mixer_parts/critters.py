@@ -1,10 +1,9 @@
-"""Mixer SOURCES: Irish wild animals at night, and the farm (30 Nov 2026, overnight). Benji's must-haves: the red squirrel,
-the badger, the mink and the pine marten; then cows and sheep (a Friesian, a beef cow, a blackface ram for Brown
-Mountain). He had the sideways walkers (herd, chase) cut, so nothing here walks across the screen: the animals face the
-camera, climb, peer round a trunk, come out of a hole, glide towards you, stare out of the fog.
+"""Mixer SOURCES: Irish wild animals at night, and the farm (30 Nov 2026, overnight). Benji's must-haves: the badger,
+the mink and the pine marten (the red squirrel up the oak was cut on 2 Dec; its cells stay in the sheet); then cows and
+sheep (a Friesian, a beef cow, a blackface ram for Brown Mountain). He had the sideways walkers (herd, chase) cut, so
+nothing here walks across the screen: the animals face the camera, peer round a trunk, come out of a hole, glide towards
+you, stare out of the fog.
 
-    squirrel   a red squirrel spiralling up an oak trunk at night, a step round per beat, the camera climbing with it; on
-               every fourth bar a squirrel peers round the trunk, eyes glinting; on the drop it leaps off, down past you
     sett       a badger sett in a torch beam: the badger comes up out of the hole over the phrase, sniffing on the kick,
                eyes glinting on the hats; on the drop its face right up at the lens; every other eight bars the trail
                camera's own frame in night-vision green
@@ -19,7 +18,7 @@ camera, climb, peer round a trunk, come out of a hole, glide towards you, stare 
 The pictures are photographs, cut out (photo_tools/trace_plus.swift) into critter_cells/ and tiled by
 critter_cells/make_sheet.sh into textures/bc_critters.png (5 x 4 cells of 512 px, greyscale: 0 background, 64..255 the
 photograph's own tones), so each source costs one texture unit, as a front and as a back. ARTWORK SOURCES.txt lists them.
-Cells: 0 squirrel climbing (head down; flipped here), 1 leaping, 2 face on, 3 sitting, 4 oak bark, 5 badger face, 6 badger
+Cells: 0-3 the red squirrel (climbing, leaping, face on, sitting; not drawn since 2 Dec), 4 oak bark, 5 badger face, 6 badger
 close up, 7 badger on a night camera, 8 sett entrance, 9 marten peering, 10 mink face, 11 mink in water, 12 mink upright,
 13 marten face on, 14 marten on a branch, 15 Friesian, 16 beef cow, 17 blackface ram, 18 blackface ewe, 19 mink swimming.
 
@@ -88,64 +87,6 @@ SOURCES = {}
 def src(key, label, about, origin, needs, code):
     SOURCES[key] = dict(label=label, about=about, origin=origin, needs=needs, code=_indent(code))
 
-
-# ================================================================= squirrel
-# The trunk stands in the middle, a cylinder of oak bark lit from the left by the moon; the camera climbs with the
-# squirrel, so the bark slides down. The squirrel (the climbing photograph turned head up) goes a quarter of the way round
-# the trunk on every beat and is hidden while it is round the back. In the fourth bar of every four, a squirrel face
-# slides out from behind the trunk's right edge, holds and goes back; its eyes glint on the hats. On the drop the climber
-# leaps off down to the left, growing as it comes past the camera. Two far trunks stand very dim in the mist.
-src("squirrel", "Red squirrel", "a red squirrel spiralling up an oak trunk at night, peering round it, leaping off on the drop",
-    "new: photographs of red squirrels (climbing, leaping, face on) and oak bark",
-    ["crt_sheet", "crt_beat", "crt_eyes", "hash"],
-    """float pb = crt_pb();
-float bst = crt_step(pb);
-float cdrop = crt_sincedrop();
-float sR = 0.105;
-float tx = c.x - 0.015 * sin(q11 * 0.07);
-float climb = bst * 0.045 + q11 * 0.004;
-float sxr = clamp(tx / sR, -1.0, 1.0);
-float sth = asin(sxr);
-float slit = saturate(0.18 + 0.82 * cos(sth + 0.75));
-float3 tr = crt_bark(float2(sth * 0.55, (c.y - climb) * 1.6)) * slit;
-tr += float3(0.20, 0.24, 0.32) * smoothstep(0.80, 0.98, -sxr) * 0.25;
-float tin = smoothstep(sR + 0.002, sR - 0.002, abs(tx));
-float3 o = float3(0.006, 0.008, 0.012) + float3(0.012, 0.014, 0.02) * saturate(0.5 - c.y * 1.5);
-float2 fx = float2(c.x + 0.36, c.x - 0.40);
-float3 far1 = crt_bark(float2(fx.x * 9.0, (c.y - climb * 0.4) * 1.2)) * 0.22 * smoothstep(0.045, 0.040, abs(fx.x));
-float3 far2 = crt_bark(float2(fx.y * 11.0 + 0.3, (c.y - climb * 0.3) * 1.2)) * 0.16 * smoothstep(0.035, 0.030, abs(fx.y));
-o += far1 + far2;
-o = lerp(o, tr, tin);
-float sphi = bst * 1.5708 + q12 * 6.2832;
-float scs = cos(sphi);
-float ssn = sin(sphi);
-float sleap = step(cdrop, 1.4);
-float shide = step(scs, 0.0) * tin;
-float sw = 0.24 * (0.40 + 0.60 * abs(scs));
-float2 sp = (c - float2(sR * ssn * 0.95, 0.02 * sin(bst * 3.1416))) / float2(sw, 0.36 * (1.0 + 0.04 * q1));
-sp.y = -sp.y;
-sp.x *= sign(scs + 0.001);
-float sv = crt_cell(sp, 0.0) * (1.0 - shide) * (1.0 - sleap);
-float st = crt_tone(sv);
-float3 rust = lerp(float3(0.36, 0.11, 0.04), float3(1.0, 0.55, 0.24), st);
-o = lerp(o, rust * st * (0.55 + 0.35 * saturate(scs + 0.5)), step(0.12, sv));
-float pbar = pb - 16.0 * floor(pb / 16.0);
-float pk = smoothstep(8.0, 8.6, pbar) * (1.0 - smoothstep(15.2, 15.9, pbar));
-float2 pp = (c - float2(sR - 0.10 + 0.13 * pk, -0.06 + 0.01 * q1)) / 0.30;
-float pv = crt_cell(pp, 2.0) * step(sR, tx) * step(0.01, pk);
-float pt = crt_tone(pv);
-float3 pcol = lerp(float3(0.25, 0.08, 0.03), float3(0.9, 0.5, 0.25), pt) * pt * 0.8;
-pcol += float3(1.0, 0.72, 0.30) * crt_eyes(pp, float2(-0.075, -0.108), float2(0.12, -0.108), 0.018) * (0.25 + 0.5 * q21) * step(0.12, pv);
-o = lerp(o, pcol, step(0.12, pv));
-float lt = saturate(cdrop / 1.3);
-float2 lpos = lerp(float2(0.06, -0.10), float2(-0.75, 0.30), lt * lt);
-float lsz = 0.30 + 0.55 * lt;
-float2 lp = (c - lpos) / lsz;
-float lv = crt_cell(lp, 1.0) * sleap;
-float lto = crt_tone(lv);
-o = lerp(o, lerp(float3(0.30, 0.09, 0.03), float3(0.95, 0.48, 0.20), lto) * lto * 0.55, step(0.12, lv));
-s = o;
-""")
 
 # ================================================================= sett
 # The sett entrance (a photograph of one) fills the screen, lit only by a torch beam drifting slowly over the bank; the
@@ -376,8 +317,6 @@ s = o;
 # ================================================================= the hit variants (1 Dec, mixer_hits.py)
 # The same animals on the drums, the calm ones left as they were. The camera takes the hits (pushed in on the kick,
 # shoved on the snare, a lurch on the drop) and each animal reacts in its own way:
-#   squirrel_hit  goes a quarter round the trunk on every kick (not every beat); one peers out round the trunk on every
-#                 snare; on the drop five squirrels bolt out from the trunk in all directions, past you
 #   sett_hit      the badger pops up out of the hole on the kick and jumps on the snare, eyes glinting hard on the hats
 #   mink_hit      the mink rears on the kick, a splash ring goes out somewhere new on every snare
 #   marten_hit    the torch catches the marten on every kick, every pair of eyes in the wood opens on the snare, and on
@@ -388,27 +327,6 @@ import mixer_hits
 NEEDS.update(mixer_hits.NEEDS)
 NEED_DEPS.update(mixer_hits.NEED_DEPS)
 _D = "-1.154 * log(max(q23, 0.0001))"
-
-mixer_hits.hit(SOURCES, "squirrel", "the red squirrel on the drums: round the trunk on every kick, peering out on the snare, five squirrels bolting at you on the drop",
-               needs=["mx_kicks"], swaps=[
-                   ("float bst = crt_step(pb);", "float bst = crt_step(mx_kicks());"),
-                   ("float pk = smoothstep(8.0, 8.6, pbar) * (1.0 - smoothstep(15.2, 15.9, pbar));",
-                    "float pk = max(smoothstep(8.0, 8.6, pbar) * (1.0 - smoothstep(15.2, 15.9, pbar)), smoothstep(0.05, 0.45, q19));"),
-               ], extra="""
-float sct = saturate(cdrop / 1.1);
-float sdw = step(0.5, q24) * step(cdrop, 1.1);
-for (int j = 0; j < 5; j++)
-{
-float sfa = float(j) * 1.2566 + q12 * 6.2832 + q24 * 0.7;
-float2 sdir = float2(cos(sfa), sin(sfa) * 0.55);
-float ssz = 0.14 + 0.32 * sct;
-float2 scp = (c - sdir * sct * 0.85) / ssz;
-scp.x *= sign(sdir.x + 0.001);
-float scv = crt_cell(scp, 1.0) * sdw;
-float sco = crt_tone(scv);
-o = lerp(o, lerp(float3(0.30, 0.09, 0.03), float3(0.95, 0.48, 0.20), sco) * sco * 0.45, step(0.12, scv));
-}
-""")
 
 mixer_hits.hit(SOURCES, "sett", "the badger on the drums: popping up out of the sett on the kick, jumping on the snare, eyes flaring on the hats",
                swaps=[

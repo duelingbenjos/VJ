@@ -44,9 +44,7 @@ q17 (on the drop), q18 (on bar 1) or q13 (both), which the Mix presets do not ot
 import sys
 
 # Sources too heavy to run a second time a frame (loops of 16-52 steps a pixel). Measured: see the README.
-BACK_HEAVY = {"hopf", "gimbal", "tesseract", "julia",
-              # the Y2K chrome sources (lychee.py, 2 Dec): front only, their two sheets would add a back bank (14 lab presets)
-              "lychee", "lycheenight", "neonspikes"}
+BACK_HEAVY = {"hopf", "gimbal", "tesseract", "julia"}
 
 # ---------------------------------------------------------------- the slogan boards (back only; they set s from c)
 _BOARD_COMMON = "    float2 bp = (c - float2(0.012 * sin(q11 * 0.31), 0.007 * sin(q11 * 0.23))) / (1.0 + 0.02 * q1);\n"
