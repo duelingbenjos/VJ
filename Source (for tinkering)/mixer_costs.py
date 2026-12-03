@@ -110,3 +110,19 @@ class _Lazy(dict):
 
 
 COSTS = _Lazy(COSTS)
+
+# ---- 3 Dec: the space parts (mixer_parts/space.py), from perf.sh on 3 Dec (three runs over the ttxtv reference, the Mac
+# throttled to a CPU limit of 20-31, so good to about +-1 ms; grennan and lady measured alongside came out 0.7 to 2.5 and
+# 1.3 to 3.0). hyperspace about 2 ms (four layers of stars, the gas read twice, a place, the near stars' sprites);
+# nebula under 1 (the photograph twice and its glow, the near stars); lightspeed one read of the last frame, as tunnel.
+# Their backs are the source plus 1.0 (_backs), which is what back=hyperspace measured (1.7 to 3.3).
+_S.update(hyperspace=2.0, nebula=0.8)
+COSTS["motions"]["lightspeed"] = 0.3
+
+# ---- 3 Dec: the cosmos with an Irish angle (mixer_parts/irishsky.py), from perf.sh on 3 Dec: four runs over the ttxtv
+# reference, the Mac throttling from a CPU limit of 80 to 20 within each, so read against parts measured alongside in the
+# same run (lady 2.5, fogherd 1.2, hurl 1.5). whirlpool: two reads of its sheet, nothing to speak of (+0.0 to +0.2 ms).
+# orbit: a ray onto a sphere, eight reads of its sheet, eight towns: +0.8 to +2.7 ms, about lady and above fogherd.
+# constellations: twelve lines and twelve stars a pixel after one station's data is picked: +1.8 ms cool, up to +6 hot.
+# Their backs are the source plus 1.0 (_backs).
+_S.update(whirlpool=0.3, orbit=1.8, constellations=2.5)

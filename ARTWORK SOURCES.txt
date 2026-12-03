@@ -454,6 +454,79 @@ a row of cumulus (cell 2)                    CC BY-SA 4.0   https://commons.wiki
 two heads of cottongrass, close (cell 3)     CC BY-SA 2.0   https://commons.wikimedia.org/wiki/File:Bog_Cotton_(Eriophorum_angustifolium)_-_geograph.org.uk_-_6502235.jpg
   (photo: Neil Theasby; cut out by the Mac)
 
+The space sources (3 December 2026; mixer_parts/space.py: hyperspace and nebula; textures/bc_spaceneb.png and
+bc_spacehyp.png, cut and keyed out of the photographs by Source (for tinkering)/space_cells/make_sheet.py and
+photo_tools/space_cut.swift). All NASA photographs (some with ESA, CSA and STScI, the telescopes' partners), public
+domain as works of NASA (PD-Hubble, PD-Webb and PD-USGov-NASA on Commons). Downloaded at Commons' 1920 px width.
+What it is in the pack                       Licence        Source
+the Pillars of Creation (nebula 0), and the  Public domain  https://commons.wikimedia.org/wiki/File:Pillars_of_creation_2014_HST_WFC3-UVIS_full-res_denoised.jpg
+  Hubble star sprite (its bright star, top    (Hubble 2014: NASA, ESA and the Hubble Heritage Team, STScI/AURA)
+  left)
+the Cosmic Cliffs in Carina (nebula 1)       Public domain  https://commons.wikimedia.org/wiki/File:NASA%E2%80%99s_Webb_Reveals_Cosmic_Cliffs,_Glittering_Landscape_of_Star_Birth.jpg
+  (Webb 2022: NASA, ESA, CSA, STScI)
+Mystic Mountain (nebula 2)                   Public domain  https://commons.wikimedia.org/wiki/File:HH_901_and_HH_902_in_the_Carina_nebula_(captured_by_the_Hubble_Space_Telescope).jpg
+  (Hubble 2010: NASA, ESA, M. Livio and the Hubble 20th Anniversary Team, STScI)
+the Lagoon Nebula (nebula 3)                 Public domain  https://commons.wikimedia.org/wiki/File:Lagoon_Nebula_(Visible-light_View)_(2018-21-4150).png
+  (Hubble 2018: NASA, ESA and STScI)
+the Orion Nebula (a hyperspace place)        Public domain  https://commons.wikimedia.org/wiki/File:Orion_Nebula_-_Hubble_2006_mosaic.jpg
+  (Hubble 2006: NASA, ESA, M. Robberto and the Hubble Space Telescope Orion Treasury Project Team)
+the Tarantula Nebula (a hyperspace place)    Public domain  https://commons.wikimedia.org/wiki/File:Tarantula_Nebula_by_JWST.jpg
+  (Webb 2022: NASA, ESA, CSA, STScI, Webb ERO Production Team)
+the dark clouds of Carina (hyperspace's gas) Public domain  https://commons.wikimedia.org/wiki/File:Dark_Clouds_of_the_Carina_Nebula.jpg
+  (Hubble 2007: NASA, ESA, N. Smith and the Hubble Heritage Team, STScI/AURA)
+Jupiter (a hyperspace place)                 Public domain  https://commons.wikimedia.org/wiki/File:Portrait_of_Jupiter_from_Cassini.jpg
+  (Cassini 2000, PIA04866: NASA/JPL/Space Science Institute)
+Neptune (a hyperspace place)                 Public domain  https://commons.wikimedia.org/wiki/File:Neptune_Full_(original).jpg
+  (Voyager 2 1989, PIA01492: NASA/JPL)
+Saturn at equinox (a hyperspace place)       Public domain  https://commons.wikimedia.org/wiki/File:Saturn_during_Equinox.jpg
+  (Cassini 2008, PIA11141: NASA/JPL/Space Science Institute)
+the Earth's limb at sunset (a hyperspace     Public domain  https://commons.wikimedia.org/wiki/File:Sunset_from_the_ISS.JPG
+  place)                                      (ISS Expedition 23 crew, 2010; NASA Earth Observatory)
+NGC 1300 (a hyperspace place)                Public domain  https://commons.wikimedia.org/wiki/File:Hubble2005-01-barred-spiral-galaxy-NGC1300.jpg
+  (Hubble 2005: NASA, ESA and the Hubble Heritage Team, STScI/AURA)
+the Sombrero galaxy (a hyperspace place)     Public domain  https://commons.wikimedia.org/wiki/File:M104_ngc4594_sombrero_galaxy_hi-res.jpg
+  (Hubble 2003: NASA/ESA and the Hubble Heritage Team, STScI/AURA)
+the Webb star sprite (the alignment star     Public domain  https://commons.wikimedia.org/wiki/File:JWST_Telescope_alignment_evaluation_image_labeled.jpg
+  with its spikes; the caption is outside     (Webb 2022: NASA/STScI)
+  the crop)
+
+The cosmos with an Irish angle (3 December 2026; mixer_parts/irishsky.py: whirlpool, orbit, constellations). Public
+domain and CC0 only, NASA's where there was a choice. The sheets were made by the scripts kept with that day's notes
+(make_rosse.py, make_orbit.py, make_stars.py and design.py, which also holds the hand tracings' coordinates).
+textures/bc_skyrosse.png (whirlpool)
+What it is in the pack                       Licence        Source
+Lord Rosse's drawing of the Whirlpool        Public domain  https://commons.wikimedia.org/wiki/File:Whirlpool_by_lord_rosse.jpg
+  nebula, M51, April 1845, made with the     (PD-Art)
+  Leviathan at Birr Castle (published about
+  1850; the small star numbers painted out)
+the Whirlpool galaxy, Hubble 2005 (lined up  Public domain  https://commons.wikimedia.org/wiki/File:Messier51_sRGB.jpg
+  with the drawing nucleus to nucleus)        (NASA, ESA, S. Beckwith (STScI) and the Hubble Heritage Team)
+textures/bc_skyorbit.png (orbit)
+the Earth at night: Black Marble 2016        Public domain  NASA GIBS, layer VIIRS_Black_Marble (https://gibs.earthdata.nasa.gov),
+  (Suomi NPP VIIRS), two crops: 52 W-44 E,   (NASA)         from NASA Earth Observatory's Night Lights 2016,
+  26-74 N, and Ireland at 500 m                             https://earthobservatory.nasa.gov/features/NightLights
+the Brown Mountain Diamond's lights          the venue's    the bmdiamond photograph above (copied from textures/bc_bmd.png)
+the Milky Way in Cygnus (space behind the    Public domain  NASA's Scientific Visualization Studio, Deep Star Maps 2020,
+  limb)                                       (NASA)         https://svs.gsfc.nasa.gov/4851 (Gaia DR2: ESA/Gaia/DPAC)
+  The eight County Kilkenny town names and LIVE FROM THE BROWN MOUNTAIN are set in Futura Bold (comes with macOS).
+textures/bc_skystars.png (constellations)
+the night sky over the Brown Mountain at     Public domain  NASA's Scientific Visualization Studio, Deep Star Maps 2020 (8k),
+  midnight going into 24 Dec 2026 (the map    (NASA)         https://svs.gsfc.nasa.gov/4851 (Gaia DR2: ESA/Gaia/DPAC)
+  turned to the venue's sky that night)
+the bright stars' places, brightness and     public domain  the Yale Bright Star Catalogue, 5th revised edition (Hoffleit and
+  colours                                    data           Warren 1991), http://tdc-www.harvard.edu/catalogs/bsc5.html
+the Plough: a horse plough, traced by hand   Public domain  https://commons.wikimedia.org/wiki/File:Moldboard_Plow_Used_on_Farm_Near_the_Meramec_River.jpg
+                                                            (Missouri History Museum, before 1910)
+the hurl: a hurley lying on the grass,       CC0            https://commons.wikimedia.org/wiki/File:Junior_Hurling_Sevens_Squad_2014.jpg
+  traced by hand (its handle, under a
+  player's arm, drawn on along its own line)
+the Queen: the Queen of Nooses, traced by    CC0 (The Met)  the courts above (textures/bc_courts.jpg)
+  hand
+the owl: the barn owl's face, traced by      CC0            File:Barn owl 2550068.jpg (above; textures/bc_trace2.png)
+  hand
+the heel: the stiletto's outline             CC0            File:2005 Christian Dior shoes, red and black snakeskin heels.jpg (above)
+the four suits: the pips' outlines           Public domain  the pip cards above (textures/bc_cardroom.jpg)
+
 Everything else in the textures folder is original: drawn by the texture scripts, or set in fonts that come
 with macOS (make_words.swift, make_glyphs.swift, make_signs.swift, make_bogtext.swift).
 

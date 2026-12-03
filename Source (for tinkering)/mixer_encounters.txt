@@ -181,3 +181,26 @@ Visitors on the error page: who=errortext where=marten,sett,invaders,bus4,courts
 The 4 in the corner of Ceefax: who=ttxtravel,ttxnews where=bus4 how=tv look=clean palette=teletext,ceefax mood=driving
 Owl cam, the marten's turn: who=owls where=marten,sett how=tv,double look=nightvis palette=holly posts=camcorder mood=dark,sparse
 Gabba over the invasion: who=gabba,gabbacube where=invaders,invfleet how=peek,giant look=clean,causeway palette=teletext mood=driving,chaotic
+
+# --- space (3 Dec): hyperspace and the nebulae as places (real NASA photographs), the night's cast flying through them
+place @deepspace = hyperspace, nebula
+Saints in the Pillars: who=@sacred where=nebula how=depth,silhouette,window mood=dark,sparse
+Owls in hyperspace: who=owls,owlflight where=hyperspace how=depth,silhouette mood=dark,driving
+The night train to the stars: who=railcar,railcar_hit where=hyperspace how=depth,double mood=driving
+Couture in deep space: who=@couture where=@deepspace how=depth,giant mood=driving,bright
+Invaders from the nebula: who=invaders,invaders_hit where=@deepspace how=depth,double mood=chaotic,driving
+Ceefax from space: who=@ceefax where=@deepspace how=tv,depth mood=dark
+
+# --- the cosmos with an Irish angle (3 Dec): Rosse's Whirlpool, Ireland from orbit landing on the venue, the party
+# night's real sky. They fill the frame (the room will not be dark), so behind the night-time cast they show through its
+# sky (window, silhouette, depth, giant), and in front they take the telly, a double exposure or the tears
+cast @sky = whirlpool, orbit, constellations
+place @cosmos = constellations, orbit, whirlpool
+Castles under the party night's sky: who=grennan,keep where=constellations how=window,silhouette mood=dark,sparse
+The venue under its own stars: who=bmdiamond where=constellations,orbit how=window,depth mood=dark,sparse
+The Waterford train over Ireland at night: who=railcar,railcar_hit where=orbit,constellations how=window,depth mood=driving
+The card room among the stars: who=@cards where=@cosmos how=window,giant mood=dark
+Wild things under the Plough: who=@wild where=constellations how=window,silhouette mood=dark,sparse
+The sky on the telly: who=@sky where=@ceefax how=tv,double mood=dark,sparse
+The whirlpool and the deck: who=whirlpool where=@cardroom how=double,peek mood=dark
+The cosmos over Thomastown: who=@sky where=@thomastown how=peek,double mood=dark,driving
