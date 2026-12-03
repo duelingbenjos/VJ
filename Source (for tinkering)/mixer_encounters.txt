@@ -204,3 +204,11 @@ Wild things under the Plough: who=@wild where=constellations how=window,silhouet
 The sky on the telly: who=@sky where=@ceefax how=tv,double mood=dark,sparse
 The whirlpool and the deck: who=whirlpool where=@cardroom how=double,peek mood=dark
 The cosmos over Thomastown: who=@sky where=@thomastown how=peek,double mood=dark,driving
+
+# --- the viewport (3 Dec): out of a starship's side window at warp, geometry flying past in formation. As a place
+# (the light one: viewport itself costs about what tesseract does) it is the window behind the night's cast; in front it
+# takes the telly or a double exposure over the photographs of space
+Maths at warp: who=globes,chalk,arrows where=viewportlite how=window,depth mood=driving
+Saints at warp: who=saints,celtic where=viewportlite how=window,silhouette mood=dark,driving
+Formations on the Ceefax: who=viewport where=@ceefax how=tv,double mood=dark,driving
+Formations over the nebula: who=viewport where=nebula how=double,depth mood=driving

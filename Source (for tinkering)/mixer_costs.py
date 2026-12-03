@@ -126,3 +126,12 @@ COSTS["motions"]["lightspeed"] = 0.3
 # constellations: twelve lines and twelve stars a pixel after one station's data is picked: +1.8 ms cool, up to +6 hot.
 # Their backs are the source plus 1.0 (_backs).
 _S.update(whirlpool=0.3, orbit=1.8, constellations=2.5)
+
+# ---- 3 Dec: the viewport (mixer_parts/viewport.py). perf.sh on the hot Mac could not rank it (the reference swung 4-20 ms
+# a frame; slerp came out -0.2 and +2.8 in two runs), so measured offline: each warp shader as the app hands it to the
+# driver, drawn uncapped at 1400x875 on this Mac's Radeon, interleaved with the ttxtv reference (scratchpad tools
+# glbench/xb.py). Extra ms over ttxtv, cool GPU: hyperspace +0.57, tesseract +1.26; viewport +1.0 to +1.8 by shape family
+# (the 4D and knot families highest, the fractal faces lowest), +1.4 on average; hot GPU: viewport 0.8x tesseract and
+# 1.2x hyperspace. So about tesseract's GPU time on the cool card and well above hyperspace's: put between the two scales.
+# viewportlite (no big shapes passing) is about half of viewport, about hyperspace hot. Backs: the source plus 1.0.
+_S.update(viewport=5.5, viewportlite=2.0)
