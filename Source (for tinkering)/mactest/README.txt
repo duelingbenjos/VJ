@@ -1,10 +1,10 @@
 Mac test tools: check presets in the real app on this Mac, since projectM hides shader failures and the Linux
-harness (render.py) cannot run here. They run our own app (Bog Couture.app, Source (for tinkering)/app) on one
+harness (render.py) cannot run here. They run our own app (Bog Couture Xmas.app in this fork, Source (for tinkering)/app) on one
 preset at a time, play the test track into BlackHole, take pictures of what it draws and measure flashes.
 Needs BlackHole 2ch, ffmpeg and Xcode's command-line tools.
 
   ./setup.sh [track]     once, and again after every rebuild of the app (app/build_app.sh). Copies
-                         ~/Applications/Bog Couture.app into ~/Library/Caches/BogCoutureTestOwn, builds the libraries
+                         ~/Applications/Bog Couture Xmas.app into ~/Library/Caches/BogCoutureTestXmas, builds the libraries
                          the tools inject, converts a test track (default: the .mp3 in the pack's root folder).
   ./check.sh "36 "       do the shaders of preset 36 translate and compile? Also saves a sheet of four moments across a
                          breakdown and drop. No filter = every preset (about 15 s each).
@@ -60,7 +60,7 @@ THE TEST RUNS
 - The test window never takes the keyboard focus, so the tools can run while someone types: setup.sh marks the rig's
   copy of the app background-only (LSBackgroundOnly), and the tools start it with SDL_MAC_BACKGROUND_APP=1. The hint
   alone was not enough: once macOS had let one test copy come to the front, every new one did.
-- Our app keeps its settings, keys, log and lab presets in ~/Library/Caches/BogCoutureTestOwn/settings
+- Our app keeps its settings, keys, log and lab presets in ~/Library/Caches/BogCoutureTestXmas/settings
   (BOG_SETTINGS_DIR), starting from its defaults on every run. Benji's settings are never read or written.
   For a test of your own (BOG_CONTROL, the lab), start the app with pm or start from common.sh, never by hand:
   they set its settings folder and the focus hint.

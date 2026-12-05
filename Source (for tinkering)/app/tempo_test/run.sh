@@ -4,10 +4,10 @@
 #                                     their known beats, bars and phrases
 #   run.sh <audio file> [seconds] [-v] [--timeline]
 #                                     a real track or set (anything ffmpeg reads), scored against an offline reference
-# Builds into ~/Library/Caches/BogCoutureApp/tempo_test (needs Xcode's clang and, for real audio, ffmpeg).
+# Builds into ~/Library/Caches/BogCoutureXmasApp/tempo_test (needs Xcode's clang and, for real audio, ffmpeg).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-W="${BOG_APP_WORK:-$HOME/Library/Caches/BogCoutureApp}/tempo_test"
+W="${BOG_APP_WORK:-$HOME/Library/Caches/BogCoutureXmasApp}/tempo_test"
 mkdir -p "$W"
 clang++ -O2 -std=c++17 -o "$W/tempo_test" "$HERE/tempo_test.cpp" "$HERE/../frontend/BeatTracker.cpp"
 if [ "${1:-}" = synth ]; then

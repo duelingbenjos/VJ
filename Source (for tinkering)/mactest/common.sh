@@ -4,9 +4,11 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../.." && pwd)"                       # the folder holding "Bog Couture" and README.txt
 PACK="$ROOT/Bog Couture"
 PRESETS="${BOG_PRESETS:-$PACK/presets}"                 # BOG_PRESETS=<folder> tests presets from somewhere else
-T="${BOG_TEST_DIR:-$HOME/Library/Caches/BogCoutureTestOwn}"   # the rig's copy of the app, built tools, test audio
+T="${BOG_TEST_DIR:-$HOME/Library/Caches/BogCoutureTestXmas}"  # the rig's copy of the Xmas app, built tools, test audio
+                                                        # (the party pack's rig uses BogCoutureTestOwn; the queue below is shared)
                                                         # (BOG_TEST_DIR=~/Library/Caches/BogCoutureTest: the old Steam copy)
-APP="$T/projectM.app/Contents/MacOS/Bog Couture"        # our app (setup.sh copies ~/Applications/Bog Couture.app)
+APP="$T/projectM.app/Contents/MacOS/Bog Couture Xmas"   # our app (setup.sh copies ~/Applications/Bog Couture Xmas.app)
+[ -x "$APP" ] || APP="$T/projectM.app/Contents/MacOS/Bog Couture"     # a party pack copy (PROJECTM_APP)
 [ -x "$APP" ] || APP="$T/projectM.app/Contents/MacOS/projectM"     # the Steam one
 TRACK_WAV="$T/track.wav"
 RIG="${BOG_RIG_DIR:-$HOME/Library/Caches/BogCoutureRig}"   # the queue, shared by every test folder (one BlackHole, one screen)
@@ -15,7 +17,7 @@ export SDL_MAC_BACKGROUND_APP=1                         # with the copy marked b
                                                         # take the keyboard focus from whoever is at the Mac
 export BOG_SETTINGS_DIR="${BOG_SETTINGS_DIR:-$T/settings}"   # our app keeps its settings, keys, log and lab here, not in Benji's
 case "${BOG_SETTINGS_DIR%/}" in
-  "$HOME/Library/Application Support/Bog Couture") echo "BOG_SETTINGS_DIR must not be the real settings folder"; exit 1 ;;
+  "$HOME/Library/Application Support/Bog Couture"|"$HOME/Library/Application Support/Bog Couture Xmas") echo "BOG_SETTINGS_DIR must not be the real settings folder"; exit 1 ;;
 esac
 [ -n "${BOG_RIG_SETUP:-}" ] || [ -x "$APP" ] || { echo "Run setup.sh first (nothing built in $T)"; exit 1; }
 
@@ -134,7 +136,7 @@ pm() {
   rm -f "$T/shot.req"
   # our app draws the picture smaller and scales it up (bogCouture.renderWidth, 1400 by default): full size here, to
   # compare with Steam's. BOG_RENDER_WIDTH=<n> tests another size.
-  local own=(); case "$APP" in */"Bog Couture") own=(--renderWidth="${BOG_RENDER_WIDTH:-0}") ;; esac
+  local own=(); case "$APP" in */"Bog Couture"|*/"Bog Couture Xmas") own=(--renderWidth="${BOG_RENDER_WIDTH:-0}") ;; esac
   BOG_SHOT_REQ="$T/shot.req" DYLD_INSERT_LIBRARIES="${libs#:}" "$APP" --audioDevice="BlackHole 2ch" --presetPath="$dir" --texturePath="$PACK/textures" \
     --shuffleEnabled=0 --presetDuration=600 --transitionDuration=1 --hardCutsEnabled=0 --fullscreen=0 \
     --width="$w" --height="$h" ${BOG_MONITOR:+--monitor="$BOG_MONITOR"} ${own[@]+"${own[@]}"} "$@" > "$T/run.log" 2>&1 &

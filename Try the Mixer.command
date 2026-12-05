@@ -6,6 +6,6 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$HERE/Mixer test"
 rm -rf "$OUT"; mkdir -p "$OUT"
 (cd "$HERE/Source (for tinkering)" && BOG_OUT="$OUT" python3 mixer.py "Mix Test") || { echo "Build failed"; read -r; exit 1; }
-APP="$HOME/Applications/Bog Couture.app"
+APP="$HOME/Applications/Bog Couture Xmas.app"
 [ -d "$APP" ] || APP="$HOME/Library/Application Support/Steam/steamapps/common/projectM/projectM.app"
 open -n -a "$APP" --args --presetPath="$OUT" --texturePath="$HERE/Bog Couture/textures"

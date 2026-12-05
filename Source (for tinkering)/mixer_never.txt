@@ -1,0 +1,7 @@
+# NEVER: pairs of parts the Mixer Lab never puts together (Shift+N adds the source and look on screen; the look
+# browser lists them, with a button to take one out). One pair a line, e.g.  source=heels look=teletext
+source=lipstick look=clean
+source=gears look=clean
+source=globes look=clean
+source=gabba look=clean
+source=dancefloor look=nightvis

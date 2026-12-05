@@ -9,7 +9,7 @@
 usage: make_orbit.py <work dir> <out.png>"""
 import json, os, subprocess, sys
 W, OUT = sys.argv[1], sys.argv[2]
-TEX = "/Users/benji/dev/Bog Couture pack v7/Bog Couture/textures"
+TEX = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Bog Couture", "textures")   # this pack's
 TOWNS = ["KILKENNY", "CASTLECOMER", "BALLYRAGGET", "GOWRAN", "PAULSTOWN", "FRESHFORD", "THOMASTOWN", "CALLAN"]
 ops = [
     {"op": "image", "path": W + "/dl/gibs/regA.png", "dst": [0, 0, 2048, 1024]},

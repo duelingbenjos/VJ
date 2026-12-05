@@ -1,0 +1,72 @@
+source=tara motion=none geoms=turbine,barflip look=crt posts=closedown palette=gilt
+source=saints motion=fractal geoms=marquee look=clean posts= palette=gilt back=bags backstyle=window backswap=still backpal=same
+source=saints motion=fractal geoms=marquee look=clean posts= palette=gilt back=bags backstyle=window backswap=still backpal=same
+source=morph motion=jetstream geoms= look=crt posts=closedown palette=laser back=ttxtv backstyle=window backswap=still backpal=same
+source=ttxtravel motion=phosphor geoms= look=clean posts=ffbars palette=teletext back=puca backstyle=tv backswap=drop backpal=same
+source=lipstick motion=none geoms=rewind look=crt posts=ffbars,tube,glitch palette=teletext back=ttxnews backstyle=tv backswap=still backpal=same
+source=suits motion=beam geoms=pause,marquee look=clean posts= palette=hypercolour
+source=suits motion=beam geoms=pause,marquee look=clean posts= palette=hypercolour back=moonlake backstyle=window backswap=still backpal=same
+source=canyon motion=beam geoms= look=clean posts= palette=hypercolour
+source=dandelion motion=pressure geoms= look=causeway posts= palette=pearl back=slerp backstyle=peek backswap=both backpal=same
+source=silage motion=melt geoms=tworing look=clean posts=night palette=hypercolour back=ttxtravel backstyle=depth backswap=still backpal=same
+source=gabbacube motion=phosphor geoms=wormhole look=teletext posts=night,closedown palette=acid back=ttxnews backstyle=window backswap=still backpal=same
+source=puca motion=phosphor geoms=ffwd,tworing look=clean posts=night palette=teletext back=kells backstyle=depth backswap=still backpal=same
+source=tara motion=none geoms=lock look=teletext posts=
+source=gimbal motion=tunnel geoms=road look=hologram posts=closedown palette=acid back=morph backstyle=tv backswap=drop backpal=same
+source=gimbal motion=tunnel geoms=tape,road look=teletext posts=tape,closedown back=morph backstyle=peek backswap=drop backpal=same
+source=saints motion=jetstream geoms=tape,turbine look=crt posts= palette=loader back=ttxstars backstyle=double backswap=still backpal=same
+source=cardleaves motion=none geoms= look=haze posts= palette=golden back=courts backstyle=giant backswap=drop backpal=complement
+source=kells motion=pressure geoms=barflip look=causeway posts=hud palette=teletext back=ttxtravel backstyle=double backswap=drop backpal=complement
+source=courts motion=pressure geoms=barflip look=clean posts=hud back=ttxnews backstyle=double backswap=still backpal=same
+source=courts motion=pressure geoms=barflip look=clean posts=hud back=ttxnews backstyle=double backswap=still backpal=same
+source=courts motion=pressure geoms=barflip look=clean posts=hud back=ttxnews backstyle=double backswap=still backpal=same
+source=courts motion=pressure geoms=barflip look=clean posts=hud back=ttxnews backstyle=double backswap=still backpal=same
+source=courts motion=pressure geoms=barflip look=clean posts=hud back=ttxnews backstyle=double backswap=still backpal=same
+source=courts motion=pressure geoms=barflip look=clean posts=hud back=ttxnews backstyle=double backswap=still backpal=same
+source=courts motion=pressure geoms=barflip look=clean posts=hud back=ttxnews backstyle=double backswap=still backpal=same
+source=courts motion=pressure geoms=barflip look=clean posts=hud back=ttxnews backstyle=double backswap=still backpal=same
+source=courts motion=pressure geoms=barflip look=clean posts=hud back=ttxnews backstyle=double backswap=still backpal=same
+source=heels motion=chladni geoms= look=clean posts= palette=kilkenny back=board_neon backstyle=peek backswap=still backpal=complement
+source=owlflight motion=tunnel geoms= look=hologram posts= palette=causeway back=fireworks backstyle=depth backswap=both backpal=faded
+source=silage motion=fractal geoms= look=knit posts=glitch
+source=kells motion=liquid geoms= look=nightvis posts= palette=hypercolour back=ttxweather backstyle=window backswap=still backpal=same
+source=gabba motion=fractal geoms=turbine look=flipdot posts= back=singer backstyle=window backswap=phrase backpal=same
+source=gabba motion=beam geoms=turbine,marquee look=causeway posts= back=ttxtravel backstyle=giant backswap=phrase backpal=same
+source=puca motion=fractal geoms= look=sunbeams posts= palette=hypercolour back=goldnore backstyle=tv backswap=both backpal=same
+source=ttxweather motion=meltdown geoms= look=hexmarquee posts= palette=acid back=silage backstyle=peek backswap=still backpal=same
+source=celtic motion=tilemelt geoms=pause,road look=sunbeams posts=tube palette=testcard back=suits backstyle=wallpaper backswap=still backpal=same
+source=pips motion=meltdown geoms=rewind look=clean posts=osd
+source=pips motion=meltdown geoms=rewind look=clean posts=closedown palette=teletext back=bigtwo backstyle=silhouette backswap=drop backpal=same
+source=interlace motion=tunnel geoms=fourway look=causeway posts= palette=teletext back=ttxweather backstyle=double backswap=both backpal=same
+source=ttxtv motion=staircase geoms= look=candyfax posts= palette=candy back=goldnore backstyle=depth backswap=still backpal=same
+source=ttxtv motion=pressure geoms=fourway look=candyfax posts= palette=teletext back=goldnore backstyle=depth backswap=still backpal=same
+source=heels motion=tunnel geoms= look=clean posts= palette=teletext
+source=heels motion=jetstream geoms=marquee look=hologram posts= palette=kilkenny
+source=lipstick motion=none geoms= look=teletext posts=newsstrap palette=blood back=heels backstyle=tv backswap=still backpal=same
+source=lipstick motion=none geoms= look=teletext posts=newsstrap back=heels backstyle=tv backswap=still backpal=same
+source=silage motion=none geoms= look=teletext posts=night back=moonlake backstyle=depth backswap=still backpal=same
+source=puca motion=fractal geoms= look=clean posts=glitch palette=teletext back=bmdiamond backstyle=silhouette backswap=both backpal=same
+source=bridge motion=beam geoms=fourway,spiralkal look=hologram posts=ffbars back=globes backstyle=depth backswap=still backpal=same
+source=fireworks motion=beam geoms= look=clean posts= palette=hypercolour
+source=canyon motion=none geoms=barflip look=clean posts=osd palette=lipstick back=moonlake backstyle=window backswap=still backpal=same
+source=canyon motion=none geoms=barflip look=clean posts= palette=vhsbleed back=moonlake backstyle=window backswap=phrase backpal=same
+source=canyon motion=none geoms=barflip look=hexmarquee posts= palette=lipstick back=moonlake backstyle=window backswap=drop backpal=same
+source=canyon motion=none geoms= look=clean posts= palette=vhsbleed
+source=canyon motion=beam geoms= look=clean posts= palette=lipstick
+source=canyon motion=fractal geoms= look=clean posts=glitch palette=lipstick back=moonlake backstyle=window backswap=still backpal=same
+source=suits motion=fractal geoms=pause look=hologram posts= palette=vhsbleed back=moonlake backstyle=window backswap=both backpal=same
+source=suits motion=none geoms=tworing look=hexmarquee posts=ffbars palette=vhsbleed
+source=suits motion=none geoms=tworing look=hexmarquee posts=ffbars palette=vhsbleed
+source=suits motion=fractal geoms=tworing look=clean posts=ffbars palette=lipstick back=moonlake backstyle=window backswap=both backpal=same
+source=railcar motion=fractal geoms=barflip look=haze posts= palette=hypercolour back=dawnflock backstyle=silhouette backswap=still backpal=same
+source=gabba motion=fractal geoms= look=hexmarquee posts= palette=hypercolour back=postcard backstyle=depth backswap=drop backpal=same
+source=gabba motion=fractal geoms=pause look=hologram posts= palette=vhsbleed back=postcard backstyle=window backswap=phrase backpal=same
+source=pips motion=none geoms=ribbons look=hexmarquee posts=camcorder,glitch palette=lipstick back=clarkewin backstyle=window backswap=phrase backpal=same
+source=salmon motion=fractal geoms=ribbons,tworing look=hologram posts=ffbars palette=vhsbleed
+source=salmon motion=fractal geoms=tworing look=hexmarquee posts=camcorder palette=lipstick back=moonlake backstyle=window backswap=drop backpal=same
+source=salmon motion=beam geoms=tworing look=hologram posts= palette=hypercolour back=moonlake backstyle=window backswap=still backpal=same
+source=salmon motion=beam geoms=tworing look=clean posts=camcorder palette=hypercolour back=moonlake backstyle=window backswap=still backpal=same
+source=marten motion=beam geoms= look=clean posts=glitch palette=vhsbleed back=glowmoor backstyle=depth backswap=phrase backpal=same
+source=deck motion=phosphor geoms=lock,barflip look=hexled posts= back=moonlake backstyle=window backswap=still backpal=same
+source=deck motion=phosphor geoms=lock,barflip look=hexled posts=closedown palette=loader back=moonlake backstyle=window backswap=still backpal=same
+source=ttxnews motion=staircase geoms= look=causeway posts= palette=acid back=deck backstyle=double backswap=still backpal=same

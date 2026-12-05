@@ -3,7 +3,7 @@
 # rig's own copy of the app (re-signed, so it accepts injected libraries), builds the small libraries the tools
 # inject, and converts a test track. usage: setup.sh [track.mp3 or .wav]   (default: the first .mp3 in the pack's
 # root folder; only the first time, or when one is given)
-# Default: ~/Applications/Bog Couture.app into ~/Library/Caches/BogCoutureTestOwn. The old Steam copy:
+# Default (the Xmas fork): ~/Applications/Bog Couture Xmas.app into ~/Library/Caches/BogCoutureTestXmas. The old Steam copy:
 #   BOG_TEST_DIR=~/Library/Caches/BogCoutureTest ./setup.sh          (PROJECTM_APP=<an .app> copies another app)
 # It queues for the rig like the tools, so it never swaps the app under a test that is running.
 HERE="$(cd "$(dirname "$0")" && pwd)"; ROOT="$(cd "$HERE/../.." && pwd)"
@@ -11,7 +11,7 @@ BOG_RIG_SETUP=1; source "$HERE/common.sh"; unset BOG_RIG_SETUP
 set -euo pipefail
 case "$T" in
   */BogCoutureTest) SRC_APP="$HOME/Library/Application Support/Steam/steamapps/common/projectM/projectM.app" ;;
-  *) SRC_APP="$HOME/Applications/Bog Couture.app" ;;
+  *) SRC_APP="$HOME/Applications/Bog Couture Xmas.app" ;;
 esac
 SRC_APP="${PROJECTM_APP:-$SRC_APP}"
 [ -d "$SRC_APP" ] || { echo "no app at $SRC_APP"; exit 1; }

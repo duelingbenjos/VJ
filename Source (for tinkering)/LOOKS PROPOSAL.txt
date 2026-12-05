@@ -1,0 +1,324 @@
+APPLIED 30 Nov 2026 - backup of the groups before: backups/mixer_groups.txt.2026-11-30_124855_931 (Set 3 in mixer_sets.txt changed as in section 3; kept: clarkefig tunnel clean, bags fractal nightvis)
+LOOKS PROPOSAL  (30 Nov 2026, for Benji to approve; nothing in mixer_groups.txt has been changed)
+
+  LOOK                           SNAPS   RHYTHM    |  LOOK                           SNAPS   RHYTHM  
+  Ceefax after midnight            43   slowburn  |  Ceefax in colour                 19   pulse   
+  Ceefax sport                     13   punchy    |  Ceefax travel news               19   slowburn
+  Globes at closedown              33   hold      |  Tesseract and gimbal             15   slowburn
+  Ogham on the CRT                 24   pulse     |  Deck and pistons on phosphor     15   punchy  
+  Gabba clean feed                 17   punchy    |  Owl cam                          10   hold    
+  Puca and the starlings           21   pulse     |  Silage bales                     27   slowburn
+  Heels on videotape               25   punchy    |  Lipstick and handbags in gilt    12   pulse   
+  Interlace in heather             27   slowburn  |  Saints in stained glass          16   hold    
+  Postcards from Kilkenny          10   hold      |  Suits under hypercolour           6   punchy  
+
+SNAPS = the snapshots whose source, motion, look and palette all fall inside the look: 352 of the 416 (354 with
+the two tara lines in section 5). Ogham on the CRT also takes the 9 herd snapshots. All 9 saved mixes fit inside
+their looks. The rest are listed at the end.
+
+HOW TO READ THE LINES
+- One look a line, in the normal group syntax: source/motion/look/palette list the parts one is picked from;
+  folds and posts list what MAY be on. No '+' except Ceefax sport's tape fold, so FF bars, closedown, OSD and tube
+  are never forced on any more. (The snapshots had '+' on every post because G saves the scene exactly as it is.)
+- rhythm= is the new syntax tonight's look editor adds (slowburn, pulse, punchy, hold). mood= is the existing tag.
+- back= is only on looks where his snapshots or saved mixes really used one, and always includes none, so about two
+  picks in five still have no back. A look with no back= takes any back.
+- CHECKED: with rhythm= taken out, all 18 lines parse with no problems in python3 mixer.py --groups-json, on their
+  own and pasted under the whole of his current mixer_groups.txt (their names don't clash with his). The mixer.py
+  in the repo doesn't know rhythm= yet (it says "unknown slot 'rhythm'"). The look editor's new mixer_looks.py reads
+  every rhythm= value here with no problems. So paste them once mixer.py calls it, or without rhythm= until then.
+
+================================================================================================================
+THE LINES, READY TO PASTE (under a header such as  # Looks (30 Nov)  at the end of mixer_groups.txt)
+================================================================================================================
+
+Ceefax after midnight: source=ttxtv,ttxweather,ttxstars,ttxnews motion=none,liquid,tunnel,phosphor,trails,beam look=clean,hologram,causeway,crt palette=teletext,nightgreen,original folds=tape,blockshift,lock,marquee,rewind,turbine,wallpaper,twins posts=ffbars,camcorder,osd,glitch,tvbezels,newsstrap,tube rhythm=slowburn mood=sparse,dark
+Ceefax in colour: source=ttxtv,ttxnews,ttxweather,ttxstars motion=none,beam,phosphor,trails,staircase look=clean,causeway,hologram palette=hypercolour,acid folds=tape,marquee,blockshift,shockwave,lock posts=osd,hud,tvbezels,newsstrap,camcorder,night rhythm=pulse mood=bright,driving
+Ceefax sport: source=ttxsport motion=beam,staircase,none look=clean palette=hypercolour,teletext,acid folds=+tape,pause,blockshift,marquee posts=osd,closedown,tvbezels,hud rhythm=punchy mood=bright,driving
+Ceefax travel news: source=ttxtravel motion=none,tunnel,beam,phosphor,liquid look=clean,causeway,hologram palette=teletext,nightgreen,hypercolour,acid,ceefax folds=rewind,twins,shockwave,blockshift posts=ffbars,glitch,tube,hud,tvbezels back=none,puca,dandelion,owls backstyle=tv,depth,wallpaper backswap=still,drop rhythm=slowburn mood=sparse,driving
+Globes at closedown: source=globes,julia motion=none,jetstream,mosh,meltdown,tunnel,staircase,beam,phosphor,melt look=clean,hexmarquee,hologram,causeway palette=teletext,vhsbleed,original folds=rewind,marquee,shockwave,road,ribbons,fourway posts=tvbezels,night,hud,tube back=none,clarkepan,clarkewin,owlflight,teapots backstyle=double,window,peek,tv backswap=still,both rhythm=hold mood=sparse
+Tesseract and gimbal: source=tesseract,gimbal,hopf,arrows,slerp motion=none,phosphor,tunnel,ghosts,trails,beam,fractal,staircase look=clean,hologram,crt,hexled,flipdot,causeway,hexmarquee palette=teletext,original,heather,vhsbleed folds=marquee,barflip,turbine,wallpaper,tworing,rewind posts=tube,night,glitch back=none,teapots,clarkewin,clarkepan,morph,slogan,canyon backstyle=double,tv,depth,peek backswap=still,drop,both backpal=same,complement rhythm=slowburn mood=sparse,dark
+Ogham on the CRT: source=ogham,gabbacube,pistons,herdtunnel motion=none,ghosts,phosphor look=crt,hologram palette=teletext,original folds=turbine,tape,lock,rewind posts=glitch,tape,tube,night,newsstrap rhythm=pulse mood=dark,driving
+Deck and pistons on phosphor: source=deck,pistons,gears motion=phosphor look=crt,flipdot palette=original,acid folds=blockshift,fourway,lock,turbine,spiralkal,wallpaper,tworing,twins posts=closedown,newsstrap rhythm=punchy mood=driving
+Gabba clean feed: source=gabba motion=tunnel,none,beam,tilemelt,phosphor,fractal,staircase look=clean,causeway,hologram,flipdot palette=teletext,original folds=marquee,turbine posts= rhythm=punchy mood=driving,chaotic
+Owl cam: source=owls,owlflight motion=none,jetstream,tunnel,trails,fractal,beam look=nightvis,hologram,causeway,clean palette=holly,original,teletext,uv folds=turbine,marquee posts= back=none,ttxnews,ttxsport,ttxstars,murmur backstyle=wallpaper,tv,double backswap=still,drop rhythm=hold mood=dark,sparse
+Puca and the starlings: source=puca,murmur,morph motion=pressure,none,tunnel,beam,tilemelt,liquid,staircase,jetstream look=clean,hologram,crt palette=teletext,original,laser folds=rewind,ribbons,marquee,crtcurve,fourway,tvwall,wormhole,stompkal,barflip posts=ffbars,osd,glitch,closedown back=none,ttxtv,ttxweather,ttxsport,kells backstyle=window,tv,depth rhythm=pulse mood=dark,chaotic
+Silage bales: source=silage motion=none,tilemelt,fractal,jetstream,melt,trails look=clean,crt,knit,nightvis,hologram palette=teletext,original,hypercolour,vhsbleed,pearl,uv,gilt,lipstick,heather folds=crtcurve,ribbons,tape,rewind,turbine,marquee posts=glitch,night back=none,ogham,herdtunnel,globes backstyle=giant,depth,peek rhythm=slowburn mood=dark,sparse
+Heels on videotape: source=heels motion=none,trails,chladni,phosphor,melt,jetstream,tunnel look=clean,hologram palette=teletext,causeway,blood,original,hypercolour,tapeblue,kilkenny folds=ribbons,rewind,tape,blockshift,stompkal,marquee posts=closedown,glitch,tape back=none,lipstick,teapots,board_neon,ttxnews,canyon,salmon backstyle=tv,depth,silhouette,peek backswap=still,phrase rhythm=punchy mood=driving,dark
+Lipstick and handbags in gilt: source=lipstick,bags,tara motion=none,fractal,tunnel,mosh,trails look=hologram,clean,nightvis,crt palette=gilt,lipstick,teletext,original,laser,amber folds=barflip,rewind,tape,twins,ribbons,turbine posts=closedown,glitch,ffbars,tube,osd back=none,ttxnews,ttxsport,ttxtravel,moonlake,dandelion,heels backstyle=depth,tv,window rhythm=pulse mood=bright,driving
+Interlace in heather: source=interlace,kells,celtic,tara motion=phosphor,none,tunnel,jetstream look=crt,hologram palette=heather,original,blood,teletext folds=stompkal,turbine,rewind,fourway,barflip posts=tube back=none,ttxtravel,saints,postcard,landmarks,fields,deck backstyle=depth,window,double,giant backswap=still,drop rhythm=slowburn mood=dark,sparse
+Saints in stained glass: source=saints,clarkewin,clarkefig,clarkepan motion=none,fractal,phosphor,melt,meltdown,jetstream,tunnel look=clean,hologram,crt,knit palette=original,loader,heather,gilt,blood,lichen,kilkenny folds=crtcurve,ribbons,lock,stompkal,marquee posts=tube,closedown,hud back=none,bags,deck,ttxweather,clarkewin,clarkefig,puca backstyle=window,depth,tv,wallpaper backswap=still,drop rhythm=hold mood=sparse,dark
+Postcards from Kilkenny: source=landmarks,postcard,bridge,goodroom,stamps,botanica,chalk motion=none,melt,beam,tunnel,tilemelt,ghosts look=clean,knit,causeway palette=original,kilkenny,lichen,heather,tapeblue,nightgreen folds=ribbons,twins,tworing,fourway,stompkal posts=tvbezels,tube,closedown,camcorder back=none,goodroom,salmon,ttxweather,postcard backstyle=peek,double,tv rhythm=hold mood=sparse
+Suits under hypercolour: source=suits,canyon,salmon,moonlake,fireworks,dancefloor motion=beam,none,trails,fractal look=clean,hologram,hexmarquee palette=hypercolour,vhsbleed,lipstick folds=pause,marquee,ribbons,tworing,barflip posts=ffbars,glitch,osd,camcorder back=none,moonlake backstyle=window rhythm=punchy mood=bright,chaotic
+
+================================================================================================================
+EACH LOOK: WHAT IT IS AND WHAT IT ABSORBS
+================================================================================================================
+
+CEEFAX AFTER MIDNIGHT   rhythm=slowburn  mood=sparse,dark   (43 snapshots)
+  The teletext pages (TV, weather, stars, news) on the teletext, night green or plain palette, mostly still. His
+  biggest family. Every post is allowed, none forced.
+  Absorbs: ttxnews none clean, ttxnews none clean 2, ttxnews none clean 3, ttxweather none clean, ttxweather
+      none clean 2, ttxweather none clean 3, ttxweather none clean 4, ttxnews none clean 4, ttxnews none clean
+      5, ttxtv none clean 5, ttxtv none clean 6, ttxtv tunnel clean, ttxtv tunnel clean 2, ttxtv tunnel clean 4,
+      ttxtv tunnel clean 5, ttxtv tunnel clean 6, ttxtv liquid clean, ttxtv liquid clean 2, ttxtv liquid clean
+      3, ttxtv liquid clean 4, ttxtv liquid clean 5, ttxtv liquid clean 6, ttxtv liquid clean 7, ttxtv phosphor
+      clean, ttxweather none causeway, ttxtv none causeway, ttxtv none hologram, ttxtv none hologram 2, ttxtv
+      none hologram 3, ttxstars none clean, ttxtv liquid hologram, ttxstars tunnel causeway, ttxtv liquid
+      hologram 2, ttxtv phosphor causeway, ttxstars beam hologram, ttxweather tunnel clean, ttxweather phosphor
+      hologram, ttxweather trails hologram, ttxstars none hologram, ttxstars none hologram 2, ttxstars none
+      hologram 3, ttxweather phosphor crt, ttxtv none clean 8
+
+CEEFAX IN COLOUR   rhythm=pulse  mood=bright,driving   (19 snapshots)
+  The same pages when he put them on hypercolour or acid: brighter, more beam and staircase.
+  Absorbs: ttxnews none clean 6, ttxtv none clean, ttxweather none clean 5, ttxweather none clean 6, ttxtv beam
+      clean, ttxtv none clean 2, ttxtv none clean 3, ttxtv none clean 4, ttxstars none clean 2, ttxweather none
+      clean 7, ttxtv none causeway 2, ttxnews beam clean, ttxtv none clean 7, ttxnews staircase causeway,
+      ttxnews phosphor causeway, ttxnews phosphor clean, ttxtv beam hologram, ttxstars trails clean, ttxstars
+      trails clean 2
+
+CEEFAX SPORT   rhythm=punchy  mood=bright,driving   (13 snapshots)
+  The sport page. All 15 snapshots had OSD and closedown on, and 13 had the tape fold. The tape fold is kept as
+  the one 'always'. OSD and closedown are only allowed now, as he asked. If the page feels wrong without OSD,
+  change osd to +osd.
+  Absorbs: ttxsport none clean, ttxsport none clean 2, ttxsport none clean 3, ttxsport none clean 4, ttxsport
+      staircase clean, ttxsport staircase clean 2, ttxsport staircase clean 3, ttxsport staircase clean 4,
+      ttxsport beam clean, ttxsport beam clean 2, ttxsport beam clean 3, ttxsport beam clean 4, ttxsport beam
+      clean 5
+
+CEEFAX TRAVEL NEWS   rhythm=slowburn  mood=sparse,driving   (19 snapshots)
+  The travel page, still, on teletext, clean or Causeway look. FF bars were on in 14 of 19, so they're allowed,
+  not forced. Saved mix 5 gives the back (the puca on the telly, swapping on the drop).
+  Saved mixes: 5 (travel news on phosphor, the puca on the telly, swapping on the drop)
+  Absorbs: ttxtravel phosphor clean, ttxtravel none clean, ttxtravel none clean 2, ttxtravel none clean 3,
+      ttxtravel none clean 4, ttxtravel none clean 5, ttxtravel none clean 5, ttxtravel none clean 6, ttxtravel
+      none causeway, ttxtravel none causeway 2, ttxtravel none causeway 3, ttxtravel none clean 7, ttxtravel
+      none clean 8, ttxtravel tunnel hologram, ttxtravel liquid causeway, ttxtravel tunnel causeway, ttxtravel
+      beam causeway, ttxtravel beam causeway 2, ttxtravel none causeway 4
+
+GLOBES AT CLOSEDOWN   rhythm=hold  mood=sparse   (33 snapshots)
+  Globes and julia on teletext, hexmarquee or clean, the night/bezel/HUD posts. Mostly no posts at all (24 of
+  37), so all of them are only allowed. The backs come from his clarkepan run (double, window, swap both) and
+  the owlflight peeks.
+  Absorbs: globes none clean, globes none clean 2, globes none clean 3, globes none hexmarquee, globes none
+      hexmarquee 2, globes none hexmarquee 3, globes none hexmarquee 4, globes none hexmarquee 5, julia none
+      hexmarquee, julia none hexmarquee 2, julia none hexmarquee 3, globes none clean 4, globes meltdown clean,
+      globes jetstream clean, globes beam clean, globes none hologram, globes none hexmarquee 6, globes none
+      hologram 2, globes none hologram 3, globes none hexmarquee 7, globes melt clean, globes meltdown causeway,
+      globes tunnel causeway, globes none hologram 4, globes jetstream causeway, globes jetstream hologram,
+      globes jetstream hologram 2, globes mosh clean, globes mosh clean 2, globes mosh clean 3, globes staircase
+      clean, globes staircase clean 2, globes phosphor clean
+
+TESSERACT AND GIMBAL   rhythm=slowburn  mood=sparse,dark   (15 snapshots)
+  The quaternion pieces (tesseract, gimbal, hopf, arrows; slerp joins as their sibling, no snapshot of its own
+  yet). Here the back mattered: double exposure, the telly, swaps on the drop, complementary colour.
+  Absorbs: tesseract none hexled, tesseract none clean, tesseract none hologram, tesseract none hexmarquee,
+      tesseract none clean 2, tesseract none hologram 2, gimbal phosphor hologram, tesseract beam hologram, hopf
+      fractal flipdot, gimbal ghosts causeway, gimbal ghosts causeway 2, arrows staircase crt, tesseract
+      phosphor crt, tesseract tunnel clean 2, gimbal phosphor clean
+
+OGHAM ON THE CRT   rhythm=pulse  mood=dark,driving   (24 snapshots)
+  Ogham, the gabba cube, pistons and the herd tunnel on the CRT look, motion none, teletext palette,
+  turbine/tape/lock folds, glitch/tape/tube posts. Also takes over the 9 herd snapshots (the herd is cut;
+  herdtunnel stands in).
+  Absorbs: pistons none hologram, pistons none crt, pistons none crt 2, ogham none crt, ogham none crt 2, ogham
+      none crt 3, ogham none crt 4, gabbacube none crt, ogham none crt 5, gabbacube none crt 2, gabbacube none
+      crt 3, gabbacube none crt 4, ogham none crt 6, gabbacube none crt 5, pistons none crt 3, gabbacube none
+      crt 6, gabbacube none crt 7, pistons none crt 4, gabbacube none crt 8, gabbacube none crt 9, gabbacube
+      ghosts hologram, gabbacube phosphor crt, herdtunnel none crt, herdtunnel none crt 2
+
+DECK AND PISTONS ON PHOSPHOR   rhythm=punchy  mood=driving   (15 snapshots)
+  The card deck on phosphor and CRT, original palette. Closedown was on in 11 of 12 deck snapshots, but it's one
+  of the posts he says is always on, so it's allowed here, not forced. Phosphor is the only motion.
+  Absorbs: deck phosphor crt, deck phosphor crt 2, deck phosphor crt 3, deck phosphor crt 4, deck phosphor crt
+      5, deck phosphor crt 6, deck phosphor crt 7, deck phosphor crt 8, deck phosphor crt 9, deck phosphor crt
+      10, pistons phosphor crt, pistons phosphor crt 2, pistons phosphor flipdot, pistons phosphor flipdot, deck
+      phosphor crt 11
+
+GABBA CLEAN FEED   rhythm=punchy  mood=driving,chaotic   (17 snapshots)
+  Gabba on teletext, clean or Causeway, the marquee fold. 16 of 18 snapshots had no post at all, so posts= is
+  empty (no posts). That empty feed is the look.
+  Absorbs: gabba tunnel hologram, gabba none clean, gabba none clean 2, gabba none clean 3, gabba tunnel clean,
+      gabba tunnel clean 2, gabba tunnel clean 3, gabba beam clean, gabba fractal clean, gabba tilemelt clean,
+      gabba phosphor causeway, gabba none causeway, gabba tilemelt causeway, gabba phosphor hologram, gabba
+      staircase flipdot, gabba beam hologram, gabba tunnel causeway
+
+OWL CAM   rhythm=hold  mood=dark,sparse   (10 snapshots)
+  Owls and owlflight on night vision, holly palette, never a post. In 8 of 13 the Ceefax news was behind as
+  wallpaper or on the telly, so the back is part of the look.
+  Absorbs: owlflight tunnel hologram 2, owls none causeway, owlflight trails nightvis, owls jetstream clean,
+      owls jetstream clean 2, owls jetstream causeway, owls none nightvis, owls none nightvis 2, owls fractal
+      nightvis, owls beam nightvis
+
+PUCA AND THE STARLINGS   rhythm=pulse  mood=dark,chaotic   (21 snapshots)
+  The puca, the murmuration and the morph on clean or hologram, teletext palette, pressure and tunnel. Mostly no
+  posts. Saved mix 4 (morph with Ceefax through the window) gives the back.
+  Saved mixes: 4 (morph on jetstream, laser, Ceefax TV through the window)
+  Absorbs: puca tunnel clean, puca none hologram, murmur none hologram, murmur none hologram 2, murmur none
+      hologram 3, murmur none hologram 4, murmur none hologram 5, puca pressure clean, puca pressure clean 2,
+      puca pressure clean 3, puca pressure clean 4, puca pressure clean 5, puca staircase clean, puca jetstream
+      clean, puca beam clean, puca tilemelt clean, puca tilemelt clean 2, murmur liquid clean, murmur liquid
+      clean 2, morph none clean, morph beam clean
+
+SILAGE BALES   rhythm=slowburn  mood=dark,sparse   (27 snapshots)
+  The silage, a big family (29). Clean, CRT or knit look, the crtcurve and ribbons folds, the palette varied.
+  The back comes from his last run (ogham and the herd tunnel behind, giant or depth).
+  Absorbs: silage tilemelt clean, silage tilemelt clean 2, silage tilemelt clean 3, silage tilemelt clean 4,
+      silage tilemelt clean 5, silage tilemelt knit, silage tilemelt clean 6, silage fractal clean, silage
+      fractal clean 2, silage fractal clean 3, silage jetstream knit, silage fractal clean 4, silage melt clean,
+      silage jetstream nightvis, silage fractal nightvis, silage trails clean, silage tilemelt knit 2, silage
+      fractal hologram, silage none crt, silage none crt 2, silage none crt 3, silage none crt 4, silage none
+      crt 5, silage none crt 6, silage none crt 7, silage none crt 8, silage none crt 9
+
+HEELS ON VIDEOTAPE   rhythm=punchy  mood=driving,dark   (25 snapshots)
+  The heels on clean or hologram, still or trails, teletext/Causeway/blood palettes, the ribbons/rewind/tape
+  folds, closedown/glitch/tape posts. He tried heels on many palettes, so it keeps them all.
+  Absorbs: heels none clean, heels none clean 2, heels none clean 3, heels none clean 4, heels none clean 5,
+      heels none clean 6, heels none clean 7, heels none clean 8, heels melt clean, heels trails clean, heels
+      trails clean 2, heels trails clean 3, heels chladni clean, heels none hologram, heels none hologram 2,
+      heels none hologram 3, heels none hologram 4, heels phosphor hologram, heels jetstream clean, heels tunnel
+      hologram, heels chladni clean 2, heels none clean 9, heels chladni clean 3, heels phosphor clean, heels
+      trails clean 4
+
+LIPSTICK AND HANDBAGS IN GILT   rhythm=pulse  mood=bright,driving   (12 snapshots)
+  Lipstick, the handbags and the Tara brooch on gilt, lipstick or teletext, hologram or CRT.
+  Saved mixes: 1 (tara, gilt, crt); 6 (lipstick on crt, Ceefax news on the telly behind)
+  Absorbs: bags fractal nightvis, lipstick none hologram, bags none clean, lipstick none clean, lipstick mosh
+      hologram, bags tunnel crt, lipstick fractal nightvis, bags none crt, lipstick none clean 2, lipstick none
+      clean 3, bags trails hologram, lipstick tunnel hologram
+
+INTERLACE IN HEATHER   rhythm=slowburn  mood=dark,sparse   (27 snapshots)
+  Interlace, kells, celtic and the Tara brooch on phosphor or still, CRT or hologram, the heather palette, the
+  stompkal fold, only the tube post. Also takes over the leaded ones.
+  Absorbs: tara phosphor crt, kells phosphor crt, interlace none hologram, tara phosphor hologram, kells
+      phosphor crt 2, interlace none hologram 2, tara phosphor crt 2, tara none hologram, kells none hologram,
+      interlace phosphor crt, kells phosphor hologram, kells none hologram 2, tara phosphor crt 3, interlace
+      phosphor crt 2, interlace none hologram 3, interlace none crt, interlace phosphor hologram, kells phosphor
+      crt 3, kells phosphor hologram 2, interlace phosphor crt 3, interlace phosphor crt 4, interlace none crt
+      2, interlace none crt 3, tara jetstream crt, celtic phosphor hologram, celtic phosphor hologram 2, kells
+      none hologram 3
+
+SAINTS IN STAINED GLASS   rhythm=hold  mood=sparse,dark   (16 snapshots)
+  The saints and the three Harry Clarke sources, clean look, fractal or still. The backs come from saved mixes 2
+  and 3 (handbags through the window) and his deck/Ceefax weather backs. Clarke windows and figures go behind
+  each other.
+  Saved mixes: 2 and 3 (saints on fractal, gilt, handbags through the window)
+  Absorbs: saints none hologram, saints phosphor hologram, saints phosphor hologram 2, saints melt clean, saints
+      melt knit, saints none hologram 2, saints none clean, saints meltdown clean, clarkefig tunnel clean,
+      saints none clean 2, saints fractal clean, clarkefig phosphor clean, clarkewin fractal crt, clarkewin
+      fractal crt 2, clarkewin fractal crt 3, clarkefig fractal crt
+
+POSTCARDS FROM KILKENNY   rhythm=hold  mood=sparse   (10 snapshots)
+  The small Kilkenny things (landmarks, postcard, bridge, good room, stamps, botanica, chalk) on clean or knit,
+  the plain palette, held still.
+  Absorbs: botanica none knit, stamps none clean, stamps melt knit, postcard none knit, stamps tilemelt clean,
+      goodroom beam causeway, landmarks none causeway, landmarks tunnel clean, botanica melt clean, chalk ghosts
+      clean
+
+SUITS UNDER HYPERCOLOUR   rhythm=punchy  mood=bright,chaotic   (6 snapshots)
+  Suits, canyon, salmon, moon lake, fireworks and the dance floor on beam and hypercolour. Built mostly from
+  saved mixes 7-9 (he saved the suits twice).
+  Saved mixes: 7 and 8 (suits on beam, the moon lake through the window); 9 (canyon on beam)
+  Absorbs: salmon none clean, salmon none clean 2, suits beam clean, canyon trails clean, dancefloor none
+      hexmarquee, moonlake none clean
+
+================================================================================================================
+LEFTOVERS
+================================================================================================================
+
+1. REMOVED PARTS (they already show as problems in --groups-json). Suggest deleting the lines; the looks cover them.
+   herd (cut 29 Nov), 9 lines -> Ogham on the CRT, with herdtunnel in the herd's place:
+     herd none crt, herd none crt 2, herd none hologram, herd none hologram 2, herd none hologram 3, herd none hologram 4, herd none crt 3, herd none crt 4, herd none crt 5
+   leaded look (cut 29 Nov), 5 lines -> their look swapped for crt/hologram, absorbed by:
+     deck phosphor leaded, pistons phosphor leaded -> Deck and pistons on phosphor
+     gabba tunnel leaded -> Gabba clean feed;  tara none leaded, interlace phosphor leaded -> Interlace in heather
+   chase (cut 29 Nov), 1 line: chase tunnel causeway -> delete (nothing like it is left).
+
+2. DUPLICATE NAMES (the second copy is ignored): 'ttxtravel none clean 5' (lines 127 and 128) and
+   'pistons phosphor flipdot' (lines 412 and 413, the same scene twice). Suggest deleting the second of each.
+   (Both copies show in the Absorbs lists above.)
+
+3. USED BY NAME ELSEWHERE: mixer_sets.txt 'Set 3' lists 17 snapshots by name (puca tunnel clean, globes none clean
+   1-3, globes none hexmarquee 1-5, julia none hexmarquee 1-2, tesseract none hexled/clean/hologram, pistons none
+   hologram/crt, ogham none crt 2) plus Dark anything. If the snapshots go, Set 3 becomes:
+     Set 3: Dark anything + Globes at closedown + Tesseract and gimbal + Ogham on the CRT + Puca and the starlings  auto=off
+   The 8 mood groups and 15 chapter groups (and the sets built on them) are untouched; the looks overlap the mood
+   groups (Ceefax, Closedown globes, Creatures behind glass, Heels on tape, Deck on phosphor, Puca and silage, Gabba
+   clean, Ogham CRT), which could be retired once he is happy with the looks.
+
+4. BACKS THAT LOOK LEFT ON BY ACCIDENT, not carried into the looks: lines 319-331 (13 snapshots in a row, all
+   back=globes depth still same, palette original) and lines 342-352 (9 of 11 with back=ttxtravel double drop).
+   They read like the BACK row staying put while he browsed fronts. If he meant them, add back=globes /
+   back=ttxtravel to the looks they fall in.
+
+5. NEAR MISSES: snapshots that went to a look but have one odd part (motion, look or palette) outside its lists.
+   Suggest keeping these as snapshots for now. If one of them is a favourite, add the odd part to its look.
+   Leaving them out keeps each look tight. Five use the teletext LOOK (the mosaic cells, reworked 29 Nov for
+   flashes), which no look lists. If he wants that look back in, add it to Ceefax after midnight.
+   Ceefax after midnight:
+     ttxtv tunnel clean 3           palette closedown
+     ttxtv phosphor teletext        look teletext
+     ttxweather pressure hologram   motion pressure
+     errortext none crt             source errortext; palette tapeblue
+     ttxtv phosphor causeway 2      palette lipstick
+   Ceefax sport:
+     ttxsport chladni clean         motion chladni
+     ttxsport fractal clean         motion fractal
+   Globes at closedown:
+     julia none hexmarquee 4        palette hypercolour
+     globes none hexled             look hexled; palette nightgreen
+     globes tunnel clean            palette tapeblue
+     julia jetstream flipdot        look flipdot; palette lipstick
+   Tesseract and gimbal:
+     tesseract trails knit          look knit
+     arrows chladni clean           motion chladni
+     arrows tilemelt flipdot        motion tilemelt; palette acid
+     tesseract pressure crt         motion pressure
+     tesseract tunnel hexled        palette closedown
+     tesseract tunnel clean         palette lipstick
+   Ogham on the CRT:
+     gabbacube ghosts clean         look clean
+     ogham meltdown causeway        motion meltdown; look causeway
+     pistons none crt 5             palette acid
+     ogham none crt 7               palette kilkenny
+     gabbacube none clean           look clean; palette causeway
+     herdtunnel phosphor nightvis   look nightvis; palette uv
+   Deck and pistons on phosphor:
+     gears mosh crt                 motion mosh; palette teletext
+     gears staircase crt            motion staircase; palette blood
+   Owl cam:
+     owlflight tunnel hologram      palette causeway
+     owls none teletext             look teletext
+     owls pressure nightvis         motion pressure
+   Puca and the starlings:
+     murmur phosphor clean          motion phosphor
+     puca mosh crt                  motion mosh
+     morph tunnel teletext          look teletext
+   Silage bales:
+     silage meltdown causeway       motion meltdown; look causeway
+     silage none teletext           look teletext
+   Heels on videotape:
+     heels tilemelt hologram        motion tilemelt
+   Lipstick and handbags in gilt:
+     lipstick none teletext         look teletext
+   Interlace in heather:
+     kells jetstream nightvis       look nightvis
+     kells pressure causeway        motion pressure; look causeway
+     tara tunnel clean              look clean   (fits Lipstick and handbags in gilt as it is: move it there)
+     tara phosphor clean            look clean; palette acid
+     kells phosphor clean           look clean; palette loader
+     tara tilemelt hologram         motion tilemelt
+     tara tunnel clean 2            look clean   (fits Lipstick and handbags in gilt as it is: move it there)
+     celtic melt nightvis           motion melt; look nightvis
+   Saints in stained glass:
+     saints jetstream nightvis      look nightvis
+     clarkewin ghosts hexled        motion ghosts; look hexled
+     clarkepan none clean           palette causeway
+     saints fractal clean 2         palette hypercolour
+   Postcards from Kilkenny:
+     bridge beam hologram           look hologram
+   Suits under hypercolour:
+     fireworks fractal hologram     palette original
+
+   Also: in the absorbed snapshots, folds and posts that the look doesn't list (a rare one, on in one snapshot)
+   are left out, e.g. rain, kaleido, mirror. Only the posts and folds a family used more than once are listed.
