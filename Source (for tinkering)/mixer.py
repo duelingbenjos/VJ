@@ -571,7 +571,9 @@ def check_palette(name):
             k = min(int(x), n - 2)
             g = [a + (b - a) * (x - k) for a, b in zip(st[k], st[k + 1])]
         out = (1 - mix) * t + mix * _luma(g)        # the kept colour adds no brightness (its brightness is 0)
-        if out > t + 0.004:
+        # 5 Dec, xmas chop: a palette may carry lift= (at most 0.25): it may then make a brightness up to that much
+        # brighter (rave-flyer neon that reads in a lit room). The darkest stop must still be near black.
+        if out > t + min(pal.get("lift", 0.0), 0.25) + 0.004:
             raise SystemExit("palette %r makes brightness %.3f into %.3f: a stop is too bright for its place" % (name, t, out))
 
 

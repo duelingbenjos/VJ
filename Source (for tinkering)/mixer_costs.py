@@ -135,3 +135,18 @@ _S.update(whirlpool=0.3, orbit=1.8, constellations=2.5)
 # 1.2x hyperspace. So about tesseract's GPU time on the cool card and well above hyperspace's: put between the two scales.
 # viewportlite (no big shapes passing) is about half of viewport, about hyperspace hot. Backs: the source plus 1.0.
 _S.update(viewport=5.5, viewportlite=2.0)
+
+# ---- 5 Dec, xmas chop (mixer_parts/xmas_chop.py): held to their code, not timed on the rig (estimates).
+# amenchop: a few hashes a pixel and no reads of its own, like barflip and lock. twomoods: both moods are drawn every
+# pixel (eleven reads of the last frame and four of the blurs), about homevideo's work and a little more; it reads the
+# picture many times, so folds count more under it, as under homevideo. The palettes are the usual few lines (DEFAULT).
+COSTS["geoms"]["amenchop"] = 0.2
+COSTS["looks"]["twomoods"] = 1.4
+LOOK_FOLD_MULT["twomoods"] = 1.5
+
+# ---- 5 Dec, xmas cgi (mixer_parts/xmas_cgi.py): chromeheart and baubleplanet, drawn in code (no sheets, no loops).
+# Measured offline: the warp shader drawn uncapped at 1400x875 on this Mac's Radeon, two rounds, over a stub source
+# (s = c): chromeheart +1.2 ms (the heart's distance field four times a pixel inside it, the world twice), baubleplanet
+# +0.75 ms (one Koch flake, the sphere's facets, one read of the last frame); hyperspace, translated the same way, +1.23.
+# Put on hyperspace's scale. Their backs are the source plus 1.0 (_backs).
+_S.update(chromeheart=2.0, baubleplanet=1.3)
