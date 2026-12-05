@@ -260,6 +260,16 @@ bogCouture.labDir = ~/Library/Caches/Bog Couture Xmas/Mixer Lab
 bogCouture.mixer = @PACK@/Source (for tinkering)/mixer.py
 bogCouture.python = /usr/bin/python3
 
+# The phone remote (app/REMOTE.txt): a web page for phones and tablets on the same network, served by the app. Its
+# address and PIN are in Esc > Mixer > Phone Remote and the log, never on screen. remotePin is made on the first run.
+# remoteToasts: whether what the phone does shows a toast on the screen. react: the reactivity gains (0..1) kept by
+# the remote's "save" (kick=1 snare=1 hats=1 bass=1).
+bogCouture.remote = true
+bogCouture.remotePort = 8766
+bogCouture.remoteHost =
+bogCouture.remoteToasts = false
+bogCouture.react =
+
 # Log every key press (for checking keys.txt)
 bogCouture.logKeys = false
 

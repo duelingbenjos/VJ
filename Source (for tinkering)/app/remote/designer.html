@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Designer (coming next)</title>
+<link rel="stylesheet" href="app.css">
+<style>
+  body { display: block; padding: 24px; max-width: 900px; margin: 0 auto; user-select: text; -webkit-user-select: text; }
+  a { color: var(--accent); }
+  code { background: #1b1b21; padding: 2px 6px; border-radius: 6px; }
+  li { margin: 6px 0; }
+</style>
+</head>
+<body>
+<h1>The designer</h1>
+<p class="muted">The big screen for designing looks, sets and playlists comes in phase 2. Everything it will do is already
+in the app's API, which the phone remote uses too.</p>
+<ul>
+  <li><a href="/">The phone remote</a> (works on a tablet or laptop as well: two columns of panels).</li>
+  <li><a href="/REMOTE.txt">REMOTE.txt</a>: the API, every command and the state it pushes.</li>
+</ul>
+<h2>What phase 2 adds here</h2>
+<ul>
+  <li>Every look as a grid of ticks per row (source, motion, look, palette, folds, posts, back...), with mood tags,
+    rhythm and near= links: <code>look.save</code> with <code>base</code>, <code>slots</code>, <code>moods</code>,
+    <code>rhythm</code>, <code>near</code>.</li>
+  <li>Rename, duplicate, merge and delete looks: <code>look.rename</code>, <code>look.duplicate</code>,
+    <code>look.merge</code>, <code>look.delete</code>.</li>
+  <li>Sets and playlists: recall, save, step, reorder and change rules.</li>
+  <li>Random combinations from chosen parts, and a pool that auto-cycle progresses through: <code>random</code> and
+    <code>pool</code> with <code>slots</code>.</li>
+</ul>
+</body>
+</html>

@@ -1,0 +1,172 @@
+THE PHONE REMOTE AND THE DESIGNER'S API (5 Dec 2026, phase 1)
+==============================================================
+Benji: "control this thing over a local network using a phone ... a multipage display with configurable panels for
+changing the intensity, frequency, looks, toggling things on or off and ability to save ... should be able to trigger
+looks from it." The app serves one web control surface itself: a phone view now (PHONE VIEW below), the big designer
+view in phase 2 (/designer is a placeholder). Nothing of it is drawn on the app's own screen.
+
+PAIRING
+  - The app listens on port 8766 (bogCouture.remotePort) on every network interface, LAN clients only.
+  - Open on the phone (same Wi-Fi as the laptop):  http://<the Mac's LAN address>:8766/   e.g. http://192.168.1.11:8766/
+    or http://bogcouture-xmas.local:8766/ (Bonjour; see BONJOUR below).
+  - The PIN: Esc > Mixer > Phone Remote shows the address and the PIN, and the log has a line at every start:
+        remote: listening on port 8766: http://bogcouture-xmas.local:8766/  or  http://192.168.1.11:8766/  PIN 537690
+    It is never a toast (the projector shows the screen). The page asks for it once and keeps it. A link with
+    ?pin=123456 on the end pairs straight away (a QR code of it works).
+  - The PIN is made on the first run (6 digits) and written to the settings file (bogCouture.remotePin). "New PIN" in
+    the menu makes another one; phones then ask again. A wrong PIN waits 0.4 s (no guessing).
+  - Settings: bogCouture.remote (true; false = no server), bogCouture.remotePort (8766), bogCouture.remotePin,
+    bogCouture.remoteHost (the Bonjour host name; empty = from the app's name: bogcouture-xmas), bogCouture.remoteToasts
+    (false: what the phone does makes no toast on the screen; the phone shows what the app said instead).
+
+HOW IT RUNS
+  - frontend/RemoteServer.cpp: the web server (Poco::Net, part of the Poco the app already uses: Boost Software
+    License 1.0; nothing new vendored). It runs on its own threads and never touches the lab: it queues the commands
+    and serves the state the render thread published.
+  - frontend/MixerLabRemote.inc (included at the end of MixerLab.cpp): RemoteTick, called in BeforeRender next to the
+    control file, takes the queued commands, runs each through the lab's own functions (the ones the keys, the panel and
+    the look editor use: SetPart, TogglePart, Pick, PlayLook, EdSave, PlaylistAction, TempoAction ...) and replies; then
+    it publishes the state: the library when it changes, what plays ten times a second while a phone is connected. With
+    no phone connected it does nothing.
+  - The hooks in MixerLab.cpp: RemoteStart in initialize, RemoteStop in uninitialize, RemoteTick in BeforeRender,
+    RemoteMenu in the Mixer menu, Toast() keeps what it said for the replies (and stays off the screen for the phone's
+    commands), and a few lines at the top of Pick() for the pool. build_app.sh copies the files, adds RemoteServer.cpp
+    and Poco::Net to the frontend's CMakeLists, and puts app/remote/* and this file in Contents/Resources/remote.
+  - Frame times (5 Dec, the test track playing, 1400-wide render, the lab): no phone connected, mean 16.7 ms, worst
+    17.9-18.9 ms a second, 60 fps; one phone connected (WebSocket, 10 state messages a second, about 47 KB/s) and a
+    command every 1.5 s: mean 16.6-16.7 ms, worst 18.6-19.3 ms, 60 fps. The log says it every 10 s while a phone is
+    connected ("remote: 1 connected; frames over the last second: mean 16.6 ms, worst 18.9 ms (60 fps)").
+    A command that loads a lab preset not compiled yet waits for the driver like a key would (up to about 10 s for a
+    new back bank); meanwhile the HTTP reply says {"queued": true} and the command still runs.
+
+THE ENDPOINTS (all /api/ and /thumbs/ need the PIN: header X-Bog-Pin, or ?pin=)
+  GET  /                       the phone view (index.html, app.js, app.css; no PIN, they hold nothing)
+  GET  /designer               the designer placeholder           GET /REMOTE.txt   this file
+  GET  /api/hello              {"ok":true} if the PIN is right (401 if not)
+  GET  /api/state              {"library": ..., "live": ..., "layout": ...}
+  POST /api/cmd                one command (JSON body); the reply (below)
+  GET  /api/layout             the phone pages   PUT /api/layout  saves them (<settings folder>/remote_layout.json,
+                               shared by every phone; each connected phone gets {"type":"layout"} at once)
+  GET  /thumbs/<file>.png      a look's thumbnail (look_thumbs/; the library gives each look's "thumb" file name)
+  GET  /api/ws                 WebSocket. The app sends {"type":"library"}, {"type":"layout"}, then {"type":"live"} as it
+                               changes; send commands as text frames, replies come back as {"type":"result"}.
+
+COMMANDS: {"cmd": "<name>", ...}. Add "rid" (a number or a short string) to match the reply:
+  {"type":"result", "ok": true, "cmd": ..., "rid": ..., "said": "what the toast would have said", "data": {...}}
+  {"type":"result", "ok": false, "error": "why"}
+Slots: source motion folds look palette posts back backstyle backswap backpal. Parts by name (python3 mixer.py --list,
+or the library), label, or index. Lists may use the groups' own syntax: name, * (all), owl* (starting with), !name (not
+this one), +name (folds and posts: always on).
+  The picture
+    set        {"slot":"source","part":"heels"}             a pick slot (as Q/W, the panel)
+               {"slot":"folds","part":"mirror","on":true}   one fold / post on or off
+               {"slot":"posts","on":["tape","night"]}       folds / posts: exactly these (multi-select)
+    toggle     {"slot":"folds","part":"mirror"}
+    combo      {"combo":{"source":"puca","motion":"tunnel","folds":["mirror"],"back":"none"}}   several at once
+    step       {"slot":"look","dir":1,"jump":false}         next / previous within the set (Q W, A S, Z X ...)
+    random     {}                                            R: a pick by the set rule (or from the pool, while on)
+               {"slots":{"source":["owl*","puca"],"look":["crt","nightvis"],"folds":["+mirror","tape"]}}
+                                                             a pick from only these parts (rows left out: any part),
+                                                             by the lab's own pick: locked rows, intensity, the night's
+                                                             memory, NEVER pairs and the cost budget all apply
+    pool       {"on":true,"slots":{...}}                    every random pick (R, auto-cycle, the phone) draws from
+               {"on":false}                                  these until it is turned off: auto-cycle progresses through
+                                                             random combinations of them. It clears the set and stops
+                                                             the walk; playlists and chapters keep their own picks
+    next       = random            previous   Shift+Backspace: the combination before
+    drop       fire the drop (Space)
+    lab        {"on":true}         the lab on / off (Tab)
+  Looks, sets, playlists, chapters
+    look.play       {"name":"Owls in the dark"}            play it (as Return in the browser)
+    group.toggle    {"name":...,"on":true,"pick":false}    a look in / out of the set (Shift+1..9)
+    group.solo      {"name":...}                            only this one, and a pick
+    set.recall      {"name":"Dreamy"} or {"dir":1}          a named set (V / B), and a pick ("pick":false: none)
+    set.clear       set.save (the looks on as a new named set, Shift+B)
+    playlist        {"action":"toggle|on|off|next|prev|restart|pick_next|pick_prev|add|rule|up|down|remove"}
+                    {"list":"Warm-up"} or {"list":0}         pick a playlist
+                    {"list":0,"entry":3}                     play that entry
+    chapter         {} (the next chapter, Shift+\)   {"mood":"dark"}  a chapter for that mood now
+    encounter       {} or {"callback":true}   love   never   memory.reset
+  Saving (the app's own save code: backups of mixer_groups.txt first, the thumbnail, the file read back)
+    save            the combination into saved_mixes.txt (Return)
+    look.save       {"name":"New look"}                     what is on screen as a new look (as G, then SAVE)
+                    {"name":"Owl pool","slots":{"source":["owl*"],"palette":["holly","amber"],"folds":["+mirror"]},
+                     "moods":["dark"],"rhythm":"pulse","near":["Owls in the dark"]}
+                    {"base":"Owls in the dark","slots":{"look":["crt","*"]},"rhythm":{"preset":"custom","pace":"4bars",
+                     "size":"2","drop":"palette","movers":["palette","folds"],"bar1Fold":true,"energy":true}}
+                                                             edit a look: only the rows named change (null: left open);
+                                                             "asNew": true saves a copy. Refused while the look editor
+                                                             is open on the laptop
+    look.rename {"name":..,"to":..}   look.duplicate {"name":..}   look.merge {"names":[..],"to":..}   look.delete {"name":..}
+  Switches
+    rows       {"slot":"palette","locked":true}  {"slot":"palette"} (flip)  {"all":"on"}     random rows (Y / Shift+Y)
+    auto       {"on":true}  {"mode":"seconds|drops|bars","value":2}  {"seconds":8,"save":false}  {"cycle":true} (Shift+C)
+    walk       {"on":true}  {"action":"next"}  {"action":"stay"}
+    hold       {"on":true}                                  the hold key (\)
+    tempo      {"action":"tap|halve|double|auto|bar1|beat1|earlier|later|beat_back|beat_on"}
+    intensity  {"value":1.2} (0-1.5, where the ramp is now)   {"dir":1} / {"dir":-1} (Shift+] / Shift+[)
+    react      {"kick":0.5,"snare":1,"hats":1,"bass":1,"save":false}   reactivity, 0..1 (FREQUENCY below)
+    setting    {"key":"encounterShare","value":0.2,"save":false}   one of: autoSeconds autoUsesSet randomBackNoneShare
+               encounters encounterShare handoverShare intensityRamp rampMinutes backRamp noRepeat noRepeatMinutes
+               phraseAccents rhythmEnergy rhythmMinGap walkRhythm walkDwellMin walkDwellMax walkThrowbackShare
+               walkThrowbackMinutes moodDrives chapterMinMinutes chapterMaxMinutes costBudget toasts remoteToasts
+               castRestMinutes callbackMinMinutes callbackMaxMinutes ("save": true writes it to the settings file)
+    action     {"name":"auto_mode","shift":false}           any action of keys.txt, as its key (not the ones that open
+                                                             windows on the screen: hud, look_editor, key_card, ed_* ...)
+    state      the whole state in the reply's data
+
+THE STATE
+  library  (when it changes): slots [{key, title, multi, parts [{name, label, about, family, origin, cost, stops (palette
+           colours), steps}]}], looks [{name, text (its line), line, thumb, moods, rhythm {on, preset, text, fields, pace,
+           size, drop, movers, bar1Fold, lastStutter, energy}, near, nearBlock, slots {<slot>: {given, any, raw, allowed,
+           always}}}], sets [{name, text, groups, auto {given, seconds, drops, bars}, moods}], playlists [{name, rule, then,
+           entries [{label, text, kind, rule, ownRule, line, problem}]}], encounters, problems, moods, rhythmChoices.
+  live     (ten times a second while it changes): lab {on, ready, preset, labPreset}, combo {<slot>: name, folds/posts:
+           [names]}, text, from, lookInForce, encounter, rows {<slot>: true = random, false = locked}, set [looks on],
+           namedSet, auto {on, mode, seconds, drops, bars, text}, walk {on, look, next, elapsed, dwell, text}, hold, calm,
+           rhythm {on, look, text, push, energy}, tempo {bpm, locked, found, tapped, beat, bar, phase, taps, confidence,
+           octave, offsetMs, text}, mood {warm, mood, confidence, rising, breakdown, silent, scores, drives, chapter,
+           chapterMood, chapterOnScreen, text}, intensity {value, offset, ramp}, levels {kick, snare, hats, bass,
+           energy, drop, rush, loudDb}, react, flash {lastSecond: capped flashes in the last second (q10), cap 2, ok,
+           drops}, frames {fps, meanMs, worstMs}, cost {ms, budget}, playlist {on, list, name, index, entry, left}, pool
+           {on, slots}, toast {label, value, seq}, settings {the ones above}, editorOpen.
+
+"FREQUENCY" (his word, two readings; both are there)
+  - How often things change: auto-cycle on / mode (seconds, every N drops, every N bars or phrases) and its seconds,
+    the walk's dwell, the looks' rhythm (look.save's rhythm: pace, size, accents), playlists' rules (the playlist keys).
+  - How strongly the picture answers each part of the music: NEW reactivity gains, react {kick, snare, hats, bass},
+    0 to 1 (our libprojectM patch, projectm_bc_set_react: after the per-frame code, the kick envelope q1, the snare
+    q19, the hats q21 and the bass q3 and q8 that the shaders, waves and shapes see are scaled). They only ever soften
+    a reaction, never strengthen one, so they cannot add a flash; the drop and flash counters are untouched.
+    "save": true keeps them (bogCouture.react = kick=1 snare=0.6 hats=1 bass=1, read at start). projectM's own "beat
+    sensitivity" is not one: libprojectM 4.1.8 stores it and never uses it.
+  - The intensity (the ramp and Shift+] / Shift+[) is the existing "how full" control: intensity {value} or {dir}.
+
+PHONE VIEW (v1)
+  Four pages out of the box, swiped or picked from the tabs at the bottom: Play (now playing with kick / snare / hats /
+  bass meters, flashes a second and frame times; DROP, Back, Random, Love; the looks grid with thumbnails: tap plays,
+  hold for in / out of the set, duplicate, delete), Mix (the parts of every slot, the row's lock, the "random from
+  these" pool), Control (auto, walk, hold, playlist, chapters, encounters, the lab, the random rows; intensity, auto
+  seconds, the four reactions, the no-back share; tap tempo, half, double, bar 1, nudges), Lists (playlists and their
+  entries, named sets, chapters by mood, saving: as a look, the mix, the set, love, never).
+  The pencil edits the pages: every panel gets up / down / to another page / remove; "+ Panel" adds one of: now,
+  drop, looks, slots, toggles, sliders, tap, save, pool, playlist, sets; "Page..." renames, adds, moves, deletes pages
+  or goes back to the defaults. Save writes the layout into the app's settings folder: every phone gets it, now and
+  after a restart. On a tablet or laptop (900 px and wider) the panels go into two columns.
+  Tested (5 Dec): Chrome at 390 x 844 (an iPhone's size), each page, a tap on Random, edit mode, and 1280 wide.
+
+BONJOUR
+  The app registers "_http._tcp" under its name and an address record bogcouture-xmas.local for the Mac's LAN address
+  (dns_sd, macOS's own). Info.plist has NSLocalNetworkUsageDescription and NSBonjourServices for macOS's Local
+  Network privacy. In the 5 Dec test run (started from a script, nobody at the screen) neither appeared on the
+  network, probably waiting for the Local Network permission; the LAN address URL worked. If the .local name does not
+  answer: System Settings > Privacy & Security > Local Network, turn on Bog Couture Xmas, or use the address.
+  If macOS's firewall is on, allow the app's incoming connections when it asks.
+
+PHASE 2 (not done)
+  - The designer view (/designer): every look as ticks per row with moods, rhythm and near=; sets and playlists edited
+    in place (new entries, rules, order) through the playlist file's own edit code (EditFile, with backups).
+  - Playlist entries by name (today: the playlist keys: add the set on screen, rule, up, down, remove).
+  - Bonjour checked on a phone; HTTPS (would let the phone keep its screen awake).
+  - The party app: copy RemoteServer.*, MixerLabRemote.inc, app/remote and the build_app.sh lines; the hooks are the
+    lines in MixerLab.cpp / .h and the libprojectM patch's react gains.

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0b0b0d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Remote</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="pair" class="pair hidden">
+  <div class="pair-box">
+    <h1>Pair this phone</h1>
+    <p class="muted">The PIN is in the app: Esc &gt; Mixer &gt; Phone Remote (or in the app's log).</p>
+    <input id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="PIN">
+    <button id="pinGo" class="big accent">Pair</button>
+    <p id="pairMsg" class="msg"></p>
+  </div>
+</div>
+
+<header id="top">
+  <div class="np">
+    <div id="npText" class="np-text">connecting…</div>
+    <div class="np-sub"><span id="npDots" class="dots"><i></i><i></i><i></i><i></i></span><span id="npTempo"></span><span id="npFrom"></span></div>
+  </div>
+  <button id="editBtn" class="icon" title="Edit the pages">✎</button>
+  <span id="conn" class="conn"></span>
+</header>
+
+<main id="pages"></main>
+
+<div id="editBar" class="editbar hidden">
+  <button id="addPanel" class="accent">+ Panel</button>
+  <button id="pageMenu">Page…</button>
+  <button id="editDone" class="accent">Save</button>
+  <button id="editCancel">Cancel</button>
+</div>
+
+<nav id="tabs"></nav>
+<div id="flash" class="flash"></div>
+<div id="sheet" class="sheet hidden"><div class="sheet-box" id="sheetBox"></div></div>
+<script src="app.js"></script>
+</body>
+</html>

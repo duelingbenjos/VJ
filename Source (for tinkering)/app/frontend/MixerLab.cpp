@@ -793,6 +793,7 @@ void MixerLab::initialize(Poco::Util::Application& app)
         if (!LockedText().empty()) poco_information(_logger, "random rows: locked " + LockedText());
     }
     if (const char* control = getenv("BOG_CONTROL")) _controlFile = control;
+    RemoteStart(); // the phone remote (MixerLabRemote.inc): its address and PIN go to the log and Esc > Mixer > Phone Remote
 
     // The lab presets are made ahead of time; only remade (in the background) when mixer.py or its parts changed.
     // No Python at start (the test rig starts many copies): the lab presets from last time, if any. The lab is made
@@ -810,6 +811,7 @@ void MixerLab::initialize(Poco::Util::Application& app)
 
 void MixerLab::uninitialize()
 {
+    RemoteStop();
     if (_labJob.valid()) _labJob.wait();
     if (_groupsJob.valid()) _groupsJob.wait();
     if (_plJob.valid()) _plJob.wait();
@@ -2235,6 +2237,12 @@ void MixerLab::DrawSlot(Combo& c, int s, const std::vector<char>& allowed, const
 
 void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
 {
+    // the phone's pool (MixerLabRemote.inc): while it is on, R and auto-cycle draw from it (playlists and chapters not)
+    if (_poolOn && !_inPoolPick && !quiet && !bridge)
+    {
+        RemotePoolPick(_pool, forAuto);
+        return;
+    }
     // cast and encounters: a callback that is due comes first; else about one pick in three (encounterShare) is an
     // encounter. Not the first pick of a chapter (the bridge). Otherwise the pick as always, with the back as it was
     // before any encounter.
@@ -3234,6 +3242,7 @@ void MixerLab::BeforeRender()
     ReadMood();
     CheckFiles();
     PollControl();
+    RemoteTick(); // the phone remote's commands, between frames like the control file's (MixerLabRemote.inc)
     if (!_plPending.empty() && PlaylistsReady())
     {
         std::string a = _plPending;
@@ -4847,6 +4856,10 @@ void MixerLab::Note(const std::string& message)
 void MixerLab::Toast(const std::string& label, const std::string& value, bool force)
 {
     poco_information_f2(_logger, "toast: %s  %s", label, value); // what each key did, for checking afterwards
+    _lastToastLabel = label;
+    _lastToastValue = value;
+    _toastSeq++;
+    if ((_remoteQuiet || Now() < _remoteQuietUntil) && !_config->getBool("remoteToasts", false)) return; // the phone's doing: not on the projector
     if (!ToastsOn() && !force) return;
     _toastLabel = label;
     _toastValue = value;
@@ -8941,6 +8954,7 @@ void MixerLab::DrawMenu()
     if (ImGui::MenuItem("Mixer Lab", KeyName("lab").c_str(), _on)) ToggleLab();
     if (ImGui::MenuItem("Show the Panel", KeyName("hud").c_str(), _hudOn)) _hudOn = !_hudOn;
     if (ImGui::MenuItem("Show Toasts", KeyName("toasts").c_str(), _toastsOn)) DoAction("toasts", false);
+    RemoteMenu();
     ImGui::Separator();
     partMenu("Source", kSource);
     partMenu("Motion", kMotion);
@@ -9311,3 +9325,6 @@ std::vector<std::pair<std::string, std::string>> MixerLab::ShortcutHelp() const
         {"Playlist: Add the Set on Screen / This Entry's Rule", k("playlist_add") + " / " + k("playlist_rule")},
         {"Playlist: Move This Entry Earlier / Later / Take It Out", k("playlist_up") + " / " + k("playlist_down") + " / " + k("playlist_remove")}};
 }
+
+// the phone remote and designer, the lab's side (app/REMOTE.txt)
+#include "MixerLabRemote.inc"

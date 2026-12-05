@@ -73,7 +73,17 @@ git -C "$FE" clean -qfd
 git -C "$FE" submodule update -q --init --recursive
 git -C "$FE" apply "$HERE/patches/frontend-bc.patch"
 cp "$HERE/frontend/MixerLab.cpp" "$HERE/frontend/MixerLab.h" "$HERE/frontend/BeatTracker.cpp" "$HERE/frontend/BeatTracker.h" \
-   "$HERE/frontend/MoodDetector.cpp" "$HERE/frontend/MoodDetector.h" "$FE/src/"
+   "$HERE/frontend/MoodDetector.cpp" "$HERE/frontend/MoodDetector.h" \
+   "$HERE/frontend/RemoteServer.cpp" "$HERE/frontend/RemoteServer.h" "$HERE/frontend/MixerLabRemote.inc" "$FE/src/"
+# the phone remote's web server (RemoteServer.cpp, app/REMOTE.txt): Poco's Net library (already one of the app's
+# libraries' family, Boost Software License 1.0), added here so the frontend patch stays as it was
+cat >> "$FE/src/CMakeLists.txt" <<'CMAKE'
+
+# Bog Couture: the phone remote (RemoteServer.cpp; MixerLabRemote.inc is included by MixerLab.cpp)
+find_package(Poco REQUIRED COMPONENTS Net)
+target_sources(projectMSDL PRIVATE RemoteServer.cpp RemoteServer.h)
+target_link_libraries(projectMSDL PRIVATE Poco::Net)
+CMAKE
 printf '#define BC_PACK_ROOT "%s"\n' "$(printf '%s' "$PACKROOT" | sed 's/[\\"]/\\&/g')" > "$FE/src/BogCouturePack.h"
 fresh "$W/build-frontend"
 "$CMAKE" -S "$FE" -B "$W/build-frontend" "${GEN[@]}" -DCMAKE_BUILD_TYPE=Release \
@@ -155,6 +165,8 @@ plist() {
   <key>LSMinimumSystemVersion</key><string>$4</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSMicrophoneUsageDescription</key><string>Bog Couture listens to the mixer to move the visuals with the music.</string>
+  <key>NSLocalNetworkUsageDescription</key><string>The phone remote: phones and tablets on this network control the visuals.</string>
+  <key>NSBonjourServices</key><array><string>_http._tcp</string></array>
 </dict></plist>
 EOF
 }
@@ -166,6 +178,10 @@ cp "$FE_EXE" "$APP/Contents/MacOS/$NAME"
 copy_libs "$APP"
 cp "$TMP/BogCouture.icns" "$APP/Contents/Resources/"
 cp "$FE/src/resources/gpl-3.0.txt" "$APP/Contents/Resources/"
+# the phone remote's page (served by the app itself: no internet needed) and its API notes
+mkdir -p "$APP/Contents/Resources/remote"
+cp "$HERE/remote/"* "$APP/Contents/Resources/remote/"
+cp "$HERE/REMOTE.txt" "$APP/Contents/Resources/remote/REMOTE.txt"
 sed "s|@PACK@|$PACKROOT|g" "$HERE/frontend/Bog Couture.properties.in" > "$APP/Contents/Resources/$NAME.properties"
 plist "$APP" "$BUNDLE_ID" "2.0.0 (projectMSDL 2.0.0, libprojectM ${PM_TAG#v})" 15.0
 codesign --force --deep -s - "$APP"

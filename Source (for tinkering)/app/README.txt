@@ -8,6 +8,10 @@ and its mixer, groups, sets, textures and presets are this folder's (PACK/ in it
 copies it into ~/Library/Caches/BogCoutureTestXmas (the rig's queue is shared: one screen, one BlackHole).
 Everything below is the party pack's README with those paths changed; "Bog Couture.app" in it means this app.
 
+THE PHONE REMOTE (5 Dec 2026, phase 1): a web control surface the app serves on the local network, for a phone now and
+a designer view later. Esc > Mixer > Phone Remote has the address and the PIN (never a toast). Everything about it, the
+API included: app/REMOTE.txt.
+
 BOG COUTURE.APP: PROJECTM'S OWN APP AGAIN, BUILT FROM SOURCE, WITH THE MIXER LAB (27 Nov 2026, panel, groups, playlists)
 ================================================================================================
 Bog Couture.app is projectM's own window and menu again: the same app as the Steam build (projectMSDL 2.0.0).

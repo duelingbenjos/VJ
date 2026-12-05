@@ -23,6 +23,7 @@
 
 #include "BeatTracker.h"
 #include "MoodDetector.h"
+#include "RemoteServer.h"
 
 #include <projectM-4/projectM.h>
 #include <projectM-4/playlist.h>
@@ -40,6 +41,7 @@
 #include <fstream>
 #include <future>
 #include <map>
+#include <memory>
 #include <set>
 #include <random>
 #include <string>
@@ -51,6 +53,8 @@ extern "C" void projectm_bc_preload_textures(projectm_handle instance); // our l
 extern "C" double projectm_bc_get_q(projectm_handle instance, int n);   // our libprojectM patch: q1..q32 after the last frame
 extern "C" void projectm_bc_set_output_fbo(projectm_handle instance, unsigned int framebuffer); // our libprojectM patch: where the finished frame goes (0 = the window)
 extern "C" void projectm_bc_set_tempo(int index, double value);       // our libprojectM patch: the beat clock (bt_bpm ... bt_phrasepulse)
+extern "C" void projectm_bc_set_react(int index, double gain);        // our libprojectM patch: reactivity 0..1 (kick, snare, hats, bass)
+extern "C" double projectm_bc_get_react(int index);
 
 struct ImFont;
 struct ImDrawList;
@@ -525,6 +529,21 @@ private:
     void WarmUp();
     void PartTooltip(int slot, int index) const;
 
+    // the phone remote and designer (MixerLabRemote.inc; the web server is RemoteServer.cpp; app/REMOTE.txt)
+    void RemoteStart();
+    void RemoteStop();
+    void RemoteTick();      //!< every frame (BeforeRender): the commands, then the state
+    void RemoteMenu();      //!< Esc > Mixer > Phone Remote: the address and the PIN (never a toast)
+    std::string RemoteHostName() const;
+    std::string RemoteCommand(const std::string& body);
+    std::string RemoteLibrary() const;
+    std::string RemoteLibrarySig() const;
+    std::string RemoteLive() const;
+    int RemotePart(int slot, const Poco::Dynamic::Var& v) const;
+    bool RemoteSpec(int slot, const std::vector<std::string>& tokens, Spec& sp, std::string& error) const;
+    bool RemoteGroup(Poco::JSON::Object::Ptr slots, Group& g, std::string& error) const;
+    void RemotePoolPick(const Group& pool, bool forAuto);
+
     Poco::AutoPtr<Poco::Util::AbstractConfiguration> _config; //!< View of "bogCouture" in the effective configuration.
     projectm_handle _projectM{nullptr};
     projectm_playlist_handle _playlist{nullptr};
@@ -742,6 +761,23 @@ private:
     bool _uiDump{false};         //!< the control file's "uidump": the editor's widgets' places into the log
     std::map<std::string, std::array<float, 4>> _uiRects;
     std::vector<std::pair<int, int>> _mouseQueue; //!< the control file's clicks: (button, 1 down / 0 up / 2 shift on / 3 shift off), a frame each
+
+    // the phone remote (MixerLabRemote.inc)
+    std::unique_ptr<BogRemote::Server> _remote;
+    std::string _remoteError;
+    bool _remoteQuiet{false};          //!< a remote command is running: its toasts stay off the screen (remoteToasts)
+    double _remoteQuietUntil{-100};
+    std::string _lastToastLabel, _lastToastValue; //!< what the last toast said (shown or not), for the remote's replies
+    long _toastSeq{0};
+    Group _pool;                       //!< the phone's pool: every random pick draws from it while _poolOn
+    bool _poolOn{false};
+    bool _inPoolPick{false};
+    double _remoteLiveAt{-1}, _remoteLibCheck{-100}, _remoteLogAt{0};
+    std::string _remoteLibSig, _remoteLiveLast;
+    std::chrono::steady_clock::time_point _remoteFrameAt;
+    double _remoteWorstMs{0}, _remoteMsSum{0}, _remoteLastWorst{0}, _remoteLastMean{0}, _remoteFrameSince{0};
+    int _remoteFrames{0};
+    double _remoteQ10{0}, _remoteFlashes{0};
 
     std::mt19937 _rng;
     Uint64 _startTicks{0};

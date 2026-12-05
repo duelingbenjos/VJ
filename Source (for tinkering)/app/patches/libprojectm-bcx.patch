@@ -1,8 +1,8 @@
 diff --git a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
-index e311cf0..59ddb0d 100755
+index e311cf0..2b0eeda 100755
 --- a/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
 +++ b/src/libprojectM/MilkdropPreset/MilkdropPreset.cpp
-@@ -19,6 +19,8 @@
+@@ -19,8 +19,12 @@
   *
   */
  
@@ -10,8 +10,12 @@ index e311cf0..59ddb0d 100755
 +#include "../../../vendor/projectm-eval/projectm-eval/CompilerTypes.h"
  #include "MilkdropPreset.hpp"
  
++#include <algorithm>
++
  #include "Factory.hpp"
-@@ -81,10 +83,45 @@ void MilkdropPreset::RenderFrame(const libprojectM::Audio::FrameAudioData& audio
+ #include "MilkdropPresetExceptions.hpp"
+ #include "PresetFileParser.hpp"
+@@ -81,10 +85,45 @@ void MilkdropPreset::RenderFrame(const libprojectM::Audio::FrameAudioData& audio
      m_state.renderContext = renderContext;
  
      // Update framebuffer and u/v texture size if needed
@@ -57,7 +61,7 @@ index e311cf0..59ddb0d 100755
      }
  
      m_state.mainTexture = m_framebuffer.GetColorAttachmentTexture(m_previousFrameBuffer, 0);
-@@ -183,6 +220,55 @@ void MilkdropPreset::DrawInitialImage(const std::shared_ptr<Renderer::Texture>&
+@@ -183,6 +222,82 @@ void MilkdropPreset::DrawInitialImage(const std::shared_ptr<Renderer::Texture>&
      m_flipTexture.Draw(image, m_framebuffer, m_previousFrameBuffer);
  }
  
@@ -110,9 +114,48 @@ index e311cf0..59ddb0d 100755
 +    return true;
 +}
 +
++// Bog Couture: reactivity gains, set by the app (projectm_bc_set_react): 0 kick, 1 snare, 2 hats, 3 bass. 1 = as built.
++static double g_bcReact[4] = {1.0, 1.0, 1.0, 1.0};
++extern "C" void projectm_bc_set_react(int index, double gain)
++{
++    if (index >= 0 && index < 4)
++    {
++        g_bcReact[index] = std::min(1.0, std::max(0.0, gain));
++    }
++}
++extern "C" double projectm_bc_get_react(int index)
++{
++    return index >= 0 && index < 4 ? g_bcReact[index] : 1.0;
++}
++template <class Q>
++static void BcApplyReact(Q& q)
++{
++    // q1 kick envelope, q19 snare envelope, q21 hat envelope, q3 / q8 bass (smoothed / attenuated)
++    if (g_bcReact[0] < 1.0) q[0] *= g_bcReact[0];
++    if (g_bcReact[1] < 1.0) q[18] *= g_bcReact[1];
++    if (g_bcReact[2] < 1.0) q[20] *= g_bcReact[2];
++    if (g_bcReact[3] < 1.0)
++    {
++        q[2] *= g_bcReact[3];
++        q[7] *= g_bcReact[3];
++    }
++}
++
  void MilkdropPreset::PerFrameUpdate()
  {
      m_perFrameContext.LoadStateVariables(m_state);
+@@ -192,6 +307,11 @@ void MilkdropPreset::PerFrameUpdate()
+ 
+     m_perPixelContext.LoadPerFrameQVariables(m_state, m_perFrameContext);
+ 
++    // Bog Couture: the app's reactivity gains (projectm_bc_set_react), on what the shaders, waves and shapes see of the
++    // kick (q1), snare (q19), hats (q21) and bass (q3, q8) after the per-frame code. 0..1 only: a gain can soften a
++    // reaction, never make one stronger, so it can never add a flash. The per-frame state itself is left alone.
++    BcApplyReact(m_state.frameQVariables);
++
+     // Clamp gamma and echo zoom values
+     *m_perFrameContext.gamma = std::max(0.0, std::min(8.0, *m_perFrameContext.gamma));
+     *m_perFrameContext.echo_zoom = std::max(0.001, std::min(1000.0, *m_perFrameContext.echo_zoom));
 diff --git a/src/libprojectM/MilkdropPreset/MilkdropPreset.hpp b/src/libprojectM/MilkdropPreset/MilkdropPreset.hpp
 index cd55339..c8c2a4d 100644
 --- a/src/libprojectM/MilkdropPreset/MilkdropPreset.hpp
