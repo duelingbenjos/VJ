@@ -150,3 +150,19 @@ LOOK_FOLD_MULT["twomoods"] = 1.5
 # +0.75 ms (one Koch flake, the sphere's facets, one read of the last frame); hyperspace, translated the same way, +1.23.
 # Put on hyperspace's scale. Their backs are the source plus 1.0 (_backs).
 _S.update(chromeheart=2.0, baubleplanet=1.3)
+
+# ---- 5 Dec, xmas flyer (mixer_parts/xmas_flyer.py): held to their code, not timed with perf.sh (estimates; the rig ran
+# them at full frame rate at 960x540). raveflyer: a 22-step Julia set a pixel, two laser fans, two layers of fractal
+# snowflakes (four segments each), and up to seven reads of its sheet (each piece only inside its box): about hyperspace.
+# pirate: about a dozen point reads of its small sheet and box tests, like tvnews.
+_S.update(raveflyer=1.8)
+COSTS["posts"]["pirate"] = 1.0
+
+# ---- 5 Dec, xmas snow (mixer_parts/xmas_snow.py): perf.sh on 5 Dec, one run of two passes with the Mac throttled (CPU limit
+# 20-25), so read against the parts measured alongside: extra ms over ttxtv, hyperspace +0.20, viewportlite +0.49,
+# viewport +2.23, fogherd +1.72; acidfire +0.20, snowspace +0.48, gondola +0.65, snowviewport +0.88. Put on the table's
+# scale by those neighbours and held to the code: snowspace is hyperspace plus a flake's angle a star and the VHS snow
+# (two falling-snow cells and a hash a pixel); snowviewport is viewport with flat crystals in place of the edge loops
+# (well under viewport, above viewportlite); gondola a five-step fractal loop and two sprite reads; acidfire a sine plasma
+# and six bubbles. Backs: the source plus 1.0 (_backs).
+_S.update(gondola=1.5, snowspace=2.3, snowviewport=3.0, acidfire=0.8)

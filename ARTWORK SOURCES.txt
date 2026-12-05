@@ -527,7 +527,19 @@ the owl: the barn owl's face, traced by      CC0            File:Barn owl 255006
 the heel: the stiletto's outline             CC0            File:2005 Christian Dior shoes, red and black snakeskin heels.jpg (above)
 the four suits: the pips' outlines           Public domain  the pip cards above (textures/bc_cardroom.jpg)
 
+5 Dec, xmas snow (mixer_parts/xmas_snow.py)
+textures/bc_xgondola.png  the gondola source's cable car: our own pixel drawing of a generic 80s Alpine cable car (no
+  real maker, livery or lift), drawn character by character in "Source (for tinkering)/snow_cells/make_gondola.py".
+  Everything else in these sources (the fractal tunnel, pylons, ropes, snowflakes, VHS snow, the fireplace and its
+  plasma) is drawn in shader code; snowspace reuses hyperspace's NASA sheet (bc_spacehyp, above).
+
 Everything else in the textures folder is original: drawn by the texture scripts, or set in fonts that come
 with macOS (make_words.swift, make_glyphs.swift, make_signs.swift, make_bogtext.swift).
 
-
+5 Dec, xmas flyer (mixer_parts/xmas_flyer.py)
+textures/bc_xflyer.png (raveflyer) and textures/bc_xpirate.png (pirate): all original, nothing traced or downloaded.
+  Drawn by Source (for tinkering)/flyer_cells/make_flyer.py and flyer_draw.swift: LAST CHRISTMAS and the flyer words set
+  in Arial Black, Impact and Futura (come with macOS) with the bevel, extrusion and keyline worked out by the script; the
+  robot snowman ray-marched by the script (spheres, boxes and capsules, our own design); the starbursts, banners and
+  sparkles drawn by the script; the pirate lettering in a 5 x 7 pixel font drawn by hand in make_flyer.py.
+  The words are made up, except 2PENG (the act, at Benji's request).
