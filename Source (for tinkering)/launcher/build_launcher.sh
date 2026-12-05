@@ -12,7 +12,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 SRC="${PROJECTM_APP:-$HOME/Library/Application Support/Steam/steamapps/common/projectM/projectM.app}"
-DEST="${1:-$HOME/Applications/Bog Couture Xmas (old).app}"   # the Xmas fork: never the party pack's app
+DEST="${1:-$HOME/Applications/Bog Couture.app}"
 TEX="$HERE/../../Bog Couture/textures/bc_celtic.png"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 
@@ -38,7 +38,7 @@ iconutil -c icns -o "$DEST/Contents/Resources/BogCouture.icns" "$TMP/BogCouture.
 PL="$DEST/Contents/Info.plist"; pb() { /usr/libexec/PlistBuddy -c "$1" "$PL"; }
 pb "Set :CFBundleName Bog Couture"
 pb "Add :CFBundleDisplayName string Bog Couture"
-pb "Set :CFBundleIdentifier org.projectm.frontend.sdl2.bogcouture.xmas"
+pb "Set :CFBundleIdentifier org.projectm.frontend.sdl2.bogcouture"
 pb "Set :CFBundleIconFile BogCouture.icns"
 pb "Add :LSEnvironment dict"
 pb "Add :LSEnvironment:DYLD_INSERT_LIBRARIES string $DEST/Contents/Frameworks/fastlocale.dylib"

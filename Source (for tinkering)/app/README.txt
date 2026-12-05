@@ -1,13 +1,3 @@
-THE XMAS FORK (5 Dec 2026)
-This folder (/Users/benji/dev/Bog Couture Xmas) is a fork of the party pack ("Bog Couture pack v7"), for Christmas.
-Its app is ~/Applications/Bog Couture Xmas.app (bundle id ie.bogcouture.xmas), built by this folder's build_app.sh,
-and it keeps nothing in common with Bog Couture.app: its settings, keys.txt and UI.ini are in
-~/Library/Application Support/Bog Couture Xmas/, its log is ~/Library/Logs/Bog Couture Xmas.log (and "... mood.log"),
-its lab presets go into ~/Library/Caches/Bog Couture Xmas/Mixer Lab, it builds in ~/Library/Caches/BogCoutureXmasApp,
-and its mixer, groups, sets, textures and presets are this folder's (PACK/ in its settings is this folder). The rig
-copies it into ~/Library/Caches/BogCoutureTestXmas (the rig's queue is shared: one screen, one BlackHole).
-Everything below is the party pack's README with those paths changed; "Bog Couture.app" in it means this app.
-
 THE PHONE REMOTE (5 Dec 2026, phase 1): a web control surface the app serves on the local network, for a phone now and
 a designer view later. Esc > Mixer > Phone Remote has the address and the PIN (never a toast). Everything about it, the
 API included: app/REMOTE.txt.
@@ -29,8 +19,8 @@ It is built from:
 
 BUILD
     "Source (for tinkering)/app/build_app.sh"
-Makes ~/Applications/Bog Couture Xmas.app. Needs Xcode and, from Homebrew: cmake, poco, freetype, sdl2-compat and sdl3.
-The sources and the build go in ~/Library/Caches/BogCoutureXmasApp (projectM's build breaks on the brackets in
+Makes ~/Applications/Bog Couture.app. Needs Xcode and, from Homebrew: cmake, poco, freetype, sdl2-compat and sdl3.
+The sources and the build go in ~/Library/Caches/BogCoutureApp (projectM's build breaks on the brackets in
 "Source (for tinkering)"). Each build resets projectMSDL to the pinned commit and applies our patch again.
 The app is Intel-only and signed ad hoc. macOS asks for microphone access the first time, and again after each
 rebuild.
@@ -43,10 +33,10 @@ THE FALLBACKS (both stay in ~/Applications)
                                settings are the Steam projectM's (~/Library/Preferences/projectM).
 
 SETTINGS
-    ~/Library/Application Support/Bog Couture Xmas/Bog Couture Xmas.properties   the settings (projectM's own file format)
-    ~/Library/Application Support/Bog Couture Xmas/keys.txt                 our keys (shared with the (player) app)
-    ~/Library/Logs/Bog Couture Xmas.log                                      the log (the (player) app writes here too)
-    ~/Library/Application Support/Bog Couture Xmas/Bog Couture Xmas.UI.ini        where the menu's windows were left
+    ~/Library/Application Support/Bog Couture/Bog Couture.properties   the settings (projectM's own file format)
+    ~/Library/Application Support/Bog Couture/keys.txt                 our keys (shared with the (player) app)
+    ~/Library/Logs/Bog Couture.log                                      the log (the (player) app writes here too)
+    ~/Library/Application Support/Bog Couture/Bog Couture.UI.ini        where the menu's windows were left
 The Steam projectM's settings are never touched.
 BOG_SETTINGS_DIR=<folder> (the test rig sets it) moves all of these, and the lab presets (below), into that folder,
 made from the defaults if it is empty: the settings, keys.txt, UI.ini, the log, and <folder>/Mixer Lab.
@@ -72,7 +62,7 @@ Audio input: the first input with "X1800" in its name. If there is none, the Mac
 Settings can also be given on the command line, as before: --presetPath= --texturePath= --width= --height=
 --fullscreen= --audioDevice= --fps= and the rest (Help > Quick Help > Command Line Arguments lists them all).
 Ours: --preloadTextures=0/1 --hudOnStart=0/1 --labOnStart=0/1 --warmLab=0/1 --meshX= --meshY=
-The lab presets are made into bogCouture.labDir (~/Library/Caches/Bog Couture Xmas/Mixer Lab); delete it to start again.
+The lab presets are made into bogCouture.labDir (~/Library/Caches/Bog Couture/Mixer Lab); delete it to start again.
 
 THE KEYS
 The whole Mixer Lab works from the keyboard, with the panel hidden (the screen is mirrored to the projector, so the
@@ -148,7 +138,7 @@ projectM's own keys are unchanged: N, P, Backspace, R, Y, Space, A, Up, Down, Cm
 mouse wheel, right click, Shift+click, middle click. In the lab our keys win over A, R, Y and Space; N, P, Backspace, the
 wheel and the menu's preset items leave the lab for the playlist. Esc and every Cmd key are always projectM's.
 None of our keys work while you type in a box. No F-keys (the Touch Bar has none).
-The keys live in ~/Library/Application Support/Bog Couture Xmas/keys.txt: one "action = key" a line, Shift+X for a shifted
+The keys live in ~/Library/Application Support/Bog Couture/keys.txt: one "action = key" a line, Shift+X for a shifted
 key, several keys separated by spaces. The app replaces an old default keys.txt with this map (the old one is kept
 as keys.txt.v1 or keys.txt.v2); a keys.txt you had changed is kept, and the new keys get their defaults (its old
 queue keys become the playlist keys). The log names any clash.
@@ -158,7 +148,7 @@ Tab switches to the lab. Every part in mixer.py is in it (sources, motions, fold
 and the panel pick which are on.
 - What happens underneath. One preset cannot hold every part any more: a shader may use 16 textures at most (this
   Mac's Radeon, and Apple silicon), and every part makes the shader longer to compile. So "mixer.py --lab-all" makes
-  the lab as several presets, into ~/Library/Caches/Bog Couture Xmas/Mixer Lab, with lab.json listing what each holds.
+  the lab as several presets, into ~/Library/Caches/Bog Couture/Mixer Lab, with lab.json listing what each holds.
   Each holds a run of up to 8 sources (as many as fit in 16 textures) and every motion, fold, look, palette and post,
   and (29 Nov) a bank of up to 11 backs with every back style (THE BACK LAYER, below).
   If the folds, looks and posts ever need more than 16 textures between them, they are split in two the same way.
@@ -627,7 +617,7 @@ The readout: the panel's top line (tempo, bar of the phrase, the beat dots; dim 
 Esc menu's Mixer > Tempo and Phrase (every key is there too).
 Settings ("Mixer Lab & HUD" tab): Tempo: Lowest BPM (tempoLow, 120), Beat Offset (ms) (tempoOffsetMs, 0), Phrase
 Accents in the Lab (phraseAccents, on), Auto-Cycle Every N Bars (autoBars, 0).
-The log (~/Library/Logs/Bog Couture Xmas.log): "tempo: locked at 165.0 BPM", "tempo: lost the beat (counting on ...)",
+The log (~/Library/Logs/Bog Couture.log): "tempo: locked at 165.0 BPM", "tempo: lost the beat (counting on ...)",
 "tempo: 157.8 -> 164.9 BPM", "drop 3, after 8.0 s (5.5 bars) without the bass", "phrase: bar 1 on the drop at 203.688 s,
 beat 512 (... the count was +3 beats off)", "phrase starts (bar 1) at 48.707 s", "phrase accent: fired on bar 1".
 
@@ -785,7 +775,7 @@ LOG ONLY FIRST
 "Mood Drives Chapters" is off by default. Then nothing changes on screen: the read shows in the HUD (the panel's top
 line, dim, before the tempo; in the compact HUD a MOOD line under TEMPO, or "mood" in hudLines), ` shows it as a
 toast, and everything goes into the mood log, to compare with your ears after a night:
-    ~/Library/Logs/Bog Couture Xmas mood.log     (next to the app's log; with BOG_SETTINGS_DIR, in that folder)
+    ~/Library/Logs/Bog Couture mood.log     (next to the app's log; with BOG_SETTINGS_DIR, in that folder)
 One "session" line each start (the settings), a "read" line every 10 s (the mood and its confidence, every score, the
 level, bass and top, kicks / snares / hats a second, noise, tempo and how much of the window it held, irregularity,
 the chapter), and a line for each changeover, breakdown, calm stretch and chapter (with "[log only]" when it only
@@ -793,7 +783,7 @@ would have switched, and where it would have landed). Kept across starts; past 5
 The Esc menu's Mixer > Mood and Chapters has the read, every key, and "Mood Drives Chapters". Its right-hand side
 says whether what it shows is saved ("on (saved)", "off (saved)") or for this run only ("this run only"); "Save as
 Default: On at Launch" (or Off) under it writes that one line, bogCouture.moodDrives, into the settings file
-(~/Library/Application Support/Bog Couture Xmas/Bog Couture Xmas.properties) and leaves the rest of the file as it is. The
+(~/Library/Application Support/Bog Couture/Bog Couture.properties) and leaves the rest of the file as it is. The
 settings window's own Save Settings keeps it too. The default stays off.
 Settings ("Mixer Lab & HUD" tab): Mood Drives Chapters (moodDrives, off), Mood Window (s) (moodWindow, 40), A New Mood
 Holds (s) (moodHoldSeconds, 40), Shortest Chapter (min) (chapterMinMinutes, 4.5), Longest Chapter (min)
@@ -929,10 +919,10 @@ The same, within the noise: both use the same engine. What is left is the graphi
 shaders, which has to happen on the main thread.
 
 TESTING WITH THE MAC TEST RIG (Source (for tinkering)/mactest)
-The rig tests this app by default (its copy is in ~/Library/Caches/BogCoutureTestXmas). After each rebuild:
+The rig tests this app by default (its copy is in ~/Library/Caches/BogCoutureTestOwn). After each rebuild:
     "Source (for tinkering)/mactest/setup.sh"
 then any tool, e.g. mactest/compilecheck.sh build_presets6.py (mactest/README.txt has the rest). Rig runs never take
-the keyboard focus and keep their own settings (BOG_SETTINGS_DIR=~/Library/Caches/BogCoutureTestXmas/settings).
+the keyboard focus and keep their own settings (BOG_SETTINGS_DIR=~/Library/Caches/BogCoutureTestOwn/settings).
 Testing the lab without taking the keyboard from whoever is at the Mac: start the app with BOG_CONTROL=<a file> and
 append lines to that file: "key W", "key 1 shift", "keyup H", "action random", "mouse 300 140", "click 300 140"
 (points, inside the window), "set moodDrives true" (a setting for this run), "savemood true" (the menu's Save as

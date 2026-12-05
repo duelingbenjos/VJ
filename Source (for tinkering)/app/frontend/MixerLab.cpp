@@ -588,7 +588,7 @@ std::string BogCouture::SupportDir()
         dir.makeAbsolute();
         return dir.toString();
     }
-    return Poco::Path::home() + "Library/Application Support/Bog Couture Xmas/";   // the Xmas fork: its own folder
+    return Poco::Path::home() + "Library/Application Support/Bog Couture/";
 }
 
 bool BogCouture::SettingsDirOverridden()
@@ -667,10 +667,10 @@ void BogCouture::SeedUserConfiguration(const std::string& propertiesFile)
     int monitor = atoi(old["monitor"].c_str());     // old player: 0 = main screen, 1 = the next; projectM: 0 = default, 1 = first
 
     std::ostringstream o;
-    o << "# Bog Couture Xmas settings, in projectM's own settings format. Made on first run from " << from << "\n"
-      << "# (~/Library/Application Support/Bog Couture Xmas/settings.txt is the old player's file).\n"
+    o << "# Bog Couture settings, in projectM's own settings format. Made on first run from " << from << "\n"
+      << "# (~/Library/Application Support/Bog Couture/settings.txt is the old player's file).\n"
       << "# Change them in the app (Esc, File > Settings..., then Save Settings) or here. Delete this file to start\n"
-      << "# again. Every setting, with notes: Bog Couture Xmas.app/Contents/Resources/Bog Couture Xmas.properties\n\n"
+      << "# again. Every setting, with notes: Bog Couture.app/Contents/Resources/Bog Couture.properties\n\n"
       << "projectM.presetPath = " << BogCouture::ExpandPath(old["presetPath"]) << "\n"
       << "projectM.texturePath = " << BogCouture::ExpandPath(old["texturePath"]) << "\n"
       << "projectM.enableSplash = false\n"
@@ -753,7 +753,7 @@ void MixerLab::initialize(Poco::Util::Application& app)
     _python = _config->getString("python", "/usr/bin/python3");
     _mixer = BogCouture::ExpandPath(_config->getString("mixer", "PACK/Source (for tinkering)/mixer.py"));
     _labDir = BogCouture::SettingsDirOverridden() ? BogCouture::SupportDir() + "Mixer Lab"     // BOG_SETTINGS_DIR: its own lab
-                                                  : BogCouture::ExpandPath(_config->getString("labDir", "~/Library/Caches/Bog Couture Xmas/Mixer Lab"));
+                                                  : BogCouture::ExpandPath(_config->getString("labDir", "~/Library/Caches/Bog Couture/Mixer Lab"));
     std::string here = _mixer.substr(0, _mixer.find_last_of('/'));
     _groupsFile = here + "/mixer_groups.txt";
     _setsFile = here + "/mixer_sets.txt";
@@ -3516,7 +3516,7 @@ void MixerLab::OpenMoodLog()
     std::string main = app.config().getString("logging.channels.file.path", "");
     if (BogCouture::SettingsDirOverridden() || main.empty()) dir = BogCouture::SupportDir();
     else dir = main.substr(0, main.find_last_of('/') + 1);
-    _moodLogPath = dir + app.config().getString("application.baseName", "Bog Couture Xmas") + " mood.log";
+    _moodLogPath = dir + app.config().getString("application.baseName", "Bog Couture") + " mood.log";
     struct stat st{};
     if (stat(_moodLogPath.c_str(), &st) == 0 && st.st_size > 5 * 1024 * 1024) rename(_moodLogPath.c_str(), (_moodLogPath + ".1").c_str());
     _moodLog.open(_moodLogPath, std::ios::app);

@@ -35,8 +35,8 @@ struct Options
     std::string webRoot;      //!< the page's files (Contents/Resources/remote/)
     std::string thumbDir;     //!< the looks' thumbnails (look_thumbs/), served as /thumbs/<name>.png
     std::string layoutFile;   //!< the phone layout (in the settings folder), GET / PUT /api/layout
-    std::string service;      //!< the Bonjour service name ("Bog Couture Xmas")
-    std::string host;         //!< the Bonjour host name, without .local ("bogcouture-xmas"); "" = none
+    std::string service;      //!< the Bonjour service name ("Bog Couture")
+    std::string host;         //!< the Bonjour host name, without .local ("bogcouture"); "" = none
 };
 
 struct Request

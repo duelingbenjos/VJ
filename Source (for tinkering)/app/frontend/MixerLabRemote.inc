@@ -197,7 +197,7 @@ std::string MixerLab::RemoteHostName() const
     std::string h = Trim(_config->getString("remoteHost", ""));
     if (h.empty())
     {
-        // the app's name: "Bog Couture Xmas" -> bogcouture-xmas
+        // the app's name: "Bog Couture" -> bogcouture
         std::string app = Lower(Poco::Util::Application::instance().config().getString("application.baseName", "Bog Couture"));
         size_t at = app.find("bog couture");
         if (at != std::string::npos) app.replace(at, 11, "bogcouture");

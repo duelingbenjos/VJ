@@ -1,29 +1,24 @@
 #!/bin/bash
-# THE XMAS FORK: builds "Bog Couture Xmas.app" (its own name, bundle id, settings folder, log, lab folder and build
-# folder, so it never touches the party pack's Bog Couture.app or its settings). The rest as the party pack's:
 # Builds "Bog Couture.app" from source: projectM's own SDL frontend (projectMSDL, pinned to the 2.0.0 release the Steam
 # build has: Esc menu, settings window, original keys) with our additions (frontend/MixerLab.cpp and
 # patches/frontend-bc.patch: the Mixer Lab, its HUD and keys, the texture preload, our own settings file), on
 # libprojectM 4.1.8 with our patch (patches/libprojectm-bcx.patch). Nothing from Steam.
 #
 # Also keeps two fallbacks next to it in ~/Applications:
-#   Bog Couture Xmas (player).app   our own small player (player/main.cpp), the app before this one
-#   Bog Couture Xmas (old).app      the Steam-based app (never made in the fork) (projectMSDL 2.0.0 + libprojectM 4.1.0 + fastlocale)
+#   Bog Couture (player).app   our own small player (player/main.cpp), the app before this one
+#   Bog Couture (old).app      the Steam-based app (projectMSDL 2.0.0 + libprojectM 4.1.0 + fastlocale)
 #
-# usage: build_app.sh [destination app]        (default ~/Applications/Bog Couture Xmas.app)
+# usage: build_app.sh [destination app]        (default ~/Applications/Bog Couture.app)
 # Needs: Xcode, Homebrew's cmake (3.25+), poco, freetype, sdl2-compat and sdl3 in /usr/local. CMAKE=/path/to/cmake
-# picks another cmake. The sources and the builds live in ~/Library/Caches/BogCoutureXmasApp (a plain path: projectM's
+# picks another cmake. The sources and the builds live in ~/Library/Caches/BogCoutureApp (a plain path: projectM's
 # build breaks on the brackets in "Source (for tinkering)").
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PACKROOT="$(cd "$HERE/../.." && pwd)"
-DEST="${1:-$HOME/Applications/Bog Couture Xmas.app}"
-NAME="Bog Couture Xmas"     # the executable's name: projectMSDL takes the settings, log and UI.ini file names from it
-BUNDLE_ID=ie.bogcouture.xmas
-case "$DEST" in "$HOME/Applications/Bog Couture.app"|"$HOME/Applications/Bog Couture ("*) echo "refusing: $DEST is the party pack's app"; exit 1 ;; esac
+DEST="${1:-$HOME/Applications/Bog Couture.app}"
 PLAYER_DEST="${DEST%.app} (player).app"
 OLD_DEST="${DEST%.app} (old).app"
-W="${BOG_APP_WORK:-$HOME/Library/Caches/BogCoutureXmasApp}"
+W="${BOG_APP_WORK:-$HOME/Library/Caches/BogCoutureApp}"
 PM_TAG=v4.1.8
 FE_COMMIT=86885bef2e2d7b7b0a6f13180309cf893b5bb5b0   # projectMSDL tag 2.0.0-pre1 = the Steam 2.0.0 build's code
 SDLDIR="${SDL_PREFIX:-/usr/local}"
@@ -96,7 +91,7 @@ FE_EXE="$W/build-frontend/src/projectM.app/Contents/MacOS/projectM"
 mkdir -p "$W/player"
 clang++ -O2 -std=c++17 -Wno-deprecated-declarations -mmacosx-version-min=11.0 \
   -DBC_PACK_ROOT="\"$PACKROOT\"" -DGL_SILENCE_DEPRECATION \
-  -I"$W/install/include" -I"$SDLDIR/include/SDL2" -o "$W/player/$NAME" "$HERE/player/main.cpp" \
+  -I"$W/install/include" -I"$SDLDIR/include/SDL2" -o "$W/player/Bog Couture" "$HERE/player/main.cpp" \
   "$W/install/lib/libprojectM-4-playlist.a" "$W/install/lib/libprojectM-4.a" \
   "$SDLDIR/lib/libSDL2-2.0.0.dylib" -framework OpenGL -framework ApplicationServices -framework CoreFoundation \
   -Wl,-rpath,@executable_path/../PlugIns
@@ -115,7 +110,7 @@ iconutil -c icns -o "$TMP/BogCouture.icns" "$TMP/BogCouture.iconset"
 # copy_libs <app>: copies every library the executable needs that macOS does not have (SDL, Poco, FreeType...) into
 # Contents/PlugIns and points everything at them there
 copy_libs() {
-  local exe="$1/Contents/MacOS/$NAME" plug="$1/Contents/PlugIns"
+  local exe="$1/Contents/MacOS/Bog Couture" plug="$1/Contents/PlugIns"
   local queue=("$exe") f dep name src
   while [ ${#queue[@]} -gt 0 ]; do
     f="${queue[0]}"; queue=("${queue[@]:1}")
@@ -154,10 +149,10 @@ plist() {
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>$NAME</string>
-  <key>CFBundleDisplayName</key><string>$NAME</string>
+  <key>CFBundleName</key><string>Bog Couture</string>
+  <key>CFBundleDisplayName</key><string>Bog Couture</string>
   <key>CFBundleIdentifier</key><string>$2</string>
-  <key>CFBundleExecutable</key><string>$NAME</string>
+  <key>CFBundleExecutable</key><string>Bog Couture</string>
   <key>CFBundleIconFile</key><string>BogCouture</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>$3</string>
@@ -172,9 +167,9 @@ EOF
 }
 
 # the main app: the frontend
-APP="$TMP/main/$NAME.app"
+APP="$TMP/main/Bog Couture.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/PlugIns" "$APP/Contents/Resources"
-cp "$FE_EXE" "$APP/Contents/MacOS/$NAME"
+cp "$FE_EXE" "$APP/Contents/MacOS/Bog Couture"
 copy_libs "$APP"
 cp "$TMP/BogCouture.icns" "$APP/Contents/Resources/"
 cp "$FE/src/resources/gpl-3.0.txt" "$APP/Contents/Resources/"
@@ -182,17 +177,17 @@ cp "$FE/src/resources/gpl-3.0.txt" "$APP/Contents/Resources/"
 mkdir -p "$APP/Contents/Resources/remote"
 cp "$HERE/remote/"* "$APP/Contents/Resources/remote/"
 cp "$HERE/REMOTE.txt" "$APP/Contents/Resources/remote/REMOTE.txt"
-sed "s|@PACK@|$PACKROOT|g" "$HERE/frontend/Bog Couture.properties.in" > "$APP/Contents/Resources/$NAME.properties"
-plist "$APP" "$BUNDLE_ID" "2.0.0 (projectMSDL 2.0.0, libprojectM ${PM_TAG#v})" 15.0
+sed "s|@PACK@|$PACKROOT|g" "$HERE/frontend/Bog Couture.properties.in" > "$APP/Contents/Resources/Bog Couture.properties"
+plist "$APP" ie.bogcouture.projectm "2.0.0 (projectMSDL 2.0.0, libprojectM ${PM_TAG#v})" 15.0
 codesign --force --deep -s - "$APP"
 
 # the fallback player
-PAPP="$TMP/player/$NAME (player).app"
+PAPP="$TMP/player/Bog Couture (player).app"
 mkdir -p "$PAPP/Contents/MacOS" "$PAPP/Contents/PlugIns" "$PAPP/Contents/Resources"
-cp "$W/player/$NAME" "$PAPP/Contents/MacOS/"
+cp "$W/player/Bog Couture" "$PAPP/Contents/MacOS/"
 copy_libs "$PAPP"
 cp "$TMP/BogCouture.icns" "$PAPP/Contents/Resources/"
-plist "$PAPP" "$BUNDLE_ID.player" "1.0 (libprojectM ${PM_TAG#v})" 14.0
+plist "$PAPP" ie.bogcouture.player "1.0 (libprojectM ${PM_TAG#v})" 14.0
 codesign --force --deep -s - "$PAPP"
 
 # 5. install. What is in DEST now becomes a fallback if it is one of the older apps (the first time only).
@@ -200,8 +195,8 @@ mkdir -p "$(dirname "$DEST")"
 if [ -d "$DEST" ] && [ -e "$DEST/Contents/Frameworks/fastlocale.dylib" ] && [ ! -d "$OLD_DEST" ]; then
   mv "$DEST" "$OLD_DEST"                                     # the Steam-based app
 fi
-if [ -d "$DEST" ] && [ -x "$DEST/Contents/MacOS/$NAME" ] && [ ! -e "$DEST/Contents/Frameworks/fastlocale.dylib" ] \
-   && [ ! -e "$DEST/Contents/Resources/$NAME.properties" ] && [ ! -d "$PLAYER_DEST" ]; then
+if [ -d "$DEST" ] && [ -x "$DEST/Contents/MacOS/Bog Couture" ] && [ ! -e "$DEST/Contents/Frameworks/fastlocale.dylib" ] \
+   && [ ! -e "$DEST/Contents/Resources/Bog Couture.properties" ] && [ ! -d "$PLAYER_DEST" ]; then
   mv "$DEST" "$PLAYER_DEST"                                  # our own player, as it was installed
 fi
 # the Steam-based fallback loads its locale fix from its own folder (it pointed at "Bog Couture.app" before the rename)
@@ -213,7 +208,7 @@ if [ -d "$OLD_DEST" ] && [ -e "$OLD_DEST/Contents/Frameworks/fastlocale.dylib" ]
     codesign --force --deep -s - "$OLD_DEST"
   fi
 fi
-if [ ! -d "$PLAYER_DEST" ] || [ "$HERE/player/main.cpp" -nt "$PLAYER_DEST/Contents/MacOS/$NAME" ]; then
+if [ ! -d "$PLAYER_DEST" ] || [ "$HERE/player/main.cpp" -nt "$PLAYER_DEST/Contents/MacOS/Bog Couture" ]; then
   rm -rf "$PLAYER_DEST"; cp -R "$PAPP" "$PLAYER_DEST"; echo "built: $PLAYER_DEST"
 fi
 rm -rf "$DEST"; cp -R "$APP" "$DEST"

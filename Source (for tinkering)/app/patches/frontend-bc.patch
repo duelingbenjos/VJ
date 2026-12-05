@@ -1507,7 +1507,7 @@ index fa3844d..083627d 100644
 +
 +            ImGui::EndTable();
 +        }
-+        ImGui::TextWrapped("The Mixer Lab's keys are in keys.txt, next to the settings file (Help > Quick Help has the key card). mixer.py's path is the setting bogCouture.mixer; the lab presets are made into bogCouture.labDir (~/Library/Caches/Bog Couture Xmas/Mixer Lab). Groups: mixer_groups.txt, named sets: mixer_sets.txt, playlists: mixer_playlists.txt, all next to mixer.py. Moods: mood=dark,driving on a group or a named set. Encounters: mixer_encounters.txt.");
++        ImGui::TextWrapped("The Mixer Lab's keys are in keys.txt, next to the settings file (Help > Quick Help has the key card). mixer.py's path is the setting bogCouture.mixer; the lab presets are made into bogCouture.labDir (~/Library/Caches/Bog Couture/Mixer Lab). Groups: mixer_groups.txt, named sets: mixer_sets.txt, playlists: mixer_playlists.txt, all next to mixer.py. Moods: mood=dark,driving on a group or a named set. Encounters: mixer_encounters.txt.");
 +        ImGui::EndTabItem();
 +    }
 +}

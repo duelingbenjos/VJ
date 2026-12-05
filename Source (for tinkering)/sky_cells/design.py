@@ -9,8 +9,8 @@ sys.path.insert(0, HERE)
 import sky, figtrace
 from region import basis, project
 
-SRCD = os.path.abspath(os.path.join(HERE, ".."))                       # "Source (for tinkering)" of this pack
-TEX = os.path.join(os.path.dirname(SRCD), "Bog Couture", "textures")
+TEX = "/Users/benji/dev/Bog Couture pack v7/Bog Couture/textures"
+SRCD = "/Users/benji/dev/Bog Couture pack v7/Source (for tinkering)"
 RAW = os.path.join(HERE, "..", "raw")
 FIG = os.path.join(HERE, "..", "fig")
 

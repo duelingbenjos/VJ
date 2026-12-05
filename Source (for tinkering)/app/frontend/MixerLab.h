@@ -4,7 +4,7 @@
 // "Source (for tinkering)/app/build_app.sh", which copies this file and MixerLab.cpp into the frontend's src folder and
 // applies patches/frontend-bc.patch.
 //
-// The Mixer Lab is a few presets made ahead of time by mixer.py --lab-all (into ~/Library/Caches/Bog Couture Xmas/Mixer Lab,
+// The Mixer Lab is a few presets made ahead of time by mixer.py --lab-all (into ~/Library/Caches/Bog Couture/Mixer Lab,
 // with lab.json saying which parts each holds). Each holds a run of sources, a bank of backs and every treatment; the
 // keys pick parts through bcx1..bcx16 (projectm_bc_set_external, our libprojectM patch), so a treatment changes
 // instantly and a source or back in another lab preset costs one preset load.
@@ -61,7 +61,7 @@ struct ImDrawList;
 
 namespace BogCouture {
 
-/// The folder holding the app's settings: ~/Library/Application Support/Bog Couture Xmas/, or BOG_SETTINGS_DIR
+/// The folder holding the app's settings: ~/Library/Application Support/Bog Couture/, or BOG_SETTINGS_DIR
 std::string SupportDir();
 
 /// True when BOG_SETTINGS_DIR=<folder> is set (the test rig): the settings, keys.txt, UI.ini, the log and the Mixer

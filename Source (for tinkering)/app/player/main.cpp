@@ -1,9 +1,9 @@
 // Bog Couture: our own projectM player (libprojectM 4.1.8 built from source, see ../build_app.sh), with the
 // Mixer Lab: pick a source, motion, geoms, look and posts from mixer.py with hotkeys, and a HUD showing where you are.
 //
-// Settings: ~/Library/Application Support/Bog Couture Xmas/settings.txt   (written with defaults on first run)
-// Keys:     ~/Library/Application Support/Bog Couture Xmas/keys.txt       (written with defaults on first run)
-// Log:      ~/Library/Logs/Bog Couture Xmas.log
+// Settings: ~/Library/Application Support/Bog Couture/settings.txt   (written with defaults on first run)
+// Keys:     ~/Library/Application Support/Bog Couture/keys.txt       (written with defaults on first run)
+// Log:      ~/Library/Logs/Bog Couture.log
 // Any setting can also be given on the command line as --name=value (the test rig does this).
 #include <SDL.h>
 #include <OpenGL/gl3.h>
@@ -35,7 +35,7 @@ extern "C" void projectm_bc_preload_textures(projectm_handle instance); // our p
 #endif
 
 static std::string g_home = getenv("HOME") ? getenv("HOME") : ".";
-static std::string g_supportDir = g_home + "/Library/Application Support/Bog Couture Xmas";
+static std::string g_supportDir = g_home + "/Library/Application Support/Bog Couture";
 static FILE* g_log = nullptr;
 
 static void logf(const char* fmt, ...)
@@ -459,7 +459,7 @@ int main(int argc, char** argv)
 {
     mkdir(g_supportDir.c_str(), 0755);
     mkdir((g_home + "/Library/Logs").c_str(), 0755);
-    g_log = fopen((g_home + "/Library/Logs/Bog Couture Xmas.log").c_str(), "w");
+    g_log = fopen((g_home + "/Library/Logs/Bog Couture.log").c_str(), "w");
 
     std::string settingsPath = g_supportDir + "/settings.txt", keysPath = g_supportDir + "/keys.txt";
     ensureFile(settingsPath, DEFAULT_SETTINGS);

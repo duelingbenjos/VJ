@@ -6,10 +6,10 @@
 #                                               clock), a letter-a-minute timeline and a summary
 # options: --window 40 --hold 40 --min 270 --max 600 --sparse 90 (seconds; the app's settings), --features (CSV, every
 # 10 s), --quiet (only the chapters and the summary)
-# Builds into ~/Library/Caches/BogCoutureXmasApp/mood_test (needs Xcode's clang and ffmpeg).
+# Builds into ~/Library/Caches/BogCoutureApp/mood_test (needs Xcode's clang and ffmpeg).
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-W="${BOG_APP_WORK:-$HOME/Library/Caches/BogCoutureXmasApp}/mood_test"
+W="${BOG_APP_WORK:-$HOME/Library/Caches/BogCoutureApp}/mood_test"
 mkdir -p "$W"
 clang++ -O2 -std=c++17 -o "$W/mood_test" "$HERE/mood_test.cpp" "$HERE/../frontend/MoodDetector.cpp" "$HERE/../frontend/BeatTracker.cpp"
 F="$1"; shift

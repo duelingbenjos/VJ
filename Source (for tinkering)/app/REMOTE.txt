@@ -8,15 +8,15 @@ view in phase 2 (/designer is a placeholder). Nothing of it is drawn on the app'
 PAIRING
   - The app listens on port 8766 (bogCouture.remotePort) on every network interface, LAN clients only.
   - Open on the phone (same Wi-Fi as the laptop):  http://<the Mac's LAN address>:8766/   e.g. http://192.168.1.11:8766/
-    or http://bogcouture-xmas.local:8766/ (Bonjour; see BONJOUR below).
+    or http://bogcouture.local:8766/ (Bonjour; see BONJOUR below).
   - The PIN: Esc > Mixer > Phone Remote shows the address and the PIN, and the log has a line at every start:
-        remote: listening on port 8766: http://bogcouture-xmas.local:8766/  or  http://192.168.1.11:8766/  PIN 537690
+        remote: listening on port 8766: http://bogcouture.local:8766/  or  http://192.168.1.11:8766/  PIN 537690
     It is never a toast (the projector shows the screen). The page asks for it once and keeps it. A link with
     ?pin=123456 on the end pairs straight away (a QR code of it works).
   - The PIN is made on the first run (6 digits) and written to the settings file (bogCouture.remotePin). "New PIN" in
     the menu makes another one; phones then ask again. A wrong PIN waits 0.4 s (no guessing).
   - Settings: bogCouture.remote (true; false = no server), bogCouture.remotePort (8766), bogCouture.remotePin,
-    bogCouture.remoteHost (the Bonjour host name; empty = from the app's name: bogcouture-xmas), bogCouture.remoteToasts
+    bogCouture.remoteHost (the Bonjour host name; empty = from the app's name: bogcouture), bogCouture.remoteToasts
     (false: what the phone does makes no toast on the screen; the phone shows what the app said instead).
 
 HOW IT RUNS
@@ -156,11 +156,11 @@ PHONE VIEW (v1)
   Tested (5 Dec): Chrome at 390 x 844 (an iPhone's size), each page, a tap on Random, edit mode, and 1280 wide.
 
 BONJOUR
-  The app registers "_http._tcp" under its name and an address record bogcouture-xmas.local for the Mac's LAN address
+  The app registers "_http._tcp" under its name and an address record bogcouture.local for the Mac's LAN address
   (dns_sd, macOS's own). Info.plist has NSLocalNetworkUsageDescription and NSBonjourServices for macOS's Local
   Network privacy. In the 5 Dec test run (started from a script, nobody at the screen) neither appeared on the
   network, probably waiting for the Local Network permission; the LAN address URL worked. If the .local name does not
-  answer: System Settings > Privacy & Security > Local Network, turn on Bog Couture Xmas, or use the address.
+  answer: System Settings > Privacy & Security > Local Network, turn on Bog Couture, or use the address.
   If macOS's firewall is on, allow the app's incoming connections when it asks.
 
 PHASE 2 (not done)

@@ -1,5 +1,5 @@
 # Bog Couture: the defaults for this app (projectM's own settings file, from projectMSDL 2.0.0, plus ours).
-# Your own settings are in ~/Library/Application Support/Bog Couture Xmas/Bog Couture Xmas.properties and win over these.
+# Your own settings are in ~/Library/Application Support/Bog Couture/Bog Couture.properties and win over these.
 # "Reset" in the settings window goes back to the value here.
 
 ### Application window settings
@@ -253,7 +253,7 @@ bogCouture.autoUsesSet = true
 bogCouture.warmLab = false
 
 # Where the lab presets are made (mixer.py --lab-all, again whenever mixer.py or mixer_parts/*.py change)
-bogCouture.labDir = ~/Library/Caches/Bog Couture Xmas/Mixer Lab
+bogCouture.labDir = ~/Library/Caches/Bog Couture/Mixer Lab
 
 # Where mixer.py is, and the Python that runs it. "Return" in the lab saves to saved_mixes.txt next to mixer.py; the
 # groups (mixer_groups.txt), named sets (mixer_sets.txt) and playlists (mixer_playlists.txt) are next to it too.
