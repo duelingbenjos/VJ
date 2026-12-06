@@ -1,4 +1,5 @@
 // The phone remote and designer's web server: see RemoteServer.h and app/REMOTE.txt.
+#include <cstdio>
 #include "RemoteServer.h"
 
 #include <Poco/File.h>
@@ -46,11 +47,17 @@ std::string ReadAll(const std::string& path)
     return o.str();
 }
 
-/// LAN only: loopback, the private ranges, link-local and IPv6 unique-local.
+/// LAN only: loopback, Tailscale's 100.64/10, the private ranges, link-local and IPv6 unique-local.
 bool LanClient(const Poco::Net::SocketAddress& a)
 {
     const Poco::Net::IPAddress& ip = a.host();
     if (ip.isLoopback() || ip.isLinkLocal() || ip.isSiteLocal()) return true;
+    if (ip.family() == Poco::Net::IPAddress::IPv4)
+    {
+        // Tailscale (CGNAT 100.64.0.0/10): reachable only from the owner's tailnet, PIN still applies
+        unsigned a0 = 0, a1 = 0;
+        if (std::sscanf(ip.toString().c_str(), "%u.%u", &a0, &a1) == 2 && a0 == 100 && (a1 & 0xC0) == 64) return true;
+    }
     if (ip.family() == Poco::Net::IPAddress::IPv6)
     {
         std::string s = ip.toString();
