@@ -2,8 +2,8 @@ THE PHONE REMOTE AND THE DESIGNER'S API (5 Dec 2026, phase 1)
 ==============================================================
 Benji: "control this thing over a local network using a phone ... a multipage display with configurable panels for
 changing the intensity, frequency, looks, toggling things on or off and ability to save ... should be able to trigger
-looks from it." The app serves one web control surface itself: a phone view now (PHONE VIEW below), the big designer
-view in phase 2 (/designer is a placeholder). Nothing of it is drawn on the app's own screen.
+looks from it." The app serves one web control surface itself: a phone view (PHONE VIEW below) and the big designer
+view (DESIGNER below, 6 Dec, phase 2). Nothing of it is drawn on the app's own screen.
 
 PAIRING
   - The app listens on port 8766 (bogCouture.remotePort) on every network interface, LAN clients only.
@@ -41,7 +41,11 @@ HOW IT RUNS
 
 THE ENDPOINTS (all /api/ and /thumbs/ need the PIN: header X-Bog-Pin, or ?pin=)
   GET  /                       the phone view (index.html, app.js, app.css; no PIN, they hold nothing)
-  GET  /designer               the designer placeholder           GET /REMOTE.txt   this file
+  GET  /designer  (or /design)  the designer (designer.html, .js, .css)   GET /REMOTE.txt   this file
+  GET  /api/partsmeta          the designer's extra facts: {"collections": {<slot json name>: {<part>: <its parts file,
+                               e.g. dreamy, xmas_snow; "mixer" = mixer.py itself>}}, "presets": [pack preset names]}.
+                               designer_meta.py, run once on the server's thread (a few seconds), then kept; ?fresh=1
+                               runs it again. Information only.
   GET  /api/hello              {"ok":true} if the PIN is right (401 if not)
   GET  /api/state              {"library": ..., "live": ..., "layout": ...}
   POST /api/cmd                one command (JSON body); the reply (below)
@@ -97,6 +101,8 @@ this one), +name (folds and posts: always on).
                                                              edit a look: only the rows named change (null: left open);
                                                              "asNew": true saves a copy. Refused while the look editor
                                                              is open on the laptop
+                    look.save also takes "set": "Name" (the look goes into that named set too) and "thumb": false (no
+                    thumbnail from the screen now: it is made the first time the look plays)
     look.rename {"name":..,"to":..}   look.duplicate {"name":..}   look.merge {"names":[..],"to":..}   look.delete {"name":..}
   Switches
     rows       {"slot":"palette","locked":true}  {"slot":"palette"} (flip)  {"all":"on"}     random rows (Y / Shift+Y)
@@ -115,12 +121,39 @@ this one), +name (folds and posts: always on).
                                                              windows on the screen: hud, look_editor, key_card, ed_* ...)
     state      the whole state in the reply's data
 
+  The designer's writes (MixerLabDesigner.inc; each finds its lines by NAME in the file as it is now, writes the whole
+  file to a .tmp renamed into place, after a timestamped copy in backups/; deletes need "confirm": true)
+    set.create      {"name":"Late","looks":["Owls in the dark","Night tape"],"auto":"8bars","moods":["dark"]}
+    set.edit        {"name":"Late","to":"Later","looks":[..],"auto":"phrase","moods":[]}   (only the fields given
+                    change; "auto":"" takes auto= out; a rename is followed by the playlist entries that name the set)
+    set.add / set.remove  {"name":"Late","looks":[..]}      set.duplicate {"name":..}   set.move {"name":..,"to":0}
+    set.delete      {"name":..,"confirm":true}
+    look.move       {"name":"Night tape","from":"Late","to":"Set 2"}   out of one named set, into another
+    playlist.create {"name":"Warm-up 2","rule":"2 min","then":"stop","entries":["Beasts at night  2 drops", "groups=Night tape  8 bars"]}
+    playlist.edit   {"name":..,"to":..,"rule":"4 min","then":""}   (the name line: its rule and then; "" = from the top)
+    playlist.entries {"name":..,"entries":[every entry's text, in order]}   (added, taken out, reordered, rules)
+    playlist.duplicate {"name":..}   playlist.move {"name":..,"to":0}   playlist.delete {"name":..,"confirm":true}
+    never.add       {"a":"source=heels","b":"look=teletext"} or {"text":"source=heels look=teletext"}
+    never.remove    {"text":"source=heels look=teletext","confirm":true}
+    looks.add       {"looks":[{"name":"Gen puca tunnel","slots":{"source":["puca"],"folds":["+tape"],"posts":[]},
+                    "moods":["dark"],"rhythm":"hold"}, ...], "section":"a # heading above them", "set":"Name" (made or
+                    added to), "setAuto":"8", "playlist":"Name" (made or added to), "entryRule":"2 min"}
+                    many looks in one write (the generator's keepers); names that are taken get " 2"
+    design.backup   the once-a-run copy now (below)
+  The first write of a run from the phone or the designer copies every one of his files (mixer_groups, sets,
+  playlists, never, encounters, saved_mixes and look_thumbs/) into backups/session_<date_time>/ next to them (never
+  pruned; the per-write copies in backups/ keep the last 50 of each file).
+
 THE STATE
-  library  (when it changes): slots [{key, title, multi, parts [{name, label, about, family, origin, cost, stops (palette
-           colours), steps}]}], looks [{name, text (its line), line, thumb, moods, rhythm {on, preset, text, fields, pace,
+  library  (when it changes): slots [{key, title, multi, parts [{name, label, about, family, origin, cost (information
+           only), requires {<slot>: [names]}, stops (palette colours), steps}]}], looks [{name, text (its line), line,
+           section (the # heading above it in mixer_groups.txt), thumb, moods, rhythm {on, preset, text, fields, pace,
            size, drop, movers, bar1Fold, lastStutter, energy}, near, nearBlock, slots {<slot>: {given, any, raw, allowed,
            always}}}], sets [{name, text, groups, auto {given, seconds, drops, bars}, moods}], playlists [{name, rule, then,
-           entries [{label, text, kind, rule, ownRule, line, problem}]}], encounters, problems, moods, rhythmChoices.
+           entries [{label, what, text, kind, rule, ownRule, line, problem}]}], encounters, never [{text, a {slot, part},
+           b {slot, part}}], files {groups, sets, playlists, groupsRead, playlistsRead}, problems, moods, rhythmChoices.
+           While a page is connected the app reads the looks, sets, playlists and the never list even before the lab
+           is turned on.
   live     (ten times a second while it changes): lab {on, ready, preset, labPreset}, combo {<slot>: name, folds/posts:
            [names]}, text, from, lookInForce, encounter, rows {<slot>: true = random, false = locked}, set [looks on],
            namedSet, auto {on, mode, seconds, drops, bars, text}, walk {on, look, next, elapsed, dwell, text}, hold, calm,
@@ -155,6 +188,50 @@ PHONE VIEW (v1)
   after a restart. On a tablet or laptop (900 px and wider) the panels go into two columns.
   Tested (5 Dec): Chrome at 390 x 844 (an iPhone's size), each page, a tap on Random, edit mode, and 1280 wide.
 
+DESIGNER (6 Dec 2026, phase 2)
+  Benji: "a one stop shop for designing looks, playlists - that full functionality ... create a look or list with
+  selected attributes and be able to progress / make random combinations of. needs to be super granular ... easy to
+  use and really powerful. should be able to trigger looks from it." http://<the Mac>:8766/designer (the phone view's
+  grid icon goes there; "Phone view" comes back). Desktop-sized, in any browser on the network (or the laptop itself
+  before the show: the projector mirrors the laptop, so not during it). The live bar on top: what plays, the beat, Lab,
+  Back, Random, DROP, Hold, Auto, Walk, Pool off, the playlist on / before / next, Love, Never, intensity. Tabs:
+    Looks      every look with its thumbnail, section, moods, rhythm and the sets it is in; search, by section, set,
+               mood, "uses part"; play, edit, in / out of the set, duplicate, rename, add to a set, delete (asks).
+               Mark several: play them as the set, add to a set, a new set or playlist from them, merge, generator.
+    Builder    a look row by row: each row left out / any / these, the parts as ticks (folds and posts: may be on, then
+               always on); fire the combination (the outlined part of each row), a random one from it, or the app's own
+               pick from it; moods, rhythm (presets or custom: pace, size, drop, movers, accents, energy), near=; save
+               over the look or as a new one, into a set, with a thumbnail from the screen or not.
+    Sets       the named sets in order (drag to reorder: V / B follow it); one set's name, auto=, moods and looks (drag
+               to reorder, take out, move to another set, add by name / the marked looks / the look playing); recall
+               live, duplicate, delete (asks). Nothing is written until "Save changes".
+    Playlists  the playlists (drag to reorder); one playlist's name line (rule, then) and its entries as a table: what
+               it plays (a set, looks, a pack preset; "names a" forces set= / groups= / preset=), its rule (checked as
+               mixer.py reads rules), auto=; drag, duplicate, take out, add; play from any entry. Saved on "Save".
+    Generator  what it may use, row by row: leave (as it is on screen), any, only (ticked), not (crossed out); pick by
+               word, collection (its parts file), calm / hit variants; folds and posts: how many on at once, and always
+               on (shift-click). Then: random (N different combinations), sweep (one row through all its choices),
+               walk (one row changes a step, in turn), progress (every combination in order, the last row fastest).
+               The never list always holds; what a part needs comes on with it. Fire any, step (buttons, arrow keys,
+               or by itself every N seconds / beats / bars / drops from the app's beat clock), star the keepers, save
+               them as looks (each exactly that combination) under a heading, into a set and / or a playlist. Or send
+               the choices to the app as the pool, one pick from them, or save them as one look that allows them all.
+    Parts      every part of every slot with its facts: label, name, about, its parts file, the preset it came from,
+               hit variant, what it needs, palette colours, how many looks use it (with their thumbnails), cost (GPU
+               ms: information only, nothing sorts or picks by it); fire it, tick it in the builder or the generator,
+               its looks, never with ...
+    Never      the never list: take a pair out (asks), add one, or the source and look on screen (as Shift+N).
+  Nothing the designer does trims or slims a combination: what it fires is what the app shows (the app still turns
+  on what a part requires). The pool and "one pick" are the app's own pick, with its own rules (cost budget
+  included if bogCouture.costBudget is above 0). The page keeps its builder and generator in the browser
+  (localStorage), so they are there after a reload.
+  Tested (6 Dec): Chrome headless at 1600 x 1000 against the staged build with copies of the files (BOG_GROUPS_FILE
+  and the rest): every tab, the generator (random with the never list, sweep, walk, progress, fire and step, keepers
+  saved into a new set and playlist), the builder (new from the screen with mood and rhythm hold; edited: palette
+  rows, posts always, custom rhythm), sets (rename, reorder, auto, moods, move a look, move a set, recall), playlists
+  (entries added, reordered, rules, the name line, play an entry, delete), never add / remove, the delete questions,
+  the phone view at 390 wide.
+
 BONJOUR
   The app registers "_http._tcp" under its name and an address record bogcouture.local for the Mac's LAN address
   (dns_sd, macOS's own). Info.plist has NSLocalNetworkUsageDescription and NSBonjourServices for macOS's Local
@@ -163,10 +240,6 @@ BONJOUR
   answer: System Settings > Privacy & Security > Local Network, turn on Bog Couture, or use the address.
   If macOS's firewall is on, allow the app's incoming connections when it asks.
 
-PHASE 2 (not done)
-  - The designer view (/designer): every look as ticks per row with moods, rhythm and near=; sets and playlists edited
-    in place (new entries, rules, order) through the playlist file's own edit code (EditFile, with backups).
-  - Playlist entries by name (today: the playlist keys: add the set on screen, rule, up, down, remove).
+STILL OPEN
   - Bonjour checked on a phone; HTTPS (would let the phone keep its screen awake).
-  - The party app: copy RemoteServer.*, MixerLabRemote.inc, app/remote and the build_app.sh lines; the hooks are the
-    lines in MixerLab.cpp / .h and the libprojectM patch's react gains.
+  - The designer's drag and drop is HTML5 drag (a mouse or trackpad; not touch on a tablet).
