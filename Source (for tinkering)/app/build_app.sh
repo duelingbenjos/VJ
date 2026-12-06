@@ -69,7 +69,8 @@ git -C "$FE" submodule update -q --init --recursive
 git -C "$FE" apply "$HERE/patches/frontend-bc.patch"
 cp "$HERE/frontend/MixerLab.cpp" "$HERE/frontend/MixerLab.h" "$HERE/frontend/BeatTracker.cpp" "$HERE/frontend/BeatTracker.h" \
    "$HERE/frontend/MoodDetector.cpp" "$HERE/frontend/MoodDetector.h" \
-   "$HERE/frontend/RemoteServer.cpp" "$HERE/frontend/RemoteServer.h" "$HERE/frontend/MixerLabRemote.inc" "$FE/src/"
+   "$HERE/frontend/RemoteServer.cpp" "$HERE/frontend/RemoteServer.h" "$HERE/frontend/MixerLabRemote.inc" \
+   "$HERE/frontend/MixerLabDesigner.inc" "$FE/src/"
 # the phone remote's web server (RemoteServer.cpp, app/REMOTE.txt): Poco's Net library (already one of the app's
 # libraries' family, Boost Software License 1.0), added here so the frontend patch stays as it was
 cat >> "$FE/src/CMakeLists.txt" <<'CMAKE'

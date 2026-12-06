@@ -39,6 +39,7 @@
 #include <chrono>
 #include <cstdint>
 #include <fstream>
+#include <functional>
 #include <future>
 #include <map>
 #include <memory>
@@ -543,6 +544,13 @@ private:
     bool RemoteSpec(int slot, const std::vector<std::string>& tokens, Spec& sp, std::string& error) const;
     bool RemoteGroup(Poco::JSON::Object::Ptr slots, Group& g, std::string& error) const;
     void RemotePoolPick(const Group& pool, bool forAuto);
+    // the browser designer (MixerLabDesigner.inc): sets, playlists, many looks at once and the never list, written
+    // through the app (backups first, whole files renamed into place)
+    std::string DesignerCommand(const std::string& cmd, Poco::JSON::Object::Ptr o, std::string& error);
+    bool DesignerWrite(const std::string& file, const std::function<std::string(std::vector<std::string>&)>& edit, std::string& error);
+    void DesignerSessionBackup();
+    bool DesignerSetAdd(const std::string& set, const std::vector<std::string>& looks, std::string& error);
+    std::map<std::string, std::string> DesignerSections() const; //!< lower-case look name -> its section (the comment heading above it in mixer_groups.txt)
 
     Poco::AutoPtr<Poco::Util::AbstractConfiguration> _config; //!< View of "bogCouture" in the effective configuration.
     projectm_handle _projectM{nullptr};
@@ -778,6 +786,7 @@ private:
     double _remoteWorstMs{0}, _remoteMsSum{0}, _remoteLastWorst{0}, _remoteLastMean{0}, _remoteFrameSince{0};
     int _remoteFrames{0};
     double _remoteQ10{0}, _remoteFlashes{0};
+    bool _designerBackedUp{false};     //!< this run's copy of his files is made (backups/session_<time>/)
 
     std::mt19937 _rng;
     Uint64 _startTicks{0};

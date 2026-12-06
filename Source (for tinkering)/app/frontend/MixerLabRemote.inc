@@ -251,6 +251,7 @@ void MixerLab::RemoteStart()
     o.layoutFile = BogCouture::SupportDir() + "remote_layout.json";
     o.service = Poco::Util::Application::instance().config().getString("application.baseName", "Bog Couture");
     o.host = RemoteHostName();
+    o.metaCmd = Shell(_python) + " " + Shell(_mixer.substr(0, _mixer.find_last_of('/')) + "/designer_meta.py") + " 2>/dev/null";
     std::string err;
     if (!_remote->Start(o, err))
     {
@@ -363,6 +364,13 @@ void MixerLab::RemoteTick()
     // the state: the library when it changes (or a new client wants it), what plays about ten times a second
     bool wanted = _remote->Sockets() > 0 || _remote->WantLibrary();
     if (!wanted) return;
+    // the designer shows the looks, sets, playlists and the never list even before the lab was turned on
+    if (!_parts[kSource].empty())
+    {
+        if (_groupsStamp.empty() && !_groupsJob.valid()) StartGroupsReload();
+        if (_plStamp.empty() && !_plJob.valid()) StartPlaylistsReload();
+        if (now - _remoteLibCheck >= 1.0) LoadBans();
+    }
     if (_remote->WantLibrary() || now - _remoteLibCheck >= 1.0)
     {
         _remoteLibCheck = now;
@@ -399,6 +407,7 @@ std::string MixerLab::RemoteLibrarySig() const
         s += pl.name + "\x01";
         for (auto& e : pl.entries) s += e.text + "\x02";
     }
+    for (auto& b : _bans) s += b.text + "\x03";
     s += std::to_string(_encounters.size()) + "|" + std::to_string(_groupProblems.size()) + "|" + std::to_string(_plProblems.size());
     return std::to_string(std::hash<std::string>()(s));
 }
@@ -420,7 +429,19 @@ std::string MixerLab::RemoteLibrary() const
             if (!p.about.empty()) j.KS("about", p.about);
             if (!p.family.empty()) j.KS("family", p.family);
             if (!p.origin.empty()) j.KS("origin", p.origin);
-            j.KN("cost", std::round(p.cost * 100) / 100);
+            j.KN("cost", std::round(p.cost * 100) / 100); // information only: nothing in the designer picks by it
+            if (!p.requires.empty())
+            {
+                j.Key("requires").Obj();
+                for (int rs = 0; rs < kSlots; rs++)
+                {
+                    std::vector<std::string> names;
+                    for (auto& r : p.requires)
+                        if (r.first == rs && r.second >= 0 && r.second < static_cast<int>(_parts[rs].size())) names.push_back(_parts[rs][r.second].name);
+                    if (!names.empty()) j.Key(SLOT_GROUPKEY[rs]).StrArr(names);
+                }
+                j.EndObj();
+            }
             if (!p.stops.empty())
             {
                 j.Key("stops").Arr();
@@ -460,10 +481,12 @@ std::string MixerLab::RemoteLibrary() const
             if (r.movers[s]) j.Str(SLOT_GROUPKEY[s]);
         j.EndArr().EndObj();
     };
+    auto sections = DesignerSections();
     j.Key("looks").Arr();
     for (auto& g : _groups)
     {
         j.Obj().KS("name", g.name).KS("text", g.text).KN("line", g.line).KS("thumb", SafeName(g.name) + ".png");
+        j.KS("section", sections.count(Lower(g.name)) ? sections[Lower(g.name)] : std::string());
         j.Key("moods").Arr();
         for (int m : g.moods) j.Str(BogCouture::MoodName(m));
         j.EndArr();
@@ -500,7 +523,7 @@ std::string MixerLab::RemoteLibrary() const
         j.Key("entries").Arr();
         for (auto& e : pl.entries)
         {
-            j.Obj().KS("label", e.label).KS("text", e.text).KS("kind", e.kind).KS("rule", e.ruleText).KB("ownRule", e.ownRule).KN("line", e.line);
+            j.Obj().KS("label", e.label).KS("what", e.what).KS("text", e.text).KS("kind", e.kind).KS("rule", e.ruleText).KB("ownRule", e.ownRule).KN("line", e.line);
             if (!e.problem.empty()) j.KS("problem", e.problem);
             j.EndObj();
         }
@@ -510,6 +533,17 @@ std::string MixerLab::RemoteLibrary() const
     j.Key("encounters").Arr();
     for (auto& e : _encounters) j.Str(e.g.name);
     j.EndArr();
+    // the never list: pairs no random pick puts together (the designer's generator keeps to it too)
+    j.Key("never").Arr();
+    for (auto& b : _bans)
+    {
+        auto nm = [&](int s, int i) { return i >= 0 && i < static_cast<int>(_parts[s].size()) ? _parts[s][i].name : std::string(); };
+        j.Obj().KS("text", b.text).Key("a").Obj().KS("slot", SLOT_GROUPKEY[b.slotA]).KS("part", nm(b.slotA, b.a)).EndObj();
+        j.Key("b").Obj().KS("slot", SLOT_GROUPKEY[b.slotB]).KS("part", nm(b.slotB, b.b)).EndObj().EndObj();
+    }
+    j.EndArr();
+    j.Key("files").Obj().KS("groups", BaseName(_groupsFile)).KS("sets", BaseName(_setsFile)).KS("playlists", BaseName(_playlistsFile));
+    j.KB("groupsRead", _groupsLoaded).KB("playlistsRead", _plLoaded).EndObj();
     j.Key("problems").Obj();
     j.Key("groups").StrArr(_groupProblems);
     j.Key("playlists").StrArr(_plProblems);
@@ -821,6 +855,11 @@ std::string MixerLab::RemoteCommand(const std::string& body)
         return s;
     };
     poco_information(_logger, "remote: " + (body.size() > 300 ? body.substr(0, 300) + "..." : body));
+    // the first write of a run from the phone or the designer: a copy of every one of his files first
+    static const std::set<std::string> writers = {"save", "set.save", "look.save", "look.delete", "look.rename", "look.duplicate",
+                                                  "look.merge", "look.move", "looks.add", "never", "love"};
+    if (writers.count(cmd) || cmd.rfind("set.", 0) == 0 || cmd.rfind("playlist.", 0) == 0 || cmd.rfind("never.", 0) == 0)
+        if (cmd != "set.recall" && cmd != "set.clear") DesignerSessionBackup();
 
     if (cmd == "state")
     {
@@ -1254,7 +1293,14 @@ std::string MixerLab::RemoteCommand(const std::string& body)
                     std::string line = EdLine();
                     if (EdSave(ArgBool(o, "asNew", base.empty())))
                     {
-                        extra.Obj().KS("name", Trim(_led.name)).KS("line", line).EndObj();
+                        std::string saved = Trim(_led.name), setErr;
+                        if (!ArgBool(o, "thumb", true)) _thumbWant.clear(); // the screen is not this look (made off screen)
+                        // the designer: into a named set as well
+                        std::string into = Trim(ArgStr(o, "set"));
+                        if (!into.empty()) DesignerSetAdd(into, {saved}, setErr);
+                        extra.Obj().KS("name", saved).KS("line", line);
+                        if (!setErr.empty()) extra.KS("warning", setErr);
+                        extra.EndObj();
                         hasExtra = true;
                     }
                     else error = "not saved: " + _lastToastValue;
@@ -1281,6 +1327,13 @@ std::string MixerLab::RemoteCommand(const std::string& body)
             error = "action: not one the remote may press: " + a;
         else DoAction(a, ArgBool(o, "shift", false));
     }
+    else if (cmd.rfind("set.", 0) == 0 || cmd.rfind("playlist.", 0) == 0 || cmd.rfind("never.", 0) == 0 || cmd == "looks.add" ||
+             cmd == "look.move" || cmd == "design.backup")
+    {
+        // the browser designer (MixerLabDesigner.inc)
+        std::string x = DesignerCommand(cmd, o, error);
+        if (!x.empty()) extra.s = x, hasExtra = true;
+    }
     else if (cmd != "combo" && cmd != "set" && cmd != "toggle" && cmd != "state" && cmd != "lab")
         error = cmd.empty() ? "no cmd" : "no command called " + cmd;
 
@@ -1296,3 +1349,5 @@ std::string MixerLab::RemoteCommand(const std::string& body)
     r.EndObj();
     return r.s;
 }
+
+#include "MixerLabDesigner.inc"

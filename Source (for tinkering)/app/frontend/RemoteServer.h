@@ -37,6 +37,7 @@ struct Options
     std::string layoutFile;   //!< the phone layout (in the settings folder), GET / PUT /api/layout
     std::string service;      //!< the Bonjour service name ("Bog Couture")
     std::string host;         //!< the Bonjour host name, without .local ("bogcouture"); "" = none
+    std::string metaCmd;      //!< the designer's parts facts (python3 designer_meta.py), GET /api/partsmeta
 };
 
 struct Request
@@ -62,6 +63,8 @@ struct Shared
     std::atomic<bool> stopping{false};
     std::atomic<long> badPins{0};
     std::atomic<long> commands{0};
+    std::mutex metaM;         //!< /api/partsmeta: run once, then kept (?fresh=1 runs it again)
+    std::string meta;
 };
 
 class Server

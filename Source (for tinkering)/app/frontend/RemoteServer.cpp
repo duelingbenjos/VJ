@@ -152,6 +152,7 @@ public:
                 else if (path == "/api/cmd") Command(req, resp);
                 else if (path == "/api/layout") Layout(req, resp);
                 else if (path == "/api/hello") SendJson(resp, S::HTTP_OK, "{\"ok\":true}");
+                else if (path == "/api/partsmeta") PartsMeta(req, resp);
                 else if (path.rfind("/thumbs/", 0) == 0) Thumb(path, resp);
                 else SendJson(resp, S::HTTP_NOT_FOUND, "{\"ok\":false,\"error\":\"no such endpoint\"}");
                 return;
@@ -185,7 +186,7 @@ private:
     {
         using S = Poco::Net::HTTPResponse;
         if (path == "/" || path.empty()) path = "/index.html";
-        if (path == "/designer" || path == "/designer/") path = "/designer.html";
+        if (path == "/designer" || path == "/designer/" || path == "/design" || path == "/design/") path = "/designer.html";
         if (path.find("..") != std::string::npos || path.find('\\') != std::string::npos)
         {
             Send(resp, S::HTTP_NOT_FOUND, "text/plain", "not found\n");
@@ -198,6 +199,34 @@ private:
             return;
         }
         Send(resp, S::HTTP_OK, Mime(path), body);
+    }
+
+    void PartsMeta(Poco::Net::HTTPServerRequest& req, Poco::Net::HTTPServerResponse& resp)
+    {
+        // which parts file each part comes from, and the pack's preset names (designer_meta.py): a few seconds of
+        // Python on this thread the first time, never on the render thread
+        using S = Poco::Net::HTTPResponse;
+        std::lock_guard<std::mutex> l(_s->metaM);
+        if (_s->meta.empty() || Query(req, "fresh") == "1")
+        {
+            std::string cmd;
+            {
+                std::lock_guard<std::mutex> l2(_s->m);
+                cmd = _s->opt.metaCmd;
+            }
+            std::string out;
+            if (!cmd.empty())
+                if (FILE* p = popen(cmd.c_str(), "r"))
+                {
+                    char buf[65536];
+                    size_t n;
+                    while ((n = fread(buf, 1, sizeof(buf), p)) > 0) out.append(buf, n);
+                    pclose(p);
+                }
+            if (!out.empty() && out[0] == '{') _s->meta = out;
+            else poco_warning(Log(), "remote: designer_meta.py gave nothing (" + cmd + ")");
+        }
+        SendJson(resp, S::HTTP_OK, _s->meta.empty() ? std::string("{\"collections\":{},\"presets\":[]}") : _s->meta);
     }
 
     void Thumb(const std::string& path, Poco::Net::HTTPServerResponse& resp)
