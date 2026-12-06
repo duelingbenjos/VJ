@@ -3,33 +3,37 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Designer (coming next)</title>
-<link rel="stylesheet" href="app.css">
-<style>
-  body { display: block; padding: 24px; max-width: 900px; margin: 0 auto; user-select: text; -webkit-user-select: text; }
-  a { color: var(--accent); }
-  code { background: #1b1b21; padding: 2px 6px; border-radius: 6px; }
-  li { margin: 6px 0; }
-</style>
+<meta name="theme-color" content="#0b0b0d">
+<title>Designer</title>
+<link rel="stylesheet" href="designer.css">
 </head>
 <body>
-<h1>The designer</h1>
-<p class="muted">The big screen for designing looks, sets and playlists comes in phase 2. Everything it will do is already
-in the app's API, which the phone remote uses too.</p>
-<ul>
-  <li><a href="/">The phone remote</a> (works on a tablet or laptop as well: two columns of panels).</li>
-  <li><a href="/REMOTE.txt">REMOTE.txt</a>: the API, every command and the state it pushes.</li>
-</ul>
-<h2>What phase 2 adds here</h2>
-<ul>
-  <li>Every look as a grid of ticks per row (source, motion, look, palette, folds, posts, back...), with mood tags,
-    rhythm and near= links: <code>look.save</code> with <code>base</code>, <code>slots</code>, <code>moods</code>,
-    <code>rhythm</code>, <code>near</code>.</li>
-  <li>Rename, duplicate, merge and delete looks: <code>look.rename</code>, <code>look.duplicate</code>,
-    <code>look.merge</code>, <code>look.delete</code>.</li>
-  <li>Sets and playlists: recall, save, step, reorder and change rules.</li>
-  <li>Random combinations from chosen parts, and a pool that auto-cycle progresses through: <code>random</code> and
-    <code>pool</code> with <code>slots</code>.</li>
-</ul>
+<div id="pair" class="pair hidden">
+  <div class="pair-box">
+    <h1>Pair this browser</h1>
+    <p class="muted">The PIN is in the app: Esc &gt; Mixer &gt; Phone Remote (or in the app's log).</p>
+    <input id="pin" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="PIN">
+    <button id="pinGo" class="accent">Pair</button>
+    <p id="pairMsg" class="msg"></p>
+  </div>
+</div>
+
+<header id="live">
+  <div class="now">
+    <div id="nowText" class="now-text">connecting…</div>
+    <div class="now-sub"><span id="nowDots" class="dots"><i></i><i></i><i></i><i></i></span>
+      <span id="nowTempo"></span><span id="nowFrom"></span><span id="nowSet"></span><span id="nowStats" class="faint"></span></div>
+  </div>
+  <div class="transport" id="transport"></div>
+  <a class="phone-link" href="/" title="The phone view">Phone view</a>
+  <span id="conn" class="conn" title="connection"></span>
+</header>
+
+<nav id="tabs"></nav>
+<main id="main"></main>
+<div id="busy" class="busy hidden">saving…</div>
+<div id="flash" class="flash"></div>
+<div id="modal" class="modal hidden"><div class="modal-box" id="modalBox"></div></div>
+<script src="designer.js"></script>
 </body>
 </html>
