@@ -12,3 +12,5 @@ __pycache__/
 Mixer test/
 Mixer saved/
 Mixer groups/
+# Run backups of his files, made by the app
+Source (for tinkering)/backups/

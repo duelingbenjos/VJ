@@ -70,3 +70,10 @@ source=marten motion=beam geoms= look=clean posts=glitch palette=vhsbleed back=g
 source=deck motion=phosphor geoms=lock,barflip look=hexled posts= back=moonlake backstyle=window backswap=still backpal=same
 source=deck motion=phosphor geoms=lock,barflip look=hexled posts=closedown palette=loader back=moonlake backstyle=window backswap=still backpal=same
 source=ttxnews motion=staircase geoms= look=causeway posts= palette=acid back=deck backstyle=double backswap=still backpal=same
+source=teapots motion=none geoms=turbine look=hologram posts= palette=teletext back=globes backstyle=double backswap=still backpal=same
+source=kells motion=none geoms=shockwave,rewind look=hologram posts=night palette=teletext back=bmdiamond backstyle=depth backswap=still backpal=same
+source=saints motion=none geoms=rewind,marquee look=clean posts=tube,hud palette=teletext back=deck backstyle=silhouette backswap=phrase backpal=same
+source=bags motion=none geoms=rewind look=hexled posts=tube,hud palette=teletext back=puca backstyle=wallpaper backswap=still backpal=same
+source=tesseract motion=tunnel geoms= look=crt posts=night,tube palette=ravexmas back=teapots backstyle=double backswap=both backpal=complement
+source=clarkewin motion=fractal geoms= look=nightvis posts= palette=loader back=courts backstyle=window backswap=still backpal=same
+source=slerp motion=beam geoms=mirror,tape,crtcurve look=twomoods posts=tape palette=uv back=deck backstyle=double backswap=still backpal=dark
