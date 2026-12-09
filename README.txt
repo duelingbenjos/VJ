@@ -1,5 +1,8 @@
-BOG COUTURE: projectM / MilkDrop preset pack (94 presets)
-===========================================================
+VJ (formerly Bog Couture): projectM / MilkDrop preset pack (94 presets) and app
+================================================================================
+The app is VJ.app on the Mac (~/Applications) and `vj` on Linux. The presets and textures still live in the
+"Bog Couture" folder, and the settings in the Bog Couture folders, so nothing set up before the rename moves.
+
 Celtic and pagan imagery, bog finds, landmarks, Irish weather, the Good Room, Y2K tech and
 industrial hardcore, crashed into fashion-house glamour and neo-rave silliness (UV haze,
 lasers, neon HUDs, rotating slogan towers, glitch screens). Built to be driven

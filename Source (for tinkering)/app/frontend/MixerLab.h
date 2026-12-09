@@ -62,8 +62,13 @@ struct ImDrawList;
 
 namespace BogCouture {
 
-/// The folder holding the app's settings: ~/Library/Application Support/Bog Couture/, or BOG_SETTINGS_DIR
+/// The folder holding the app's settings: ~/Library/Application Support/Bog Couture/ on the Mac, ~/.config/bog-couture/
+/// on Linux, or BOG_SETTINGS_DIR
 std::string SupportDir();
+
+/// Where the Mixer Lab's presets are made when bogCouture.labDir is not set: ~/Library/Caches/Bog Couture/Mixer Lab on
+/// the Mac, ~/.cache/bog-couture/Mixer Lab on Linux
+std::string DefaultLabDir();
 
 /// True when BOG_SETTINGS_DIR=<folder> is set (the test rig): the settings, keys.txt, UI.ini, the log and the Mixer
 /// Lab's presets all live in that folder instead, so test runs never touch the real ones.
@@ -472,6 +477,15 @@ private:
     void ReadTempo();
     void TempoAction(const std::string& action);
     std::string TempoText() const;
+    // the beat gate (bogCouture.gate, gateLength): black between the beats, the picture at the start of each one
+    bool GateOn() const;                        //!< the setting (the picture still stays while no beat is heard)
+    double GateLength() const;                  //!< the part of each beat that shows the picture (0.05 .. 1)
+    std::string GateLengthName() const;         //!< short, medium, long (or the number)
+    std::string GateText() const;               //!< the HUD's GATE line
+    bool GateShut() const;                      //!< black now
+    void SetGate(bool on, double length);       //!< sets and saves it, with a toast and a log line
+    void GateAction(const std::string& action); //!< the keys: gate (on / off), gate_length (short, medium, long)
+    void DrawGate();                            //!< AfterRender: clears the window's picture to black while it is shut
     float DrawBeatDots(ImDrawList* dl, float x, float y, float size, float alpha) const;
     void PlaylistAction(const std::string& action);
     bool PlaylistsReady() const;

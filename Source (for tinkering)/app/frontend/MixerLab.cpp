@@ -22,8 +22,7 @@
 #include "imgui.h"
 
 // the look browser's thumbnails (a texture each) and their capture (read back from the frame)
-#define GL_SILENCE_DEPRECATION
-#include <OpenGL/gl3.h>
+#include "BogPlatform.h" // the Mac / Linux differences: GL headers, stat times
 
 #include <Poco/Checksum.h>
 #include <Poco/DeflatingStream.h>
@@ -57,7 +56,7 @@ namespace {
 const char* V2_MARK = "# keys version 2";
 const char* V3_MARK = "# keys version 3";
 
-const char* DEFAULT_KEYS = R"(# Bog Couture keys. One "action = key" per line. Key names as SDL writes them (A-Z, 0-9, Space, Return, Tab,
+const char* DEFAULT_KEYS = R"(# VJ keys. One "action = key" per line. Key names as SDL writes them (A-Z, 0-9, Space, Return, Tab,
 # Left, Right, Up, Down, Backspace, [ ] , . / and so on). Shift+X means X with Shift held. Several keys for one action:
 # put spaces between them. Nothing after "=" means no key. Anything after " #" is a comment.
 # Delete this file to get the defaults back. (If an older keys.txt was replaced, it was kept as keys.txt.v1 or .v2.)
@@ -161,6 +160,10 @@ beat_on = Shift+=         # one later (beat 2 -> 3)
 tempo_halve = U           # half the tempo (174 -> 87)
 tempo_double = O          # double the tempo (87 -> 174)
 
+# ---- the beat gate (everywhere, in the lab or not): black between the beats, the picture at the start of each one
+gate = Shift+V            # the gate on / off (while no beat is heard it never blacks the screen)
+gate_length = Shift+'     # how much of each beat shows the picture: short (0.25), medium (0.4), long (0.6)
+
 # ---- mood and chapters (the music's mood picks the next set; everywhere, in the lab or not)
 intensity_less = Shift+[  # fewer folds and posts: one off now, and lighter picks from here on
 intensity_more = Shift+]  # more folds and posts: one on now, and fuller picks from here on
@@ -196,6 +199,18 @@ random_row_next = Y       # the highlight to the next row (SOURCE, MOTION, FOLDS
 random_row_toggle = Shift+Y   # that row: changed by random picks, or locked (it keeps its part)
 )";
 const char* RANDOM_ROW_ACTIONS[] = {"random_row_next", "random_row_toggle"};
+
+// The beat gate's keys (keys version 10). A keys.txt without any of them gets this block added at its end.
+const char* GATE_KEYS_BLOCK = R"(
+# ---- added by the app, keys version 10
+# ---- the beat gate (everywhere, in the lab or not): black between the beats, the picture at the start of each one
+gate = Shift+V            # the gate on / off (while no beat is heard it never blacks the screen)
+gate_length = Shift+'     # how much of each beat shows the picture: short (0.25), medium (0.4), long (0.6)
+)";
+const char* GATE_ACTIONS[] = {"gate", "gate_length"};
+// the gate's lengths (the part of each beat that shows the picture), as gate_length goes round them
+const double GATE_LENGTHS[] = {0.25, 0.4, 0.6};
+const char* GATE_LENGTH_NAMES[] = {"short", "medium", "long"};
 
 /// The editor's own keys (keys.txt, keys version 9; only while the look editor is open)
 const std::vector<std::string> EDITOR_ACTIONS = {"ed_left", "ed_right", "ed_up", "ed_down", "ed_always", "ed_tick", "ed_all", "ed_none",
@@ -316,7 +331,7 @@ const std::vector<std::string> GLOBAL_ACTIONS = {"hud", "peek", "lab", "toasts",
                                                  "tempo_tap", "tempo_auto", "bar_one", "beat_one", "nudge_earlier", "nudge_later",
                                                  "beat_back", "beat_on", "tempo_halve", "tempo_double",
                                                  "intensity_less", "intensity_more", "look_hold", "chapter_next", "mood_show", "memory_reset",
-                                                 "key_card"};
+                                                 "key_card", "gate", "gate_length"};
 const char* TEMPO_ACTIONS[] = {"tempo_tap", "tempo_auto", "bar_one", "beat_one", "nudge_earlier", "nudge_later", "beat_back", "beat_on",
                                "tempo_halve", "tempo_double"};
 const std::vector<std::string> PLAYLIST_ACTIONS = {"lock", "next_preset", "prev_preset", "fullscreen"};
@@ -451,7 +466,7 @@ std::string MTime(const std::string& path)
     {
         return "";
     }
-    return std::to_string(static_cast<long long>(st.st_mtimespec.tv_sec) * 1000000000LL + st.st_mtimespec.tv_nsec);
+    return std::to_string(static_cast<long long>(st.BOG_ST_MTIM.tv_sec) * 1000000000LL + st.BOG_ST_MTIM.tv_nsec);
 }
 
 std::string ReadFile(const std::string& path)
@@ -588,7 +603,28 @@ std::string BogCouture::SupportDir()
         dir.makeAbsolute();
         return dir.toString();
     }
+#ifdef __APPLE__
     return Poco::Path::home() + "Library/Application Support/Bog Couture/";
+#else
+    // Linux: ~/.config/bog-couture/ ($XDG_CONFIG_HOME if set). The log and the mood log go here too (Bog Couture.properties).
+    Poco::Path dir(Poco::Path::configHome());
+    dir.makeDirectory();
+    dir.pushDirectory("bog-couture");
+    return dir.toString();
+#endif
+}
+
+std::string BogCouture::DefaultLabDir()
+{
+#ifdef __APPLE__
+    return "~/Library/Caches/Bog Couture/Mixer Lab";
+#else
+    // Linux: ~/.cache/bog-couture/Mixer Lab ($XDG_CACHE_HOME if set)
+    Poco::Path dir(Poco::Path::cacheHome());
+    dir.makeDirectory();
+    dir.pushDirectory("bog-couture");
+    return dir.toString() + "Mixer Lab";
+#endif
 }
 
 bool BogCouture::SettingsDirOverridden()
@@ -667,10 +703,16 @@ void BogCouture::SeedUserConfiguration(const std::string& propertiesFile)
     int monitor = atoi(old["monitor"].c_str());     // old player: 0 = main screen, 1 = the next; projectM: 0 = default, 1 = first
 
     std::ostringstream o;
-    o << "# Bog Couture settings, in projectM's own settings format. Made on first run from " << from << "\n"
+    o << "# VJ settings, in projectM's own settings format. Made on first run from " << from << "\n"
+#ifdef __APPLE__
       << "# (~/Library/Application Support/Bog Couture/settings.txt is the old player's file).\n"
       << "# Change them in the app (Esc, File > Settings..., then Save Settings) or here. Delete this file to start\n"
-      << "# again. Every setting, with notes: Bog Couture.app/Contents/Resources/Bog Couture.properties\n\n"
+      << "# again. Every setting, with notes: VJ.app/Contents/Resources/Bog Couture.properties\n\n"
+#else
+      << "# (settings.txt next to this file is the old player's file).\n"
+      << "# Change them in the app (Esc, File > Settings..., then Save Settings) or here. Delete this file to start\n"
+      << "# again. Every setting, with notes: Bog Couture.properties next to the app (~/.local/opt/bog-couture)\n\n"
+#endif
       << "projectM.presetPath = " << BogCouture::ExpandPath(old["presetPath"]) << "\n"
       << "projectM.texturePath = " << BogCouture::ExpandPath(old["texturePath"]) << "\n"
       << "projectM.enableSplash = false\n"
@@ -693,7 +735,7 @@ void BogCouture::SeedUserConfiguration(const std::string& propertiesFile)
       << "window.height = " << old["height"] << "\n"
       << "window.waitForVerticalSync = true\n"
       << "window.adaptiveVerticalSync = true\n"
-      << "\n# Bog Couture's own (File > Settings..., the Mixer Lab & HUD tab)\n"
+      << "\n# VJ's own (File > Settings..., the Mixer Lab & HUD tab)\n"
       << "bogCouture.renderWidth = 1400\n"
       << "bogCouture.preloadTextures = " << b("preloadTextures") << "\n"
       << "bogCouture.hudOnStart = " << b("hudOnStart") << "\n"
@@ -742,6 +784,9 @@ const char* MixerLab::name() const
 void MixerLab::initialize(Poco::Util::Application& app)
 {
     _config = app.config().createView("bogCouture");
+    // the beat gate starts off at every start, whatever it was at the last quit: a show must never open gated by
+    // surprise (its length is kept)
+    _config->setBool("gate", false);
     auto& projectMWrapper = app.getSubsystem<ProjectMWrapper>();
     _projectM = projectMWrapper.ProjectM();
     _playlist = projectMWrapper.Playlist();
@@ -753,7 +798,7 @@ void MixerLab::initialize(Poco::Util::Application& app)
     _python = _config->getString("python", "/usr/bin/python3");
     _mixer = BogCouture::ExpandPath(_config->getString("mixer", "PACK/Source (for tinkering)/mixer.py"));
     _labDir = BogCouture::SettingsDirOverridden() ? BogCouture::SupportDir() + "Mixer Lab"     // BOG_SETTINGS_DIR: its own lab
-                                                  : BogCouture::ExpandPath(_config->getString("labDir", "~/Library/Caches/Bog Couture/Mixer Lab"));
+                                                  : BogCouture::ExpandPath(_config->getString("labDir", BogCouture::DefaultLabDir()));
     std::string here = _mixer.substr(0, _mixer.find_last_of('/'));
     _groupsFile = here + "/mixer_groups.txt";
     _setsFile = here + "/mixer_sets.txt";
@@ -945,6 +990,15 @@ void MixerLab::LoadKeys()
             f << LOOKS_KEYS_BLOCK;
             poco_information(_logger, "keys.txt: added the look keys (Shift+H, Shift+Backspace, Shift+Return, Shift+N, Shift+I, Shift+O, Shift+P, "
                                       "Shift+U, and the editor's own) at its end");
+        }
+        // keys version 10: the beat gate's keys, the same way
+        any = false;
+        for (auto* a : GATE_ACTIONS) any = any || have.count(a);
+        if (!any)
+        {
+            std::ofstream f(keysPath, std::ios::app);
+            f << GATE_KEYS_BLOCK;
+            poco_information(_logger, "keys.txt: added the beat gate's keys (Shift+V, Shift+') at its end");
         }
     }
     std::map<std::string, std::string> kv;
@@ -1207,6 +1261,8 @@ void MixerLab::DoAction(const std::string& action, bool shift)
         if (action == a) { TempoAction(action); return; }
     for (auto* a : MOOD_ACTIONS)
         if (action == a) { MoodAction(action); return; }
+    for (auto* a : GATE_ACTIONS)
+        if (action == a) { GateAction(action); return; }
     if (action == "lock") { notifications.postNotification(new PlaybackControlNotification(Action::TogglePresetLocked)); return; }
     if (action == "next_preset") { notifications.postNotification(new PlaybackControlNotification(Action::NextPreset, shift)); return; }
     if (action == "prev_preset") { notifications.postNotification(new PlaybackControlNotification(Action::PreviousPreset, shift)); return; }
@@ -3352,6 +3408,7 @@ void MixerLab::AfterRender()
     ReadDrops();
     // a look's thumbnail: the frame just drawn, before the HUD goes on it
     if (!_thumbWant.empty() && _thumbAt >= 0 && Now() >= _thumbAt && _on && _ready && Now() - _labLoadedAt > 1.5) CaptureThumb();
+    DrawGate(); // the beat gate: black between the beats (after the thumbnail, which wants the picture)
     // BOG_TEMPO_DEBUG=1 (tests): q5-q8 of the preset on screen once a second, for a test preset that copies bt_* there
     static const bool debugQ = getenv("BOG_TEMPO_DEBUG") != nullptr;
     if (debugQ && Now() - _debugQAt >= 1.0)
@@ -3502,6 +3559,138 @@ void MixerLab::TempoAction(const std::string& action)
     if (action.rfind("nudge", 0) == 0) snprintf(b, sizeof(b), "   (%+.0f ms)", _tempo.offsetMs + (action == "nudge_earlier" ? 10 : -10));
     Toast("TEMPO", what + b); // DrawToast adds the live tempo, bar and beat dots to a TEMPO toast
     poco_information_f1(_logger, "tempo key: %s", action);
+}
+
+// ------------------------------------------------------------------------------------------ the beat gate
+
+bool MixerLab::GateOn() const
+{
+    // bogCouture.gate, read as it goes (the keys, the phone and the settings file all set it)
+    try
+    {
+        return _config->getBool("gate", false);
+    }
+    catch (Poco::Exception&)
+    {
+        return false; // neither true nor false: off
+    }
+}
+
+double MixerLab::GateLength() const
+{
+    // bogCouture.gateLength: the part of each beat that shows the picture
+    double v = 0.4;
+    try
+    {
+        v = _config->getDouble("gateLength", 0.4);
+    }
+    catch (Poco::Exception&)
+    {
+    }
+    if (!(v > 0.0)) v = 0.4; // 0, less, or not a number: the default
+    return std::max(0.05, std::min(1.0, v));
+}
+
+std::string MixerLab::GateLengthName() const
+{
+    // short, medium or long; any other length as its number
+    double v = GateLength();
+    for (size_t i = 0; i < sizeof(GATE_LENGTHS) / sizeof(GATE_LENGTHS[0]); i++)
+        if (std::fabs(v - GATE_LENGTHS[i]) < 0.005) return GATE_LENGTH_NAMES[i];
+    return Fmt(v);
+}
+
+std::string MixerLab::GateText() const
+{
+    // the HUD's line while the gate is on: GATE 0.4 (and that it is open, while no beat is heard)
+    return Fmt(GateLength()) + (_tempo.locked ? "" : "  open: no beat") + "   (" + KeyName("gate") + ")";
+}
+
+bool MixerLab::GateShut() const
+{
+    // black now: the gate is on, the beat is being heard, and this beat's picture has had its time. Without a tempo
+    // lock the gate stays open: a lost beat must never black the show out.
+    return GateOn() && _tempo.locked && _tempo.phase >= GateLength();
+}
+
+void MixerLab::SetGate(bool on, double length)
+{
+    // the gate on or off (for this run only: it starts off every time), and its length (kept in the settings file)
+    length = std::max(0.05, std::min(1.0, length > 0.0 ? length : 0.4));
+    const bool wasOn = GateOn();
+    const bool lengthChanged = std::fabs(length - GateLength()) > 1e-6;
+    bool saved = true;
+    if (on != wasOn)
+    {
+        _config->setBool("gate", on);
+    }
+    if (lengthChanged)
+    {
+        _config->setString("gateLength", Fmt(length));
+        saved = SaveSetting("gateLength", Fmt(length)) && saved;
+    }
+    const std::string name = GateLengthName();
+    std::string line = "Gate off", toast = "off";
+    if (on)
+    {
+        line = "Gate on, " + name + " (the picture for " + Fmt(GateLength()) + " of each beat)";
+        toast = "on, " + name;
+        if (!_tempo.locked)
+        {
+            line += "; no beat is heard now, so the picture stays";
+            toast += "   (no beat heard: the picture stays)";
+        }
+    }
+    else if (lengthChanged)
+    {
+        line = "Gate off; its length is now " + name + " (" + Fmt(GateLength()) + " of each beat)";
+        toast = name + "   (the gate is off)";
+    }
+    poco_information(_logger, line + (saved ? "" : " (not saved: no settings file)"));
+    Toast("GATE", toast);
+}
+
+void MixerLab::GateAction(const std::string& action)
+{
+    if (action == "gate")
+    {
+        SetGate(!GateOn(), GateLength());
+        return;
+    }
+    // gate_length: round short, medium, long (from a length of its own: the next one longer)
+    const double now = GateLength();
+    const size_t n = sizeof(GATE_LENGTHS) / sizeof(GATE_LENGTHS[0]);
+    double next = GATE_LENGTHS[0];
+    for (size_t i = n; i-- > 0;)
+        if (GATE_LENGTHS[i] > now + 0.005) next = GATE_LENGTHS[i];
+    SetGate(GateOn(), next);
+}
+
+void MixerLab::DrawGate()
+{
+    // The beat gate (AfterRender): while it is shut, the picture just drawn is cleared to black, a hard cut. Framebuffer
+    // 0 is the window's back buffer, and at this point it holds the finished picture at either render size: projectM
+    // drew straight into it, or into RenderLoop's smaller framebuffer, which EndScaledFrame has already scaled up into
+    // it. projectM's own buffers (the feedback picture) are not touched, so the visual moves on behind the gate; the
+    // HUD, the panels and the toasts are drawn after this, on the black. glClear takes no notice of the viewport, only
+    // of the scissor box and the colour mask, so those are opened for it and put back, with the clear colour.
+    if (!GateShut()) return;
+    GLint prevDraw = 0;
+    GLfloat prevClear[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    GLboolean prevMask[4] = {GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE};
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &prevDraw);
+    glGetFloatv(GL_COLOR_CLEAR_VALUE, prevClear);
+    glGetBooleanv(GL_COLOR_WRITEMASK, prevMask);
+    const GLboolean prevScissor = glIsEnabled(GL_SCISSOR_TEST);
+    if (prevDraw != 0) glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+    if (prevScissor) glDisable(GL_SCISSOR_TEST);
+    glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+    glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+    glClear(GL_COLOR_BUFFER_BIT);
+    glClearColor(prevClear[0], prevClear[1], prevClear[2], prevClear[3]);
+    glColorMask(prevMask[0], prevMask[1], prevMask[2], prevMask[3]);
+    if (prevScissor) glEnable(GL_SCISSOR_TEST);
+    if (prevDraw != 0) glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(prevDraw));
 }
 
 // ------------------------------------------------------------------------------------------ mood and chapters
@@ -3998,10 +4187,10 @@ void MixerLab::ReadDrops()
     {
         _drops++;
         _dropNow = true;
-        double unix = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
+        double unixTime = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
         std::string where = _on && _loadedLab >= 0 && _loadedLab < static_cast<int>(_labs.size()) ? "lab " + _labs[_loadedLab].file : _currentPreset;
         char b[512];
-        snprintf(b, sizeof(b), "drop %ld at %.3f s (unix %.3f), in %s", _drops, Now(), unix, where.c_str());
+        snprintf(b, sizeof(b), "drop %ld at %.3f s (unix %.3f), in %s", _drops, Now(), unixTime, where.c_str());
         poco_information(_logger, b);
     }
     _lastQ24 = q;
@@ -4948,6 +5137,7 @@ void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
     }
     std::istringstream items(hudLines);
     const bool hasMood = (" " + hudLines + " ").find(" mood ") != std::string::npos;
+    bool gateLine = false; // the beat gate, while it is on: under the tempo (at the end without a tempo line)
     std::string item;
     auto& app = Poco::Util::Application::instance();
     auto bits = [&](int s) {
@@ -4983,6 +5173,11 @@ void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
         else if (item == "tempo")
         {
             lines.push_back("\x01TEMPO   " + TempoText() + "   "); // the beat dots follow it
+            if (GateOn())
+            {
+                lines.push_back(">GATE    " + GateText());
+                gateLine = true;
+            }
             if (!hasMood) lines.push_back("MOOD    " + MoodText(false)); // the mood's read goes with the tempo, unless asked for on its own
         }
         else if (item == "mood") lines.push_back("MOOD    " + MoodText(false));
@@ -5016,6 +5211,7 @@ void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
         else if (item == "fps") lines.push_back("FPS     " + std::to_string(static_cast<int>(std::lround(_fps))));
         else if (item == "keys") lines.push_back("random " + KeyName("random") + "  save " + KeyName("save") + "  drop " + KeyName("drop") + "  lab " + KeyName("lab"));
     }
+    if (GateOn() && !gateLine) lines.push_back(">GATE    " + GateText());
     if (lines.empty()) return;
 
     ImGuiIO& io = ImGui::GetIO();
@@ -5730,6 +5926,7 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
         float hw = ImGui::CalcTextSize(hint.c_str()).x;
         // the beat: tempo, bar of the phrase, the beat in the bar (dots)
         std::string tempoText = TempoText();
+        if (GateOn()) tempoText += "   GATE " + Fmt(GateLength()); // the beat gate, while it is on
         float tw = ImGui::CalcTextSize(tempoText.c_str()).x + size * 2.8f;
         // the mood's read, just before it (dim: in the log only, unless "Mood Drives Chapters" is on). Where the line is
         // short of room: only the mood, or nothing (the tooltip on the tempo has it too)
@@ -9051,7 +9248,11 @@ void MixerLab::DrawMenu()
         if (_encOn) ImGui::MenuItem((std::string("On screen: ") + EncounterText()).c_str(), "", false, false);
         if (ImGui::MenuItem("Open mixer_encounters.txt"))
         {
+#ifdef __APPLE__
             std::string cmd = "/usr/bin/open -t " + Shell(_encountersFile) + " &";
+#else
+            std::string cmd = "xdg-open " + Shell(_encountersFile) + " >/dev/null 2>&1 &";
+#endif
             if (system(cmd.c_str()) != 0) Note("Could not open " + _encountersFile);
         }
         ImGui::EndMenu();
@@ -9140,6 +9341,9 @@ void MixerLab::DrawMenu()
         if (ImGui::MenuItem("Beats Later (10 ms)", KeyName("nudge_later").c_str())) DoAction("nudge_later", false);
         if (ImGui::MenuItem("Half the Tempo", KeyName("tempo_halve").c_str(), false, _tempo.octave > -1)) DoAction("tempo_halve", false);
         if (ImGui::MenuItem("Double the Tempo", KeyName("tempo_double").c_str(), false, _tempo.octave < 1)) DoAction("tempo_double", false);
+        ImGui::Separator();
+        if (ImGui::MenuItem("Beat Gate (black between the beats)", KeyName("gate").c_str(), GateOn())) DoAction("gate", false);
+        if (ImGui::MenuItem("Gate Length: Short / Medium / Long", KeyName("gate_length").c_str())) DoAction("gate_length", false);
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("Mood and Chapters"))
@@ -9208,7 +9412,8 @@ void MixerLab::DrawKeyCard()
                                            {k("beat_one"), "beat 1 of the bar now"},
                                            {k("nudge_earlier") + "  " + k("nudge_later"), "beats 10 ms earlier / later"},
                                            {k("beat_back") + "  " + k("beat_on"), "the count a beat back / on"},
-                                           {k("tempo_halve") + "  " + k("tempo_double"), "half / double the tempo"}}},
+                                           {k("tempo_halve") + "  " + k("tempo_double"), "half / double the tempo"},
+                                           {k("gate") + "  " + k("gate_length"), "beat gate on / off, its length"}}},
         {"MOOD AND CHAPTERS", {{k("intensity_less") + "  " + k("intensity_more"), "fewer / more folds and posts"},
                                {k("look_hold"), "hold the look (tap; or hold the key down)"},
                                {k("chapter_next"), "next chapter now (on the bar)"},
@@ -9286,12 +9491,12 @@ std::vector<std::pair<std::string, std::string>> MixerLab::ShortcutHelp() const
 {
     auto k = [&](const char* a) { return KeyNames(a); };
     return {
-        {"Bog Couture: Mixer Lab On/Off", k("lab")},
-        {"Bog Couture: Panel On/Off (hold: peek)", k("hud")},
-        {"Bog Couture: Toasts On/Off", k("toasts")},
-        {"Bog Couture: Toggle Fullscreen (not in the lab: there F is the palette)", k("fullscreen")},
-        {"Bog Couture: Next Audio Input Device", k("audio_next")},
-        {"Bog Couture: Lock / Next / Previous Preset (not in the lab)", k("lock") + " / " + k("next_preset") + " / " + k("prev_preset")},
+        {"Mixer Lab On/Off", k("lab")},
+        {"Panel On/Off (hold: peek)", k("hud")},
+        {"Toasts On/Off", k("toasts")},
+        {"Toggle Fullscreen (not in the lab: there F is the palette)", k("fullscreen")},
+        {"Next Audio Input Device", k("audio_next")},
+        {"Lock / Next / Previous Preset (not in the lab)", k("lock") + " / " + k("next_preset") + " / " + k("prev_preset")},
         {"Mixer Lab: Source Back / On (Shift: jump)", k("source_prev") + " / " + k("source_next")},
         {"Mixer Lab: Motion Back / On (Shift: jump)", k("motion_prev") + " / " + k("motion_next")},
         {"Mixer Lab: Look Back / On (Shift: jump)", k("look_prev") + " / " + k("look_next")},
@@ -9310,6 +9515,7 @@ std::vector<std::pair<std::string, std::string>> MixerLab::ShortcutHelp() const
         {"Tempo: Beats 10 ms Earlier / Later", k("nudge_earlier") + " / " + k("nudge_later")},
         {"Tempo: The Count a Beat Back / On", k("beat_back") + " / " + k("beat_on")},
         {"Tempo: Half / Double", k("tempo_halve") + " / " + k("tempo_double")},
+        {"Beat Gate: On/Off / Length (short, medium, long)", k("gate") + " / " + k("gate_length")},
         {"Mood: Fewer / More Folds and Posts", k("intensity_less") + " / " + k("intensity_more")},
         {"Mood: Hold the Look / Next Chapter", k("look_hold") + " / " + k("chapter_next")},
         {"Mood: What It Hears / Forget Tonight's Memory", k("mood_show") + " / " + k("memory_reset")},

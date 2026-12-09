@@ -197,7 +197,7 @@ std::string MixerLab::RemoteHostName() const
     std::string h = Trim(_config->getString("remoteHost", ""));
     if (h.empty())
     {
-        // the app's name: "Bog Couture" -> bogcouture
+        // the app's name: "Bog Couture" -> bogcouture (kept after the rename to VJ, so phones' saved links still work)
         std::string app = Lower(Poco::Util::Application::instance().config().getString("application.baseName", "Bog Couture"));
         size_t at = app.find("bog couture");
         if (at != std::string::npos) app.replace(at, 11, "bogcouture");
@@ -249,7 +249,7 @@ void MixerLab::RemoteStart()
     std::string thumb = ThumbPath("x");
     o.thumbDir = thumb.substr(0, thumb.find_last_of('/'));
     o.layoutFile = BogCouture::SupportDir() + "remote_layout.json";
-    o.service = Poco::Util::Application::instance().config().getString("application.baseName", "Bog Couture");
+    o.service = "VJ"; // the name phones list (renamed 9 Dec 2026; the .local address keeps the old name, see RemoteHost)
     o.host = RemoteHostName();
     o.metaCmd = Shell(_python) + " " + Shell(_mixer.substr(0, _mixer.find_last_of('/')) + "/designer_meta.py") + " 2>/dev/null";
     std::string err;
@@ -416,7 +416,7 @@ std::string MixerLab::RemoteLibrary() const
 {
     JsonOut j;
     j.Obj().KS("type", "library");
-    j.KS("app", Poco::Util::Application::instance().config().getString("application.baseName", "Bog Couture"));
+    j.KS("app", "VJ");
     j.KB("ready", _ready);
     j.Key("slots").Arr();
     for (int s = 0; s < kSlots; s++)
@@ -618,6 +618,7 @@ std::string MixerLab::RemoteLive() const
     j.Key("tempo").Obj().KN("bpm", std::round(t.bpm * 10) / 10).KB("locked", t.locked).KB("found", t.everLocked).KB("tapped", t.manual);
     j.KN("beat", t.beatInBar + 1).KN("bar", t.barInPhrase + 1).KN("phase", std::round(t.phase * 100) / 100).KN("taps", t.taps);
     j.KN("confidence", std::round(t.confidence * 100) / 100).KN("octave", t.octave).KN("offsetMs", t.offsetMs).KS("text", TempoText()).EndObj();
+    j.Key("gate").Obj().KB("on", GateOn()).KN("length", GateLength()).KS("name", GateLengthName()).EndObj(); // the beat gate
     j.Key("mood").Obj().KB("warm", _mood.warm).KS("mood", BogCouture::MoodName(_mood.mood)).KN("confidence", std::round(_mood.confidence * 100) / 100);
     j.KS("rising", BogCouture::MoodName(_mood.rising)).KB("breakdown", _mood.breakdown).KB("silent", _mood.silent);
     j.Key("scores").Obj();
@@ -1166,6 +1167,21 @@ std::string MixerLab::RemoteCommand(const std::string& body)
         auto it = acts.find(ArgStr(o, "action"));
         if (it == acts.end()) error = "tempo: tap auto halve double bar1 beat1 earlier later beat_back beat_on";
         else TempoAction(it->second);
+    }
+    else if (cmd == "gate.toggle") SetGate(ArgBool(o, "on", !GateOn()), GateLength()); // the beat gate: {"on": true / false}, or the other way
+    else if (cmd == "gate.length")
+    {
+        // the gate's length: {"length": "short" / "medium" / "long", or 0.05 .. 1}; without one, the next of the three
+        if (!o->has("length")) GateAction("gate_length");
+        else
+        {
+            std::string n = Lower(ArgStr(o, "length"));
+            double v = ArgNum(o, "length", 0);
+            for (size_t i = 0; i < sizeof(GATE_LENGTHS) / sizeof(GATE_LENGTHS[0]); i++)
+                if (n == GATE_LENGTH_NAMES[i]) v = GATE_LENGTHS[i];
+            if (v < 0.05 || v > 1.0) error = "gate.length: short, medium, long, or 0.05 to 1";
+            else SetGate(GateOn(), v);
+        }
     }
     else if (cmd == "intensity")
     {

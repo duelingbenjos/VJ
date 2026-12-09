@@ -205,7 +205,7 @@ index fb7ea0c..b8a9d03 100644
  };
  
 diff --git a/src/ProjectMSDLApplication.cpp b/src/ProjectMSDLApplication.cpp
-index 3d12e58..614d37d 100644
+index 3d12e58..756d849 100644
 --- a/src/ProjectMSDLApplication.cpp
 +++ b/src/ProjectMSDLApplication.cpp
 @@ -5,6 +5,7 @@
@@ -265,23 +265,23 @@ index 3d12e58..614d37d 100644
 +                             false, "<number>", true)
 +                          .binding("projectM.meshY", _commandLineOverrides));
 +
-+    options.addOption(Option("preloadTextures", "", "Bog Couture: load every texture at start, so changing preset never stops to read a picture.",
++    options.addOption(Option("preloadTextures", "", "load every texture at start, so changing preset never stops to read a picture.",
 +                             false, "<0/1>", true)
 +                          .binding("bogCouture.preloadTextures", _commandLineOverrides));
 +
-+    options.addOption(Option("hudOnStart", "", "Bog Couture: show the HUD from the start.",
++    options.addOption(Option("hudOnStart", "", "show the HUD from the start.",
 +                             false, "<0/1>", true)
 +                          .binding("bogCouture.hudOnStart", _commandLineOverrides));
 +
-+    options.addOption(Option("labOnStart", "", "Bog Couture: start in the Mixer Lab.",
++    options.addOption(Option("labOnStart", "", "start in the Mixer Lab.",
 +                             false, "<0/1>", true)
 +                          .binding("bogCouture.labOnStart", _commandLineOverrides));
 +
-+    options.addOption(Option("renderWidth", "", "Bog Couture: draw the picture this many pixels across and scale it up to the window (0 = full size).",
++    options.addOption(Option("renderWidth", "", "draw the picture this many pixels across and scale it up to the window (0 = full size).",
 +                             false, "<number>", true)
 +                          .binding("bogCouture.renderWidth", _commandLineOverrides));
 +
-+    options.addOption(Option("warmLab", "", "Bog Couture: compile every Mixer Lab preset at start.",
++    options.addOption(Option("warmLab", "", "compile every Mixer Lab preset at start.",
 +                             false, "<0/1>", true)
 +                          .binding("bogCouture.warmLab", _commandLineOverrides));
  }
@@ -358,7 +358,7 @@ index 75894f1..5c6f150 100644
  
      if (key == "projectM.hardCutDuration")
 diff --git a/src/RenderLoop.cpp b/src/RenderLoop.cpp
-index 7d428e0..c11cd1c 100644
+index 7d428e0..a9912d4 100644
 --- a/src/RenderLoop.cpp
 +++ b/src/RenderLoop.cpp
 @@ -1,6 +1,21 @@
@@ -369,7 +369,7 @@ index 7d428e0..c11cd1c 100644
 +
 +// Bog Couture: GL 3 calls for the smaller render size (our framebuffer and the blit)
 +#define GL_SILENCE_DEPRECATION
-+#include <OpenGL/gl3.h>
++#include "BogPlatform.h" // the Mac / Linux differences: GL headers, stat times
 +
 +#include <algorithm>
 +#include <chrono>
@@ -674,14 +674,14 @@ index 7d428e0..c11cd1c 100644
 +        for (const std::string& f : {mixer, dir + "/mixer_special.py"})
 +        {
 +            struct stat st{};
-+            if (stat(f.c_str(), &st) == 0) newest = std::max(newest, static_cast<long long>(st.st_mtimespec.tv_sec));
++            if (stat(f.c_str(), &st) == 0) newest = std::max(newest, static_cast<long long>(st.BOG_ST_MTIM.tv_sec));
 +        }
 +        if (DIR* d = opendir((dir + "/mixer_parts").c_str()))
 +        {
 +            while (dirent* e = readdir(d))
 +            {
 +                struct stat st{};
-+                if (stat((dir + "/mixer_parts/" + e->d_name).c_str(), &st) == 0) newest = std::max(newest, static_cast<long long>(st.st_mtimespec.tv_sec));
++                if (stat((dir + "/mixer_parts/" + e->d_name).c_str(), &st) == 0) newest = std::max(newest, static_cast<long long>(st.BOG_ST_MTIM.tv_sec));
 +            }
 +            closedir(d);
 +        }
@@ -1035,7 +1035,7 @@ index 9429b1f..e37f8b6 100644
      Poco::Logger& _logger{Poco::Logger::get("RenderLoop")}; //!< The class logger.
  };
 diff --git a/src/SDLRenderingWindow.cpp b/src/SDLRenderingWindow.cpp
-index 1516acf..f9987b1 100644
+index 1516acf..ea7fc09 100644
 --- a/src/SDLRenderingWindow.cpp
 +++ b/src/SDLRenderingWindow.cpp
 @@ -1,5 +1,6 @@
@@ -1045,6 +1045,33 @@ index 1516acf..f9987b1 100644
  #include "ProjectMSDLApplication.h"
  #include "ProjectMWrapper.h"
  
+@@ -249,7 +250,7 @@ void SDLRenderingWindow::CreateSDLWindow()
+     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+ #endif
+ 
+-    _renderingWindow = SDL_CreateWindow("projectM", left, top, width, height,
++    _renderingWindow = SDL_CreateWindow("VJ", left, top, width, height,
+                                         SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE | SDL_WINDOW_ALLOW_HIGHDPI);
+     if (!_renderingWindow)
+     {
+@@ -266,7 +267,7 @@ void SDLRenderingWindow::CreateSDLWindow()
+         throw Poco::Exception(errorMessage);
+     }
+ 
+-    SDL_SetWindowTitle(_renderingWindow, "projectM");
++    SDL_SetWindowTitle(_renderingWindow, "VJ");
+     SDL_GL_MakeCurrent(_renderingWindow, _glContext);
+     UpdateSwapInterval();
+ 
+@@ -389,7 +390,7 @@ void SDLRenderingWindow::UpdateWindowTitleNotificationHandler(POCO_UNUSED const
+ 
+ void SDLRenderingWindow::UpdateWindowTitle()
+ {
+-    std::string newTitle = "projectM";
++    std::string newTitle = "VJ";
+ 
+     if (_config->getBool("displayPresetNameInTitle", true))
+     {
 @@ -397,8 +398,14 @@ void SDLRenderingWindow::UpdateWindowTitle()
          auto& projectMWrapper = app.getSubsystem<ProjectMWrapper>();
  
@@ -1070,8 +1097,21 @@ index 1516acf..f9987b1 100644
          {
              newTitle += " [locked]";
          }
+diff --git a/src/gui/AboutWindow.cpp b/src/gui/AboutWindow.cpp
+index 932b3af..929e8fe 100644
+--- a/src/gui/AboutWindow.cpp
++++ b/src/gui/AboutWindow.cpp
+@@ -33,7 +33,7 @@ void AboutWindow::Draw()
+     if (ImGui::Begin("About the projectM SDL Frontend###About", &_visible, ImGuiWindowFlags_NoCollapse))
+     {
+         _gui.PushToastFont();
+-        ImGui::TextUnformatted("projectM SDL Frontend");
++        ImGui::TextUnformatted("VJ, built on the projectM SDL Frontend");
+         _gui.PopFont();
+         ImGui::Dummy({.0f, 10.0f});
+         ImGui::Text("Version: %s", PROJECTMSDL_VERSION);
 diff --git a/src/gui/HelpWindow.cpp b/src/gui/HelpWindow.cpp
-index 16b8db8..b830267 100644
+index 16b8db8..2ce4286 100644
 --- a/src/gui/HelpWindow.cpp
 +++ b/src/gui/HelpWindow.cpp
 @@ -1,5 +1,7 @@
@@ -1087,7 +1127,7 @@ index 16b8db8..b830267 100644
          if (ImGui::BeginTabBar("Help Topics", tabBarFlags))
          {
 +            // Bog Couture: the key card for the Mixer Lab, first
-+            if (ImGui::BeginTabItem("Bog Couture Key Card"))
++            if (ImGui::BeginTabItem("Key Card"))
 +            {
 +                Poco::Util::Application::instance().getSubsystem<MixerLab>().DrawKeyCard();
 +                ImGui::EndTabItem();

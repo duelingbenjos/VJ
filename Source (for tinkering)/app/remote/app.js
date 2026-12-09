@@ -394,6 +394,9 @@ const PANELS = {
       const dots = h('span', { class: 'dots' }, h('i'), h('i'), h('i'), h('i'));
       const tap = h('button', { class: 'tap', text: 'TAP' });
       tap.addEventListener('pointerdown', e => { e.preventDefault(); send({ cmd: 'tempo', action: 'tap' }, true); });
+      // the beat gate: black between the beats, the picture at the start of each one
+      const gate = h('button', { onclick: () => send({ cmd: 'gate.toggle' }), text: 'Gate' });
+      const gateLen = h('button', { onclick: () => send({ cmd: 'gate.length' }), text: 'Gate length' });
       return {
         el: h('div', { class: 'stack' }, bpm, h('div', { style: 'text-align:center' }, dots), tap,
           h('div', { class: 'grid3' },
@@ -402,9 +405,13 @@ const PANELS = {
             h('button', { onclick: () => send({ cmd: 'tempo', action: 'bar1' }), text: 'Bar 1' }),
             h('button', { onclick: () => send({ cmd: 'tempo', action: 'earlier' }), text: '−10 ms' }),
             h('button', { onclick: () => send({ cmd: 'tempo', action: 'later' }), text: '+10 ms' }),
-            h('button', { onclick: () => send({ cmd: 'tempo', action: 'auto' }), text: 'From audio' }))),
+            h('button', { onclick: () => send({ cmd: 'tempo', action: 'auto' }), text: 'From audio' })),
+          h('div', { class: 'grid2' }, gate, gateLen)),
         update(L) {
           const t = L.tempo;
+          const g = L.gate || {};
+          gate.classList.toggle('on', !!g.on);
+          gateLen.textContent = 'Gate: ' + (g.name || 'medium');
           bpm.innerHTML = '';
           bpm.append(t.found ? t.bpm.toFixed(1) : '---', h('small', { text: (t.tapped ? 'tapped · ' : '') + (t.locked ? 'locked' : t.found ? 'counting on' : 'listening') + ' · bar ' + t.bar + '/16' + (t.taps ? ' · tap ' + t.taps + '/4' : '') }));
           [...dots.children].forEach((d, i) => d.classList.toggle('lit', i === t.beat - 1));
@@ -740,7 +747,8 @@ function onLive(L) {
   S.live = L;
   $('#npText').textContent = L.lab.on ? L.text : (L.lab.preset || 'not in the lab');
   $('#npFrom').textContent = L.encounter.on ? 'encounter ' + L.encounter.name : L.pool.on ? 'pool' : (L.lookInForce || L.from || '');
-  $('#npTempo').textContent = (L.tempo.found ? L.tempo.bpm.toFixed(1) : '---') + ' BPM · bar ' + L.tempo.bar;
+  $('#npTempo').textContent = (L.tempo.found ? L.tempo.bpm.toFixed(1) : '---') + ' BPM · bar ' + L.tempo.bar +
+    (L.gate && L.gate.on ? ' · GATE ' + L.gate.length : '');
   [...$('#npDots').children].forEach((d, i) => d.classList.toggle('lit', i === L.tempo.beat - 1));
   for (const p of S.panels) if (p.update) { try { p.update(L); } catch (e) { console.error(e); } }
 }

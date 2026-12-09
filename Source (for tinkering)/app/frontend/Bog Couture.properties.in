@@ -273,6 +273,15 @@ bogCouture.react =
 # Log every key press (for checking keys.txt)
 bogCouture.logKeys = false
 
+# The beat gate (Shift+V, the Esc menu: Mixer > Tempo and Phrase, or the phone's Tempo panel): the screen is black
+# between the beats and the picture shows only for the first part of each beat, a hard cut. gateLength is that part,
+# as a fraction of a beat (Shift+' goes round short 0.25, medium 0.4, long 0.6; anything from 0.05 to 1 can be
+# written here). The panel, the HUD and the toasts stay on the black, and the picture keeps moving behind it. While
+# no tempo is locked (no beat is heard) the gate never blacks the screen. It always starts off: turning it on lasts
+# until the app quits. The length is kept in the settings file. It is a full-screen flash on every beat (about 3 a
+# second at 170 BPM): use it where the room expects strobe.
+bogCouture.gateLength = 0.4
+
 
 ### Logging settings
 

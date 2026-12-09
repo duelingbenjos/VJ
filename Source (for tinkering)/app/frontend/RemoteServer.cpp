@@ -17,7 +17,13 @@
 #include <Poco/StreamCopier.h>
 #include <Poco/URI.h>
 
+// Bonjour: dns_sd is part of macOS; on Linux it comes from Avahi's compatibility library
+// (libavahi-compat-libdnssd-dev), which build_linux.sh links and announces with BOG_HAVE_DNSSD. Without it the remote
+// still works, by IP address; there is just no "Bog Couture" in the phone's list of services.
+#if defined(__APPLE__) || defined(BOG_HAVE_DNSSD)
+#define BOG_BONJOUR 1
 #include <dns_sd.h>
+#endif
 #include <arpa/inet.h>
 #include <ifaddrs.h>
 #include <net/if.h>
@@ -583,7 +589,10 @@ std::vector<std::string> Server::Urls() const
 {
     std::vector<std::string> v;
     std::string port = std::to_string(_shared->opt.port);
+#ifdef __APPLE__
     if (!_shared->opt.host.empty()) v.push_back("http://" + _shared->opt.host + ".local:" + port + "/");
+#endif
+    // (Linux: Avahi's compatibility library cannot register our own <host>.local name, so the IP address only)
     std::string ip = LanAddress();
     if (!ip.empty()) v.push_back("http://" + ip + ":" + port + "/");
     return v;
@@ -597,6 +606,7 @@ std::string Server::BonjourState() const
 
 // ------------------------------------------------------------------------------------------ Bonjour
 
+#ifdef BOG_BONJOUR
 namespace {
 
 struct DnsCtx
@@ -702,5 +712,19 @@ void Server::StopBonjour()
     if (_dnsConnection) DNSServiceRefDeallocate(static_cast<DNSServiceRef>(_dnsConnection)); // its record goes with it
     _dnsService = _dnsConnection = _dnsRecord = nullptr;
 }
+
+#else // no dns_sd on this system: the remote works by IP address only
+
+void Server::StartBonjour()
+{
+    std::lock_guard<std::mutex> l(_bonjourMutex);
+    _bonjour = "off (built without dns_sd)";
+}
+
+void Server::StopBonjour()
+{
+}
+
+#endif
 
 } // namespace BogRemote

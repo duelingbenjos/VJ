@@ -1,23 +1,28 @@
 #!/bin/bash
-# Builds "Bog Couture.app" from source: projectM's own SDL frontend (projectMSDL, pinned to the 2.0.0 release the Steam
+# Builds "VJ.app" (formerly Bog Couture.app) from source: projectM's own SDL frontend (projectMSDL, pinned to the 2.0.0 release the Steam
 # build has: Esc menu, settings window, original keys) with our additions (frontend/MixerLab.cpp and
 # patches/frontend-bc.patch: the Mixer Lab, its HUD and keys, the texture preload, our own settings file), on
 # libprojectM 4.1.8 with our patch (patches/libprojectm-bcx.patch). Nothing from Steam.
+#
+# Renamed VJ on 9 Dec 2026. Only what you see changed (the app's name, icon, menu bar, window title). The settings
+# folder (~/Library/Application Support/Bog Couture), the settings file, the presets folder, the bundle id and the
+# executable inside the app keep their old names, so the settings and looks carry over. The old Bog Couture.app is
+# left where it is, as a fallback.
 #
 # Also keeps two fallbacks next to it in ~/Applications:
 #   Bog Couture (player).app   our own small player (player/main.cpp), the app before this one
 #   Bog Couture (old).app      the Steam-based app (projectMSDL 2.0.0 + libprojectM 4.1.0 + fastlocale)
 #
-# usage: build_app.sh [destination app]        (default ~/Applications/Bog Couture.app)
+# usage: build_app.sh [destination app]        (default ~/Applications/VJ.app)
 # Needs: Xcode, Homebrew's cmake (3.25+), poco, freetype, sdl2-compat and sdl3 in /usr/local. CMAKE=/path/to/cmake
 # picks another cmake. The sources and the builds live in ~/Library/Caches/BogCoutureApp (a plain path: projectM's
 # build breaks on the brackets in "Source (for tinkering)").
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PACKROOT="$(cd "$HERE/../.." && pwd)"
-DEST="${1:-$HOME/Applications/Bog Couture.app}"
-PLAYER_DEST="${DEST%.app} (player).app"
-OLD_DEST="${DEST%.app} (old).app"
+DEST="${1:-$HOME/Applications/VJ.app}"
+PLAYER_DEST="$(dirname "$DEST")/Bog Couture (player).app"   # the fallbacks keep the names they were installed under
+OLD_DEST="$(dirname "$DEST")/Bog Couture (old).app"
 W="${BOG_APP_WORK:-$HOME/Library/Caches/BogCoutureApp}"
 PM_TAG=v4.1.8
 FE_COMMIT=86885bef2e2d7b7b0a6f13180309cf893b5bb5b0   # projectMSDL tag 2.0.0-pre1 = the Steam 2.0.0 build's code
@@ -70,7 +75,7 @@ git -C "$FE" apply "$HERE/patches/frontend-bc.patch"
 cp "$HERE/frontend/MixerLab.cpp" "$HERE/frontend/MixerLab.h" "$HERE/frontend/BeatTracker.cpp" "$HERE/frontend/BeatTracker.h" \
    "$HERE/frontend/MoodDetector.cpp" "$HERE/frontend/MoodDetector.h" \
    "$HERE/frontend/RemoteServer.cpp" "$HERE/frontend/RemoteServer.h" "$HERE/frontend/MixerLabRemote.inc" \
-   "$HERE/frontend/MixerLabDesigner.inc" "$FE/src/"
+   "$HERE/frontend/MixerLabDesigner.inc" "$HERE/frontend/BogPlatform.h" "$FE/src/"
 # the phone remote's web server (RemoteServer.cpp, app/REMOTE.txt): Poco's Net library (already one of the app's
 # libraries' family, Boost Software License 1.0), added here so the frontend patch stays as it was
 cat >> "$FE/src/CMakeLists.txt" <<'CMAKE'
@@ -99,14 +104,14 @@ clang++ -O2 -std=c++17 -Wno-deprecated-declarations -mmacosx-version-min=11.0 \
 
 # 4. app bundles
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
-swiftc -O -o "$TMP/make_icon" "$HERE/../launcher/make_icon.swift" 2>/dev/null
-"$TMP/make_icon" "$PACKROOT/Bog Couture/textures/bc_celtic.png" "$TMP/icon.png"
+cp "$HERE/icon/vj-icon-1024.png" "$TMP/icon.png"         # the flat VJ icon (icon/), drawn once at 1024
 mkdir "$TMP/BogCouture.iconset"
 for s in 16 32 128 256 512; do
   sips -z $s $s "$TMP/icon.png" --out "$TMP/BogCouture.iconset/icon_${s}x${s}.png" >/dev/null
   sips -z $((s * 2)) $((s * 2)) "$TMP/icon.png" --out "$TMP/BogCouture.iconset/icon_${s}x${s}@2x.png" >/dev/null
 done
-iconutil -c icns -o "$TMP/BogCouture.icns" "$TMP/BogCouture.iconset"
+iconutil -c icns -o "$TMP/BogCouture.icns" "$TMP/BogCouture.iconset" 2>/dev/null \
+  || cp "$HERE/icon/VJ.icns" "$TMP/BogCouture.icns"            # the same icon, made ahead (icon/VJ.icns)
 
 # copy_libs <app>: copies every library the executable needs that macOS does not have (SDL, Poco, FreeType...) into
 # Contents/PlugIns and points everything at them there
@@ -150,8 +155,8 @@ plist() {
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-  <key>CFBundleName</key><string>Bog Couture</string>
-  <key>CFBundleDisplayName</key><string>Bog Couture</string>
+  <key>CFBundleName</key><string>VJ</string>
+  <key>CFBundleDisplayName</key><string>VJ</string>
   <key>CFBundleIdentifier</key><string>$2</string>
   <key>CFBundleExecutable</key><string>Bog Couture</string>
   <key>CFBundleIconFile</key><string>BogCouture</string>
@@ -160,7 +165,7 @@ plist() {
   <key>CFBundleVersion</key><string>$3</string>
   <key>LSMinimumSystemVersion</key><string>$4</string>
   <key>NSHighResolutionCapable</key><true/>
-  <key>NSMicrophoneUsageDescription</key><string>Bog Couture listens to the mixer to move the visuals with the music.</string>
+  <key>NSMicrophoneUsageDescription</key><string>VJ listens to the mixer to move the visuals with the music.</string>
   <key>NSLocalNetworkUsageDescription</key><string>The phone remote: phones and tablets on this network control the visuals.</string>
   <key>NSBonjourServices</key><array><string>_http._tcp</string></array>
 </dict></plist>
@@ -168,7 +173,7 @@ EOF
 }
 
 # the main app: the frontend
-APP="$TMP/main/Bog Couture.app"
+APP="$TMP/main/VJ.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/PlugIns" "$APP/Contents/Resources"
 cp "$FE_EXE" "$APP/Contents/MacOS/Bog Couture"
 copy_libs "$APP"

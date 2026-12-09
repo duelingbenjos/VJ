@@ -80,6 +80,9 @@ this one), +name (folds and posts: always on).
     next       = random            previous   Shift+Backspace: the combination before
     drop       fire the drop (Space)
     lab        {"on":true}         the lab on / off (Tab)
+    gate.toggle {} or {"on":true}  the beat gate (Shift+V): black between the beats, the picture on the first part
+                                   of each beat. Starts off at every start; never blacks out while no beat is locked
+    gate.length {} or {"length":"short"|"medium"|"long"|0.05-1}   its length, in beats (no length: the next one)
   Looks, sets, playlists, chapters
     look.play       {"name":"Owls in the dark"}            play it (as Return in the browser)
     group.toggle    {"name":...,"on":true,"pick":false}    a look in / out of the set (Shift+1..9)
@@ -237,7 +240,7 @@ BONJOUR
   (dns_sd, macOS's own). Info.plist has NSLocalNetworkUsageDescription and NSBonjourServices for macOS's Local
   Network privacy. In the 5 Dec test run (started from a script, nobody at the screen) neither appeared on the
   network, probably waiting for the Local Network permission; the LAN address URL worked. If the .local name does not
-  answer: System Settings > Privacy & Security > Local Network, turn on Bog Couture, or use the address.
+  answer: System Settings > Privacy & Security > Local Network, turn on VJ, or use the address.
   If macOS's firewall is on, allow the app's incoming connections when it asks.
 
 STILL OPEN
