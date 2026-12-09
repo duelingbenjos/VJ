@@ -18,7 +18,9 @@
 #      BOG_REC_MEASURE=1 (no video: the same run with only the frame times logged, to see the FPS without the
 #      recording's own cost: the read-back and the encoder),
 #      BOG_SDL_DRIVER (offscreen; x11 to use an X display such as Xvfb), BOG_SDL_AUDIO (pipewire)
-#      BOG_REC_CMDS (phone-remote commands sent just before the take, ';' between them, e.g. 'gate.toggle')
+#      BOG_REC_CMDS (phone-remote commands sent just before the take, ';' between them: a name, e.g. 'gate.toggle',
+#      or a whole command as JSON, e.g. '{"cmd":"combo","combo":{"source":"reticle"}}'),
+#      BOG_REC_NOLOOKS=1 (no looks played: the take shows what BOG_REC_CMDS set up; it still warms up for WARMUP s)
 # (SDL2's names, SDL_VIDEODRIVER and SDL_AUDIODRIVER: the app is SDL2 code on sdl2-compat, which ignores SDL3's)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -42,7 +44,9 @@ RUN="$T/run"; rm -f "$RUN"/*
 
 # the looks: given, or eight spread through mixer_groups.txt
 LOOKS=("$@")
-if [ ${#LOOKS[@]} -eq 0 ]; then
+if [ "${BOG_REC_NOLOOKS:-0}" = 1 ]; then
+  LOOKS=()
+elif [ ${#LOOKS[@]} -eq 0 ]; then
   mapfile -t ALL < <(grep -vE '^\s*(#|$)' "$SRC/mixer_groups.txt" | sed -n 's/^\([^:=]*\):.*/\1/p' | sed 's/[[:space:]]*$//')
   n=${#ALL[@]}
   for i in 0 1 2 3 4 5 6 7; do LOOKS+=("${ALL[$(( (i * n) / 8 + n / 16 ))]}"); done
@@ -122,7 +126,8 @@ done
 api "http://127.0.0.1:$PORT/api/hello" | grep -q '"ok"' || { echo "the remote never answered"; tail -30 "$RUN/app.log"; exit 1; }
 echo "remote up; warming up: each look for ${WARMUP}s, so its presets are compiled before the take"
 jname() { printf '%s' "$1" | python3 -I -c 'import json,sys;print(json.dumps(sys.stdin.read()))'; }
-for name in "${LOOKS[@]}" "${LOOKS[0]}"; do
+[ ${#LOOKS[@]} -gt 0 ] || sleep "$WARMUP"
+for name in ${LOOKS[0]+"${LOOKS[@]}" "${LOOKS[0]}"}; do
   cmd "{\"cmd\":\"look.play\",\"name\":$(jname "$name")}" >/dev/null
   sleep "$WARMUP"
 done
@@ -130,14 +135,17 @@ done
 # commands for the take (BOG_REC_CMDS), sent after the warm-up so the looks are already compiled
 IFS=';' read -r -a RECCMDS <<< "${BOG_REC_CMDS:-}"
 for c in "${RECCMDS[@]}"; do
-  [ -n "$c" ] && echo "command $c -> $(cmd "{\"cmd\":$(jname "$c")}" | head -c 160)"
+  [ -n "$c" ] || continue
+  if [[ $c == \{* ]]; then payload=$c; else payload="{\"cmd\":$(jname "$c")}"; fi
+  echo "command $c -> $(cmd "$payload" | head -c 200)"
 done
 # the take: the track starts, a new look every SECS/N seconds
-STEP=$(python3 -I -c "print($SECS/${#LOOKS[@]})")
+STEP=$(python3 -I -c "print($SECS/max(1,${#LOOKS[@]}))")
 T0=$(date +%s.%N)
 pw-play --target bog_video_in "$RUN/track.wav" &
 PIDS+=($!)
-for name in "${LOOKS[@]}"; do
+[ ${#LOOKS[@]} -gt 0 ] || sleep "$SECS"
+for name in ${LOOKS[0]+"${LOOKS[@]}"}; do
   j=$(jname "$name")
   echo "$(python3 -I -c "import time;print(f'{time.time()-$T0:5.1f}')")s  look: $name  -> $(cmd "{\"cmd\":\"look.play\",\"name\":$j}" | head -c 160)"
   sleep "$STEP"
