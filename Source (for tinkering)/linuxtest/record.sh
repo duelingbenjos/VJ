@@ -33,8 +33,13 @@ OUT="${3:-$PWD/bog-couture-recording.mp4}"
 shift $(( $# < 3 ? $# : 3 ))
 W="${BOG_REC_W:-1280}"; H="${BOG_REC_H:-720}"
 WARMUP="${BOG_REC_WARMUP:-4}"
-T="${BOG_TEST_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/bog-couture-test}"
-PORT=8767; PIN=246810
+# BOG_REC_LANE=N (1..9) runs a separate rig beside the default one: its own folder (and lab), remote port and
+# virtual microphone, so takes can be recorded in parallel. BOG_REC_HUD=0 records without the HUD.
+LANE="${BOG_REC_LANE:-0}"; case "$LANE" in [0-9]) ;; *) echo "BOG_REC_LANE must be 0-9"; exit 1;; esac
+SFX=""; [ "$LANE" = 0 ] || SFX="$LANE"
+T0DIR="${XDG_CACHE_HOME:-$HOME/.cache}/bog-couture-test"
+T="${BOG_TEST_DIR:-$T0DIR${SFX:+/lane$SFX}}"
+PORT=$((8767 + LANE)); PIN=246810
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 export BOG_SETTINGS_DIR="$T/settings"
 [ -x "$APP" ] || { echo "No app at $APP: run app/build_linux.sh"; exit 1; }
@@ -63,7 +68,7 @@ projectM.presetPath = $ROOT/Bog Couture/presets
 projectM.texturePath = $ROOT/Bog Couture/textures
 projectM.enableSplash = false
 projectM.fps = ${BOG_REC_CAP:-60}
-audio.device = BogVideo
+audio.device = BogVideo$SFX
 window.fullscreen = false
 window.width = $W
 window.height = $H
@@ -72,7 +77,7 @@ window.adaptiveVerticalSync = false
 bogCouture.mixer = $SRC/mixer.py
 bogCouture.python = /usr/bin/python3
 bogCouture.renderWidth = $W
-bogCouture.hudOnStart = true
+bogCouture.hudOnStart = $([ "${BOG_REC_HUD:-1}" = 0 ] && echo false || echo true)
 bogCouture.hudCompact = true
 bogCouture.hudLines = preset fps tempo
 bogCouture.labOnStart = true
@@ -93,8 +98,8 @@ trap cleanup EXIT
 
 # the virtual microphone: a sink to play into, a source ("BogVideo") the app records from
 pw-loopback -m '[ FL FR ]' \
-  --capture-props='media.class=Audio/Sink node.name=bog_video_in node.description=BogVideoIn' \
-  --playback-props='media.class=Audio/Source node.name=bog_video node.description=BogVideo' &
+  --capture-props="media.class=Audio/Sink node.name=bog_video_in$SFX node.description=BogVideoIn$SFX" \
+  --playback-props="media.class=Audio/Source node.name=bog_video$SFX node.description=BogVideo$SFX" &
 PIDS+=($!)
 sleep 1
 
@@ -142,7 +147,7 @@ done
 # the take: the track starts, a new look every SECS/N seconds
 STEP=$(python3 -I -c "print($SECS/max(1,${#LOOKS[@]}))")
 T0=$(date +%s.%N)
-pw-play --target bog_video_in "$RUN/track.wav" &
+pw-play --target "bog_video_in$SFX" "$RUN/track.wav" &
 PIDS+=($!)
 [ ${#LOOKS[@]} -gt 0 ] || sleep "$SECS"
 for name in ${LOOKS[0]+"${LOOKS[@]}"}; do
