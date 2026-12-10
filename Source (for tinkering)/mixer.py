@@ -169,13 +169,12 @@ from build_presets import HM_BOIL, HM_LIGHT
 #   white-hot what is brighter than white burns to white instead of staying a flat colour
 #   drop      the lunge is 20% (was 10%), and the highlights burn out to white (x3.4, the darks stay dark) and ease back
 #             in about a quarter of a second (a lerp to white looked milky grey)
-#   snare     the slices jump further
+#   snare     the slices stay the pack's size (10 Dec 01:02, Benji: "the tearing is getting a bit jarring on the eyes after
+#             long periods"; they were made bigger earlier that night and put back)
 LAB_BOIL = HM_BOIL.replace(
-    "uvb.x += (sgh - 0.5) * step(0.7, frac(sgh * 7.31)) * q19 * (0.03 + 0.10 * q25);",
-    "uvb.x += (sgh - 0.5) * step(0.65, frac(sgh * 7.31)) * q19 * (0.05 + 0.12 * q25);").replace(
     "uvb = (uvb - float2(0.5, 0.5)) * (1.0 - 0.10 * q23) + float2(0.5, 0.5);",
     "uvb = (uvb - float2(0.5, 0.5)) * (1.0 - 0.20 * q23 - 0.045 * q1 * q22) + float2(0.5, 0.5);")
-assert LAB_BOIL != HM_BOIL and "0.20 * q23" in LAB_BOIL and "0.05 + 0.12" in LAB_BOIL
+assert LAB_BOIL != HM_BOIL and "0.20 * q23" in LAB_BOIL
 LAB_REACT = """    float rxl = dot(col, float3(0.30, 0.55, 0.15));
     col = max(lerp(float3(rxl, rxl, rxl), col, (0.85 + 0.30 * q22) * (0.88 + 0.12 * q29) * 1.10 + 0.40 * q23), float3(0.0, 0.0, 0.0));
     col *= (0.90 + 0.45 * q22) * (1.0 + 0.30 * q1 * q22 + 0.35 * q9 * q22 + 0.25 * q23);
