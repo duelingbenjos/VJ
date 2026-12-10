@@ -1,67 +1,82 @@
-"""The drop kit (10 Dec 2026): parts that make the drop and the big hits land. After the location test Benji asked for
-"more bombastic", "a bit more action", brighter, and then "Flash away" (HITS AND LIGHT in mixer.py: no flash limit).
-Measured that night, the drop was the weakest moment: the second after it was about 1.1 times as bright as the four
-seconds before, and the picture did not change enough. These are treatments, not sources: each works on top of
-whatever is playing, and each does nothing (and costs next to nothing) when its moment is not there. Made on stage 6
-(SMOOTH ACTION in mixer.py): the lab's own reaction layer already burns the drop's highlights to white, so the kit adds
-shapes, colour and movement to the drop rather than more of the same light.
+"""The drop kit (10 Dec 2026): parts that make the drop land. After the location test Benji asked for "more bombastic",
+"a bit more action", brighter, and then "Flash away" (HITS AND LIGHT in mixer.py: no flash limit); then "the tearing is
+getting a bit jarring on the eyes after long periods", and that the reactions should vary. Measured that night, the
+drop was the weakest moment: the second after it was about 1.1 times as bright as the four seconds before, and the
+picture did not change enough. These are treatments, not sources: each works on top of whatever is playing.
+
+THE RULE OF THE KIT: a drop is an event. Every part here does nothing at all (and costs next to nothing) unless a drop
+is live: the show is over two to three seconds after it and the picture is left alone until the next one. The first
+version flared the whole screen white on the first kick of every bar and kept its laser fans up all the time; on a
+long run that was the tiring part and it took a fifth of the colour out of the picture. So: no part reacts between
+drops (the lab's own reaction layer does that), and what the kit adds is colour, not more white (the reaction layer
+already burns the drop's highlights to white).
 
   POSTS (on the finished colour; they run in this order)
-    dropbomb    "Drop bomb". The drop floods the screen, then the flood burns off from the middle behind a shockwave
-                ring in two colours that races out to the corners in about 0.4 s. Two drops in three the flood is white
-                and cools to this drop's hot colour; the third it is the hot colour from the start (a colour drop, so
-                drops differ). Behind the ring the picture comes back lit up, and a white-hot sunburst shoots out of the
-                middle: 36 thin rays with round ends, long and short, from a ring round the centre (the sunburst of the
-                reference footage), held for a beat or two (longer on each kick) and drawn back in by 1.5 s, the rays
-                shrinking to a ring of dots; with soft rays and the picture's own light streaked outwards and split into
-                colours (four reads of the picture, for the first 0.9 s only). Two softer rings follow, and for the next
-                couple of seconds every kick sends another pressure ring out. A new pair of colours each drop (q24).
-    kickstrobe  "Kick strobe". At the peak the kick flares the whole picture to white-hot (3 times as bright, easing
-                off). The peak is the two bars after a drop, the last bar of the phrase (the bar before builds up to
-                it), and a snare roll or riser (q25), where the snares flare as well. Inside the tear window (mx_tear():
-                the drop's first beat or so and the fill bar) some kicks, and some sixteenths, flip the picture to its
-                negative in a pale tint of the drop's colours (hard, a few frames: a dark picture becomes a field of
-                colour with dark lines), each drawn with mx_tear_cut() so TEAR_AMOUNT sets their share; never outside
-                the window. Away from the peak, with the tune running, only the first kick of each bar flares, at half
-                strength. Nothing in a breakdown. The picture is always still there: no blank white frames.
-    lasers      "Laser fans". Two laser heads, one each side of the screen, each throwing a fan of beams across the
+    dropbomb    "Drop bomb". The drop hits white for three frames, then the whole screen floods with colour: this drop's
+                hot colour, or hot at the middle and its opposite at the edges, or sixteen wedges of the two in turn
+                (a draw per drop, so drops differ). The flood burns off from the middle behind a shockwave ring in the
+                two colours that races out to the corners in about 0.35 s, a tail of the hot colour behind it. Inside
+                the ring the picture comes back white-hot, streaked outwards and split into colours (four reads of the
+                picture, for the first 0.9 s only), with soft rays in the hot colour and a sunburst: 36 thin rays with
+                round ends from a ring round the centre, the long ones in the cool colour and the short ones white-hot,
+                held for a beat or two and drawn back in by 1.5 s. Two echo rings follow, and until about two seconds
+                after the drop every kick sends another colour ring out. Nothing after 2.7 s.
+    kickstrobe  "Kick strobe". For the first bar or so after a drop (1.2 to 1.6 s) every kick washes the whole
+                picture in a colour for about a tenth of a second, the drop's two colours in turn (the picture still
+                shows through, white-hot). Inside the tear window of the drop (mx_tear(): its first beat or so) some
+                kicks, and some sixteenths, flip the picture to its negative in a pale tint (hard, a few frames: a dark
+                picture becomes a field of colour with dark lines), each drawn with mx_tear_cut() so TEAR_AMOUNT sets
+                their share. Nothing at any other time: no flares between drops.
+    lasers      "Laser fans". Two laser heads, mirrored left and right, each throwing a fan of beams across the
                 picture: white-hot cores in a glow of two colours in turn (the beam's own colour over the picture, so
-                the picture keeps its colour around it), every other beam a stream of dashes. The fans sweep in time
-                with the tune, open on every kick, go from one beam (a breakdown) to nine through the phrase, and each
-                bar ease to a new width and from mirrored to crossing. On the drop the heads jump to a new place (the
-                bottom corners, the top corners, the sides, the footlights) with new colours, all nine beams on, thick
-                and white-hot.
+                the picture keeps its colour around it), every other beam a stream of dashes. On the drop the heads
+                jump to a new place (the bottom corners, the top corners or the footlights) with new colours, nine
+                beams each, thick and white-hot, sweeping in time and opening on every kick; from two seconds after
+                the drop the fans thin out to one beam and are gone by four. They also come up thin, a few beams, as
+                a roll, a riser or the phrase's last bar builds (q25), so the drop has something to snap out of.
+                Off otherwise.
     suitburst   "Suit burst". On the drop a deck's worth of suits (hearts, diamonds, spades, clubs: the party is a
                 deck of cards) bursts out of the middle: 34 of them in three sizes, each flying its own way, growing as
-                it comes, tumbling, pulsing on the kick, then hanging like confetti and falling away over about four
-                seconds. Coloured or near-black with a white-hot rim, or white-hot with an ink rim, so they show on
-                anything. Only on a real drop (q30, the hits since it, tells one from the phrase accent).
+                it comes, tumbling, pulsing on the kick, then hanging like confetti and falling away; gone by 3.2 s.
+                Hearts and diamonds red with a white rim, spades and clubs near-black with a neon rim in the drop's
+                colour, a few white-hot with an ink rim, so they show on anything. The red stays red: the reaction
+                layer turns the hue of the finished picture (a step every bar and on every drop), so the red is put in
+                turned back by as much (dk_turn, dk_ink). Only on a real drop (q30, the hits since it, tells one from
+                the phrase accent).
   FOLD
     dropslam    "Drop slam". The drop rams the picture in (1.8 to 2.9 times, a new depth each drop) and it bounces back
                 out and in again on the beat, rocking and swaying, for about a bar; while the drop still rings every
                 kick punches it in 9%. The ram is a hard punch on TEAR_AMOUNT of the drops (a draw per drop against
                 mx_tear_amount(); the drop's first frame is inside the tear window) and eased in over four or five
                 frames on the rest. After that all of it is eased: no slices, no per-frame jitter. Still otherwise.
+                (Under the bomb's flood the ram itself is hidden; the bounce shows through the ring as it opens.)
 
 THE CLOCK. Everything times itself from q23, the drop envelope (1 on the drop, halving every 0.8 s), so "seconds since
 the drop" is -1.154 ln q23 (dk_sd). The lab's phrase accent (bar 1 of a phrase lifts q23 to 0.45) reads as 0.92 s
-after a drop: no flood, no first ring and the sunburst only as it draws back in, but the kick rings, the strobe's peak
-and the fat lasers come back for it; the suits and the slam keep to real drops. With no tempo yet (bt_lock 0) the
-strobe counts kicks instead of bars, the lasers sweep at 2.9 beats a second and the slam bounces at 174 BPM.
+after a drop, and the kit answers it as a smaller event: no flood, no first ring and no suits; the sunburst as it
+draws back in, a colour wash on the accent's own kick, the kick rings, the fat lasers for a second or so, and of the
+slam only a small eased bounce (7%). With no
+tempo yet (bt_lock 0) the lasers sweep at 2.9 beats a second, the slam bounces at 174 BPM and the strobe has no
+sixteenths.
 
 AGAINST THE REACTION LAYER. The lab's reaction layer (mixer.LAB_REACT, after the posts) multiplies the finished colour
 by its gain (the level, the kick and hit pops, the drop's 55% surge) and on the drop burns it x4 more, then turns what
 is brighter than white to white. dk_gain() is that gain as far as the q-variables tell it (not the pump's few percent),
 so a colour the kit means to show as a colour is put in at 0.9 / dk_gain() and comes out at about 0.9, whatever the
-moment; white-hot things are put in at 1 or more and burn. (Stage 6 raised the drop's gain to about 12 times on its
-first frame, so the old fixed hold-back left the rings and the flood white.) In the pack's Mix presets the gain is
-smaller (HM_REACT), and the kit's colours would come out darker there; it is made for the lab.
+moment; white-hot things are put in at 1 or more and burn. Everything of the kit's that is a colour is laid over the
+picture (a lerp), not added to it: added light only pushed the picture further into white. The layer also turns the
+hue (mixer.LAB_BOIL's flavours and LAB_REACT's rha): dk_turn() is that turn, copied from stage 6's code, and dk_ink(h)
+a colour that comes out as hue h. If mixer.py changes its hue turn and this is not updated the hearts drift off red;
+nothing worse. In the pack's Mix presets the gain is smaller (HM_REACT), and the kit's colours would come out darker
+there; it is made for the lab.
 
 TEARS AND CUTS (mixer.py, stage 6: Benji, "the tearing is getting a bit jarring on the eyes after long periods",
-"tears are cool for emphasis but not all the time"). Nothing here slices or shifts the picture sideways. The two hard
-things, the strobe's negative frames and the slam's punch, are accents through mx_tear() / mx_tear_cut() /
-mx_tear_amount(), as the cut folds are; everything else reacts with light (the flood, the flares, the beams), scale
-(the slam's bounce, the suits growing), colour and things that travel smoothly (rings, rays, fans, suits).
+"tears are cool for emphasis but not all the time"). Nothing here slices or shifts the picture sideways. The hard
+things are all on the drop itself, inside the tear window: the bomb's hit and flood (a full-screen change of light),
+the strobe's negative frames and the slam's punch, the last two through mx_tear_cut() / mx_tear_amount() so
+TEAR_AMOUNT scales them as it does the cut folds. Everything else is light, colour and things that travel smoothly
+(rings, rays, fans, suits). The laser heads have no place at the sides of the screen: beams lying level across the
+picture read as tear lines.
 
 THE SCREEN, NOT THE PICTURE. The bomb, the lasers and the suits are drawn from uv_orig, the screen as it is (in a comp
 shader projectM gives it the same value as uv), not from uv: the finish (build_presets.handmade) swaps every uv in a
@@ -76,11 +91,11 @@ same foot; a diamond a rhombus with its sides drawn in), the rays are capsules, 
 COST. Nothing here adds a texture unit: the bomb reads the picture (sampler_main, which every lab preset already has)
 four times for under a second after a drop and not at all otherwise; the suits are drawn six to a pixel (each layer
 is cut into sectors, and a pixel only looks at its own sector's suit and the nearest neighbour's), a suit's shape only
-worked out near it, and only for the four seconds they fly. Timed on the BMAX (Iris Xe, 1280x720, over a still with the
-lab's boil and reaction layer, 10 Dec): the lasers add about 0.4 ms a frame all the time, the bomb 0.6-0.7 ms for the
-1.5 s after a drop, the suits about 0.2 ms while they fly (2.5 ms before they were only worked out near each suit), the
-strobe and the slam next to nothing. The weights below are for mixer_costs.py's table, set from here so that the table
-file is not edited by two people at once (move them there when convenient).
+worked out near it, and only for the three seconds they fly; each part sits in an `if` that is false unless a drop is
+live. Timed on the BMAX before this version (Iris Xe, 1280x720, 10 Dec): the lasers about 0.4 ms a frame while they
+show, the bomb 0.6-0.7 ms for the 1.5 s after a drop, the suits about 0.2 ms while they fly, the strobe and the slam
+next to nothing. The weights below are for mixer_costs.py's table, set from here so that the table file is not edited
+by two people at once (move them there when convenient).
 """
 
 try:
@@ -93,7 +108,10 @@ except ImportError:
 NEEDS = {
     # dk_sd(): seconds since the drop, from its envelope (about 10 with none in a long while)
     # dk_beats(): the beat count (the app's, or 2.9 a second with no tempo yet)
+    # dk_gain(): what the lab's reaction layer will multiply the finished colour by (AGAINST THE REACTION LAYER, above)
     # dk_rnd(n, k): a draw 0..1 for count n (k: which draw)
+    # dk_turn(): how far the reaction layer will turn the hue, in turns (mixer.LAB_BOIL's lab_il and LAB_REACT's rha,
+    #            stage 6, line for line); dk_ink(h, v): a colour that comes out of the layer as hue h, brightness v
     "dk_clock": """float dk_sd()
 {
     return -1.1542 * log(max(q23, 0.0001));
@@ -148,7 +166,8 @@ float3 dk_ink(float h, float v)
     # dk_suit(p, id): a card suit about 1.9 high, the middle at 0, y up; under 0 inside, in the suit's own units.
     # 0 heart, 1 diamond, 2 spade, 3 club.
     # dk_card: one flying suit laid over cl. j: its sector of nsec round the middle; lay: its layer (0 the biggest);
-    # tt.x: how far the burst has got (seconds since the drop, eased), tt.y: the seconds, tt.z: how much shows.
+    # tt.x: how far the burst has got (seconds since the drop, eased), tt.y: the seconds, tt.z: how much shows;
+    # red: the hearts' and diamonds' colour, neon: the rim of the spades and clubs.
     "dk_suits": """float dk_suit(float2 p, float id)
 {
     float x = abs(p.x);
@@ -172,7 +191,7 @@ float3 dk_ink(float h, float v)
     }
     return d;
 }
-float3 dk_card(float3 cl, float2 p, float j, float nsec, float lay, float3 tt, float3 red)
+float3 dk_card(float3 cl, float2 p, float j, float nsec, float lay, float3 tt, float3 red, float3 neon)
 {
     float jw = j - nsec * floor(j / nsec);
     float h1 = dk_rnd(jw + lay * 37.0 + q24 * 11.0, 1.0 + lay);
@@ -191,8 +210,8 @@ float3 dk_card(float3 cl, float2 p, float j, float nsec, float lay, float3 tt, f
         float d = dk_suit(float2(q.x, -q.y), id) * sz;
         float aa = 1.5 * texsize.z;
         float3 ink = lerp(float3(0.02, 0.02, 0.04), red, step(id, 1.5));
-        float wf = step(0.75, h4);
-        cl = lerp(cl, lerp(float3(1.0, 1.0, 1.0), ink, wf), smoothstep(aa, -aa, d - 0.12 * sz) * tt.z);
+        float wf = step(0.85, h4);
+        cl = lerp(cl, lerp(lerp(neon, float3(1.0, 1.0, 1.0), step(id, 1.5)), ink, wf), smoothstep(aa, -aa, d - 0.12 * sz) * tt.z);
         cl = lerp(cl, lerp(ink, float3(1.0, 1.0, 1.0), wf), smoothstep(aa, -aa, d) * tt.z);
     }
     return cl;
@@ -327,18 +346,19 @@ SUITBURST = """    float sd = dk_sd();
         p.y -= 0.05 * sd * sd;
         float3 tt = float3((1.0 - exp(-sd * 2.8)) / 2.8 + 0.02 * sd, sd, smoothstep(0.03, 0.10, sd) * saturate((3.2 - sd) / 0.9));
         float3 red = dk_ink(0.975, 1.0);
+        float3 neon = bc_hsv(q24 * 0.381 + q12 + 0.5, 1.0, 1.0) * (1.1 / dk_gain());
         float2 pc = bc_rot(p, -0.10 * sd);
         float f = atan2(pc.y, pc.x) / 0.44880;
-        col = dk_card(col, pc, floor(f), 14.0, 2.0, tt, red);
-        col = dk_card(col, pc, floor(f) + step(0.5, frac(f)) * 2.0 - 1.0, 14.0, 2.0, tt, red);
+        col = dk_card(col, pc, floor(f), 14.0, 2.0, tt, red, neon);
+        col = dk_card(col, pc, floor(f) + step(0.5, frac(f)) * 2.0 - 1.0, 14.0, 2.0, tt, red, neon);
         pc = bc_rot(p, 0.07 * sd + 0.3);
         f = atan2(pc.y, pc.x) / 0.57120;
-        col = dk_card(col, pc, floor(f), 11.0, 1.0, tt, red);
-        col = dk_card(col, pc, floor(f) + step(0.5, frac(f)) * 2.0 - 1.0, 11.0, 1.0, tt, red);
+        col = dk_card(col, pc, floor(f), 11.0, 1.0, tt, red, neon);
+        col = dk_card(col, pc, floor(f) + step(0.5, frac(f)) * 2.0 - 1.0, 11.0, 1.0, tt, red, neon);
         pc = bc_rot(p, -0.05 * sd + 0.7);
         f = atan2(pc.y, pc.x) / 0.69813;
-        col = dk_card(col, pc, floor(f), 9.0, 0.0, tt, red);
-        col = dk_card(col, pc, floor(f) + step(0.5, frac(f)) * 2.0 - 1.0, 9.0, 0.0, tt, red);
+        col = dk_card(col, pc, floor(f), 9.0, 0.0, tt, red, neon);
+        col = dk_card(col, pc, floor(f) + step(0.5, frac(f)) * 2.0 - 1.0, 9.0, 0.0, tt, red, neon);
     }
 """
 
@@ -359,17 +379,17 @@ DROPSLAM = """    float sd = dk_sd();
 
 POSTS = {
     "dropbomb": dict(label="Drop bomb",
-                     about="the drop whites out, then burns off behind a shockwave ring racing out, with rays, colour-split streaks and a ring on every kick after",
+                     about="the drop hits white, floods the screen with colour, then burns off behind a two-colour shockwave ring with a sunburst; a colour ring on each kick for two seconds after",
                      origin="new (the drop kit)", needs=["dk_clock", "hsv", "mx_since"], code=DROPBOMB),
     "kickstrobe": dict(label="Kick strobe",
-                       about="at the peak (after a drop, the phrase's last bar, a roll) every kick strobes the screen white or negative; a sixteenth stutter after the drop",
+                       about="for the first bar after a drop every kick washes the screen in a colour; a few negative frames right on the drop; nothing between drops",
                        origin="new (the drop kit)", needs=["dk_clock", "hsv", "mx_tear"], code=KICKSTROBE),
     "lasers": dict(label="Laser fans",
-                   about="fans of laser beams from both sides, sweeping in time and opening on the kick; a new place, new colours and all beams white-hot on the drop",
+                   about="fans of laser beams from both sides on the drop: thick, white-hot, opening on the kick, thinning out over four seconds; a few thin beams as a roll or the fill builds",
                    origin="new (the drop kit)", needs=["dk_clock", "dk_fan", "hsv"], code=LASERS),
     "suitburst": dict(label="Suit burst",
-                      about="hearts, diamonds, spades and clubs burst out of the middle on the drop, growing, tumbling, then falling away like confetti",
-                      origin="new (the drop kit)", needs=["dk_clock", "dk_suits", "rot"], code=SUITBURST),
+                      about="hearts, diamonds, spades and clubs burst out of the middle on the drop, growing, tumbling, then falling away like confetti; gone in three seconds",
+                      origin="new (the drop kit)", needs=["dk_clock", "dk_suits", "rot", "hsv"], code=SUITBURST),
 }
 
 GEOMS = {
