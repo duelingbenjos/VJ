@@ -3342,6 +3342,8 @@ void MixerLab::BeforeRender()
     if (_labJob.valid() && _labJob.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
     {
         auto r = _labJob.get();
+        const double asked = _labJobTear;
+        _labJobTear = -1.0; // before a remake below sets the next one's
         if (r.first != 0)
         {
             poco_error_f1(_logger, "mixer.py --lab-all failed:\n%s", r.second);
@@ -3350,13 +3352,12 @@ void MixerLab::BeforeRender()
         else
         {
             size_t before = _parts[kSource].size();
-            LabMade(_labJobTear);
+            LabMade(asked);
             if (_on) Toast("LAB", "made again: " + std::to_string(_parts[kSource].size()) + " sources" +
                                       (before != _parts[kSource].size() ? " (was " + std::to_string(before) + ")" : "") +
                                       ", tears and cuts " + TearName(_labTear));
             if (TearStale()) RebuildLab(false); // the lab started again with another amount while it was made
         }
-        _labJobTear = -1.0;
         StartGroupsReload(); // the group wildcards may match new parts
     }
     if (_groupsJob.valid() && _groupsJob.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
