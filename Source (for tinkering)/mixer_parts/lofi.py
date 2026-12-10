@@ -6,7 +6,8 @@ music by smooth light, never by a cut or a tear ("the tearing is getting a bit j
   LOOK
     lofi      "lofi tape": the picture off a warm, worn cassette. A gentle tape wow (the frame swaying a few pixels,
               slowly), soft focus, red and blue bleeding a little apart, a warm halation round everything bright, the
-              mids lifted, warm white, grain that lies along the tape. The darks stay dark, so a back layer still
+              colours pushed warm, the blacks lifted a touch to a worn brown, a soft shoulder on the whites, grain that lies along
+              the tape. The darks stay dark, so a back layer still
               shows through.
               kick: the frame breathes in (1.6%) and the halation swells
               breakdown: the halation falls to about half (so the drop has somewhere to go)
@@ -21,7 +22,7 @@ music by smooth light, never by a cut or a tear ("the tearing is getting a bit j
     riso      "riso print": the picture printed in two fluorescent inks on coloured stock, a halftone screen each at
               its own angle: the first ink where the picture is warm or white-hot, the second where it is cool; where
               both print they mix, as inks do. What is black in the picture is left as paper: a strong colour at
-              about 60%, so the page is bright but the kick and the drop still have somewhere to go.
+              about 70% (where both inks print, never darker than half the paper: no mud), so the page is bright but the kick and the drop still have somewhere to go.
               beat: the screens turn a notch, the register slips the other way, the paper changes stock (yolk,
               pink, mint, sky) and a soft wash of the first ink marches a quarter of the way across the page
               kick: the dots swell, the register opens (smoothly, a few pixels) and closes, the page lights up
@@ -56,18 +57,19 @@ float lf_grain(float2 p)
 NEED_DEPS = {"lf_light": ["hash"]}
 
 LOOKS = {
-    "lofi": dict(label="lofi tape", about="a warm, worn cassette: gentle tape wow, soft focus, colours bleeding apart, warm halation that breathes on the kick and floods on the drop, lifted mids, grain; the darks stay dark",
+    "lofi": dict(label="lofi tape", about="a warm, worn cassette: gentle tape wow, soft focus, colours bleeding apart, warm halation round the brights that breathes on the kick and floods on the drop, a warm grade, grain; the darks stay dark",
                  origin="new (lofi)", needs=["lf_light"], code="""    float2 lf_u = u + float2(0.0030 * sin(uv.y * 2.6 + q11 * 0.9) + 0.0016 * sin(q11 * 2.1 + 1.0), 0.0016 * sin(q11 * 0.63));
     lf_u = (lf_u - float2(0.5, 0.5)) * (1.0 - 0.016 * q1 * q22 - 0.006 * sin(q11 * 0.41)) + float2(0.5, 0.5);
     float lf_sw = lf_swell();
     float3 lf_b1 = GetBlur1(lf_u);
     float3 lf_b2 = GetBlur2(lf_u);
-    float3 lf_v = lerp(tex2D(sampler_main, lf_u).xyz, lf_b1, 0.26);
-    lf_v.x = lerp(lf_v.x, tex2D(sampler_main, lf_u - float2(0.0045, 0.0)).x, 0.5);
-    lf_v.z = lerp(lf_v.z, tex2D(sampler_main, lf_u + float2(0.0035, 0.0010)).z, 0.4);
-    lf_v += max(lf_b2 - float3(0.05, 0.05, 0.05), float3(0.0, 0.0, 0.0)) * float3(1.0, 0.74, 0.52) * (0.55 + 0.50 * q22 + 0.7 * q1 + 1.3 * lf_sw);
-    lf_v += max(lf_b1 - float3(0.30, 0.30, 0.30), float3(0.0, 0.0, 0.0)) * float3(1.0, 0.88, 0.72) * 0.6;
-    lf_v = (float3(1.0, 1.0, 1.0) - exp(-max(lf_v, float3(0.0, 0.0, 0.0)) * 2.0)) * float3(1.16, 1.10, 0.98);
+    float3 lf_v = lerp(tex2D(sampler_main, lf_u).xyz, lf_b1, 0.14);
+    lf_v.x = lerp(lf_v.x, tex2D(sampler_main, lf_u - float2(0.0030, 0.0)).x, 0.5);
+    lf_v.z = lerp(lf_v.z, tex2D(sampler_main, lf_u + float2(0.0025, 0.0008)).z, 0.4);
+    lf_v += max(lf_b2 - float3(0.25, 0.25, 0.25), float3(0.0, 0.0, 0.0)) * float3(1.0, 0.70, 0.45) * (0.30 + 0.30 * q22 + 0.55 * q1 + 1.2 * lf_sw);
+    lf_v += max(lf_b1 - float3(0.50, 0.50, 0.50), float3(0.0, 0.0, 0.0)) * float3(1.0, 0.85, 0.65) * 0.35;
+    lf_v = max(lf_v, float3(0.0, 0.0, 0.0));
+    lf_v = lf_v * 1.2 / (float3(1.0, 1.0, 1.0) + 0.2 * lf_v) * float3(1.08, 1.0, 0.84) + float3(0.030, 0.018, 0.008);
     float lf_l = dot(lf_v, float3(0.30, 0.59, 0.11));
     lf_v = lerp(float3(lf_l, lf_l, lf_l), lf_v, 1.12);
     lf_v += (lf_grain(uv) * 0.035 + lf_grain(float2(uv.x * 0.16, uv.y) + float2(0.31, 0.57)) * 0.050) * smoothstep(0.0, 0.12, lf_l);
@@ -106,7 +108,7 @@ POSTS = {
     # a notch (rs_an), the register slips the other way (rs_dir), the paper is a new stock (yolk, pink, mint, sky:
     # rs_pa), and a soft diagonal wash of the first ink marches a quarter of the way across the page (rs_w). The inks
     # also take more of the picture's glows (half way to the square root), so more of its own movement prints.
-    # The stock is a strong colour at about 0.62, not near-white cream: the finish after this (the lab's reaction
+    # The stock is a strong colour at about 0.72, not near-white cream: the finish after this (the lab's reaction
     # layer, mixer.py LAB_REACT) lifts everything by up to 1.35 at full energy, pops on every hit and burns white on
     # the drop, and a page that starts at white has nowhere to go (as cream it gave no lift on the drop at all and
     # had its own copy of that layer's sums divided out here, which went stale when the layer changed).
@@ -139,8 +141,9 @@ POSTS = {
     float rs_db = smoothstep(0.06, -0.06, length(rs_gb) - rs_k * sqrt(rs_b)) * step(0.02, rs_b);
     float3 rs_pa = float3(1.0, 0.90, 0.42) * (saturate(1.0 - abs(rs_bt)) + saturate(1.0 - abs(rs_bt - 4.0)));
     rs_pa += float3(1.0, 0.60, 0.74) * saturate(1.0 - abs(rs_bt - 1.0)) + float3(0.50, 0.96, 0.74) * saturate(1.0 - abs(rs_bt - 2.0)) + float3(0.52, 0.80, 1.0) * saturate(1.0 - abs(rs_bt - 3.0));
-    rs_pa *= (0.62 + 0.05 * q1) * (0.975 + 0.05 * lf_grain(uv));
+    rs_pa *= (0.72 + 0.05 * q1) * (0.975 + 0.05 * lf_grain(uv));
     float3 rs_o = rs_pa * lerp(float3(1.0, 1.0, 1.0), rs_ia, rs_da * (0.90 + 0.10 * lf_grain(uv + float2(0.37, 0.11)))) * lerp(float3(1.0, 1.0, 1.0), rs_ib, rs_db * 0.92);
+    rs_o = max(rs_o, rs_pa * lerp(rs_ia, rs_ib, 0.5) * 0.55);
     float2 rs_vg = (uv - float2(0.5, 0.5)) * float2(1.0, 1.15);
     col = rs_o * (1.0 - 0.14 * dot(rs_vg, rs_vg));
 """),
