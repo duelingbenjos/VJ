@@ -19,8 +19,10 @@ music by smooth light, never by a cut or a tear ("the tearing is getting a bit j
     riso      "riso print": the picture printed in two fluorescent inks on cream paper, a halftone screen each at its
               own angle: the first ink where the picture is warm or white-hot, the second where it is cool; where
               both print they mix, as inks do. What is black in the picture is left as paper, so this is the brightest finish there is.
-              kick: the dots swell and the second ink slips out of register (smoothly, a few pixels) and back
-              bar: the screens turn a notch; drop: a new pair of inks (three pairs), the register thrown wide
+              beat: the screens turn a notch, the register slips the other way, the paper changes stock (cream,
+              pink, yellow, mint) and a soft wash of the first ink marches a quarter of the way across the page
+              kick: the dots swell and the register opens (smoothly, a few pixels) and closes
+              drop: a new pair of inks (three pairs), the register thrown wide
 
 THE PART CONTRACT (mixer.py): the look reads u and sets col; the posts change col. No sheets, no loops. The look reads
 the picture four times and each blur once; the posts read nothing but the pixel they are given.
@@ -94,12 +96,19 @@ POSTS = {
     # (rs_hi), the second the blues and greens and is knocked out of the highlights, so white prints in the first ink
     # alone, pure colours mostly in one, and only the in-betweens in both; each is printed through its own dot screen (rs dots across the width, the cool one turned 60 degrees
     # from the warm one and slipped by rm), a dot's radius as the square root of the ink, so the cover is the ink.
-    # Inks multiply the paper, as ink does. pk: the pair of inks (a new pair each drop). The last line divides out the
+    # Inks multiply the paper, as ink does. pk: the pair of inks (a new pair each drop).
+    # What moves, all of it on rs_bt, the beat in the bar eased so it lurches on each beat (riso alone measured 15.8
+    # for movement a beat on the rig, half of what the sources give, because a print stands still): the screens turn
+    # a notch (rs_an), the register slips the other way (rs_dir), the paper is a new stock (cream, pink, yellow, mint:
+    # rs_pa), and a soft diagonal wash of the first ink marches a quarter of the way across the page (rs_w). The inks
+    # also take more of the picture's glows (half way to the square root), so more of its own movement prints.
+    # The last line divides out the
     # lab's reaction layer (mixer.py LAB_REACT: its level and its pop on every hit), or the paper, which is nearly
     # white already, would burn to a blank white screen on every kick; it keeps a breath of 7% on the kick.
-    "riso": dict(label="riso print", about="printed in two fluorescent inks on cream paper, a halftone screen each; black is left as paper, so it is very bright; the dots swell and the inks slip out of register on the kick, a new pair of inks on the drop",
+    "riso": dict(label="riso print", about="printed in two fluorescent inks on cream paper, a halftone screen each; black is left as paper, so it is very bright; each beat the screens turn, the register slips the other way, the paper changes stock and a wash of ink marches a quarter of the way across; a new pair of inks on the drop",
                  origin="new (lofi)", needs=["lf_light", "rot"], code="""    float2 rs_p = (uv - float2(0.5, 0.5)) * aspect.xy;
     float rs_bp = lf_bp();
+    float rs_bt = floor(rs_bp) + smoothstep(0.0, 0.45, frac(rs_bp));
     float rs_sw = lf_swell();
     float rs_pk = floor(q24 + q12 * 3.0);
     rs_pk = rs_pk - 3.0 * floor(rs_pk / 3.0);
@@ -109,15 +118,23 @@ POSTS = {
     float rs_hi = smoothstep(0.45, 0.90, rs_l);
     float rs_a = saturate((saturate(1.25 * (col.x - 0.5 * col.z) + rs_hi) - 0.05) * 1.06);
     float rs_b = saturate((saturate(1.25 * (max(col.z, 0.8 * col.y) - 0.6 * col.x)) * (1.0 - 0.85 * rs_hi) - 0.06) * 1.07);
+    rs_a = lerp(rs_a, sqrt(rs_a), 0.5);
+    rs_b = lerp(rs_b, sqrt(rs_b), 0.5);
+    float rs_wt = rs_p.x * 0.94 + rs_p.y * 0.34 + 0.85 - 0.425 * rs_bt;
+    float rs_w = 1.0 - smoothstep(0.0, 0.30, abs(rs_wt));
+    rs_a = saturate(rs_a + rs_w * rs_w * (0.34 + 0.22 * q22 + 0.15 * q1));
     float rs_n = 64.0;
-    float rs_an = 0.26 + 0.05 * (lf_barn() - 1.0 + smoothstep(0.0, 1.0, rs_bp));
-    float2 rs_m = float2(0.0030 + 0.0045 * q1 + 0.012 * rs_sw, 0.0020 - 0.0030 * q1 - 0.008 * rs_sw);
+    float rs_an = 0.26 + 0.05 * (lf_barn() * 4.0 + rs_bt);
+    float rs_dir = cos(3.1415927 * rs_bt);
+    float2 rs_m = float2(0.0036, 0.0022) * rs_dir * (1.0 + 1.3 * q1) + float2(0.012, -0.008) * rs_sw;
     float2 rs_ga = frac(bc_rot(rs_p, rs_an) * rs_n) - float2(0.5, 0.5);
     float2 rs_gb = frac(bc_rot(rs_p + rs_m, rs_an + 1.0472) * rs_n) - float2(0.5, 0.5);
-    float rs_k = 0.76 * (1.0 + 0.10 * q1);
+    float rs_k = 0.76 * (1.0 + 0.18 * q1);
     float rs_da = smoothstep(0.06, -0.06, length(rs_ga) - rs_k * sqrt(rs_a)) * step(0.02, rs_a);
     float rs_db = smoothstep(0.06, -0.06, length(rs_gb) - rs_k * sqrt(rs_b)) * step(0.02, rs_b);
-    float3 rs_pa = float3(0.985, 0.945, 0.850) * (0.975 + 0.05 * lf_grain(uv));
+    float3 rs_pa = float3(0.985, 0.945, 0.850) * (saturate(1.0 - abs(rs_bt)) + saturate(1.0 - abs(rs_bt - 4.0)));
+    rs_pa += float3(1.0, 0.86, 0.86) * saturate(1.0 - abs(rs_bt - 1.0)) + float3(1.0, 0.95, 0.70) * saturate(1.0 - abs(rs_bt - 2.0)) + float3(0.84, 0.96, 0.86) * saturate(1.0 - abs(rs_bt - 3.0));
+    rs_pa *= 0.975 + 0.05 * lf_grain(uv);
     float3 rs_o = rs_pa * lerp(float3(1.0, 1.0, 1.0), rs_ia, rs_da * (0.90 + 0.10 * lf_grain(uv + float2(0.37, 0.11)))) * lerp(float3(1.0, 1.0, 1.0), rs_ib, rs_db * 0.92);
     float2 rs_vg = (uv - float2(0.5, 0.5)) * float2(1.0, 1.15);
     col = rs_o * (1.0 - 0.14 * dot(rs_vg, rs_vg)) * (1.0 + 0.07 * q1) / ((0.90 + 0.45 * q22) * (1.0 + 0.30 * q1 * q22 + 0.35 * q9 * q22 + 0.25 * q23));

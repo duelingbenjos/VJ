@@ -36,7 +36,8 @@ k mod 4: fire red-orange and yellow, earth lime and gold, air cyan and magenta, 
 saturated, white-hot where it counts; the gaps between rays, bands and segments are left black for the back layer.
 
 THE PART CONTRACT (mixer.py): s from c, no sheets, no loops; one glyph a pixel (two while a glyph melts), so all three
-run as a BACK too. joinstars works out eleven stars and ten lines a pixel after one sign's places are picked.
+run as a BACK too. joinstars picks one sign's places, then per pixel finds the nearest of its eleven stars (a
+distance and three selects each; the star itself is drawn once) and ten lines, and only inside the figure's box.
 
 The glyphs and the star maps are data (GLYPHS, STARS below); the HLSL is made from them, and linuxtest has nothing to
 draw them with: see _preview() at the bottom (python3 mixer_parts/zodiac.py out.png draws both as this file has them).
@@ -361,7 +362,7 @@ if (r > R1 && r < R2)
     float d = zd_glyph(g, ki);
     float ink = smoothstep(0.17, 0.11, d);
     float edge = smoothstep(0.012, 0.022, min(r - R1, R2 - r)) * smoothstep(0.5, 0.455, abs(la));
-    float3 fill = lerp(ca * (0.22 + 0.10 * en), lerp(ca * 0.80, float3(1.0, 1.0, 1.0), top * (0.45 + 0.40 * kp) + 0.6 * lu), glow) * edge;
+    float3 fill = lerp(ca * (0.22 + 0.10 * en), lerp(ca * 0.66, float3(1.0, 1.0, 1.0), top * (0.45 + 0.40 * kp) + 0.6 * lu), glow) * edge;
     float3 gcol = lerp(float3(1.0, 1.0, 1.0), float3(0.0, 0.0, 0.0), smoothstep(0.30, 0.55, glow));
     o = lerp(fill, gcol, ink * edge);
     o = max(o, float3(1.0, 1.0, 1.0) * smoothstep(0.006, 0.003, min(r - R1, R2 - r)));
@@ -398,7 +399,7 @@ if (r >= R2)
     float len = 0.36 + 0.14 * frac(i * 0.5) * 2.0 + 0.10 * kp + 0.14 * glow * pulse + 0.30 * dr + 0.05 * sin(i * 1.9 - bt * 1.5708);
     float duty = 0.30 + 0.16 * en + 0.14 * glow + 0.20 * dr;
     float ray = smoothstep(duty + 0.04, duty - 0.04, rx) * smoothstep(0.283, 0.292, r) * smoothstep(len + 0.02, len - 0.02, r * (1.0 - 0.5 * zs));
-    o = lerp(zd_cb(ki), float3(1.0, 1.0, 1.0), 0.35 * glow * pulse + 0.6 * lu) * ray * (0.34 + 0.20 * en + 0.36 * glow);
+    o = lerp(zd_cb(ki), float3(1.0, 1.0, 1.0), 0.25 * glow * pulse * kp + 0.6 * lu) * ray * (0.34 + 0.16 * en + 0.22 * glow + 0.12 * kp);
     o = max(o, float3(1.0, 0.95, 0.80) * bulb);
     float rg = abs(r - R2 - 0.02 - sd * 0.42);
     o = max(o, float3(1.0, 1.0, 1.0) * smoothstep(0.012, 0.004, rg) * saturate(1.0 - sd / 1.2));
@@ -435,6 +436,14 @@ float n = lerp(99.0, cbt, front);
 _JOIN_TAIL = """float done = saturate((n - (np - 1.0) * st) * 2.0);
 float prog = saturate(n / ((np - 1.0) * st));
 float pls = exp(-frac(n / st) * st * 2.2) * (1.0 - done);
+float near = step(bd, 90.0);
+float dd = sqrt(bd);
+float fl = exp(-ba * 1.6);
+float2 orb = zd_orb(dd, 0.078 + 0.10 * fl + 0.024 * kp) * near;
+float spike = near * saturate(1.0 - (abs(be.x) * abs(be.y) * 900.0 + dd * (3.2 - 1.8 * fl))) * (0.55 + 0.45 * fl);
+float la = n - L * st;
+float ring = smoothstep(0.030, 0.008, abs(length(q - pl) - 0.07 - la * 0.42)) * saturate(1.0 - la) * step(la, 1.0);
+float dots = smoothstep(0.012, 0.004, abs(sqrt(dn) - 0.040)) * step(dn, 90.0) * (0.55 + 0.25 * kp);
 float3 ca = zd_ca(k);
 float3 cb = zd_cb(k);
 float dg = zd_glyph(q / 1.12, k);
@@ -449,7 +458,7 @@ float tiny = step(0.90, tw) * smoothstep(0.30, 0.05, length(tf)) * (0.35 + 0.65 
 float neb = exp(-dot(q, q) * 0.65);
 float3 o = lerp(ca, cb, 0.5 + 0.5 * sin(q.x * 1.7 + q.y * 2.3 + bt * 0.3927)) * neb * (0.20 + 0.12 * prog + 0.06 * en + 0.10 * kp + 0.12 * pls + 0.20 * done * (0.4 + 0.6 * kp));
 o += float3(0.85, 0.90, 1.0) * tiny;
-o = max(o, ca * gcore * (0.24 + 0.24 * prog + 0.10 * kp + 0.30 * pls + done * (0.30 + 0.40 * kp)));
+o = max(o, ca * gcore * (0.32 + 0.20 * prog + 0.10 * kp + 0.30 * pls + done * (0.26 + 0.40 * kp)));
 o = max(o, lerp(cb, ca, step(0.5, frac(floor(go * 2.2 - zd_step(bt)) * 0.5))) * gband * done * (0.55 + 0.35 * kp));
 float lcore = smoothstep(0.034 + 0.012 * kp, 0.016, dl);
 float lglow = saturate(1.0 - dl / 0.16);
@@ -463,23 +472,25 @@ s = o;
 
 
 def _join_code():
-    out = [_JOIN_HEAD, _stars_hlsl(), "float dl = 9.0;", "float2 orb = float2(0.0, 0.0);", "float dots = 0.0;", "float ring = 0.0;",
-           "float spike = 0.0;", "float lit = 0.0;", "float age = 0.0;", "float dd = 0.0;", "float2 e2 = float2(0.0, 0.0);",
-           "float2 ob = float2(0.0, 0.0);"]
+    out = [_JOIN_HEAD, _stars_hlsl(), "float dl = 9.0;", "float bd = 99.0;", "float2 be = float2(0.0, 0.0);", "float ba = 0.0;",
+           "float dn = 99.0;", "float2 pl = p0;", "float lit = 0.0;", "float d2 = 0.0;", "float sel = 0.0;",
+           "float2 e2 = float2(0.0, 0.0);", "float L = min(floor(n / st), np - 1.0);", "if (abs(q.x) < 1.5)", "{"]
     for i in range(NSTOP):
-        # the star at stop i: a small open circle until its beat, then lit, with a flare, spikes and a ring while it is fresh
-        out.append("lit = step(%d.0 * st, n) * step(%d.5, np);" % (i, i))
-        out.append("age = max(n - %d.0 * st, 0.0);" % i)
-        out.append("e2 = q - p%d;" % i)
-        out.append("dd = length(e2);")
-        out.append("ob = zd_orb(dd, 0.078 + 0.10 * exp(-age * 1.6) + 0.024 * kp) * lit;")
-        out.append("orb = max(orb, ob);")
-        out.append("dots = max(dots, smoothstep(0.012, 0.004, abs(dd - 0.040)) * (1.0 - lit) * step(%d.5, np) * (0.55 + 0.25 * kp));" % i)
-        out.append("spike = max(spike, lit * saturate(1.0 - (abs(e2.x) * abs(e2.y) * 900.0 + dd * (3.2 - 1.8 * exp(-age * 1.6)))) * (0.55 + 0.45 * exp(-age * 1.2)));")
-        out.append("ring = max(ring, lit * smoothstep(0.030, 0.008, abs(dd - 0.07 - age * 0.38)) * saturate(1.0 - age / 1.6) * step(age, 1.6));")
+        # stop i: lit from its beat on. bd, be, ba: the nearest lit star's squared distance, offset and age;
+        # dn: the nearest stop still to come; pl: where the latest star to ignite is
+        out.append("    lit = step(%d.0 * st, n) * step(%d.5, np);" % (i, i))
+        out.append("    e2 = q - p%d;" % i)
+        out.append("    d2 = dot(e2, e2);")
+        out.append("    sel = lit * step(d2, bd);")
+        out.append("    bd = lerp(bd, d2, sel);")
+        out.append("    be = lerp(be, e2, sel);")
+        out.append("    ba = lerp(ba, n - %d.0 * st, sel);" % i)
+        out.append("    dn = min(dn, d2 + 99.0 * (1.0 - (1.0 - lit) * step(%d.5, np)));" % i)
+        out.append("    pl = lerp(pl, p%d, step(abs(L - %d.0), 0.5));" % (i, i))
     for i in range(NSTOP - 1):
-        out.append("dl = min(dl, zd_draw(q, p%d, p%d, saturate((n - %d.0 * st) / st) * step(%d.5, np) * (1.0 - step(abs(j1 - %d.0), 0.5)) * (1.0 - step(abs(j2 - %d.0), 0.5))));"
+        out.append("    dl = min(dl, zd_draw(q, p%d, p%d, saturate((n - %d.0 * st) / st) * step(%d.5, np) * (1.0 - step(abs(j1 - %d.0), 0.5)) * (1.0 - step(abs(j2 - %d.0), 0.5))));"
                    % (i, i + 1, i, i + 1, i, i))
+    out.append("}")
     out.append(_JOIN_TAIL)
     return "".join(x if x.endswith("\n") else x + "\n" for x in out)
 
