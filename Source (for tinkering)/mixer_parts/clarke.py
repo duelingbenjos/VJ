@@ -127,6 +127,8 @@ float3 clk_fig(float2 p, float k)
     #                  40% of the beat; while one of the fill's cuts holds (st = clk_pic().y, 1..3) a framing of its
     #                  own. With no tempo yet the kicks are the beats. Continuous everywhere but at those cuts and at
     #                  the downbeat, which clk_veil hides.
+    #   clk_camb(k, st, bw)  the same with the beat's push and lean scaled by bw; below 1 it is eased over the whole
+    #                  beat (smoothstep) instead of the first 40%, so the framing glides (clarkepan: 0.3)
     #   clk_camw()     how much the camera moves: 1 while the tune runs, 0.2 in a breakdown, 0 during the drop's burst
     #                  (it eases back in over the quarter bar after the pieces are home)
     #   clk_hit()      the hit (q9), eased: 1 on the hit, a third left after 0.15 s (q9 itself is gone in 0.1 s, too
@@ -168,7 +170,7 @@ float4 clk_pose(float n, float k)
     float m = n - 512.0 * floor(n / 512.0);
     return float4(bc_hash(float2(m, k)) * 2.0 - 1.0, bc_hash(float2(m, k + 3.1)) * 2.0 - 1.0, 0.5 * bc_hash(float2(m, k + 5.7)) + 0.5 * (m - 2.0 * floor(m * 0.5)), bc_hash(float2(m, k + 8.3)) * 2.0 - 1.0);
 }
-float4 clk_cam(float k, float st)
+float4 clk_camb(float k, float st, float bw)
 {
     float lk = step(0.01, bt_lock);
     float kb = mx_kicks() * 0.25;
@@ -176,10 +178,14 @@ float4 clk_cam(float k, float st)
     float bn = lerp(floor(kb), floor((bt_beats - bt_barpos) * 0.25 + 0.01), lk);
     float be = min(floor(bp), 3.0);
     float t = saturate((bp - be) / 0.4);
-    t = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t);
+    t = lerp(smoothstep(0.0, 1.0, bp - be), 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t), step(0.99, bw));
     float4 g = lerp(clk_pose(bn * 4.0 + be - 1.0, k + 20.0), clk_pose(bn * 4.0 + be, k + 20.0), t);
-    float4 run = lerp(clk_pose(bn - 1.0, k), clk_pose(bn, k), smoothstep(0.0, 1.5, bp)) + 0.3 * (g - float4(0.0, 0.0, 0.5, 0.0));
+    float4 run = lerp(clk_pose(bn - 1.0, k), clk_pose(bn, k), smoothstep(0.0, 1.5, bp)) + 0.3 * bw * (g - float4(0.0, 0.0, 0.5, 0.0));
     return lerp(run, clk_pose(bn * 4.0 + st, k + 40.0), step(0.5, st));
+}
+float4 clk_cam(float k, float st)
+{
+    return clk_camb(k, st, 1.0);
 }
 float clk_hit()
 {
@@ -372,6 +378,10 @@ fkn = fkn - %(n)d.0 * floor(fkn / %(n)d.0);
 float fjn = floor(q12 * 5.0) + q24 + 2.0 * pic.x + pic.y;
 float3 jew = clk_jewel(fjn);
 float3 jdeep = clk_jewel(fjn + 2.0);
+float fdb = clk_dropbars();
+float fdk = 1.0 - 0.7 * smoothstep(0.05, 0.2, fdb) * (1.0 - smoothstep(0.9, 1.5, fdb));
+float fq1 = q1 * fdk;
+float fht = hit * fdk;
 float tk = mx_since_kick();
 float sw = (frac(q2 * 0.5) * 4.0 - 1.0) * exp(-tk * 5.0) * sin(tk * 13.0);
 float fsz = 0.66 * (1.0 + 0.10 * clk_punch());
@@ -386,8 +396,8 @@ float3 fown = saturate(lerp(float3(fl0, fl0, fl0), ft, 2.4));
 float3 fjm = lerp(jdeep * 0.55, jew, smoothstep(0.25, 0.62, fl0)) * (0.28 + 0.55 * fl0);
 fjm = lerp(fjm, float3(1.0, 0.97, 0.90), smoothstep(0.90, 1.0, fl0) * 0.4);
 float3 fcol = lerp(fown * 0.85, fjm, 0.75) * smoothstep(0.05, 0.25, fl0);
-fcol *= 1.0 + 0.12 * q1 + 0.12 * hit + 0.25 * q23 * q23 + 1.5 * sh.w + 0.35 * pic.z * (1.0 - bt_phase);
-fcol += float3(1.0, 0.96, 0.90) * fl0 * fl0 * fl0 * (0.5 * hit + 0.4 * q1);
+fcol *= 1.0 + 0.12 * fq1 + 0.12 * fht + 0.25 * q23 * q23 + 1.5 * sh.w + 0.35 * pic.z * (1.0 - bt_phase);
+fcol += float3(1.0, 0.96, 0.90) * fl0 * fl0 * fl0 * (0.5 * fht + 0.4 * fq1);
 fcol += jew * step(0.80, fl0) * q21 * step(0.8, bc_hash(floor(fp * 70.0) + float2(q28, 7.0))) * 0.5;
 float fsd = smoothstep(0.10, 0.20, dot(clk_fig(fp * 0.985 - float2(0.022, 0.016), fkn), float3(0.34, 0.33, 0.33))) * step(bu.x, 0.002);
 float bk = floor(q12 * 8.0) + 5.0 * q24 + 3.0 * pic.x + 2.0;
@@ -397,9 +407,9 @@ float2 fbp = (cb - float2(0.05 * sin(q11 * 0.05), 0.04 * cos(q11 * 0.04))) / (1.
 float3 fbk = clk_pane(fbp, bk) * (0.26 + 0.03 * clamp(q3 - 1.0, -0.6, 1.0) + 0.45 * q19 + 0.25 * q23);
 fbk *= 1.0 - 0.75 * fsd;
 float fbar = step(0.5, frac(atan2(cb.y, cb.x) * 2.2282 + q4 * 0.06 + 0.25 * (q10 - hit)));
-float flen = 0.16 + 0.20 * q1 + 0.10 * hit + 0.30 * q23;
-fbk += jew * fbar * smoothstep(flen, flen * 0.55, length(cb)) * (0.08 + 0.40 * max(q1, hit) + 0.5 * q23);
-fbk += jew * (0.10 + 0.25 * hit + 0.2 * q1) * exp(-dot(cb, cb) * 7.0);
+float flen = 0.16 + 0.20 * fq1 + 0.10 * fht + 0.30 * q23;
+fbk += jew * fbar * smoothstep(flen, flen * 0.55, length(cb)) * (0.08 + 0.40 * max(fq1, fht) + 0.5 * q23 * fdk);
+fbk += jew * (0.10 + 0.25 * fht + 0.2 * fq1) * exp(-dot(cb, cb) * 7.0);
 fbk += float3(0.010, 0.008, 0.016);
 s = clk_bloom(lerp(fbk, fcol, fin), vw, pic.x + bk);
 """ % {"n": NFIG})
@@ -423,7 +433,7 @@ src("clarkepan", "Clarke window pan", "a whole Harry Clarke window: the camera g
     """float hit = clk_hit();
 float2 bu = clk_burst();
 float3 pic = clk_pic();
-float4 cam = clk_cam(4.3 + q12, pic.y);
+float4 cam = clk_camb(4.3 + q12, pic.y, 0.3);
 float cw = clk_camw();
 float db = clk_dropbars();
 float wide = smoothstep(0.0, 0.10, db) * (1.0 - smoothstep(0.9, 1.3, db));
