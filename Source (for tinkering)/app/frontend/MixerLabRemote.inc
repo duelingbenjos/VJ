@@ -617,7 +617,7 @@ std::string MixerLab::RemoteLive() const
         j.KS("text", r ? RhythmText(*r) : std::string()).KN("push", _rhythmPush).KN("energy", _energySeen).EndObj();
     }
     // smart auto-cycle: the switch, the score of what is on screen, its stay (bars since its source, look or back changed)
-    j.Key("smart").Obj().KB("on", SmartOn()).KB("valid", _sm.have && _sm.valid).KN("score", std::round(_sm.score * 100) / 100);
+    j.Key("smart").Obj().KB("on", SmartOn()).KB("readOff", _sm.readOff).KB("valid", _sm.have && _sm.valid).KN("score", std::round(_sm.score * 100) / 100);
     j.KN("light", std::round(_sm.light * 100) / 100).KN("life", std::round(_sm.life * 100) / 100);
     j.KN("bars", _sm.have ? static_cast<double>(_barStarts - _sm.startBars) : 0.0).KN("stay", _sm.stayBars).KB("holding", SmartHolding());
     j.KS("text", SmartText()).EndObj();

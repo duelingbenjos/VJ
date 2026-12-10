@@ -366,7 +366,7 @@ const PANELS = {
           const on = (k, v) => b[k].classList.toggle('on', !!v);
           on('auto', L.auto.on); b.mode.textContent = L.auto.text;
           on('smart', L.smart && L.smart.on); b.smartnow.disabled = true;
-          b.smartnow.textContent = L.smart ? (L.smart.on ? L.smart.text : 'off: as before') : '–';
+          b.smartnow.textContent = L.smart ? (L.smart.on || L.smart.readOff ? L.smart.text : 'off: as before') : '–';
           on('walk', L.walk.on); on('hold', L.hold); on('playlist', L.playlist.on);
           on('chapters', L.settings.moodDrives); on('enc', L.settings.encounters); on('lab', L.lab.on);
           b.walknext.disabled = b.stay.disabled = !L.walk.on;

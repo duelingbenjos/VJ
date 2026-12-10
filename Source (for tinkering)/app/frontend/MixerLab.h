@@ -377,6 +377,11 @@ private:
         double autoAt{-100};        //!< when the picture last changed by itself (a quick R after it counts against it)
         double movedAt{-100};       //!< when smart auto-cycle itself last picked anew (a skip, moving on)
         bool picking{false};        //!< SmartMove's Pick: candidates in the loaded lab preset are preferred
+        // the read-back itself failed (a framebuffer not complete, or exactly black for 20 s while the music played):
+        // smart auto-cycle is off for the session, and says so
+        bool readOff{false};
+        std::string readOffWhy;
+        double blackSince{-1};
         // the parts' and pairs' scores
         std::map<std::string, ScoreStat> stats, seed;
         std::map<std::string, double> goodCombos; //!< combinations that scored well or were kept: when last on screen
@@ -442,7 +447,8 @@ private:
     void WalkStatsTick(double dt);
 
     // smart auto-cycle (MixerLab.cpp, SMART AUTO-CYCLE): a live score of the picture, and what it does with it
-    bool SmartOn() const;                      //!< bogCouture.scoreDrives
+    bool SmartOn() const;                      //!< bogCouture.scoreDrives (and the read-back works)
+    void SmartReadOff(const std::string& why); //!< the read-back failed: smart auto-cycle off for the session
     void SetSmart(bool on, const std::string& from);
     void ScoreTick();                          //!< AfterRender: a sample of the picture, 20 times a second
     void ScoreSample(const unsigned char* px, double at, bool ok, int seg);

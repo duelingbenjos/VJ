@@ -6220,7 +6220,8 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
                    _autoCycle, "auto");
             {
                 char sb[48];
-                if (!SmartOn()) snprintf(sb, sizeof(sb), "SMART off###smart");
+                if (_sm.readOff) snprintf(sb, sizeof(sb), "SMART no picture###smart");
+                else if (!SmartOn()) snprintf(sb, sizeof(sb), "SMART off###smart");
                 else if (_sm.have && _sm.valid) snprintf(sb, sizeof(sb), "SMART on %.2f###smart", _sm.score);
                 else snprintf(sb, sizeof(sb), "SMART on -.--###smart");
                 button(sb, "smart auto-cycle: stays on what looks good, leaves what is dark or boring (click: on / off)\n"
@@ -8549,7 +8550,20 @@ bool ScoreLogOnly()
 
 bool MixerLab::SmartOn() const
 {
-    return _config->getBool("scoreDrives", true);
+    return !_sm.readOff && _config->getBool("scoreDrives", true);
+}
+
+void MixerLab::SmartReadOff(const std::string& why)
+{
+    // the picture cannot be read (or reads as black): no scores from it, no skips on it, off for the session
+    if (_sm.readOff) return;
+    _sm.readOff = true;
+    _sm.readOffWhy = why;
+    _sm.valid = false;
+    _sm.recT = _sm.recScore = _sm.recLight = _sm.recLife = _sm.recDark = _sm.recBoring = 0; // the black stretch scores nothing
+    _sm.segT = _sm.segLit = _sm.segTop = _sm.segCon = _sm.segFill = _sm.segMov = _sm.segMovT = _sm.segFast = _sm.segFastT = 0;
+    poco_warning(_logger, "smart: off for this session: " + why + " (auto-cycle and the rhythm as with the switch off)");
+    Toast("SMART", "off: " + why);
 }
 
 void MixerLab::SetSmart(bool on, const std::string& from)
@@ -8563,7 +8577,7 @@ void MixerLab::SetSmart(bool on, const std::string& from)
 void MixerLab::ScoreTick()
 {
     // AfterRender, before the gate and the HUD: the window's back buffer holds the picture only (as CaptureThumb)
-    if (!_on || !_ready || !(SmartOn() || ScoreLogOnly())) return;
+    if (!_on || !_ready || _sm.readOff || !(SmartOn() || ScoreLogOnly())) return;
     const double now = Now();
     if (now < _sm.nextAt) return;
     const auto t0 = std::chrono::steady_clock::now();
@@ -8607,12 +8621,28 @@ void MixerLab::ScoreTick()
             glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, SC_W << k, SC_H << k);
             glBindFramebuffer(GL_FRAMEBUFFER, _sm.fbo[k]);
             glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, _sm.rb[k]);
+            const GLenum st = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+            if (st != GL_FRAMEBUFFER_COMPLETE && !_sm.readOff)
+            {
+                char e[96];
+                snprintf(e, sizeof(e), "its %dx%d framebuffer is not complete (status 0x%x)", SC_W << k, SC_H << k, static_cast<unsigned>(st));
+                SmartReadOff(e);
+            }
         }
         for (int k = 0; k < 2; k++)
         {
             glBindBuffer(GL_PIXEL_PACK_BUFFER, _sm.pbo[k]);
             glBufferData(GL_PIXEL_PACK_BUFFER, bytes, nullptr, GL_STREAM_READ);
         }
+    }
+    if (_sm.readOff)
+    {
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(prevRead));
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(prevDraw));
+        glBindRenderbuffer(GL_RENDERBUFFER, static_cast<GLuint>(prevRb));
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, static_cast<GLuint>(prevPack));
+        if (scissor) glEnable(GL_SCISSOR_TEST);
+        return;
     }
     // the older picture out of its pixel buffer (finished: its fence said so above)
     static std::vector<unsigned char> px;
@@ -8696,6 +8726,18 @@ void MixerLab::ScoreSample(const unsigned char* px, double at, bool ok, int seg)
         }
         return 1.0;
     };
+    // a read-back that is exactly black (every pixel 0) for 20 s in a row while the music plays is not a picture: a
+    // driver that reads nothing back. Off for the session, before it fills the scores with zeros and skips all night
+    if (SmartOn() && !_mood.silent && Energy() >= 0)
+    {
+        if (hist[0] != n) _sm.blackSince = -1;
+        else if (_sm.blackSince < 0) _sm.blackSince = at;
+        else if (at - _sm.blackSince >= 20.0)
+        {
+            SmartReadOff("the read-back was exactly black for 20 s while the music played");
+            return;
+        }
+    }
     const double litS = lit / static_cast<double>(n), top = pct(0.90), con = pct(0.95) - pct(0.05), peak = pct(0.99);
     int cells = 0;
     for (int c : cell) cells += c > 29; // more than 15% of a cell's 192 pixels lit
@@ -8834,6 +8876,7 @@ std::string MixerLab::SmartComboText(const Combo& c) const
 
 std::string MixerLab::SmartText() const
 {
+    if (_sm.readOff) return "off for this session: " + _sm.readOffWhy;
     if (!SmartOn()) return "off";
     if (!_sm.have || !_sm.valid) return "scoring";
     const double dud = _config->getDouble("scoreDud", 0.25), good = _config->getDouble("scoreGood", 0.65);
