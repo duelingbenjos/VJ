@@ -166,3 +166,8 @@ COSTS["posts"]["pirate"] = 1.0
 # (well under viewport, above viewportlite); gondola a five-step fractal loop and two sprite reads; acidfire a sine plasma
 # and six bubbles. Backs: the source plus 1.0 (_backs).
 _S.update(gondola=1.5, snowspace=2.3, snowviewport=3.0, acidfire=0.8)
+
+# ---- 10 Dec: the suit invaders (mixer_parts/suitinvaders.py). No loops; about eight sprite reads a pixel (the invaders
+# read six), two more for the second or so of the drop's explosion. Held to their code against invaders (0.6) until
+# perf.sh has measured them on the Mac; the fleet has no joker, shots or ring bursts. Their backs are the source plus 1.0.
+_S.update(suitinv=0.8, suitfleet=0.6)
