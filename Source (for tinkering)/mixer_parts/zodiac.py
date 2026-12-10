@@ -18,15 +18,25 @@ no text, nobody's artwork) and their constellations as join-the-dots star maps (
                  bar: the glyph melts into the next sign (the distance fields are blended, never cut) and the colours
                  change with it (the element's pair)
                  drop: the glyph lunges at you, the rays go white-hot and wide, four bands burst out at once
-    joinstars    "Join the stars": a sign's constellation as a join-the-dots: fat star orbs on a deep sky, the sign's
-                 glyph huge and faint behind.
-                 beat: the next star ignites with a flare and a ring, and the line runs on to the one after
-                 kick: the lit stars and lines swell; hats: the small stars twinkle
-                 every four bars: the figure is complete by the third bar: the glyph behind blazes and bands of its
-                 shape run out; then the sky turns to the next sign (a smooth pan, the old figure sliding out)
+    joinstars    "Join the stars": a sign's constellation as a join-the-dots in white-hot lines (keylined in black so
+                 they read on anything) over the sign's glyph, huge and glowing in its colour, on a sky of soft
+                 contour lines of the glyph's own shape in the sign's two colours.
+                 beat: the next star ignites with a flare and a shock ring that sweeps the screen, the line runs on
+                 to the one after, and the contour lines step outwards
+                 kick: the lit stars, lines and contours swell; hats: the small stars twinkle
+                 every four bars: the figure is complete by the third bar: the glyph behind blazes; then the sky
+                 turns to the next sign (a smooth pan, the old figure sliding out)
                  drop: the sky whips three signs along (each passing complete and lit) and lands on a new one
+    signtunnel   "Zodiac tunnel": flying down a tunnel tiled with the twelve signs (white glyphs on tiles in the
+                 elements' colours, black grout), the tiles growing as they rush out at you, a white-hot light at
+                 the far end in the colour of the bar's sign.
+                 beat: a surge forward, and a ring of white light runs out of the far end past the rim (the tiles it
+                 passes go white-hot, their glyphs dark)
+                 kick: the tunnel breathes in, the tiles brighten; bar: the tunnel turns a sign
+                 phrase: for bars 9-16 the tunnel's end drifts round the screen
+                 drop: a rush six rings deep (eased, no jump), every tile white-hot, settling over a second
 
-THE CLOCK. All three run on the app's beat clock (bt_*), so they keep moving through a breakdown (the app counts on)
+THE CLOCK. All four run on the app's beat clock (bt_*), so they keep moving through a breakdown (the app counts on)
 and change on the bar and the phrase; with no tempo yet they run on the plain clock at 174 bpm. Nothing tears or cuts:
 every change is a turn, a pan, a melt or a swell (Benji, 10 Dec: the tearing "is getting a bit jarring on the eyes
 after long periods").
@@ -35,7 +45,7 @@ THE COLOURS. The signs go round the elements in their real order (fire, earth, a
 k mod 4: fire red-orange and yellow, earth lime and gold, air cyan and magenta, water violet and turquoise. Bright,
 saturated, white-hot where it counts; the gaps between rays, bands and segments are left black for the back layer.
 
-THE PART CONTRACT (mixer.py): s from c, no sheets, no loops; one glyph a pixel (two while a glyph melts), so all three
+THE PART CONTRACT (mixer.py): s from c, no sheets, no loops; one glyph a pixel (two while a glyph melts), so all four
 run as a BACK too. joinstars picks one sign's places, then per pixel finds the nearest of its eleven stars (a
 distance and three selects each; the star itself is drawn once) and ten lines, and only inside the figure's box.
 
@@ -312,6 +322,7 @@ float2 gd = c * 5.0 - gc - (float2(gh, frac(gh * 7.31)) - float2(0.5, 0.5)) * 0.
 float glint = step(0.62, frac(gh * 13.7)) * q21 * saturate(1.0 - (abs(gd.x) * abs(gd.y) * 260.0 + dot(gd, gd) * 9.0));
 float3 o3 = rc * ray;
 o3 = lerp(o3, bc * (0.46 + 0.30 * rsh) * (0.90 + 0.30 * kp + 0.5 * lu), band);
+o3 = max(o3, lerp(cb, ca, rsh) * (0.62 * lu + 0.20 * dr));
 o3 *= smoothstep(w + 0.02, w + 0.09, d);
 o3 = lerp(o3, float3(1.0, 1.0, 1.0), core);
 s = o3 + float3(1.0, 0.97, 0.90) * glint * (1.0 - core);
@@ -400,6 +411,7 @@ if (r >= R2)
     float duty = 0.30 + 0.16 * en + 0.14 * glow + 0.20 * dr;
     float ray = smoothstep(duty + 0.04, duty - 0.04, rx) * smoothstep(0.283, 0.292, r) * smoothstep(len + 0.02, len - 0.02, r * (1.0 - 0.5 * zs));
     o = lerp(zd_cb(ki), float3(1.0, 1.0, 1.0), 0.25 * glow * pulse * kp + 0.6 * lu) * ray * (0.34 + 0.16 * en + 0.22 * glow + 0.12 * kp);
+    o = max(o, zd_ca(ki) * (0.55 * lu + 0.18 * dr) * smoothstep(0.283, 0.30, r));
     o = max(o, float3(1.0, 0.95, 0.80) * bulb);
     float rg = abs(r - R2 - 0.02 - sd * 0.42);
     o = max(o, float3(1.0, 1.0, 1.0) * smoothstep(0.012, 0.004, rg) * saturate(1.0 - sd / 1.2));
@@ -439,33 +451,41 @@ float pls = exp(-frac(n / st) * st * 2.2) * (1.0 - done);
 float near = step(bd, 90.0);
 float dd = sqrt(bd);
 float fl = exp(-ba * 1.6);
-float2 orb = zd_orb(dd, 0.078 + 0.10 * fl + 0.024 * kp) * near;
+float2 orb = zd_orb(dd, 0.110 + 0.10 * fl + 0.03 * kp + 0.08 * lu) * near;
 float spike = near * saturate(1.0 - (abs(be.x) * abs(be.y) * 900.0 + dd * (3.2 - 1.8 * fl))) * (0.55 + 0.45 * fl);
 float la = n - L * st;
-float ring = smoothstep(0.030, 0.008, abs(length(q - pl) - 0.07 - la * 0.42)) * saturate(1.0 - la) * step(la, 1.0);
+float lr = length(q - pl);
+float sr = 0.07 + 2.6 * (1.0 - (1.0 - saturate(la)) * (1.0 - saturate(la)));
+float sfade = saturate(1.0 - la) * step(la, 1.0) * (1.0 - done);
+float ring = smoothstep(0.060, 0.015, abs(lr - sr)) * sfade;
+float shock = exp(-abs(lr - sr) * 5.0) * smoothstep(sr + 0.05, sr - 0.6, lr) * sfade;
 float dots = smoothstep(0.012, 0.004, abs(sqrt(dn) - 0.040)) * step(dn, 90.0) * (0.55 + 0.25 * kp);
 float3 ca = zd_ca(k);
 float3 cb = zd_cb(k);
 float dg = zd_glyph(q / 1.12, k);
-float gw = 0.10 + 0.03 * kp * done;
+float gw = 0.10 + 0.03 * kp;
 float gcore = smoothstep(gw, gw - 0.05, dg);
 float go = max(dg - gw - 0.10, 0.0);
-float gb = frac(go * 2.2 - zd_step(bt));
-float gband = smoothstep(0.0, 0.12, gb) * smoothstep(0.60, 0.48, gb) * step(0.001, go) * exp(-go * 1.3);
+float gx = go * 2.2 - zd_step(bt) - 3.0 * lu;
+float gb = frac(gx);
+float gband = smoothstep(0.0, 0.10, gb) * smoothstep(0.46 + 0.10 * kp, 0.36 + 0.10 * kp, gb) * step(0.001, go) * exp(-go * 0.55);
 float tw = bc_hash(floor(w * 46.0 + float2(cam * 9.0, 0.0)));
 float2 tf = frac(w * 46.0 + float2(cam * 9.0, 0.0)) - float2(0.5, 0.5);
 float tiny = step(0.90, tw) * smoothstep(0.30, 0.05, length(tf)) * (0.35 + 0.65 * step(0.5, frac(tw * 37.0 + q28 * 0.618)) * q21 + 0.3 * kp);
-float neb = exp(-dot(q, q) * 0.65);
-float3 o = lerp(ca, cb, 0.5 + 0.5 * sin(q.x * 1.7 + q.y * 2.3 + bt * 0.3927)) * neb * (0.20 + 0.12 * prog + 0.06 * en + 0.10 * kp + 0.12 * pls + 0.20 * done * (0.4 + 0.6 * kp));
+float neb = exp(-dot(q, q) * 0.30);
+float3 o = lerp(ca, cb, 0.5 + 0.5 * sin(q.x * 1.7 + q.y * 2.3 + bt * 0.3927)) * neb * (0.24 + 0.12 * prog + 0.06 * en + 0.10 * kp + 0.12 * pls + 0.20 * done * (0.4 + 0.6 * kp));
 o += float3(0.85, 0.90, 1.0) * tiny;
-o = max(o, ca * gcore * (0.32 + 0.20 * prog + 0.10 * kp + 0.30 * pls + done * (0.26 + 0.40 * kp)));
-o = max(o, lerp(cb, ca, step(0.5, frac(floor(go * 2.2 - zd_step(bt)) * 0.5))) * gband * done * (0.55 + 0.35 * kp));
-float lcore = smoothstep(0.034 + 0.012 * kp, 0.016, dl);
-float lglow = saturate(1.0 - dl / 0.16);
+o = max(o, lerp(ca, cb, 0.5) * (0.55 * lu + 0.16 * dr));
+o = max(o, lerp(cb, ca, step(0.5, frac(floor(gx) * 0.5))) * gband * (0.34 + 0.20 * prog + 0.30 * done + 0.25 * kp + 0.6 * dr));
+o = max(o, ca * gcore * (0.50 + 0.22 * prog + 0.10 * kp + 0.30 * pls + done * (0.22 + 0.40 * kp)));
+o += lerp(cb, float3(1.0, 1.0, 1.0), 0.3) * shock * 0.45;
+float lcore = smoothstep(0.050 + 0.016 * kp, 0.030, dl);
+float lglow = saturate(1.0 - dl / 0.18);
+o *= 1.0 - 0.70 * smoothstep(0.13, 0.07, dl) * (1.0 - lcore);
 o = max(o, lerp(cb, float3(1.0, 1.0, 1.0), lcore * 0.85) * max(lcore, 0.45 * lglow * lglow) * (0.85 + 0.30 * kp));
 o = max(o, ca * orb.x * (0.9 + 0.3 * kp));
 o = max(o, float3(0.80, 0.86, 1.0) * dots);
-o = max(o, cb * ring);
+o = max(o, lerp(cb, float3(1.0, 1.0, 1.0), 0.35) * ring);
 o = lerp(o, float3(1.0, 1.0, 1.0), saturate(orb.y + spike));
 s = o;
 """
@@ -498,6 +518,58 @@ def _join_code():
 src("joinstars", "Join the stars", "a star sign's constellation as a join-the-dots: a star ignites each beat and the line runs on; when the figure is whole its glyph blazes behind, then the sky turns to the next sign; the drop whips three signs along",
     ["zd_glyph", "zd_stars", "zd_clock", "zd_ink", "rot", "hash"], _join_code())
 
+# ================================================================= signtunnel
+# A tunnel tiled with the signs, in log-polar coordinates (lr = -log(r) in twelfths of a turn), so every tile is
+# square at every depth and the tiles grow as they fly out at you. tr is how far we have flown, in rings: a steady
+# drift and a surge on each beat (zd_step), and the drop's rush, six rings that ease in (6 q24 less what is still to
+# come, so nothing jumps). ri the ring, fz how far through it (0 at its outer edge), sa the angle in twelfths with
+# the rings laid like bricks and the tunnel turning a sign each bar; g the tile's own glyph coordinates (up is out).
+# wv: a band of white light that runs from the far end out past the rim on every beat; the tiles it passes go
+# white-hot and their glyphs turn dark (so they still read). aa: a pixel in glyph units (the tiles get small far in),
+# and the far end fades into a glow in the colour of this bar's sign, white-hot at its heart.
+src("signtunnel", "Zodiac tunnel", "flying down a tunnel tiled with the twelve signs: the tiles rush out at you with a surge on every beat, a ring of white light runs out of the far end each beat, the tunnel turns a sign each bar and drifts for the second half of the phrase; the drop is a rush six rings deep with every tile white-hot",
+    ["zd_glyph", "zd_clock", "zd_ink"],
+    """float bt = zd_beats();
+float pp = zd_pp();
+float sd = zd_sd();
+float en = smoothstep(0.35, 0.85, q22);
+float kp = sqrt(max(q1, 0.0));
+float lu = exp(-sd * 2.2);
+float dr = smoothstep(0.02, 0.18, q23);
+float ph = smoothstep(8.0, 9.0, pp) * (1.0 - smoothstep(15.0, 16.0, pp));
+float2 p = c - float2(0.05 * sin(bt * 0.19635), 0.03 * sin(bt * 0.1309 + 1.0)) * (0.35 + 0.65 * ph);
+p = p * (1.0 + 0.07 * kp + 0.25 * lu);
+float r = max(length(p), 0.0004);
+float lr = -log(r) * 1.9098593;
+float tr = bt * 0.15 + zd_step(bt) * 0.40 + 6.0 * q24 - 6.0 * exp(-sd * 1.6) * step(0.5, q24);
+float zt = lr + tr;
+float ri = floor(zt);
+float fz = frac(zt);
+float sa = atan2(p.x, -p.y) * 1.9098593 + ri * 0.5 + zd_step(bt * 0.25);
+float fa = frac(sa);
+float k = floor(sa) + ri * 5.0;
+k = k - 12.0 * floor(k / 12.0);
+float2 g = float2(fa - 0.5, fz - 0.5) * 2.7;
+float d = zd_glyph(g, k);
+float aa = max(0.025, 0.006 / r);
+float ink = smoothstep(0.13 + aa, 0.13 - aa, d);
+float key = smoothstep(0.25 + aa, 0.25 - aa, d);
+float ed = min(min(fa, 1.0 - fa), min(fz, 1.0 - fz)) * 2.7;
+float tile = smoothstep(0.15, 0.15 + aa, ed);
+float bph = frac(bt);
+float wv = 8.5 - 9.8 * sqrt(bph);
+float wave = exp(-abs(lr - wv) * 1.8) * (0.65 + 0.35 * en);
+float lit = saturate(wave + 0.20 * kp * exp(-lr * 0.5) + 0.80 * lu + 0.20 * dr);
+float3 ca = zd_ca(k);
+float3 tc = lerp(ca, zd_cb(k), 0.2 + 0.2 * sin(bt * 0.3927 + ri * 1.3)) * (0.42 + 0.10 * en + 0.18 * kp);
+float3 o = lerp(lerp(tc, float3(1.0, 1.0, 1.0), 0.85 * lit), float3(0.0, 0.0, 0.0), key);
+o = lerp(o, lerp(float3(1.0, 1.0, 1.0), ca * 0.18, smoothstep(0.4, 0.8, lit)), ink) * tile;
+float kc = zd_bar() + floor(q12 * 12.0) + q24 * 5.0;
+kc = kc - 12.0 * floor(kc / 12.0);
+float3 core = lerp(zd_cb(kc) * (0.75 + 0.25 * kp), float3(1.0, 1.0, 1.0), saturate(exp(-r * 32.0) * (1.2 + 0.6 * kp) + lu));
+s = lerp(core, o, smoothstep(0.02, 0.07, r));
+""")
+
 
 # ---- what they cost (mixer_costs.py's scale; estimates held to the code until the Mac measures them with perf.sh:
 # starsign and zodiacwheel one glyph a pixel (about five strokes) and some polar maths, like reticle; joinstars eleven
@@ -505,7 +577,7 @@ src("joinstars", "Join the stars", "a star sign's constellation as a join-the-do
 # file can be merged without touching a table others are editing; move them there when they are measured.
 try:
     import mixer_costs as _mc
-    for _k, _v in (("starsign", 0.8), ("zodiacwheel", 0.8), ("joinstars", 1.8)):
+    for _k, _v in (("starsign", 0.8), ("zodiacwheel", 0.8), ("joinstars", 1.8), ("signtunnel", 0.8)):
         _mc.COSTS["sources"].setdefault(_k, _v)
 except ImportError:
     pass
