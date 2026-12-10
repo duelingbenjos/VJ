@@ -165,9 +165,10 @@ from build_presets import HM_BOIL, HM_LIGHT
 # against HM_BOIL and HM_REACT:
 #   level     the tune at 135% (was 100%), breakdowns at 90% (was 70%)
 #   colour    richer all the time (a breakdown keeps 85% of its colour, was 60%), more at the drop
-#   kick      every kick pops the whole picture (q1, up to +30%) and pushes in 4.5%; the capped hits pop it 35% (was 30%)
+#   kick      every kick pops the whole picture (q1, up to +30%) and pushes in 4.5%; the hits (q9) pop it 35% (was 30%)
 #   white-hot what is brighter than white burns to white instead of staying a flat colour
-#   drop      the lunge is 20% (was 10%), with a white-out that burns off in about a quarter of a second
+#   drop      the lunge is 20% (was 10%), and the highlights burn out to white (x3.4, the darks stay dark) and ease back
+#             in about a quarter of a second (a lerp to white looked milky grey)
 #   snare     the slices jump further
 LAB_BOIL = HM_BOIL.replace(
     "uvb.x += (sgh - 0.5) * step(0.7, frac(sgh * 7.31)) * q19 * (0.03 + 0.10 * q25);",
@@ -178,10 +179,10 @@ assert LAB_BOIL != HM_BOIL and "0.20 * q23" in LAB_BOIL and "0.05 + 0.12" in LAB
 LAB_REACT = """    float rxl = dot(col, float3(0.30, 0.55, 0.15));
     col = max(lerp(float3(rxl, rxl, rxl), col, (0.85 + 0.30 * q22) * (0.88 + 0.12 * q29) * 1.10 + 0.40 * q23), float3(0.0, 0.0, 0.0));
     col *= (0.90 + 0.45 * q22) * (1.0 + 0.30 * q1 * q22 + 0.35 * q9 * q22 + 0.25 * q23);
+    float rwo = q23 * q23 * q23 * q23;
+    col = col * (1.0 + 2.4 * rwo) + float3(0.06, 0.06, 0.06) * rwo;
     float rmx = max(col.x, max(col.y, col.z));
     col = lerp(col, float3(rmx, rmx, rmx), smoothstep(0.95, 1.7, rmx) * 0.7);
-    float rwo = q23 * q23 * q23 * q23;
-    col = lerp(col, float3(1.0, 1.0, 1.0), rwo * 0.85);
 """
 build_presets.FINISHES["lab"] = (LAB_BOIL, LAB_REACT, HM_LIGHT)
 from build_presets3 import sdf_fn
