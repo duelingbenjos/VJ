@@ -36,7 +36,7 @@ beat: the whole frame is lit, nothing is left black, and white-hot is kept for w
                 and throw a ring of juice on every kick, all of them spin on the snare. From the third bar of the
                 phrase a giant fruit sits in the middle like a reel: on every beat the next fruit rolls down into its
                 place, and a splash of juice rays in its colours spreads out behind it over the last one's (turning
-                half a ray a beat, a pulse running out each beat). On the drop the storm is thrown nine beats on, the
+                half a ray a beat, a pulse running out each beat). On the drop the storm is thrown sixteen beats on, the
                 sky lights up, and a wave of huge fruit sweeps across.
 
 THE FOUR-COLOUR DECK. Spades gold, hearts red, diamonds cyan, clubs green (all four full colours: a white suit washed
@@ -71,13 +71,15 @@ THE LEVEL. Each source hands on 56% of its colours while the tune runs (s = o * 
 (mixer.py LAB_REACT) multiplies the picture by 1.35 then and by up to 2.2 on a kick, the clean look's glow adds a
 quarter, and what goes over white is burnt to white: at 56% the colours stay full between kicks and go white-hot on
 them (at 70% and more the first takes on the rig were pale all the time). In a breakdown the lab multiplies by 0.95, so
-there the level rises to 78%: the picture stays lit, a little under the tune, which leaves the drop room to land.
+there the level is 66% (about 0.63 after the lab against 0.76 in the tune): lit, but enough under the tune to leave the
+drop room to land, and for the blast (dl_bl) the level is raised by up to a third, so the second after a drop is about
+1.5 times the breakdown before it (the first takes, at 78% and a 15% lift, measured 1.30 to 1.45).
 
 THE DROP AND THE PHRASE. q23 is 1 as a drop lands and halves every 0.8 s; the app also sets it to 0.45 on bar 1 of
 each phrase (the phrase accent, mixer.py TEMPO_FRAME), without counting a drop in q24. So:
     the blast   dl_bl(), 1 as a real drop lands and 0 from 0.9 s after it, and 0 all through a phrase accent. Only a
                 real drop gets it: the picture punched a third bigger and easing back, the shower at its fullest and
-                run on five beats in that time (dl_tw: a continuous clock, fast at first), the fruit thrown nine
+                run on five beats in that time (dl_tw: a continuous clock, fast at first), the fruit thrown sixteen
                 beats on, the rays closed up white. The lab whites the first quarter second out; after that the blast
                 is in full colour.
     the glow    dl_dg(), 1 for the first 0.6 s after a drop and gone 1.9 s after it (about 0.6 for half a second on
@@ -149,7 +151,7 @@ float dl_tw(float t, float k)
 }
 float dl_lv()
 {
-    return (0.78 - 0.22 * smoothstep(0.2, 0.9, q22)) * (1.0 + 0.15 * smoothstep(0.35, 0.8, dl_bl()));
+    return (0.66 - 0.10 * smoothstep(0.2, 0.9, q22)) * (1.0 + 0.35 * smoothstep(0.0, 0.5, dl_bl()));
 }
 float dl_sh(float td, float t1, float t2)
 {
@@ -854,7 +856,7 @@ s = o * dl_lv();
 # the beat's first third) as the last rolls out below, and behind the storm a splash of juice rays in its colours
 # spreads out from the middle over the last one's (so the colour changes as a wipe, not a cut); the giant goes in the
 # phrase's last two beats. The sky behind is a deep colour, a new one each four bars, and lights up in the rays' colour
-# turned round (hk2.yzx) while the drop glows. On the drop the whole storm is thrown nine beats on in under a second
+# turned round (hk2.yzx) while the drop glows. On the drop the whole storm is thrown sixteen beats on in under a second
 # (the blast), then a strip of huge fruit crosses the screen in about two seconds (the strip alone on a phrase
 # accent). Drawn front to back into fa: the wave, the near fruit, the giant, the middle and the far fruit.
 src("fruitstorm", "Fruit storm", "bright fruit blowing across in three depths, thrown forward and bursting on the kick, spun by the snare, a giant fruit reel in the middle rolling to a new fruit on every beat over a splash of juice rays; a wave of huge fruit on the drop",
@@ -868,7 +870,7 @@ float bl = dl_bl();
 float spin = 0.5 * (q20 - q19) + 0.25 * t;
 float2 p = bc_rot(c, 0.20 * sin(t * 0.098) + 0.05 * sin(t * 0.39) + 0.08 * (dl_alt(t) - 0.5)) * (1.0 + 0.35 * dl_rz()) / (1.0 + 0.07 * kp + 0.12 * q23 + 0.45 * bl);
 p.x *= 1.0 - 2.0 * step(0.25, frac(q24 * 0.5));
-float adv = t - 4096.0 * floor(t / 4096.0) + q2 - 4096.0 * floor(q2 / 4096.0) - q1 + 9.0 * (q24 - bl * bl);
+float adv = t - 4096.0 * floor(t / 4096.0) + q2 - 4096.0 * floor(q2 / 4096.0) - q1 + 16.0 * (q24 - bl * bl);
 float sdx = floor(q12 * 40.0) + q24;
 float hin = smoothstep(8.0, 8.2, pb) * (1.0 - smoothstep(62.0, 63.8, pb)) * max(en, 0.6);
 float hb = floor(t);
