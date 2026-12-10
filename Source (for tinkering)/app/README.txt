@@ -401,6 +401,43 @@ it), or in the editor's rhythm row:
     moves the picture and auto-cycle waits, a named set's auto= too. A look without a rhythm plays by auto-cycle exactly
     as before (and a set of several looks without rhythms too). A playlist entry still moves on by its own rule.
   - The log: "rhythm: T Pulse heels step every bar x1: + FOLD mirror (bar 5/16, beat 1, energy 0, push 0)".
+SMART AUTO-CYCLE (10 Dec; on by default; SMART in the panel's strip, "smart" in the look editor's rhythm row, Mixer >
+Looks > Smart Auto-Cycle, Smart on the phone's Control page; scoreDrives in the settings file). Benji: "it stays with
+good combos for longer but skips off the bad ones quick or never selects them. Bad combos are usually too dark or
+boring, where the look source / back is not pulling its weight." Off: none of it runs, and a look's rhythm and
+auto-cycle are exactly as before.
+  - THE SCORE: 20 times a second the app looks at a 64 x 36 average of the picture (before the HUD; the same at any
+    window size; read back through a pixel buffer once the GPU is done with it, so no frame waits). light: how much
+    of it is lit and how bright its brightest tenth is. life: how much it changes from one beat to the same place in
+    the next and within a tenth of a second, its contrast, and how much of the screen has something in it. The score
+    is the lower of the two, 0 to 1, smoothed over about 3 s: under 0.25 (scoreDud) is dark or boring, 0.65
+    (scoreGood) and up is good. Breakdowns and silence are not scored (the lab dims on purpose there), nor the float
+    haze, nor the first 1.5 s of a lab preset.
+  - THE STAY, in bars since the source, look or back last changed: a dark or boring one goes on the next bar line
+    once 2 bars old (stayMinBars), never more than twice in a row (the third stays 8 bars, then goes if it is still
+    low); a poor one (to 0.45) stays 4 bars; a fine one 16 (a quarter of stayMaxBars); a good one 32; the best (0.8
+    and up) 64 bars, about 90 s at 170 BPM. Inside its stay a drop or a paced step changes light rows only (palette,
+    folds, posts, back colour, swap), so drop:all does not throw a good one away; a light step that costs more than
+    0.2 of the score is undone on the next bar. After its stay it goes on the next drop as before, or on bar 1 when
+    no drop came for 16 bars; never past stayMaxBars (the best goes on the first bar 1 after its 64 bars, drop or
+    not). Auto-cycle (seconds, drops or bars) waits for the stay the same way, and a drop inside it changes one light
+    row. The hold key, a breakdown's calm look, a playlist entry's own rule and the pinned look editor are as before:
+    smart auto-cycle only acts where a rhythm or auto-cycle already moves the picture.
+  - PACE WITH ACCENTS: with bar1:fold or last:stutter ticked, a pace of phrase (or any step that falls on bar 1) was
+    lost to the accent on that bar. With smart on it comes too (after the accent, on the same bar); off, as before.
+  - THE PICKS (scorePicks): each source, back, and pair (source + look, source + palette, look + palette, back +
+    style, back + colour) keeps a running mean of the scores it was on screen for, in mixer_scores.txt in the
+    settings folder (BOG_SCORES_FILE moves it; delete a line or the file to forget; mixer_scores_seed.txt next to
+    mixer_groups.txt is read too if it is there). A pick's weight is multiplied by what its worst known part or pair
+    says: 0.03 under scoreDud, else (mean / 0.5) squared between 0.2 and 2.5. A combination that scored good, or
+    that he held, loved or brought back, may return after noRepeatMinutes instead of all but never.
+  - HIS KEYS: R (or the phone's Random) within 20 s of an automatic change, and NEVER, count against what was on
+    screen; hold, LOVE and PREVIOUS count for it (three sightings each).
+  - The log: "smart: score 0.71 (light 0.74, life 0.71; dark 0%, boring 0%) on 45.2 s, 32 bars, scored 41.0 s; left:
+    drop: all | <the combination> | look <name> | unix <from> to <to>" at every change of source, look or back;
+    "smart: skip: too dark (score 0.12: light 0.12, life 0.55)"; "rhythm: <look> drop: held (0.71 good, stays 20 more
+    bars), one light row: PALETTE ceefax ...". BOG_SCORE_LOG=1 (tests): scored and logged ("smart now: ...", once a
+    second) even with the switch off, changing nothing. BOG_SEED=n (tests): the same random picks on every run.
 PREVIOUS (Shift+Backspace): the last 20 combinations on screen, one step back at a time; it holds the look (\ lets
 go) so it can be loved. LOVE (Shift+Return): the parts on screen that the look playing does not have yet go into its
 line (only rows it names: a row it leaves open takes anything already); with no look playing, into "Loved tonight"

@@ -331,6 +331,59 @@ private:
         int slotA{0}, a{0}, slotB{0}, b{0};
         std::string text;
     };
+    /// Smart auto-cycle: what a part or a pair of parts has scored on screen (mixer_scores.txt)
+    struct ScoreStat
+    {
+        double n{0}, sum{0};        //!< sightings (their weights, 20 at most), and the scores added up
+    };
+    /// Smart auto-cycle's state (MixerLab.cpp, SMART AUTO-CYCLE)
+    struct Smart
+    {
+        // the read-back: small framebuffers (64 x 36 and its doublings up to 1024 x 576) and two pixel buffers, read a
+        // tick late (or later: never before the GPU is done with it)
+        unsigned int fbo[5]{}, rb[5]{}, pbo[2]{};
+        void* fence[2]{};           //!< each pixel buffer's GLsync: taken out only once the GPU has finished it
+        int pboNext{0};
+        int ticks{0}, waits{0};     //!< read-backs and waits for the GPU since the last BOG_SCORE_LOG line
+        double tickMsSum{0}, tickMsMax{0};
+        bool pboFull[2]{}, pboOk[2]{};
+        double pboAt[2]{};
+        int pboSeg[2]{};
+        double nextAt{0};
+        std::vector<std::vector<unsigned char>> ring; //!< the last 34 pictures (luma, 1.65 s), newest last
+        std::vector<double> ringAt;
+        std::vector<int> ringSeg;
+        // what is on screen: the record (since its source, look or back changed), the segment (since any row did)
+        bool have{false};
+        Combo combo;
+        int seg{0};
+        double changedAt{-100}, lastSampleAt{-100}, startAt{0};
+        long startBars{0};
+        int stayBars{4};
+        // the score now: its parts smoothed, then light, life and the lower of the two
+        double lit{0}, top{0}, con{0}, fill{0}, mov{0}, fast{0}, peak{0};
+        double scoredT{0}, movT{0}, fastT{0};
+        double light{0}, life{0}, score{0};
+        bool valid{false};
+        double recT{0}, recScore{0}, recLight{0}, recLife{0}, recDark{0}, recBoring{0};
+        double segT{0}, segLit{0}, segTop{0}, segCon{0}, segFill{0}, segMov{0}, segMovT{0}, segFast{0}, segFastT{0};
+        // skips, the undo, why the picture last changed
+        bool noSkip{false};
+        int skipRun{0};
+        bool undoHave{false};
+        Combo undoBefore, undoAfter;
+        double undoScore{0};
+        std::string why;            //!< set by whatever is about to change the picture by itself (read on the next frame)
+        double autoAt{-100};        //!< when the picture last changed by itself (a quick R after it counts against it)
+        double movedAt{-100};       //!< when smart auto-cycle itself last picked anew (a skip, moving on)
+        // the parts' and pairs' scores
+        std::map<std::string, ScoreStat> stats, seed;
+        std::map<std::string, double> goodCombos; //!< combinations that scored well or were kept: when last on screen
+        bool loaded{false}, dirty{false};
+        std::string file;
+        double savedAt{0}, logAt{0};
+        long frame{0}, tickFrame{-10}; //!< BeforeRender's frame count, and the frame SmartTick last ran in
+    };
 
     // looks: the editor, the browser, thumbnails, rhythm, the walk, previous / love / never (MixerLab.cpp, LOOKS)
     void OpenEditor(const std::string& look, bool fromScreen);
@@ -386,6 +439,31 @@ private:
     const std::vector<std::pair<int, double>>& Neighbours(int g);
     std::string WalkText() const;
     void WalkStatsTick(double dt);
+
+    // smart auto-cycle (MixerLab.cpp, SMART AUTO-CYCLE): a live score of the picture, and what it does with it
+    bool SmartOn() const;                      //!< bogCouture.scoreDrives
+    void SetSmart(bool on, const std::string& from);
+    void ScoreTick();                          //!< AfterRender: a sample of the picture, 20 times a second
+    void ScoreSample(const unsigned char* px, double at, bool ok, int seg);
+    void SmartTick(bool plMoved);              //!< BeforeRender: what is on screen and its score; skips, the undo, moving on
+    void SmartOpen(bool core);
+    void SmartClose(const std::string& why);
+    void SmartSegmentEnd(bool skipped);
+    void SmartMove(int look, const std::string& why, bool skipped);
+    bool SmartStep(int look, int rows, const bool* movers, const std::string& why);
+    bool SmartHolding() const;                 //!< what is on screen is inside its stay: its source, look and back wait
+    bool SmartLightRows(bool* light, const bool* within) const;
+    int StayBars(double score) const;
+    double SmartSegScore() const;
+    std::string SmartText() const;             //!< "0.71 good, stays 20 more bars"
+    std::string SmartComboText(const Combo& c) const;
+    std::vector<std::string> ScoreKeys(const Combo& c) const;
+    void ScoreAdd(const Combo& c, double value, double weight);
+    void ScoreMark(double value, double weight, const std::string& why); //!< his keys: a quick R (bad), hold / LOVE / PREVIOUS (good)
+    double ScorePrior(const Combo& c) const;   //!< a pick's weight from what its parts and pairs scored before
+    double SmartSeenFactor(const std::string& comboKey, double cooldown) const;
+    void LoadScores();
+    void SaveScores();
 
     // mixer.py and the files
     bool LabStale() const;
@@ -772,6 +850,7 @@ private:
     double _lastTickAt{0};
     bool _walkNowKey{false};
     bool _pickNoEncounter{false}; //!< PlayLook's pick: a look played by hand shows the look itself, never an encounter
+    Smart _sm;                    //!< smart auto-cycle (bogCouture.scoreDrives)
     // the float rhythm (rhythm=float): a change waits under a soft veil that rises to it and clears after it, so it
     // dissolves instead of cutting; the lab reads the veil from bcx1 (1 + veil while the lab is on: mixer.py LAB_VEIL)
     bool _veilPend{false}, _veilAll{false};

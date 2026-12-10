@@ -298,6 +298,7 @@ function liveButtons() {
     b('Hold', { cmd: 'hold' }, L.hold, 'hold the picture (\\)'),
     h('span', { class: 'sep' }),
     b('Auto', { cmd: 'auto', on: !(L.auto && L.auto.on) }, L.auto && L.auto.on, 'auto-cycle'),
+    b('Smart', { cmd: 'smart', on: !(L.smart && L.smart.on) }, L.smart && L.smart.on, 'smart auto-cycle: stays on what looks good, leaves what is dark or boring (off: as before)'),
     b('Walk', { cmd: 'walk' }, L.walk && L.walk.on, 'the walk between looks'),
     b('Pool', { cmd: 'pool', on: false }, L.pool && L.pool.on, 'the pool is on: random picks come from it (click: off)'),
     h('span', { class: 'sep' }),
@@ -325,7 +326,7 @@ function onLive(L) {
   $('#nowStats').textContent = L.frames ? L.frames.fps + ' fps' + (L.flash ? '  ' + L.flash.lastSecond + ' fl/s' : '') : '';
   const dots = $('#nowDots').children;
   for (let i = 0; i < 4; i++) dots[i].classList.toggle('lit', L.tempo && L.tempo.beat === i + 1);
-  const key = JSON.stringify([L.lab && L.lab.on, L.hold, L.auto && L.auto.on, L.walk && L.walk.on, L.pool && L.pool.on, L.playlist && L.playlist.on,
+  const key = JSON.stringify([L.lab && L.lab.on, L.hold, L.auto && L.auto.on, L.smart && L.smart.on, L.walk && L.walk.on, L.pool && L.pool.on, L.playlist && L.playlist.on,
     L.intensity && L.intensity.value]);
   if (key !== liveButtons.key) { liveButtons.key = key; liveButtons(); }
   genLiveTick(prev, L);

@@ -111,6 +111,8 @@ this one), +name (folds and posts: always on).
     rows       {"slot":"palette","locked":true}  {"slot":"palette"} (flip)  {"all":"on"}     random rows (Y / Shift+Y)
     auto       {"on":true}  {"mode":"seconds|drops|bars","value":2}  {"seconds":8,"save":false}  {"cycle":true} (Shift+C)
     walk       {"on":true}  {"action":"next"}  {"action":"stay"}
+    smart      {"on":true}  {} (flip)                       smart auto-cycle on / off (README: SMART AUTO-CYCLE; kept
+                                                            in the settings file; off: rhythm, auto-cycle as before)
     hold       {"on":true}                                  the hold key (\)
     tempo      {"action":"tap|halve|double|auto|bar1|beat1|earlier|later|beat_back|beat_on"}
     intensity  {"value":1.2} (0-1.5, where the ramp is now)   {"dir":1} / {"dir":-1} (Shift+] / Shift+[)
@@ -119,7 +121,8 @@ this one), +name (folds and posts: always on).
                encounters encounterShare handoverShare intensityRamp rampMinutes backRamp noRepeat noRepeatMinutes
                phraseAccents rhythmEnergy rhythmMinGap walkRhythm walkDwellMin walkDwellMax walkThrowbackShare
                walkThrowbackMinutes moodDrives chapterMinMinutes chapterMaxMinutes costBudget toasts remoteToasts
-               castRestMinutes callbackMinMinutes callbackMaxMinutes ("save": true writes it to the settings file)
+               castRestMinutes callbackMinMinutes callbackMaxMinutes scoreDrives scorePicks stayMinBars stayMaxBars
+               scoreDud scoreGood ("save": true writes it to the settings file)
     action     {"name":"auto_mode","shift":false}           any action of keys.txt, as its key (not the ones that open
                                                              windows on the screen: hud, look_editor, key_card, ed_* ...)
     state      the whole state in the reply's data
@@ -160,7 +163,8 @@ THE STATE
   live     (ten times a second while it changes): lab {on, ready, preset, labPreset}, combo {<slot>: name, folds/posts:
            [names]}, text, from, lookInForce, encounter, rows {<slot>: true = random, false = locked}, set [looks on],
            namedSet, auto {on, mode, seconds, drops, bars, text}, walk {on, look, next, elapsed, dwell, text}, hold, calm,
-           rhythm {on, look, text, push, energy}, tempo {bpm, locked, found, tapped, beat, bar, phase, taps, confidence,
+           rhythm {on, look, text, push, energy}, smart {on, valid, score, light, life, bars, stay, holding, text},
+           tempo {bpm, locked, found, tapped, beat, bar, phase, taps, confidence,
            octave, offsetMs, text}, mood {warm, mood, confidence, rising, breakdown, silent, scores, drives, chapter,
            chapterMood, chapterOnScreen, text}, intensity {value, offset, ramp}, levels {kick, snare, hats, bass,
            energy, drop, rush, loudDb}, react, flash {lastSecond: capped flashes in the last second (q10), cap 2, ok,
@@ -182,7 +186,8 @@ PHONE VIEW (v1)
   Four pages out of the box, swiped or picked from the tabs at the bottom: Play (now playing with kick / snare / hats /
   bass meters, flashes a second and frame times; DROP, Back, Random, Love; the looks grid with thumbnails: tap plays,
   hold for in / out of the set, duplicate, delete), Mix (the parts of every slot, the row's lock, the "random from
-  these" pool), Control (auto, walk, hold, playlist, chapters, encounters, the lab, the random rows; intensity, auto
+  these" pool), Control (auto, smart and its score, walk, hold, playlist, chapters, encounters, the lab, the random
+  rows; intensity, auto
   seconds, the four reactions, the no-back share; tap tempo, half, double, bar 1, nudges), Lists (playlists and their
   entries, named sets, chapters by mood, saving: as a look, the mix, the set, love, never).
   The pencil edits the pages: every panel gets up / down / to another page / remove; "+ Panel" adds one of: now,

@@ -122,7 +122,9 @@ const RemoteSettingDef REMOTE_SETTINGS[] = {
     {"walkThrowbackMinutes", 'n', 1, 240}, {"moodDrives", 'b', 0, 0},           {"chapterMinMinutes", 'n', 0.5, 60},
     {"chapterMaxMinutes", 'n', 0, 120},    {"costBudget", 'n', -1, 50},         {"toasts", 'b', 0, 0},
     {"remoteToasts", 'b', 0, 0},           {"castRestMinutes", 'n', 0, 240},    {"callbackMinMinutes", 'n', 0.1, 240},
-    {"callbackMaxMinutes", 'n', 0.1, 240},
+    {"callbackMaxMinutes", 'n', 0.1, 240}, {"scoreDrives", 'b', 0, 0},          {"scorePicks", 'b', 0, 0},
+    {"stayMinBars", 'n', 1, 64},           {"stayMaxBars", 'n', 4, 512},        {"scoreDud", 'n', 0, 1},
+    {"scoreGood", 'n', 0, 1},
 };
 
 const char* REACT_NAMES[] = {"kick", "snare", "hats", "bass"};
@@ -614,6 +616,11 @@ std::string MixerLab::RemoteLive() const
         j.Key("rhythm").Obj().KB("on", r != nullptr).KS("look", rl >= 0 && rl < static_cast<int>(_groups.size()) ? _groups[rl].name : rl == -2 ? "the editor" : "");
         j.KS("text", r ? RhythmText(*r) : std::string()).KN("push", _rhythmPush).KN("energy", _energySeen).EndObj();
     }
+    // smart auto-cycle: the switch, the score of what is on screen, its stay (bars since its source, look or back changed)
+    j.Key("smart").Obj().KB("on", SmartOn()).KB("valid", _sm.have && _sm.valid).KN("score", std::round(_sm.score * 100) / 100);
+    j.KN("light", std::round(_sm.light * 100) / 100).KN("life", std::round(_sm.life * 100) / 100);
+    j.KN("bars", _sm.have ? static_cast<double>(_barStarts - _sm.startBars) : 0.0).KN("stay", _sm.stayBars).KB("holding", SmartHolding());
+    j.KS("text", SmartText()).EndObj();
     const auto& t = _tempo;
     j.Key("tempo").Obj().KN("bpm", std::round(t.bpm * 10) / 10).KB("locked", t.locked).KB("found", t.everLocked).KB("tapped", t.manual);
     j.KN("beat", t.beatInBar + 1).KN("bar", t.barInPhrase + 1).KN("phase", std::round(t.phase * 100) / 100).KN("taps", t.taps);
@@ -672,7 +679,8 @@ std::string MixerLab::RemoteLive() const
         else if (d.type == 'b') j.KB(d.key, _config->getBool(d.key, std::string(d.key) == "encounters" || std::string(d.key) == "noRepeat" ||
                                                                        std::string(d.key) == "intensityRamp" || std::string(d.key) == "backRamp" ||
                                                                        std::string(d.key) == "phraseAccents" || std::string(d.key) == "rhythmEnergy" ||
-                                                                       std::string(d.key) == "autoUsesSet" || std::string(d.key) == "toasts"));
+                                                                       std::string(d.key) == "autoUsesSet" || std::string(d.key) == "toasts" ||
+                                                                       std::string(d.key) == "scoreDrives" || std::string(d.key) == "scorePicks"));
         else j.KS(d.key, _config->getString(d.key, ""));
     }
     j.EndObj();
@@ -972,7 +980,12 @@ std::string MixerLab::RemoteCommand(const std::string& body)
                     RemotePoolPick(g, false);
                 }
             }
-            else Pick(false); // R (from the pool, while it is on)
+            else
+            {
+                // smart auto-cycle: Random soon after the picture changed by itself counts against what was on screen
+                if (Now() - _sm.autoAt < 20.0) ScoreMark(0.1, 3.0, "the phone's Random within 20 s of an automatic change");
+                Pick(false); // R (from the pool, while it is on)
+            }
         }
     }
     else if (cmd == "previous") { if (needLab()) PreviousCombo(); }
@@ -1148,6 +1161,11 @@ std::string MixerLab::RemoteCommand(const std::string& body)
             if (on) _poolOn = false;
             WalkToggle(on, "the phone");
         }
+    }
+    else if (cmd == "smart")
+    {
+        // smart auto-cycle on / off ({"on": true}, or {} to flip it); kept in the settings file like the panel's button
+        SetSmart(ArgBool(o, "on", !SmartOn()), "the phone");
     }
     else if (cmd == "hold")
     {

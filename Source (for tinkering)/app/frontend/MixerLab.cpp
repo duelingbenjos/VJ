@@ -791,7 +791,9 @@ void MixerLab::initialize(Poco::Util::Application& app)
     _projectM = projectMWrapper.ProjectM();
     _playlist = projectMWrapper.Playlist();
     _startTicks = SDL_GetTicks64();
-    _rng.seed(static_cast<unsigned>(SDL_GetPerformanceCounter()));
+    // BOG_SEED=n (tests): the same random picks on every run, so two builds can be compared on the same music
+    if (const char* seed = getenv("BOG_SEED")) _rng.seed(static_cast<unsigned>(strtoul(seed, nullptr, 10)));
+    else _rng.seed(static_cast<unsigned>(SDL_GetPerformanceCounter()));
 
     LoadKeys();
 
@@ -856,6 +858,7 @@ void MixerLab::initialize(Poco::Util::Application& app)
 
 void MixerLab::uninitialize()
 {
+    SaveScores(); // smart auto-cycle's part and pair scores (nothing unless it ran)
     RemoteStop();
     if (_labJob.valid()) _labJob.wait();
     if (_groupsJob.valid()) _groupsJob.wait();
@@ -1327,7 +1330,14 @@ void MixerLab::DoAction(const std::string& action, bool shift)
         else Toast("SET", "no group " + std::to_string(g + 1) + " (mixer_groups.txt has " + std::to_string(_groups.size()) + ")");
         return;
     }
-    if (action == "random") { Pick(false); return; }
+    if (action == "random")
+    {
+        // smart auto-cycle: R soon after the picture changed by itself counts against what was on screen
+        if (Now() - _sm.autoAt < 20.0) ScoreMark(0.1, 3.0, "R within 20 s of an automatic change");
+        Pick(false);
+        return;
+    }
+    if (action == "smart_cycle") { SetSmart(!SmartOn(), "the panel"); return; }
     if (action == "look_editor")
     {
         if (_led.open)
@@ -2322,6 +2332,7 @@ void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
     const bool memory = _config->getBool("noRepeat", true);
     const double cool = std::max(1.0, _config->getDouble("noRepeatMinutes", 20.0)) * 60.0;
     const double intensity = Intensity();
+    const bool smartPicks = SmartOn() && _config->getBool("scorePicks", true); // smart auto-cycle: weights from the parts' scores
     struct Cand
     {
         Combo c;
@@ -2349,8 +2360,9 @@ void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
             if (c.sel[kBack] > 0 && c.sel[kBack] < static_cast<int>(_parts[kBack].size()))
                 w *= std::sqrt(Freshness("b:" + _parts[kBack][c.sel[kBack]].name, cool)); // the back rests too, a little less
             if (from >= 0) w *= std::sqrt(Freshness("g:" + _groups[from].name, cool * 0.5));
-            if (_combosSeen.count(key)) w *= 0.002;
+            if (_combosSeen.count(key)) w *= SmartSeenFactor(key, cool); // 0.002, unless smart auto-cycle knows it as a good one
         }
+        if (smartPicks) w *= ScorePrior(c);
         if (sameTwice) w *= 0.05;
         cands.push_back({c, from, w, fits});
     }
@@ -2407,6 +2419,7 @@ void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
         bridged = "kept the look";
     }
     _c = best;
+    if (forAuto && !quiet && _sm.why.empty()) _sm.why = "a pick";
     if (!cands.empty()) _fromGroup = bestFrom >= 0 ? _groups[bestFrom].name : "";
     for (int s = 0; s < kSlots; s++) _scrollTo[s] = true;
     Push();
@@ -3230,6 +3243,7 @@ void MixerLab::SaveEdit()
 void MixerLab::BeforeRender()
 {
     double now = Now();
+    _sm.frame++; // smart auto-cycle: SmartTick tells a frame without the lab from a long frame by this
     if (_on && _ready) projectm_bc_set_external(15, BackAmount()); // the ramp brings the back in as the chapter builds
     if (_labJob.valid() && _labJob.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
     {
@@ -3341,6 +3355,7 @@ void MixerLab::BeforeRender()
         }
         // the walk between looks, then the look's rhythm (it wins over auto-cycle while a look with one plays)
         int rhythmLook = -1;
+        SmartTick(plMoved); // smart auto-cycle (bogCouture.scoreDrives; off: it does nothing)
         WalkTick(drop && !plMoved);
         const bool rhythmed = RhythmInForce(rhythmLook) != nullptr;
         if (!plMoved) RhythmTick(drop);
@@ -3356,23 +3371,38 @@ void MixerLab::BeforeRender()
         {
             if (drop && !plMoved && ++_autoDropCount >= _autoDrops)
             {
-                Pick(true);
-                _autoDropCount = 0;
-                _lastAuto = now;
+                if (SmartHolding())
+                {
+                    // smart auto-cycle: inside its stay the drop changes one light row (the count stays where it is, so
+                    // the first drop after the stay moves on)
+                    bool light[kSlots]{};
+                    SmartLightRows(light, nullptr);
+                    _sm.why = "drop, inside its stay: one light row";
+                    SmartStep(-1, 1, light, "auto-cycle drop: held (" + SmartText() + "), one light row");
+                }
+                else
+                {
+                    _sm.why = "auto-cycle: " + AutoText();
+                    Pick(true);
+                    _autoDropCount = 0;
+                    _lastAuto = now;
+                }
             }
         }
         else if (_autoCycle && _autoBars > 0)
         {
             // every N bars, on the phrase grid: N = 16 changes on bar 1 of every phrase, 8 on bars 1 and 9, 4 on 1, 5, 9
             // and 13 (counted from bar 1 of the phrase, which the drops set)
-            if (_tempo.barStart && !plMoved && ((_tempo.bars % _autoBars) + _autoBars) % _autoBars == 0)
+            if (_tempo.barStart && !plMoved && ((_tempo.bars % _autoBars) + _autoBars) % _autoBars == 0 && !SmartHolding())
             {
+                _sm.why = "auto-cycle: " + AutoText();
                 Pick(true);
                 _lastAuto = now;
             }
         }
-        else if (_autoCycle && now - _lastAuto > AutoPeriod())
+        else if (_autoCycle && now - _lastAuto > AutoPeriod() && !SmartHolding())
         {
+            _sm.why = "auto-cycle: " + AutoText();
             Pick(true);
             _lastAuto = now;
         }
@@ -3408,6 +3438,7 @@ void MixerLab::AfterRender()
     ReadDrops();
     // a look's thumbnail: the frame just drawn, before the HUD goes on it
     if (!_thumbWant.empty() && _thumbAt >= 0 && Now() >= _thumbAt && _on && _ready && Now() - _labLoadedAt > 1.5) CaptureThumb();
+    ScoreTick(); // smart auto-cycle: a small copy of the picture, 20 times a second (nothing with the switch off)
     DrawGate(); // the beat gate: black between the beats (after the thumbnail, which wants the picture)
     // BOG_TEMPO_DEBUG=1 (tests): q5-q8 of the preset on screen once a second, for a test preset that copies bt_* there
     static const bool debugQ = getenv("BOG_TEMPO_DEBUG") != nullptr;
@@ -4140,6 +4171,7 @@ void MixerLab::MoodAction(const std::string& action)
         _holdDownAt = Now();
         _holdHeld = true;
         _frozen = !_frozen;
+        if (_frozen) ScoreMark(0.9, 3.0, "held");
         if (!_frozen && _missedChapter >= 0 && _on)
         {
             int m = _missedChapter;
@@ -5206,6 +5238,7 @@ void MixerLab::DrawCompact(ImFont* font, float size, float opacity)
             const Rhythm* rh = RhythmInForce(rl);
             if (rh && rl >= 0) lines.push_back(">RHYTHM  " + _groups[rl].name + "  " + RhythmText(*rh) + (_rhythmPush ? Poco::format("  push %+d", _rhythmPush) : std::string()));
             else lines.push_back(_autoCycle ? ">AUTO    on   (" + KeyName("auto") + ")" : "AUTO    off   (" + KeyName("auto") + ")");
+            if (SmartOn() && _on && ((rh && rl >= 0) || _autoCycle)) lines.push_back("SMART   " + SmartText());
         }
         else if (item == "audio") lines.push_back("AUDIO   " + app.getSubsystem<AudioCapture>().AudioDeviceName());
         else if (item == "fps") lines.push_back("FPS     " + std::to_string(static_cast<int>(std::lround(_fps))));
@@ -6095,6 +6128,14 @@ void MixerLab::DrawPanel(ImFont* font, float size, float opacity)
                    "auto-cycle: a new pick every few seconds, or on the drop (from the set when groups are on)\n" + KeyName("auto") +
                        " on / off,  " + KeyName("auto_mode") + " every few seconds / every drop / every 2 / every 4 drops",
                    _autoCycle, "auto");
+            {
+                char sb[48];
+                if (!SmartOn()) snprintf(sb, sizeof(sb), "SMART off###smart");
+                else if (_sm.have && _sm.valid) snprintf(sb, sizeof(sb), "SMART on %.2f###smart", _sm.score);
+                else snprintf(sb, sizeof(sb), "SMART on -.--###smart");
+                button(sb, "smart auto-cycle: stays on what looks good, leaves what is dark or boring (click: on / off)\n"
+                           "off: auto-cycle and the looks' rhythms exactly as before\nnow: " + SmartText(), SmartOn(), "smart_cycle");
+            }
             button("RANDOM  " + KeyName("random"), "a new combination (from the set when groups are on)", false, "random");
             button("SAVE  " + KeyName("save"), "this combination into saved_mixes.txt", false, "save");
             button("DROP  " + KeyName("drop"), "fire the drop", false, "drop");
@@ -6507,6 +6548,7 @@ void MixerLab::NeverNow()
     _bans.push_back(b);
     bool ok = SaveBans();
     poco_information(_logger, "never: " + b.text + (ok ? "" : " (could not write " + _bansFile + ")"));
+    ScoreMark(0.1, 3.0, "NEVER");
     Pick(true); // away from it now
     Toast("NEVER", Label(kSource, b.a) + " with " + Label(kLook, b.b) + " again   (mixer_never.txt; " + KeyName("look_editor") + " lists them)");
 }
@@ -6554,6 +6596,7 @@ void MixerLab::PreviousCombo()
     Push();
     Remember();
     _frozen = true; // it holds, so it can be loved or kept; \ lets go
+    ScoreMark(0.9, 3.0, "brought back with PREVIOUS");
     std::string what = Label(kSource, _c.sel[kSource]) + " / " + Label(kMotion, _c.sel[kMotion]) + " / " + Label(kLook, _c.sel[kLook]);
     poco_information(_logger, "previous: " + what + Poco::format(" (%z more back); held", _history.size()));
     Toast("PREVIOUS", what + "   held (" + KeyName("look_hold") + " lets go, " + KeyName("love") + " loves it)");
@@ -6569,6 +6612,7 @@ void MixerLab::LoveNow()
         Toast("LOVE", "one moment: the looks are being read");
         return;
     }
+    ScoreMark(0.9, 3.0, "loved");
     int g = LookInForce();
     auto nameOf = [&](int s, int i) { return _parts[s][i].name; };
     if (g < 0)
@@ -7614,6 +7658,7 @@ bool MixerLab::RhythmStep(int look, int rowsWanted, const bool* movers, bool fol
     if (eligible.empty()) return false;
     const bool memory = _config->getBool("noRepeat", true);
     const double cool = std::max(1.0, _config->getDouble("noRepeatMinutes", 20.0)) * 60.0;
+    const bool smartPicks = SmartOn() && _config->getBool("scorePicks", true); // smart auto-cycle: weights from the parts' scores
     std::uniform_real_distribution<double> u01(0.0, 1.0);
     struct C
     {
@@ -7679,8 +7724,9 @@ bool MixerLab::RhythmStep(int look, int rowsWanted, const bool* movers, bool fol
         if (memory && !editor)
         {
             if (c.sel[kSource] != _c.sel[kSource]) w *= Freshness("s:" + _parts[kSource][c.sel[kSource]].name, cool);
-            if (_combosSeen.count(ComboKey(c))) w *= 0.002;
+            if (_combosSeen.count(ComboKey(c))) w *= SmartSeenFactor(ComboKey(c), cool); // 0.002, unless smart auto-cycle knows it as a good one
         }
+        if (smartPicks) w *= ScorePrior(c);
         if (LabFor(c) != _loadedLab) w *= 0.25; // a step that needs another lab preset (a load, maybe a compile) is rarer
         cands.push_back({c, w, Join(what, ", ")});
     }
@@ -7691,6 +7737,7 @@ bool MixerLab::RhythmStep(int look, int rowsWanted, const bool* movers, bool fol
     size_t i = 0;
     for (; i + 1 < cands.size() && r > cands[i].w; i++) r -= cands[i].w;
     _c = cands[i].c;
+    if (_sm.why.empty()) _sm.why = why;
     for (int s = 0; s < kSlots; s++) _scrollTo[s] = true;
     Push();
     if (!editor) Remember();
@@ -7739,6 +7786,7 @@ void MixerLab::RhythmTick(bool drop)
     if (_veilPend && Now() - _veilStart >= _veilRise)
     {
         _veilPend = false;
+        _sm.why = _veilWhy;
         if (_veilAll && _veilLook != -2)
         {
             Pick(true);
@@ -7778,12 +7826,26 @@ void MixerLab::RhythmTick(bool drop)
     int size = std::max(1, std::min(4, r->size + std::max(0, energy) + _rhythmPush));
     const double gap = Now() - _lastRhythmChange;
     const double minGap = std::max(0.3, _config->getDouble("rhythmMinGap", 1.0)); // no two changes closer: the flash rule
+    const bool smart = SmartOn(); // smart auto-cycle (off: every line below does what it always did)
+    bool accent = false;          // smart: the bar-1 accent ran on this frame
     bool allRows[kSlots]{};
     if (drop && !r->drop.empty()) _dropPendingAt = Now(); // a drop inside the gap waits for it (up to a second)
     if (Now() - _dropPendingAt > 1.2) _dropPendingAt = -100;
     if (_dropPendingAt > 0 && !r->drop.empty() && gap >= minGap)
     {
         _dropPendingAt = -100;
+        // smart auto-cycle: inside its stay a combination keeps its source, look and back through the drop; one light
+        // row changes instead (the lab's own drop hit still lands). A drop accent that is a light row anyway stays.
+        if (smart && SmartHolding() && r->drop != "palette" && r->drop != "folds" && r->drop != "posts")
+        {
+            bool light[kSlots]{};
+            SmartLightRows(light, nullptr);
+            _sm.why = "drop, inside its stay: one light row";
+            if (floaty || r->drop == "swell") VeilStep(look, 1, light, false, "drop: held (" + SmartText() + "), one light row", 0.8, 2.6);
+            else SmartStep(look, 1, light, "drop: held (" + SmartText() + "), one light row");
+            return;
+        }
+        _sm.why = "drop: " + r->drop;
         // a walk drop is an encounter now and then, at the encounter share
         if (_walkOn && look >= 0 && EncountersOn() && std::uniform_real_distribution<double>(0.0, 1.0)(_rng) <
                                                          std::max(0.0, std::min(1.0, _config->getDouble("encounterShare", 0.33))))
@@ -7838,7 +7900,8 @@ void MixerLab::RhythmTick(bool drop)
             _stutterOn = false;
             _lastRhythmChange = Now();
             poco_information(_logger, "rhythm: " + name + " stutter off on bar 1");
-            return;
+            if (!smart) return;
+            accent = true; // smart auto-cycle: the paced step due on this bar still comes (it used to be lost to the accent)
         }
         if (!_stutterOn && _tempo.beatStart && _tempo.barInPhrase == 15 && _tempo.beatInBar == 2 && gap >= 0.6) // (bar 16's own step was 2 beats ago)
         {
@@ -7865,12 +7928,14 @@ void MixerLab::RhythmTick(bool drop)
             return;
         }
     }
-    if (_tempo.phraseStart && r->bar1Fold && gap >= minGap)
+    if (_tempo.phraseStart && r->bar1Fold && gap >= minGap && !accent)
     {
         RhythmStep(look, 1, allRows, true, "bar 1: a fold");
-        return;
+        if (!smart) return;
+        accent = true; // smart auto-cycle: the paced step due on this bar still comes (it used to be lost to the accent)
     }
-    if (pace <= 0 || gap < minGap) return;
+    if (pace <= 0 || (gap < minGap && !accent)) return;
+    if (accent && Now() - _sm.movedAt < minGap) return; // (smart auto-cycle's own new pick on this bar is the change)
     int beats = RHYTHM_BEATS[pace];
     if (floaty && beats >= 4)
     {
@@ -7881,7 +7946,10 @@ void MixerLab::RhythmTick(bool drop)
         if (!soon) return;
         size = r->size; // float stays calm: the energy never adds rows ...
         double rise = std::max(0.25, std::min(0.6, 60.0 / std::max(60.0, _tempo.bpm > 0 ? _tempo.bpm : 120.0)));
-        VeilStep(look, size == 4 ? 99 : size, r->movers, false, std::string("float every ") + RHYTHM_PACES[pace] + " x" + RHYTHM_SIZES[size - 1], rise, 1.1);
+        bool light[kSlots]{};
+        const bool held = smart && SmartHolding(); // smart auto-cycle: inside a stay a step moves only light rows
+        if (held && !SmartLightRows(light, r->movers)) return;
+        VeilStep(look, size == 4 ? 99 : size, held ? light : r->movers, false, std::string("float every ") + RHYTHM_PACES[pace] + " x" + RHYTHM_SIZES[size - 1], rise, 1.1);
         return;
     }
     bool due = beats == 1 ? _tempo.beatStart
@@ -7889,6 +7957,16 @@ void MixerLab::RhythmTick(bool drop)
                                        : (_tempo.barStart && ((_tempo.bars % (beats / 4)) + beats / 4) % (beats / 4) == 0);
     if (!due) return;
     std::string why = std::string("step every ") + RHYTHM_PACES[pace] + " x" + RHYTHM_SIZES[size - 1];
+    if (smart && SmartHolding())
+    {
+        // smart auto-cycle: inside a stay a step moves only light rows (palette, folds, posts, back colour, swap)
+        bool light[kSlots]{};
+        if (!SmartLightRows(light, r->movers)) return;
+        _sm.why = why + ", inside its stay: light rows";
+        SmartStep(look, size == 4 ? 99 : size, light, why + ", held (" + SmartText() + "): light rows");
+        return;
+    }
+    _sm.why = why;
     RhythmStep(look, size == 4 ? 99 : size, r->movers, false, why);
 }
 
@@ -8299,6 +8377,702 @@ std::string MixerLab::WalkText() const
     if (_frozen) s += "  (held)";
     if (_plOn) s += "  (the playlist plays)";
     return s;
+}
+
+// ---- SMART AUTO-CYCLE (10 Dec 2026): stay on what looks good, leave what is dark or boring. Benji: "it stays with
+// good combos for longer but skips off the bad ones quick or never selects them. Bad combos are usually too dark or
+// boring, where the look source / back is not pulling its weight." One switch, bogCouture.scoreDrives (SMART in the
+// panel's strip, "smart" in the editor's rhythm row, Mixer > Looks, the phone's Control page), on by default. Off:
+// nothing here runs (no read-back, no file) and auto-cycle and the looks' rhythms are exactly as they were.
+//   - THE SCORE (ScoreTick, 20 times a second): the finished picture, before the HUD, averaged down to 64 x 36 (the
+//     same at any window size) and read back through a pixel buffer, taken out once its fence says the GPU is done
+//     with it (a tick later, as a rule), so no frame waits for the GPU.
+//     light = how lit it is (the share of the picture that is lit, and how bright its brightest tenth is). life = how
+//     much it changes from one beat to the same place in the next (the kick's flash cancels) and within a tenth of a
+//     second, its contrast, and how much of a 4 x 3 grid has something in it. score = the lower of the two, smoothed
+//     over about 3 s (0 dark or boring .. 1).
+//     A low one is "too dark" when nothing on screen is bright (99th percentile luma under 0.45), else "boring".
+//     Not scored: breakdowns and silence (the lab dims on purpose), 1.5 s after a lab preset loads, under the float
+//     veil, the moment after a change.
+//   - THE STAY (SmartTick, StayBars, SmartHolding): bars on the beat clock since the source, look or back last changed.
+//     Under scoreDud (0.25): it goes at the next bar line once stayMinBars (2) old, at most twice in a row (the third
+//     stays 8 bars, the pool or the music is thin, then goes if still low). Then up to 0.45: 4 bars; up to scoreGood
+//     (0.65): a quarter of stayMaxBars (16); up to 0.8: half (32); over that: stayMaxBars (64, about 90 s at 170 BPM).
+//     Inside its stay a drop or a paced step changes only light rows (palette, folds, posts, back colour, swap), and a
+//     light step that costs more than 0.2 of the score is undone on the next bar. After its stay it leaves on the next
+//     drop as before, or on bar 1 when no drop has come for 16 bars (looks with drop:all, auto-cycle by drops); never
+//     past stayMaxBars: the best goes on the first bar 1 after its 64 bars, drop or not.
+//   - THE PICKS (ScorePrior; scorePicks): every part and pair of parts on screen keeps a running mean of the scores
+//     it was part of (mixer_scores.txt in the settings folder; mixer_scores_seed.txt next to mixer_groups.txt is read
+//     too if it is there). A pick's weight is multiplied by what its worst known part or pair says: under scoreDud
+//     0.03, else (mean / 0.5) squared, 0.2 to 2.5. A combination that scored scoreGood or more (or was held, loved or
+//     brought back) may come back after noRepeatMinutes instead of never.
+//   - HIS KEYS (ScoreMark): R within 20 s of an automatic change, and NEVER, count against what was on screen; hold,
+//     LOVE and PREVIOUS count for it (each worth three sightings).
+// BOG_SCORE_LOG=1 (tests): scored and logged once a second even with the switch off, changing nothing.
+
+namespace {
+
+const int SC_W = 64, SC_H = 36;  // the picture the score looks at
+const int SC_RING = 34;          // pictures kept to compare with: 1.65 s, a beat down to 37 BPM
+const int SC_LEVELS = 5;         // the read-back's sizes: 64 x 36, 128 x 72 ... 1024 x 576 (MixerLab.h: Smart::fbo)
+const double SC_PERIOD = 0.05;   // a sample every 50 ms
+const double SC_TAU = 3.0;       // the score's smoothing (seconds)
+const double SC_MIN_T = 1.0;     // a verdict needs a second of scored picture, some of it with a beat to compare
+// what counts as 0 and as 1 for each part of the score (set from the 10 Dec rig run on the drop playlist)
+const double SC_LIT_LO = 0.08, SC_LIT_HI = 0.40;    // the share of pixels over 12% luma
+const double SC_TOP_LO = 0.25, SC_TOP_HI = 0.70;    // the 90th percentile luma
+const double SC_MOV_LO = 0.010, SC_MOV_HI = 0.060;  // mean change against one beat before
+const double SC_FAST_LO = 0.008, SC_FAST_HI = 0.050; // mean change against 100 ms before
+const double SC_CON_LO = 0.15, SC_CON_HI = 0.60;    // 95th minus 5th percentile luma
+const double SC_PEAK_DARK = 0.45;                   // 99th percentile luma under this: nothing on screen is bright
+const int SMART_LIGHT_ROWS[] = {MixerLab::kPalette, MixerLab::kGeom, MixerLab::kPost, MixerLab::kBackPal, MixerLab::kBackSwap};
+
+double Unit(double v, double lo, double hi)
+{
+    return std::max(0.0, std::min(1.0, (v - lo) / (hi - lo)));
+}
+
+double LightOf(double lit, double top)
+{
+    return 0.5 * Unit(lit, SC_LIT_LO, SC_LIT_HI) + 0.5 * Unit(top, SC_TOP_LO, SC_TOP_HI);
+}
+
+double LifeOf(double mov, double fast, double con, double fill)
+{
+    return 0.6 * std::max(Unit(mov, SC_MOV_LO, SC_MOV_HI), 0.7 * Unit(fast, SC_FAST_LO, SC_FAST_HI)) + 0.2 * Unit(con, SC_CON_LO, SC_CON_HI) + 0.2 * fill;
+}
+
+const char* LowWhy(double light, double life, double peak)
+{
+    // what is wrong with a low score: nothing bright at all, something bright but little of it, or nothing moving
+    return light < life ? (peak < SC_PEAK_DARK ? "too dark" : "boring: little on screen") : "boring: too still";
+}
+
+bool ScoreLogOnly()
+{
+    static const bool on = getenv("BOG_SCORE_LOG") != nullptr;
+    return on;
+}
+
+} // namespace
+
+bool MixerLab::SmartOn() const
+{
+    return _config->getBool("scoreDrives", true);
+}
+
+void MixerLab::SetSmart(bool on, const std::string& from)
+{
+    _config->setBool("scoreDrives", on);
+    SaveSetting("scoreDrives", on ? "true" : "false");
+    poco_information(_logger, std::string("smart auto-cycle: ") + (on ? "ON" : "off") + " (" + from + ")");
+    Toast("SMART", on ? "on: stays on what looks good, leaves what is dark or boring" : "off: auto-cycle and the looks' rhythms as before");
+}
+
+void MixerLab::ScoreTick()
+{
+    // AfterRender, before the gate and the HUD: the window's back buffer holds the picture only (as CaptureThumb)
+    if (!_on || !_ready || !(SmartOn() || ScoreLogOnly())) return;
+    const double now = Now();
+    if (now < _sm.nextAt) return;
+    const auto t0 = std::chrono::steady_clock::now();
+    const int a = _sm.pboNext, b = 1 - a;
+    // the older read-back is taken out only once the GPU has finished it (its fence), so no frame ever waits for the
+    // GPU here: not finished yet (the GPU is behind), and the sample waits for a later frame
+    if (_sm.pboFull[b] && _sm.fence[b])
+    {
+        const GLenum st = glClientWaitSync(static_cast<GLsync>(_sm.fence[b]), 0, 0);
+        if (st == GL_TIMEOUT_EXPIRED)
+        {
+            _sm.waits++;
+            return;
+        }
+        glDeleteSync(static_cast<GLsync>(_sm.fence[b]));
+        _sm.fence[b] = nullptr;
+    }
+    _sm.nextAt = std::max(_sm.nextAt + SC_PERIOD, now + SC_PERIOD * 0.5);
+    GLint vp[4] = {0, 0, 0, 0};
+    glGetIntegerv(GL_VIEWPORT, vp);
+    const int W = vp[2], H = vp[3];
+    if (W < SC_W || H < SC_H) return;
+    GLint prevRead = 0, prevDraw = 0, prevRb = 0, prevPack = 0, packAlign = 4;
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &prevRead);
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &prevDraw);
+    glGetIntegerv(GL_RENDERBUFFER_BINDING, &prevRb);
+    glGetIntegerv(GL_PIXEL_PACK_BUFFER_BINDING, &prevPack);
+    glGetIntegerv(GL_PACK_ALIGNMENT, &packAlign);
+    const GLboolean scissor = glIsEnabled(GL_SCISSOR_TEST); // a blit is clipped by the scissor box
+    if (scissor) glDisable(GL_SCISSOR_TEST);
+    const GLsizeiptr bytes = static_cast<GLsizeiptr>(SC_W) * SC_H * 4;
+    static_assert(sizeof(_sm.fbo) / sizeof(_sm.fbo[0]) == SC_LEVELS, "Smart::fbo holds one framebuffer per level");
+    if (!_sm.fbo[0])
+    {
+        glGenFramebuffers(SC_LEVELS, _sm.fbo);
+        glGenRenderbuffers(SC_LEVELS, _sm.rb);
+        glGenBuffers(2, _sm.pbo);
+        for (int k = 0; k < SC_LEVELS; k++)
+        {
+            glBindRenderbuffer(GL_RENDERBUFFER, _sm.rb[k]);
+            glRenderbufferStorage(GL_RENDERBUFFER, GL_RGBA8, SC_W << k, SC_H << k);
+            glBindFramebuffer(GL_FRAMEBUFFER, _sm.fbo[k]);
+            glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, _sm.rb[k]);
+        }
+        for (int k = 0; k < 2; k++)
+        {
+            glBindBuffer(GL_PIXEL_PACK_BUFFER, _sm.pbo[k]);
+            glBufferData(GL_PIXEL_PACK_BUFFER, bytes, nullptr, GL_STREAM_READ);
+        }
+    }
+    // the older picture out of its pixel buffer (finished: its fence said so above)
+    static std::vector<unsigned char> px;
+    bool got = false;
+    if (_sm.pboFull[b])
+    {
+        glBindBuffer(GL_PIXEL_PACK_BUFFER, _sm.pbo[b]);
+        if (const void* p = glMapBufferRange(GL_PIXEL_PACK_BUFFER, 0, bytes, GL_MAP_READ_BIT))
+        {
+            px.assign(static_cast<const unsigned char*>(p), static_cast<const unsigned char*>(p) + bytes);
+            got = true;
+            glUnmapBuffer(GL_PIXEL_PACK_BUFFER);
+        }
+        _sm.pboFull[b] = false;
+    }
+    // this frame, down to 64 x 36 as an average of the whole picture, the same at any window size: one blit to the
+    // largest of 64 x 36 doubled up to 4 times (1024 x 576) that fits in the window, then halvings, each an exact 2 x 2
+    // average (one straight blit from 1920 x 1080 would look at only 4 of each 900 pixels)
+    int top = 0;
+    while (top + 1 < SC_LEVELS && (SC_W << (top + 1)) <= W && (SC_H << (top + 1)) <= H) top++;
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, _sm.fbo[top]);
+    glBlitFramebuffer(0, 0, W, H, 0, 0, SC_W << top, SC_H << top, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    for (int k = top; k > 0; k--)
+    {
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, _sm.fbo[k]);
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, _sm.fbo[k - 1]);
+        glBlitFramebuffer(0, 0, SC_W << k, SC_H << k, 0, 0, SC_W << (k - 1), SC_H << (k - 1), GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    }
+    // ... into the other pixel buffer, taken out at a later tick
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, _sm.fbo[0]);
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, _sm.pbo[a]);
+    glReadPixels(0, 0, SC_W, SC_H, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+    _sm.fence[a] = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+    glFlush(); // the fence goes to the GPU now (an offscreen window's swap may never flush it)
+    _sm.pboFull[a] = true;
+    _sm.pboAt[a] = now;
+    _sm.pboSeg[a] = _sm.seg;
+    // scored? (the picture is kept either way, for the next ones to be compared with)
+    _sm.pboOk[a] = now - _labLoadedAt > 1.5 && VeilNow() < 0.3 && now - _sm.changedAt > 0.2 && !_mood.silent && Energy() >= 0;
+    glPixelStorei(GL_PACK_ALIGNMENT, packAlign);
+    glBindBuffer(GL_PIXEL_PACK_BUFFER, static_cast<GLuint>(prevPack));
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(prevRead));
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(prevDraw));
+    glBindRenderbuffer(GL_RENDERBUFFER, static_cast<GLuint>(prevRb));
+    if (scissor) glEnable(GL_SCISSOR_TEST);
+    _sm.pboNext = b;
+    if (got) ScoreSample(px.data(), _sm.pboAt[b], _sm.pboOk[b], _sm.pboSeg[b]);
+    // what it costs this thread (BOG_SCORE_LOG's line once a second)
+    const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+    _sm.tickMsSum += ms;
+    _sm.tickMsMax = std::max(_sm.tickMsMax, ms);
+    _sm.ticks++;
+}
+
+void MixerLab::ScoreSample(const unsigned char* px, double at, bool ok, int seg)
+{
+    const int n = SC_W * SC_H;
+    std::vector<unsigned char> y(static_cast<size_t>(n));
+    int hist[256] = {0}, cell[12] = {0};
+    int lit = 0;
+    for (int i = 0; i < n; i++)
+    {
+        const unsigned char* p = px + static_cast<size_t>(i) * 4;
+        int v = (77 * p[0] + 141 * p[1] + 38 * p[2]) >> 8; // the lab's own luma weights (0.30, 0.55, 0.15)
+        y[static_cast<size_t>(i)] = static_cast<unsigned char>(v);
+        hist[v]++;
+        if (v > 30)
+        {
+            lit++;
+            cell[std::min(2, (i / SC_W) / 12) * 4 + std::min(3, (i % SC_W) / 16)]++;
+        }
+    }
+    auto pct = [&](double q) {
+        int want = static_cast<int>(q * n), acc = 0;
+        for (int v = 0; v < 256; v++)
+        {
+            acc += hist[v];
+            if (acc > want) return v / 255.0;
+        }
+        return 1.0;
+    };
+    const double litS = lit / static_cast<double>(n), top = pct(0.90), con = pct(0.95) - pct(0.05), peak = pct(0.99);
+    int cells = 0;
+    for (int c : cell) cells += c > 29; // more than 15% of a cell's 192 pixels lit
+    const double fill = cells / 12.0;
+    // change, against the picture one beat before (the same place in the beat, so the kick's flash cancels) and the
+    // one 100 ms before; never across a change of the combination (that is not the picture moving)
+    const double beat = _tempo.bpm > 40.0 ? 60.0 / _tempo.bpm : 0.35;
+    double mov = -1, fast = -1, movErr = 0.04, fastErr = 0.04;
+    auto diff = [&](const std::vector<unsigned char>& o) {
+        long sum = 0;
+        for (int i = 0; i < n; i++) sum += std::abs(static_cast<int>(y[static_cast<size_t>(i)]) - static_cast<int>(o[static_cast<size_t>(i)]));
+        return sum / (255.0 * n);
+    };
+    for (size_t k = _sm.ring.size(); k-- > 0;)
+    {
+        if (_sm.ringSeg[k] != seg) break;
+        const double age = at - _sm.ringAt[k];
+        if (std::fabs(age - 0.10) < fastErr) { fastErr = std::fabs(age - 0.10); fast = diff(_sm.ring[k]); }
+        if (std::fabs(age - beat) < movErr) { movErr = std::fabs(age - beat); mov = diff(_sm.ring[k]); }
+    }
+    _sm.ring.push_back(std::move(y));
+    _sm.ringAt.push_back(at);
+    _sm.ringSeg.push_back(seg);
+    if (_sm.ring.size() > static_cast<size_t>(SC_RING))
+    {
+        _sm.ring.erase(_sm.ring.begin());
+        _sm.ringAt.erase(_sm.ringAt.begin());
+        _sm.ringSeg.erase(_sm.ringSeg.begin());
+    }
+    if (!ok || seg != _sm.seg || !_sm.have) return;
+    const double dt = std::max(0.01, std::min(0.25, at - _sm.lastSampleAt));
+    _sm.lastSampleAt = at;
+    // the smoothed parts: a plain mean over the first seconds of a new source, look or back, then about SC_TAU
+    auto ease = [&](double& v, double x, double seen) { v += (x - v) * std::max(1.0 - std::exp(-dt / SC_TAU), dt / (seen + dt)); };
+    ease(_sm.lit, litS, _sm.scoredT);
+    ease(_sm.top, top, _sm.scoredT);
+    ease(_sm.con, con, _sm.scoredT);
+    ease(_sm.fill, fill, _sm.scoredT);
+    ease(_sm.peak, peak, _sm.scoredT);
+    if (mov >= 0) { ease(_sm.mov, mov, _sm.movT); _sm.movT += dt; }
+    if (fast >= 0) { ease(_sm.fast, fast, _sm.fastT); _sm.fastT += dt; }
+    _sm.scoredT += dt;
+    _sm.light = LightOf(_sm.lit, _sm.top);
+    _sm.life = LifeOf(_sm.mov, _sm.fast, _sm.con, _sm.fill);
+    _sm.score = std::min(_sm.light, _sm.life);
+    _sm.valid = _sm.scoredT >= SC_MIN_T && _sm.movT >= 0.3;
+    if (_sm.valid)
+    {
+        const double dud = _config->getDouble("scoreDud", 0.25);
+        _sm.recT += dt;
+        _sm.recScore += _sm.score * dt;
+        _sm.recLight += _sm.light * dt;
+        _sm.recLife += _sm.life * dt;
+        if (_sm.light < dud && _sm.peak < SC_PEAK_DARK) _sm.recDark += dt; // too dark; else little on screen, or still
+        else if (_sm.light < dud || _sm.life < dud) _sm.recBoring += dt;
+    }
+    // the segment (since any row last changed), from its own samples only: for the parts' scores and the undo
+    _sm.segT += dt;
+    _sm.segLit += litS * dt;
+    _sm.segTop += top * dt;
+    _sm.segCon += con * dt;
+    _sm.segFill += fill * dt;
+    if (mov >= 0) { _sm.segMov += mov * dt; _sm.segMovT += dt; }
+    if (fast >= 0) { _sm.segFast += fast * dt; _sm.segFastT += dt; }
+}
+
+double MixerLab::SmartSegScore() const
+{
+    // the segment's own score (-1: too little of it scored)
+    if (_sm.segT < 0.8 || _sm.segMovT < 0.3) return -1.0;
+    const double light = LightOf(_sm.segLit / _sm.segT, _sm.segTop / _sm.segT);
+    const double life = LifeOf(_sm.segMov / _sm.segMovT, _sm.segFastT > 0 ? _sm.segFast / _sm.segFastT : 0.0, _sm.segCon / _sm.segT, _sm.segFill / _sm.segT);
+    return std::min(light, life);
+}
+
+int MixerLab::StayBars(double score) const
+{
+    const int maxB = std::max(4, std::min(512, static_cast<int>(std::lround(_config->getDouble("stayMaxBars", 64)))));
+    const int minB = std::max(1, std::min(maxB, static_cast<int>(std::lround(_config->getDouble("stayMinBars", 2)))));
+    const double dud = _config->getDouble("scoreDud", 0.25), good = _config->getDouble("scoreGood", 0.65);
+    if (score < dud) return minB;
+    if (score < dud + 0.2) return std::max(minB, 4);
+    if (score < good) return std::max(4, maxB / 4);
+    if (score < good + 0.15) return std::max(4, maxB / 2);
+    return maxB;
+}
+
+bool MixerLab::SmartHolding() const
+{
+    // what is on screen is still inside its stay: its source, look and back wait (false with the switch off)
+    return SmartOn() && _sm.have && _barStarts - _sm.startBars < _sm.stayBars;
+}
+
+bool MixerLab::SmartLightRows(bool* light, const bool* within) const
+{
+    // the rows a change may touch inside a stay (and only those of `within` that are, when it names any)
+    bool any = false, anyWithin = false;
+    for (int s = 0; s < kSlots && within; s++) anyWithin = anyWithin || within[s];
+    for (int s = 0; s < kSlots; s++) light[s] = false;
+    for (int s : SMART_LIGHT_ROWS)
+    {
+        light[s] = !anyWithin || within[s];
+        any = any || light[s];
+    }
+    return any;
+}
+
+bool MixerLab::SmartStep(int look, int rows, const bool* movers, const std::string& why)
+{
+    // a rhythm step inside a stay: it is remembered, and undone on the next bar if the score falls by more than 0.2
+    const Combo before = _c;
+    const double was = _sm.score;
+    const bool valid = _sm.valid;
+    if (!RhythmStep(look, rows, movers, false, why)) return false;
+    _sm.undoHave = valid;
+    _sm.undoBefore = before;
+    _sm.undoAfter = _c;
+    _sm.undoScore = was;
+    return true;
+}
+
+std::string MixerLab::SmartComboText(const Combo& c) const
+{
+    auto nm = [&](int s) { return c.sel[s] >= 0 && c.sel[s] < static_cast<int>(_parts[s].size()) ? _parts[s][c.sel[s]].name : std::string("?"); };
+    std::string t = nm(kSource) + " / " + nm(kMotion) + " / " + nm(kLook) + " / " + nm(kPalette);
+    if (c.sel[kBack] > 0) t += " over " + nm(kBack) + " (" + nm(kBackStyle) + ", " + nm(kBackPal) + ")";
+    for (int s : {kGeom, kPost})
+    {
+        std::vector<std::string> v;
+        for (size_t i = 0; i < _parts[s].size() && i < 48; i++)
+            if (c.on[s] >> i & 1ull) v.push_back(_parts[s][i].name);
+        if (!v.empty()) t += std::string(s == kGeom ? " folds " : " posts ") + Join(v, ",");
+    }
+    return t;
+}
+
+std::string MixerLab::SmartText() const
+{
+    if (!SmartOn()) return "off";
+    if (!_sm.have || !_sm.valid) return "scoring";
+    const double dud = _config->getDouble("scoreDud", 0.25), good = _config->getDouble("scoreGood", 0.65);
+    const long left = _sm.stayBars - (_barStarts - _sm.startBars);
+    char b[96];
+    snprintf(b, sizeof(b), "%.2f %s", _sm.score,
+             _sm.score < dud ? (_sm.light < _sm.life && _sm.peak < SC_PEAK_DARK ? "dark" : "boring") : _sm.score < dud + 0.2 ? "poor" : _sm.score < good ? "fine" : "good");
+    std::string s = b;
+    if (left > 0) s += ", stays " + std::to_string(left) + (left == 1 ? " more bar" : " more bars");
+    return s;
+}
+
+std::vector<std::string> MixerLab::ScoreKeys(const Combo& c) const
+{
+    auto nm = [&](int s) { return c.sel[s] >= 0 && c.sel[s] < static_cast<int>(_parts[s].size()) ? _parts[s][c.sel[s]].name : std::string(); };
+    const std::string src = nm(kSource), look = nm(kLook), pal = nm(kPalette), back = c.sel[kBack] > 0 ? nm(kBack) : std::string();
+    std::vector<std::string> k;
+    if (src.empty()) return k;
+    k.push_back("s:" + src);
+    k.push_back("s+l:" + src + "|" + look);
+    k.push_back("s+p:" + src + "|" + pal);
+    k.push_back("l+p:" + look + "|" + pal);
+    if (!back.empty())
+    {
+        k.push_back("b:" + back);
+        k.push_back("b+y:" + back + "|" + nm(kBackStyle));
+        k.push_back("b+c:" + back + "|" + nm(kBackPal));
+    }
+    return k;
+}
+
+void MixerLab::ScoreAdd(const Combo& c, double value, double weight)
+{
+    for (auto& key : ScoreKeys(c))
+    {
+        ScoreStat& st = _sm.stats[key];
+        st.sum += value * weight;
+        st.n += weight;
+        if (st.n > 20.0) // old sightings fade
+        {
+            st.sum *= 20.0 / st.n;
+            st.n = 20.0;
+        }
+    }
+    _sm.dirty = true;
+}
+
+void MixerLab::ScoreMark(double value, double weight, const std::string& why)
+{
+    // his keys: what is on screen counts as bad (a quick R, NEVER) or good (hold, LOVE, PREVIOUS)
+    if (!SmartOn() || !_on || !_ready || _parts[kSource].empty()) return;
+    if (!_sm.loaded) LoadScores();
+    ScoreAdd(_c, value, weight);
+    if (value >= 0.5) _sm.goodCombos[ComboKey(_c)] = Now();
+    poco_information(_logger, Poco::format("smart: %s: %s counts as %s", why, SmartComboText(_c), std::string(value >= 0.5 ? "good" : "bad")));
+}
+
+double MixerLab::ScorePrior(const Combo& c) const
+{
+    // a pick's weight from what its parts and pairs scored before: the worst one known (a whole sighting or more) rules
+    double worst = -1;
+    for (auto& key : ScoreKeys(c))
+    {
+        double n = 0, sum = 0;
+        for (auto* m : {&_sm.stats, &_sm.seed})
+        {
+            auto i = m->find(key);
+            if (i != m->end()) { n += i->second.n; sum += i->second.sum; }
+        }
+        if (n < 1.0) continue;
+        const double mean = (sum + 2.0 * 0.5) / (n + 2.0); // towards the middle until it has been seen a few times
+        if (worst < 0 || mean < worst) worst = mean;
+    }
+    if (worst < 0) return 1.0;
+    if (worst < _config->getDouble("scoreDud", 0.25)) return 0.03;
+    return std::max(0.2, std::min(2.5, (worst / 0.5) * (worst / 0.5)));
+}
+
+double MixerLab::SmartSeenFactor(const std::string& comboKey, double cooldown) const
+{
+    // a combination already shown tonight: all but never again (0.002), unless it scored well or he kept it: then it
+    // may come back once it has rested, like a source
+    if (SmartOn() && _config->getBool("scorePicks", true))
+    {
+        auto i = _sm.goodCombos.find(comboKey);
+        if (i != _sm.goodCombos.end())
+        {
+            const double a = std::min(1.0, std::max(0.0, Now() - i->second) / cooldown);
+            return std::max(0.002, a * a);
+        }
+    }
+    return 0.002;
+}
+
+void MixerLab::LoadScores()
+{
+    _sm.loaded = true;
+    if (const char* f = getenv("BOG_SCORES_FILE")) _sm.file = f;
+    else _sm.file = BogCouture::SupportDir() + "mixer_scores.txt";
+    auto read = [&](const std::string& file, std::map<std::string, ScoreStat>& into) {
+        std::istringstream in(ReadFile(file));
+        std::string line;
+        while (std::getline(in, line))
+        {
+            std::string body = Trim(line.substr(0, line.find('#')));
+            if (body.empty()) continue;
+            std::istringstream f(body);
+            std::string key;
+            double n = 0, mean = 0;
+            if (!(f >> key >> n >> mean) || n <= 0) continue;
+            n = std::min(20.0, n);
+            into[key].n += n;
+            into[key].sum += n * std::max(0.0, std::min(1.0, mean));
+        }
+    };
+    read(_sm.file, _sm.stats);
+    read(_groupsFile.substr(0, _groupsFile.find_last_of('/')) + "/mixer_scores_seed.txt", _sm.seed);
+    poco_information(_logger, Poco::format("smart: %z part and pair scores from %s, %z seeded", _sm.stats.size(), _sm.file, _sm.seed.size()));
+}
+
+void MixerLab::SaveScores()
+{
+    if (!_sm.loaded || !_sm.dirty || _sm.file.empty()) return;
+    _sm.dirty = false;
+    _sm.savedAt = Now();
+    std::ostringstream o;
+    o << "# VJ smart auto-cycle: how each part and pair of parts has scored on screen (0 dark or boring .. 1), kept by the app.\n"
+         "# key  sightings  mean      s: source  b: back  s+l: source|look  s+p: source|palette  l+p: look|palette\n"
+         "# b+y: back|style  b+c: back|colour. Delete a line, or the file, to forget.\n";
+    char b[64];
+    for (auto& kv : _sm.stats)
+    {
+        if (kv.second.n <= 0) continue;
+        snprintf(b, sizeof(b), " %.2f %.3f\n", kv.second.n, kv.second.sum / kv.second.n);
+        o << kv.first << b;
+    }
+    const std::string tmp = _sm.file + ".tmp";
+    {
+        std::ofstream f(tmp);
+        f << o.str();
+        if (!f) return;
+    }
+    rename(tmp.c_str(), _sm.file.c_str());
+}
+
+void MixerLab::SmartSegmentEnd(bool skipped)
+{
+    // the combination that was on screen has changed (any row): its score goes to its parts and pairs
+    const double sc = SmartSegScore();
+    if (sc >= 0 && SmartOn())
+    {
+        ScoreAdd(_sm.combo, sc, skipped ? 1.0 : std::min(1.0, _sm.segT / 6.0));
+        const std::string key = ComboKey(_sm.combo);
+        if (sc >= _config->getDouble("scoreGood", 0.65)) _sm.goodCombos[key] = Now();
+        else if (sc < _config->getDouble("scoreDud", 0.25)) _sm.goodCombos.erase(key);
+    }
+    _sm.segT = _sm.segLit = _sm.segTop = _sm.segCon = _sm.segFill = _sm.segMov = _sm.segMovT = _sm.segFast = _sm.segFastT = 0;
+}
+
+void MixerLab::SmartClose(const std::string& why)
+{
+    // the source, look or back has changed: the log line of what was on screen
+    const double secs = Now() - _sm.startAt;
+    const long bars = _barStarts - _sm.startBars;
+    const double unixNow = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
+    char b[512];
+    if (_sm.recT > 0.5)
+        snprintf(b, sizeof(b), "smart: score %.2f (light %.2f, life %.2f; dark %.0f%%, boring %.0f%%) on %.1f s, %ld bars, scored %.1f s; left: %s", _sm.recScore / _sm.recT,
+                 _sm.recLight / _sm.recT, _sm.recLife / _sm.recT, 100.0 * _sm.recDark / _sm.recT, 100.0 * _sm.recBoring / _sm.recT, secs, bars, _sm.recT, why.c_str());
+    else snprintf(b, sizeof(b), "smart: not scored (on %.1f s, %ld bars); left: %s", secs, bars, why.c_str());
+    char u[96];
+    snprintf(u, sizeof(u), " | unix %.3f to %.3f", unixNow - secs, unixNow);
+    poco_information(_logger, std::string(b) + " | " + SmartComboText(_sm.combo) + " | look " + (_fromGroup.empty() ? std::string("-") : _fromGroup) + u);
+    if (why.rfind("skip", 0) != 0) _sm.skipRun = 0;
+}
+
+void MixerLab::SmartOpen(bool core)
+{
+    const double now = Now();
+    _sm.combo = _c;
+    _sm.have = true;
+    _sm.seg++;
+    _sm.changedAt = now;
+    if (!core) return;
+    _sm.startAt = now;
+    _sm.startBars = _barStarts;
+    _sm.scoredT = _sm.movT = _sm.fastT = 0;
+    _sm.valid = false;
+    _sm.recT = _sm.recScore = _sm.recLight = _sm.recLife = _sm.recDark = _sm.recBoring = 0;
+    _sm.noSkip = false;
+    _sm.undoHave = false;
+    _sm.stayBars = 4;
+}
+
+void MixerLab::SmartMove(int look, const std::string& why, bool skipped)
+{
+    // a new pick from the look (the editor's preview: every row of its pool), by smart auto-cycle itself
+    char b[64];
+    snprintf(b, sizeof(b), " (score %.2f: light %.2f, life %.2f)", _sm.score, _sm.light, _sm.life);
+    poco_information(_logger, "smart: " + why + b);
+    SmartSegmentEnd(skipped); // its parts hear of it before the next pick is weighed
+    if (look == -2)
+    {
+        bool every[kSlots]{};
+        RhythmStep(look, 99, every, false, "smart: " + why);
+    }
+    else Pick(true);
+    _sm.why = why;
+    _sm.movedAt = Now();
+    _lastRhythmChange = Now();
+    _lastAuto = Now();
+    _autoDropCount = 0;
+}
+
+void MixerLab::SmartTick(bool plMoved)
+{
+    // BeforeRender, before the walk and the rhythm: the record of what is on screen, then what the score asks for
+    const bool on = SmartOn();
+    if (!on && !ScoreLogOnly())
+    {
+        if (_sm.have)
+        {
+            _sm.have = false;
+            _sm.undoHave = false;
+            _sm.skipRun = 0;
+            _sm.why.clear();
+            SaveScores();
+        }
+        return;
+    }
+    const double now = Now();
+    if (!_sm.loaded) LoadScores();
+    // the lab was off on the last frame: what was on screen then is forgotten (counted in frames, not seconds: a
+    // shader compile can hold one frame for two seconds, and that must not start a new stay)
+    if (_sm.have && _sm.frame - _sm.tickFrame > 1) _sm.have = false;
+    if (!_sm.have) SmartOpen(true);
+    else if (!(_c == _sm.combo))
+    {
+        const bool core = _c.sel[kSource] != _sm.combo.sel[kSource] || _c.sel[kLook] != _sm.combo.sel[kLook] || _c.sel[kBack] != _sm.combo.sel[kBack];
+        if (core && !_sm.why.empty()) _sm.autoAt = now;
+        SmartSegmentEnd(false);
+        if (core) SmartClose(_sm.why.empty() ? "by hand (or a set, playlist, chapter or walk change)" : _sm.why);
+        SmartOpen(core);
+    }
+    _sm.why.clear();
+    _sm.tickFrame = _sm.frame;
+    const long bars = _barStarts - _sm.startBars;
+    int stay = _sm.valid ? StayBars(_sm.score) : 4; // not scored yet: no drop takes it before 4 bars
+    if (_sm.noSkip) stay = std::max(stay, 8);
+    _sm.stayBars = stay;
+    if (_sm.dirty && now - _sm.savedAt > 60.0) SaveScores();
+    if (ScoreLogOnly() && now - _sm.logAt >= 1.0)
+    {
+        _sm.logAt = now;
+        const double unixNow = std::chrono::duration<double>(std::chrono::system_clock::now().time_since_epoch()).count();
+        char b[512];
+        snprintf(b, sizeof(b), "smart now: unix %.3f score %.3f light %.3f life %.3f lit %.3f top %.3f con %.3f fill %.2f mov %.4f fast %.4f peak %.3f valid %d scored %.1f bars %ld stay %d on %d"
+                 " | read-backs %d, %.3f ms each, %.3f ms at most, %d waits for the GPU",
+                 unixNow, _sm.score, _sm.light, _sm.life, _sm.lit, _sm.top, _sm.con, _sm.fill, _sm.mov, _sm.fast, _sm.peak, _sm.valid ? 1 : 0, _sm.scoredT, bars, stay, on ? 1 : 0,
+                 _sm.ticks, _sm.ticks ? _sm.tickMsSum / _sm.ticks : 0.0, _sm.tickMsMax, _sm.waits);
+        poco_information(_logger, std::string(b));
+        _sm.ticks = _sm.waits = 0;
+        _sm.tickMsSum = _sm.tickMsMax = 0;
+    }
+    if (!on) return;
+    int look = -1;
+    const Rhythm* r = RhythmInForce(look);
+    // only where something already moves the picture by itself (a look's rhythm with a pace or a drop accent,
+    // auto-cycle), and nothing holds it
+    if (r ? (r->pace <= 0 && r->drop.empty()) : !_autoCycle) return;
+    if (_frozen || _calm || plMoved || _veilPend || (_led.open && _led.pin)) return;
+    if (_sm.undoHave)
+    {
+        if (!(_c == _sm.undoAfter)) _sm.undoHave = false;
+        else if (_tempo.barStart)
+        {
+            const double after = SmartSegScore();
+            if (after >= 0)
+            {
+                _sm.undoHave = false;
+                if (after < _sm.undoScore - 0.2 && LabFor(_sm.undoBefore) >= 0 && !Banned(_sm.undoBefore))
+                {
+                    poco_information(_logger, Poco::format("smart: the last step cost too much (score %.2f -> %.2f): undone, back to %s", _sm.undoScore, after, SmartComboText(_sm.undoBefore)));
+                    SmartSegmentEnd(false);
+                    _c = _sm.undoBefore;
+                    for (int s = 0; s < kSlots; s++) _scrollTo[s] = true;
+                    Push();
+                    _lastRhythmChange = now;
+                    _sm.why = "undo";
+                    return;
+                }
+            }
+        }
+    }
+    const bool quiet = Energy() < 0 || _mood.silent; // a breakdown: dim on purpose, nothing is skipped
+    if (!_sm.valid || quiet) return;
+    const double dud = _config->getDouble("scoreDud", 0.25);
+    const int minB = std::max(1, static_cast<int>(std::lround(_config->getDouble("stayMinBars", 2))));
+    if (_sm.score < dud && bars >= minB && now - _sm.startAt >= 3.0 && _tempo.barStart)
+    {
+        if (_sm.noSkip)
+        {
+            // the third low one in a row has had its 8 bars: still low, it goes (and the skips count from 0 again)
+            if (bars >= 8)
+            {
+                SmartMove(look, "moved on: a low one's 8 bars are up", false);
+                return;
+            }
+        }
+        else if (_sm.skipRun >= 2)
+        {
+            _sm.noSkip = true;
+            poco_information(_logger, Poco::format("smart: a third low one in a row (score %.2f): it stays 8 bars (the pool or the music is thin)", _sm.score));
+        }
+        else
+        {
+            _sm.skipRun++;
+            SmartMove(look, std::string("skip: ") + LowWhy(_sm.light, _sm.life, _sm.peak), true);
+            return;
+        }
+    }
+    // after its stay the next drop takes it, as before; with no drop in the 16 bars after it, it goes on bar 1 (never
+    // past stayMaxBars: the best one goes on the first bar 1 after its 64, about 90 s, drop or not)
+    const bool dropAll = r ? r->drop == "all" : _autoDrops > 0;
+    if (!dropAll || bars < stay) return;
+    const int maxB = std::max(4, static_cast<int>(std::lround(_config->getDouble("stayMaxBars", 64))));
+    const long by = std::max<long>(stay, std::min<long>(stay + 16, maxB));
+    if (bars >= by && (_tempo.phraseStart || (bars >= by + 16 && _tempo.barStart)))
+        SmartMove(look, bars >= maxB ? "moved on: its full stay is up" : "moved on: no drop in the 16 bars after its stay", false);
 }
 
 // ---- the look editor and browser, drawn (Shift+H): a window over the lower part of the screen, the picture above it
@@ -8771,6 +9545,19 @@ void MixerLab::DrawRhythmRow(float size)
     float fs = ImGui::GetFontSize();
     auto* rects = _uiDump ? &_uiRects : nullptr;
     auto changed = [&]() { L.dirty = true; };
+    auto smartBox = [&]() {
+        // smart auto-cycle's switch: a setting for every look (not part of this look's line)
+        bool sm = SmartOn();
+        ImGui::PushStyleColor(ImGuiCol_CheckMark, TEAL);
+        if (ImGui::Checkbox("smart", &sm)) SetSmart(sm, "the look editor");
+        ImGui::PopStyleColor();
+        if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
+            ImGui::SetTooltip("SMART AUTO-CYCLE, for every look (this box is not part of the look's line)\n"
+                              "on: it stays on what looks good (the best about 90 s) and leaves what is dark or boring within a few bars;\n"
+                              "inside a stay, drops and steps change only light rows (palette, folds, posts, back colour, swap)\n"
+                              "off: the rhythm and auto-cycle exactly as before\nnow: %s", SmartText().c_str());
+        UiRect(rects, "rh.smart");
+    };
     ImGui::TextColored(ACCENT, "RHYTHM");
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort))
         ImGui::SetTooltip("how the look moves while it plays, on the beat clock (it wins over auto-cycle)\nslowburn: a row every 8 bars, the palette on the drop\n"
@@ -8845,6 +9632,8 @@ void MixerLab::DrawRhythmRow(float size)
         check("bar 1: a fold", &r.bar1Fold, "on bar 1 of every phrase one fold flips");
         check("last bar: stutter", &r.lastStutter, "a fold comes on at beat 3 of the phrase's last bar and goes off on bar 1");
         check("follow the energy", &r.energy, "builds and drops: a step faster and a row more; breakdowns: slower, or holding\n(the setting rhythmEnergy turns it off everywhere)");
+        ImGui::SameLine(0, size * 0.8f);
+        smartBox();
         // near= (the walk's neighbours), as text, at the end of the accents line
         ImGui::SameLine(0, size);
         ImGui::TextColored(DIM, "near");
@@ -8878,7 +9667,11 @@ void MixerLab::DrawRhythmRow(float size)
     }
     if (!r.on)
     {
-        ImGui::TextColored(DIM, "   near");
+        ImGui::TextColored(DIM, "   ");
+        ImGui::SameLine(0, 0);
+        smartBox();
+        ImGui::SameLine(0, size);
+        ImGui::TextColored(DIM, "near");
         ImGui::SameLine(0, size * 0.25f);
         ImGui::SetNextItemWidth(std::max(fs * 8, ImGui::GetContentRegionAvail().x));
         if (ImGui::InputTextWithHint("##near", "neighbour looks for the walk: A, B, !C (blocked)", L.nearText, sizeof(L.nearText))) changed();
@@ -9300,6 +10093,24 @@ void MixerLab::DrawMenu()
         int rl = -1;
         const Rhythm* rh = RhythmInForce(rl);
         ImGui::MenuItem(rh && rl >= 0 ? ("Rhythm now: " + _groups[rl].name + " " + RhythmText(*rh)).c_str() : "Rhythm now: none (auto-cycle as before)", "", false, false);
+        ImGui::Separator();
+        const bool sm = SmartOn();
+        if (ImGui::MenuItem("Smart Auto-Cycle (stay on what looks good)", "", sm)) SetSmart(!sm, "the menu");
+        ImGui::MenuItem(sm ? ("  now: " + SmartText()).c_str() : "  off: auto-cycle and rhythm exactly as before", "", false, false);
+        {
+            auto& user = *ProjectMSDLApplication::instance().UserConfiguration();
+            auto bars = [&](const char* label, const char* key, int lo, int hi, int def) {
+                int v = static_cast<int>(std::lround(_config->getDouble(key, def)));
+                ImGui::SetNextItemWidth(ImGui::GetFontSize() * 9);
+                if (ImGui::SliderInt(label, &v, lo, hi))
+                {
+                    _config->setInt(key, v);
+                    user.setInt(std::string("bogCouture.") + key, v);
+                }
+            };
+            bars("A Dark or Boring One Leaves After (bars)", "stayMinBars", 1, 16, 2);
+            bars("The Best Stay (bars; 64 is about 90 s)", "stayMaxBars", 8, 256, 64);
+        }
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("Walk Between Looks"))

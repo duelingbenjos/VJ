@@ -245,6 +245,24 @@ bogCouture.walkDwellMax = 6
 bogCouture.walkThrowbackMinutes = 20
 bogCouture.walkThrowbackShare = 0.25
 
+# Smart auto-cycle (10 Dec; SMART in the panel's strip, "smart" in the look editor's rhythm row, Mixer > Looks, the
+# phone's Control page). The app scores the picture on screen 20 times a second from a small average of it: light (how
+# much of it is lit, how bright its brightest tenth is) and life (how much it changes from beat to beat, contrast, how
+# much of the screen has something in it); the score is the lower of the two, 0 to 1. A look's rhythm and auto-cycle
+# then stay on what scores well and leave what is dark or boring: under scoreDud it goes at the next bar line once
+# stayMinBars old (never more than twice in a row); a fine one stays a quarter of stayMaxBars, a good one (scoreGood
+# and up) half, the best all of it (64 bars: about 90 s at 170 BPM). Inside its stay, drops and steps change only
+# light rows (palette, folds, posts, back colour, swap). scorePicks: parts and pairs of parts that scored badly are
+# picked far less (mixer_scores.txt in the settings folder), and a combination that scored well may come back after
+# noRepeatMinutes. R within 20 s of an automatic change counts against a combination; hold, LOVE and PREVIOUS for it.
+# scoreDrives = false: none of it runs, and the rhythm and auto-cycle are exactly as before.
+bogCouture.scoreDrives = true
+bogCouture.stayMinBars = 2
+bogCouture.stayMaxBars = 64
+bogCouture.scoreDud = 0.25
+bogCouture.scoreGood = 0.65
+bogCouture.scorePicks = true
+
 # Auto-cycle picks only from the groups that are on (the set), when any are (R always does)
 bogCouture.autoUsesSet = true
 

@@ -340,6 +340,8 @@ const PANELS = {
         h('div', { class: 'grid2' },
           btn('auto', 'Auto', () => send({ cmd: 'auto', on: !(S.live && S.live.auto.on) })),
           btn('mode', 'every …', () => send({ cmd: 'auto', cycle: true })),
+          btn('smart', 'Smart', () => send({ cmd: 'smart', on: !(S.live && S.live.smart && S.live.smart.on) })),
+          btn('smartnow', '–', () => {}),
           btn('walk', 'Walk', () => send({ cmd: 'walk', on: !(S.live && S.live.walk.on) })),
           btn('walknext', 'Next look', () => send({ cmd: 'walk', action: 'next' })),
           btn('hold', 'Hold', () => send({ cmd: 'hold' })),
@@ -355,6 +357,8 @@ const PANELS = {
         update(L) {
           const on = (k, v) => b[k].classList.toggle('on', !!v);
           on('auto', L.auto.on); b.mode.textContent = L.auto.text;
+          on('smart', L.smart && L.smart.on); b.smartnow.disabled = true;
+          b.smartnow.textContent = L.smart ? (L.smart.on ? L.smart.text : 'off: as before') : '–';
           on('walk', L.walk.on); on('hold', L.hold); on('playlist', L.playlist.on);
           on('chapters', L.settings.moodDrives); on('enc', L.settings.encounters); on('lab', L.lab.on);
           b.walknext.disabled = b.stay.disabled = !L.walk.on;
