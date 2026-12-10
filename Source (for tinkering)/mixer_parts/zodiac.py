@@ -492,7 +492,7 @@ float gcore = smoothstep(gw, gw - 0.05, dg);
 float go = max(dg - gw - 0.10, 0.0);
 float gx = go * 2.2 - 0.5 * zd_step(bt) - 3.0 * lu;
 float gb = frac(gx);
-float gband = smoothstep(0.0, 0.10, gb) * smoothstep(0.46 + 0.10 * kp, 0.36 + 0.10 * kp, gb) * step(0.001, go) * exp(-go * 0.35);
+float gband = smoothstep(0.0, 0.10, gb) * smoothstep(0.56 + 0.08 * kp, 0.46 + 0.08 * kp, gb) * step(0.001, go) * exp(-go * 0.26);
 float sf = smoothstep(2.66, 2.05, abs(q.x));
 float tw = bc_hash(floor(w * 46.0 + float2(cam * 9.0, 0.0)));
 float2 tf = frac(w * 46.0 + float2(cam * 9.0, 0.0)) - float2(0.5, 0.5);
@@ -559,7 +559,7 @@ src("joinstars", "Join the stars", "a star sign's constellation as a join-the-do
 # own colour at full strength (white-hot only on the drop: lu, dr), their glyphs turn dark (so they still read) and
 # the grout between them closes (tl), so the lit ring is one shape. aa: a pixel in glyph units (the tiles get small
 # far in), and the far end fades into a glow in the colour of this bar's sign, white-hot at its heart.
-src("signtunnel", "Zodiac tunnel", "flying down a tunnel tiled with the twelve signs: the tiles rush out at you with a surge on every beat, a ring of white light runs out of the far end each beat, the tunnel turns a sign each bar and drifts for the second half of the phrase; the drop is a rush six rings deep with every tile white-hot",
+src("signtunnel", "Zodiac tunnel", "flying down a tunnel tiled with the twelve signs: the tiles rush out at you with a surge on every beat, a ring of light runs out of the far end each beat with the tiles it passes blazing, the tunnel turns a sign each bar and drifts for the second half of the phrase; the drop is a rush six rings deep with every tile white-hot",
     ["zd_glyph", "zd_clock", "zd_ink"],
     """float bt = zd_beats();
 float pp = zd_pp();
