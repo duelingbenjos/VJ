@@ -6,23 +6,26 @@ music by smooth light, never by a cut or a tear ("the tearing is getting a bit j
   LOOK
     lofi      "lofi tape": the picture off a warm, worn cassette. A gentle tape wow (the frame swaying a few pixels,
               slowly), soft focus, red and blue bleeding a little apart, a warm halation round everything bright, the
-              mids lifted, warm white, fine grain. The darks stay dark, so a back layer still shows through.
+              mids lifted, warm white, grain that lies along the tape. The darks stay dark, so a back layer still
+              shows through.
               kick: the frame breathes in (1.6%) and the halation swells
+              breakdown: the halation falls to about half (so the drop has somewhere to go)
               drop: the halation floods warm and settles over two seconds
   POSTS
     sunfade   "sun-faded": a print left in a sunny window, over the whole finished picture (front, back and palette):
-              warm, the blacks lifted to a rosy brown, the whites to cream, colour a little faded, two light leaks
+              warm, the blacks lifted to a soft brown, the whites to cream, colour a little faded, two light leaks
               drifting up and down the edges (orange from the left, pink from the right), grain, a soft vignette.
               bar: the leaks flare by turns, one each bar, and fall away over it
               kick: a warm breath over everything (4%)
               drop: the whole picture warms and the leaks open wide, then settle
-    riso      "riso print": the picture printed in two fluorescent inks on cream paper, a halftone screen each at its
-              own angle: the first ink where the picture is warm or white-hot, the second where it is cool; where
-              both print they mix, as inks do. What is black in the picture is left as paper, so this is the brightest finish there is.
-              beat: the screens turn a notch, the register slips the other way, the paper changes stock (cream,
-              pink, yellow, mint) and a soft wash of the first ink marches a quarter of the way across the page
-              kick: the dots swell and the register opens (smoothly, a few pixels) and closes
-              drop: a new pair of inks (three pairs), the register thrown wide
+    riso      "riso print": the picture printed in two fluorescent inks on coloured stock, a halftone screen each at
+              its own angle: the first ink where the picture is warm or white-hot, the second where it is cool; where
+              both print they mix, as inks do. What is black in the picture is left as paper: a strong colour at
+              about 60%, so the page is bright but the kick and the drop still have somewhere to go.
+              beat: the screens turn a notch, the register slips the other way, the paper changes stock (yolk,
+              pink, mint, sky) and a soft wash of the first ink marches a quarter of the way across the page
+              kick: the dots swell, the register opens (smoothly, a few pixels) and closes, the page lights up
+              drop: a new pair of inks (three pairs), the register thrown wide, the page burnt white and back
 
 THE PART CONTRACT (mixer.py): the look reads u and sets col; the posts change col. No sheets, no loops. The look reads
 the picture four times and each blur once; the posts read nothing but the pixel they are given.
@@ -62,7 +65,7 @@ LOOKS = {
     float3 lf_v = lerp(tex2D(sampler_main, lf_u).xyz, lf_b1, 0.26);
     lf_v.x = lerp(lf_v.x, tex2D(sampler_main, lf_u - float2(0.0045, 0.0)).x, 0.5);
     lf_v.z = lerp(lf_v.z, tex2D(sampler_main, lf_u + float2(0.0035, 0.0010)).z, 0.4);
-    lf_v += max(lf_b2 - float3(0.05, 0.05, 0.05), float3(0.0, 0.0, 0.0)) * float3(1.0, 0.74, 0.52) * (1.0 + 0.7 * q1 + 1.3 * lf_sw);
+    lf_v += max(lf_b2 - float3(0.05, 0.05, 0.05), float3(0.0, 0.0, 0.0)) * float3(1.0, 0.74, 0.52) * (0.55 + 0.50 * q22 + 0.7 * q1 + 1.3 * lf_sw);
     lf_v += max(lf_b1 - float3(0.30, 0.30, 0.30), float3(0.0, 0.0, 0.0)) * float3(1.0, 0.88, 0.72) * 0.6;
     lf_v = (float3(1.0, 1.0, 1.0) - exp(-max(lf_v, float3(0.0, 0.0, 0.0)) * 2.0)) * float3(1.16, 1.10, 0.98);
     float lf_l = dot(lf_v, float3(0.30, 0.59, 0.11));
@@ -94,18 +97,20 @@ POSTS = {
 """),
     # rs_a, rs_b: how much of each ink the pixel asks for: the first ink follows the reds and takes everything bright
     # (rs_hi), the second the blues and greens and is knocked out of the highlights, so white prints in the first ink
-    # alone, pure colours mostly in one, and only the in-betweens in both; each is printed through its own dot screen (rs dots across the width, the cool one turned 60 degrees
-    # from the warm one and slipped by rm), a dot's radius as the square root of the ink, so the cover is the ink.
+    # alone, pure colours mostly in one, and only the in-betweens in both; each is printed through its own dot screen
+    # (rs_n dots across the width, the cool one turned 60 degrees from the warm one and slipped by rs_m), a dot's
+    # radius as the square root of the ink, so the cover is the ink.
     # Inks multiply the paper, as ink does. pk: the pair of inks (a new pair each drop).
     # What moves, all of it on rs_bt, the beat in the bar eased so it lurches on each beat (riso alone measured 15.8
     # for movement a beat on the rig, half of what the sources give, because a print stands still): the screens turn
-    # a notch (rs_an), the register slips the other way (rs_dir), the paper is a new stock (cream, pink, yellow, mint:
+    # a notch (rs_an), the register slips the other way (rs_dir), the paper is a new stock (yolk, pink, mint, sky:
     # rs_pa), and a soft diagonal wash of the first ink marches a quarter of the way across the page (rs_w). The inks
     # also take more of the picture's glows (half way to the square root), so more of its own movement prints.
-    # The last line divides out the
-    # lab's reaction layer (mixer.py LAB_REACT: its level and its pop on every hit), or the paper, which is nearly
-    # white already, would burn to a blank white screen on every kick; it keeps a breath of 7% on the kick.
-    "riso": dict(label="riso print", about="printed in two fluorescent inks on cream paper, a halftone screen each; black is left as paper, so it is very bright; each beat the screens turn, the register slips the other way, the paper changes stock and a wash of ink marches a quarter of the way across; a new pair of inks on the drop",
+    # The stock is a strong colour at about 0.62, not near-white cream: the finish after this (the lab's reaction
+    # layer, mixer.py LAB_REACT) lifts everything by up to 1.35 at full energy, pops on every hit and burns white on
+    # the drop, and a page that starts at white has nowhere to go (as cream it gave no lift on the drop at all and
+    # had its own copy of that layer's sums divided out here, which went stale when the layer changed).
+    "riso": dict(label="riso print", about="printed in two fluorescent inks on coloured stock, a halftone screen each; black is left as paper, so it is bright; each beat the screens turn, the register slips the other way, the paper changes stock and a wash of ink marches a quarter of the way across; a new pair of inks on the drop",
                  origin="new (lofi)", needs=["lf_light", "rot"], code="""    float2 rs_p = (uv - float2(0.5, 0.5)) * aspect.xy;
     float rs_bp = lf_bp();
     float rs_bt = floor(rs_bp) + smoothstep(0.0, 0.45, frac(rs_bp));

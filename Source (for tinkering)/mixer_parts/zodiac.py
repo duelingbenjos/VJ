@@ -5,24 +5,31 @@ no text, nobody's artwork) and their constellations as join-the-dots star maps (
 
     zodiacwheel  "Zodiac wheel": a big wheel of the twelve glyphs in the four elements' colours, white rims and a ring
                  of bulbs, the sign at the top huge in the hub, a sunburst behind.
-                 beat: the three signs of one element blaze together (fire, earth, air, water: a triangle that steps
-                 round the wheel a beat at a time), the bulbs chase
+                 beat: the three signs of one element blaze together, white-hot, wedge and ray joined into one
+                 shape from the hub to past the rim (fire, earth, air, water: a triangle that steps round the wheel
+                 a beat at a time), the bulbs chase
                  kick: the wheel pumps, the hub glyph swells, the rays lengthen
                  bar: the wheel turns one sign (eased, with a little overshoot); the hub glyph melts into the new sign
                  phrase: for bars 9-16 the camera pushes in to the top of the wheel, the glyphs passing huge
-                 drop: a full turn of the wheel spinning down onto a new sign, everything lit, rings running out
+                 breakdown: the wedges and rays fall to a third, the blaze to under half (so the drop has room)
+                 drop: a full turn of the wheel spinning down onto a new sign, everything lit, three fat white
+                 rings running out a fifth of a second apart; back in colour within half a second
     starsign     "Starsign flyer": one sign, huge, white-hot with a black keyline, on a rave-flyer sunburst in the
                  sign's two colours, with fat contour bands of the glyph's own shape streaming outwards.
                  beat: the bands step outwards one band a beat, the rays turn a notch
                  kick: the glyph pumps, the rays widen and brighten; hats: big four-point glints
                  bar: the glyph melts into the next sign (the distance fields are blended, never cut) and the colours
                  change with it (the element's pair)
-                 drop: the glyph lunges at you, the rays go white-hot and wide, four bands burst out at once
-    joinstars    "Join the stars": a sign's constellation as a join-the-dots in white-hot lines (keylined in black so
-                 they read on anything) over the sign's glyph, huge and glowing in its colour, on a sky of soft
-                 contour lines of the glyph's own shape in the sign's two colours.
+                 drop: the glyph lunges at you, the rays go white-hot and wide, four bands burst out at once and a
+                 white shock band of the glyph's own outline runs out through them
+    joinstars    "Join the stars": a sign's constellation as a join-the-dots in fat white-hot lines and star discs
+                 (keylined in black so they read on anything) over the sign's glyph in its colour, on a sky of
+                 contour lines of the glyph's own shape in the sign's two colours. The figure is the brightest thing
+                 in the picture: the glyph and the sky are held under it (as first made they outshone it and the
+                 constellation was lost).
                  beat: the next star ignites with a flare and a shock ring that sweeps the screen, the line runs on
-                 to the one after, and the contour lines step outwards
+                 to the one after, the contour lines step outwards half a line (so each beat's sky is the last
+                 one's negative) and the whole sky rocks and breathes a step
                  kick: the lit stars, lines and contours swell; hats: the small stars twinkle
                  every four bars: the figure is complete by the third bar: the glyph behind blazes; then the sky
                  turns to the next sign (a smooth pan, the old figure sliding out)
@@ -30,10 +37,12 @@ no text, nobody's artwork) and their constellations as join-the-dots star maps (
     signtunnel   "Zodiac tunnel": flying down a tunnel tiled with the twelve signs (white glyphs on tiles in the
                  elements' colours, black grout), the tiles growing as they rush out at you, a white-hot light at
                  the far end in the colour of the bar's sign.
-                 beat: a surge forward, and a ring of white light runs out of the far end past the rim (the tiles it
-                 passes go white-hot, their glyphs dark)
+                 beat: a surge forward, and a ring of light runs out of the far end past the rim (the tiles it
+                 passes blaze in their own colour at full strength, their glyphs dark, the grout between them closed
+                 so the ring is one shape)
                  kick: the tunnel breathes in, the tiles brighten; bar: the tunnel turns a sign
                  phrase: for bars 9-16 the tunnel's end drifts round the screen
+                 breakdown: the tiles fall to a third, the glyphs to 60%, the ring to half
                  drop: a rush six rings deep (eased, no jump), every tile white-hot, settling over a second
 
 THE CLOCK. All four run on the app's beat clock (bt_*), so they keep moving through a breakdown (the app counts on)
@@ -45,9 +54,15 @@ THE COLOURS. The signs go round the elements in their real order (fire, earth, a
 k mod 4: fire red-orange and yellow, earth lime and gold, air cyan and magenta, water violet and turquoise. Bright,
 saturated, white-hot where it counts; the gaps between rays, bands and segments are left black for the back layer.
 
+THE DROP. Every source keeps its own burst short (dr is over in a second and a half; lu, the lunge, halves every
+0.43 s) and scales its ordinary light with the energy (en), so a breakdown is plainly dimmer and the drop has room to
+lift: the finish after these already burns white on the drop, and a source that stays white for two seconds more only
+hides its own picture (the wheel's ring and rays did).
+
 THE PART CONTRACT (mixer.py): s from c, no sheets, no loops; one glyph a pixel (two while a glyph melts), so all four
-run as a BACK too. joinstars picks one sign's places, then per pixel finds the nearest of its eleven stars (a
-distance and three selects each; the star itself is drawn once) and ten lines, and only inside the figure's box.
+run as a BACK too. joinstars picks one sign's places, then per pixel goes through that sign's own stars only (seven
+to eleven: one distance and two mins each, behind an if on the sign's count) and the lines the pen has reached, and
+only inside the figure's box; the flare, spikes and rings are drawn once, for the newest star.
 
 The glyphs and the star maps are data (GLYPHS, STARS below); the HLSL is made from them, and linuxtest has nothing to
 draw them with: see _preview() at the bottom (python3 mixer_parts/zodiac.py out.png draws both as this file has them).
@@ -270,7 +285,8 @@ def src(key, label, about, needs, code):
 # g the glyph's own coordinates, d the distance to its strokes. Inside w (the stroke's half width) white-hot, then a
 # black keyline, and from there the contour bands: frac of the distance, stepping outwards a band a beat, their
 # colours by turns, as far out as reach (two or three bands; all the way on the drop); the rays take over from there
-# and show faintly in the bands too, so the whole picture turns with them. lu the drop's lunge.
+# and show faintly in the bands too, so the whole picture turns with them. lu the drop's lunge; wv the drop's shock:
+# a white band of the glyph's outline that runs out through the bands (from the first drop on, not at the start).
 src("starsign", "Starsign flyer", "one star sign, huge and white-hot, on a two-colour rave-flyer sunburst with bands of its own shape streaming out; it melts into the next sign each bar and lunges at you on the drop",
     ["zd_glyph", "zd_clock", "zd_ink", "rot", "hash"],
     """float bt = zd_beats();
@@ -330,7 +346,10 @@ s = o3 + float3(1.0, 0.97, 0.90) * glint * (1.0 - core);
 # T is how far the wheel has turned, in signs: the bar's number, eased over the bar's first beat with a little
 # overshoot, less what the drop's spin still has to run (twelve signs, falling away). sa the angle from the top in
 # signs, i the segment there, la how far across it (-0.5..0.5); g the segment's own glyph coordinates (up is outwards).
-# lit: the segments whose element's turn it is this beat (every fourth one, stepping round a beat at a time).
+# lit: the segments whose element's turn it is this beat (every fourth one, stepping round a beat at a time); hot is
+# their blaze (white, falling away over the beat, less in a breakdown): where it is on, the wedge's black edges and
+# the gap between rim and ray close, so wedge and ray are one white shape. The drop: three rings (rph counts fifths of
+# a second since the drop less the way out from the rim; rgk the nearest of the three), gone in a second and a half.
 src("zodiacwheel", "Zodiac wheel", "a big wheel of the twelve signs in the elements' colours; three signs blaze each beat, it turns a sign a bar, the sign at the top huge in the hub; it pushes in for the second half of the phrase and spins on the drop",
     ["zd_glyph", "zd_clock", "zd_ink", "rot"],
     """float bt = zd_beats();
@@ -359,7 +378,7 @@ float pulse = exp(-bph * 2.6);
 float turn = i - n1 - floor(bt);
 float lit = step(abs(turn - 4.0 * floor(turn / 4.0 + 0.5)), 0.5);
 float top = step(abs(i - n1), 0.5);
-float hot = lit * pulse;
+float hot = lit * pulse * (0.40 + 0.60 * en);
 float glow = max(max(lit * (0.30 + 0.70 * pulse), top), dr);
 float3 ca = zd_ca(ki);
 float3 o = float3(0.0, 0.0, 0.0);
@@ -440,8 +459,8 @@ float cyc = floor(pp * 0.25);
 float cbt = (pp - cyc * 4.0) * 4.0;
 float S = zd_phr() * 4.0 + cyc + floor(q12 * 12.0) + q24 * 5.0;
 float cam = S - (1.0 - smoothstep(0.0, 1.0, cbt)) - 3.0 * (1.0 - smoothstep(0.0, 1.5, sd));
-float zm = 1.0 + 0.06 * kp + 0.07 * cos(1.5708 * zd_step(bt)) + 0.25 * lu;
-float2 w = bc_rot(c - float2(0.0, 0.006 * sin(bt * 0.131 + 1.0)), 0.04 * sin(bt * 0.19635) + 0.06 * sin(1.5708 * zd_step(bt))) / zm;
+float zm = 1.0 + 0.06 * kp + 0.08 * cos(1.5708 * zd_step(bt)) + 0.25 * lu;
+float2 w = bc_rot(c - float2(0.0, 0.006 * sin(bt * 0.131 + 1.0)), 0.04 * sin(bt * 0.19635) + 0.075 * sin(1.5708 * zd_step(bt))) / zm;
 float wx = w.x / 1.25 + cam;
 float cell = floor(wx + 0.5);
 float k = cell - 12.0 * floor(cell / 12.0);
@@ -536,9 +555,10 @@ src("joinstars", "Join the stars", "a star sign's constellation as a join-the-do
 # drift and a surge on each beat (zd_step), and the drop's rush, six rings that ease in (6 q24 less what is still to
 # come, so nothing jumps). ri the ring, fz how far through it (0 at its outer edge), sa the angle in twelfths with
 # the rings laid like bricks and the tunnel turning a sign each bar; g the tile's own glyph coordinates (up is out).
-# wv: a band of white light that runs from the far end out past the rim on every beat; the tiles it passes go
-# white-hot and their glyphs turn dark (so they still read). aa: a pixel in glyph units (the tiles get small far in),
-# and the far end fades into a glow in the colour of this bar's sign, white-hot at its heart.
+# wv: a band of light that runs from the far end out past the rim on every beat; the tiles it passes blaze in their
+# own colour at full strength (white-hot only on the drop: lu, dr), their glyphs turn dark (so they still read) and
+# the grout between them closes (tl), so the lit ring is one shape. aa: a pixel in glyph units (the tiles get small
+# far in), and the far end fades into a glow in the colour of this bar's sign, white-hot at its heart.
 src("signtunnel", "Zodiac tunnel", "flying down a tunnel tiled with the twelve signs: the tiles rush out at you with a surge on every beat, a ring of white light runs out of the far end each beat, the tunnel turns a sign each bar and drifts for the second half of the phrase; the drop is a rush six rings deep with every tile white-hot",
     ["zd_glyph", "zd_clock", "zd_ink"],
     """float bt = zd_beats();
@@ -576,7 +596,7 @@ float tl = max(tile, smoothstep(0.50, 0.85, lit));
 float3 ca = zd_ca(k);
 float3 tc = lerp(ca, zd_cb(k), 0.2 + 0.2 * sin(bt * 0.3927 + ri * 1.3));
 float3 o = lerp(lerp(tc * (0.30 + 0.22 * en + 0.18 * kp), lerp(tc, float3(1.0, 1.0, 1.0), saturate(0.90 * lu + 0.25 * dr)), lit), float3(0.0, 0.0, 0.0), key);
-o = lerp(o, lerp(float3(1.0, 1.0, 1.0), ca * 0.18, smoothstep(0.4, 0.8, lit)), ink) * tl;
+o = lerp(o, lerp(float3(1.0, 1.0, 1.0) * (0.60 + 0.40 * en), ca * 0.18, smoothstep(0.4, 0.8, lit)), ink) * tl;
 float kc = zd_bar() + floor(q12 * 12.0) + q24 * 5.0;
 kc = kc - 12.0 * floor(kc / 12.0);
 float3 core = lerp(zd_cb(kc) * (0.75 + 0.25 * kp), float3(1.0, 1.0, 1.0), saturate(exp(-r * 32.0) * (1.2 + 0.6 * kp) + lu));
@@ -585,9 +605,10 @@ s = lerp(core, o, smoothstep(0.02, 0.07, r));
 
 
 # ---- what they cost (mixer_costs.py's scale; estimates held to the code until the Mac measures them with perf.sh:
-# starsign and zodiacwheel one glyph a pixel (about five strokes) and some polar maths, like reticle; joinstars eleven
-# stars, ten lines and a glyph, a little under the constellations source). Set here, not in mixer_costs.py, so this
-# file can be merged without touching a table others are editing; move them there when they are measured.
+# starsign and zodiacwheel one glyph a pixel (about five strokes) and some polar maths, like reticle; joinstars up to
+# eleven stars, the lines drawn so far and a glyph, a little under the constellations source). Set here, not in
+# mixer_costs.py, so this file can be merged without touching a table others are editing; move them there when they
+# are measured.
 try:
     import mixer_costs as _mc
     for _k, _v in (("starsign", 0.8), ("zodiacwheel", 0.8), ("joinstars", 1.8), ("signtunnel", 0.8)):
