@@ -1,7 +1,7 @@
 """Mixer SOURCES taken from the pictures of the original presets that the Mixer did not have yet (28 Nov 2026, Benji:
 "our sources are missing some elements from the original presets, like the saints and the quarternions").
 
-    saints    28 Saint of the Bog: the saints in real stained glass in the hexagon window, rays turning round it,
+    saints    28 Saint of the Bog: the saints in real stained glass in the hexagon window, rays firing round it,
               the glass breaking down into leaded pixels and building back up as the next saint
     bridge    59 Hamilton's Bridge: Broom Bridge over the canal at night, the formula cut in the stone lighting up
               a stroke a kick
@@ -100,27 +100,55 @@ def src(key, label, about, origin, needs, code):
 
 # ================================================================= 28 Saint of the Bog
 # The hexagon window, half as big again as in 28 so the saints read: Patrick, Brigid, Brigid again and Columba in
-# real stained glass (places.py), dim rays in the window's colours turning round it with the bass (a new set of colours on each drop), the cyan and pink
-# frames, a ring of dots and four little diamonds going round. The glass breaks down into big leaded pixels and
-# builds back up as the next saint (every 3.5 units of the bass travel, about five seconds while the tune runs); a
-# snare knocks it briefly into pixels; the kick lifts the glass and the frame a little. The haze is kept dark and the
-# rays dim, so the window carries it.
-src("saints", "Saints in glass", "a saint in stained glass in a hexagon window, breaking into leaded pixels and back as the next saint",
-    "28 Saint of the Bog", ["org_saint", "hash", "hsv"], """float2 w = c / 1.45;
+# real stained glass (places.py), rays in the window's colours turning round it with the bass (a new set of colours on
+# each drop), the cyan and pink frames, a ring of dots and four little diamonds going round. The glass breaks down
+# into big leaded pixels and builds back up as the next saint (every 3.5 units of the bass travel, about five seconds
+# while the tune runs).
+# 10 Dec 2026 (Benji, after the location test: "more dynamic and bombastic"), with the Clarke windows' pieces
+# (mixer_parts/clarke.py, "clk_fx", and its CUTS AND TEARS, which hold for this one too):
+#   the rays     every other ray fires on the kick and the rest on the snare (all of them on a hit and the drop):
+#                brighter, and white-hot where they leave the window; each hit turns them a notch
+#   the glass    the kick flares it white-hot from the middle, each hit lifts all of it, and the whole window (frames,
+#                rays and all) is pushed 9% bigger on the hit
+#   the camera   moves over the window on the beat (clk_cam): every bar it eases to a new framing, from the whole
+#                window to a push of 55% in on the saint (the hexagon filling the screen), leaning up to 3.5 degrees
+#                (pushed in on one bar, pulled back on the next); on every beat a small push and lean on top. A fifth of
+#                that in a breakdown; still for the bar of a burst.
+#   the fill     (the phrase's last bar) on each of its first three beats perhaps a cut (clk_pic) to another saint,
+#                framed its own way, with a flash of light; then the glass blooms in its own light, the camera pushes in and
+#                the saint of the moment comes back on the downbeat
+#   the drop     the glass shatters out of the hexagon and flies over the screen, the bare light blazes in the empty
+#                frame, and the pieces come back together by the end of the bar as the next saint, white-hot at
+#                first and clear within a second (the drop's light goes with q23 squared)
+# Taken out the same day: the snare knocking the glass into pixels for the length of the hit (Benji: "the tearing is
+# getting a bit jarring on the eyes after long periods": react with light, scale and eased motion). The snare has
+# the rays now. To put it back: pix = max(the lerp below, q19 * q19 / 36.0).
+src("saints", "Saints in glass", "a saint in stained glass in a hexagon window: rays firing on the kick and snare, the camera moving over it on the beat, the glass shattering on the drop",
+    "28 Saint of the Bog", ["org_saint", "clk_fx", "hash", "hsv", "rot"], """float hit = clk_hit();
+float2 bu = clk_burst();
+float3 pic = clk_pic();
+float4 cam = clk_cam(3.3 + q12, pic.y);
+float cw = clk_camw();
+float vw = clk_veilw();
+float cz = (1.0 + cw * 0.55 * cam.z) * (1.0 + 0.45 * vw);
+float2 w = (bc_rot(c, cw * 0.06 * cam.w) / cz + cw * cam.xy * float2(0.035, 0.025) * (0.3 + 1.7 * cam.z)) / (1.45 * (1.0 + 0.09 * clk_punch()));
 float hz = tex2D(sampler_noise_hq, w * 0.6 + float2(q11 * 0.015, q11 * 0.01)).x;
 float3 o = lerp(float3(0.015, 0.01, 0.08), float3(0.06, 0.05, 0.20), hz * 0.7) * (0.55 + 0.45 * smoothstep(0.5, -0.3, w.y));
 float r = length(w);
 float a = atan2(w.y, w.x);
-float rk = a * 3.8197 + q4 * 0.25;
+float rk = a * 3.8197 + q4 * 0.25 + 0.5 * (q10 - hit);
 float ri = floor(rk);
+float rfire = max(lerp(q1, q19, step(0.5, frac(ri * 0.5))), 0.7 * hit) + 0.6 * q23;
 float rlen = 0.40 + 0.04 * q1 + 0.04 * bc_hash(float2(ri, 1.0));
 float rays = step(0.50, frac(rk)) * smoothstep(0.16, 0.19, r) * smoothstep(rlen, rlen - 0.02, r);
 float3 rc = lerp(bc_hsv(frac(ri * 0.25 + q11 * 0.05 + q24 * 0.125), 0.9, 1.0), float3(1.0, 1.0, 1.0), step(0.75, frac(ri * 0.25)));
-o = lerp(o, rc * 0.17, rays * (1.0 - 0.6 * smoothstep(0.2, 0.5, r)));
+rc = lerp(rc, float3(1.0, 0.97, 0.90), saturate(rfire) * smoothstep(0.36, 0.17, r) * 0.75);
+o = lerp(o, rc * (0.18 + 0.65 * rfire), rays * (1.0 - 0.6 * smoothstep(0.2, 0.5, r)));
 float2 hq = abs(w);
 float hd = max(hq.x * 0.8660254 + hq.y * 0.5, hq.y);
-o = lerp(o, float3(0.01, 0.0, 0.03), step(hd, 0.17));
-o += float3(0.2, 0.9, 1.0) * smoothstep(0.006, 0.0, abs(hd - 0.172)) * (0.9 + 0.3 * q1);
+float3 hole = (float3(1.0, 0.95, 0.85) * 1.4 * exp(-r * r * 150.0) + float3(1.0, 0.62, 0.22) * (0.30 + 0.45 * step(0.50, frac(rk))) * exp(-r * r * 22.0)) * (0.12 + 0.8 * q23);
+o = lerp(o, lerp(float3(0.01, 0.0, 0.03), hole, step(hd, 0.165)), step(hd, 0.17));
+o += float3(0.2, 0.9, 1.0) * smoothstep(0.006, 0.0, abs(hd - 0.172)) * (0.9 + 0.3 * q1 + 0.6 * hit);
 o += float3(1.0, 0.2, 0.8) * smoothstep(0.005, 0.0, abs(hd - 0.185 - 0.01 * q1)) * 0.9;
 o += bc_hsv(frac(a * 0.159 + q11 * 0.1), 0.8, 0.8) * smoothstep(0.006, 0.0, abs(r - 0.45)) * step(0.7, frac(a * 9.549 - q11 * 0.6));
 float fi = 0.0;
@@ -132,20 +160,27 @@ for (int k = 0; k < 4; k++)
     fi += 1.0;
 }
 float sph = q4 / 3.5;
-float sn = floor(sph + q12 * 7.0);
 float tr = smoothstep(0.62, 1.0, frac(sph));
 float blk = sin(3.14159 * tr);
-float pix = max(lerp(1.0 / 1024.0, 1.0 / 11.0, blk * blk), q19 * q19 / 36.0);
-float2 sp = w / (0.40 * (1.0 + 0.04 * q1));
-float2 pg = (sp + float2(0.5, 0.5)) / pix;
+float pix = lerp(1.0 / 1024.0, 1.0 / 11.0, blk * blk);
+float sb0 = floor(sph + q12 * 7.0) + q24 - 1.0 + bu.y + step(0.5, tr);
+float sc = sb0 + pic.y;
+sc = sc - 4.0 * floor(sc / 4.0);
+float gs = 0.40;
+float4 sh = clk_shards(w / gs, bu.x * 1.3, 7.0);
+float2 hh = abs(sh.xy) * gs;
+float won = sh.z * step(max(hh.x * 0.8660254 + hh.y * 0.5, hh.y), 0.165);
+float2 pg = (sh.xy + float2(0.5, 0.5)) / pix;
 float2 pq = (floor(pg) + float2(0.5, 0.5)) * pix - float2(0.5, 0.5);
-float si = sn - 4.0 * floor(sn / 4.0);
-float sj = si + 1.0 - 4.0 * step(2.5, si);
-float3 glass = lerp(bc_saint(pq, si), bc_saint(pq, sj), step(0.5, tr));
+float3 glass = bc_saint(pq, sc);
 float2 pf = abs(frac(pg) - float2(0.5, 0.5));
 float lead = smoothstep(0.40, 0.47, max(pf.x, pf.y)) * smoothstep(1.0 / 300.0, 1.0 / 60.0, pix);
-glass *= (0.62 + 0.10 * q1) * (1.0 - 0.8 * lead);
-s = lerp(o, glass, step(hd, 0.165));
+float gl0 = dot(glass, float3(0.3, 0.55, 0.15));
+glass = max(lerp(float3(gl0, gl0, gl0), glass, 1.45), float3(0.0, 0.0, 0.0));
+float hc = exp(-dot(sh.xy, sh.xy) * 14.0);
+float fla = q1 * (0.08 + 0.90 * hc) + 0.12 * hit + 0.40 * q23 * q23 + 0.35 * pic.z * (1.0 - bt_phase);
+glass = (glass * (0.52 + fla + 1.5 * sh.w) + float3(1.0, 0.95, 0.86) * fla * (gl0 * gl0 * (0.4 + 0.9 * hc) + 0.20 * hc * hc * hc)) * (1.0 - 0.8 * lead);
+s = clk_bloom(lerp(o, glass, won), vw, pic.x + 2.0);
 """)
 
 # ================================================================= 59 Hamilton's Bridge
