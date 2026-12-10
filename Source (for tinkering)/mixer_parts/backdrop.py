@@ -25,15 +25,10 @@ THE SLOGAN BOARDS. Only the approved lines of SLOGANS.txt, through bc_slogans (o
 as everywhere): no new words. Each board typesets that line in one of the world's styles: teletext double height,
 a neon tube, knitted into a jumper, an enamel sign, chalk on a blackboard.
 
-10 DEC 2026: "the backgrounds in general seem quite dark". The back now starts at 75% of itself (the amount ramp was
+10 DEC 2026: "the backgrounds in general seem quite dark". The back starts at 75% of itself (the amount ramp was
 55%), and the styles show it brighter (depth 82%, wallpaper 72%, double 72%, giant 66%, window and peek 100%) and
-through the front's mid-darks as well as its blacks (below 36% brightness, was 20%). The flash rule below was lifted
-the same night ("Flash away"); what it says about the back is kept for the record.
-
-THE FLASH RULE. A back is dimmer than a front (each style keeps it in its place: depth at 50%, wallpaper 42%, ...), it
-moves slowly, and nothing in it is driven by the kick, snare or hats over a large area: peek opens small tears on the
-snare and small cells on the hats, and only the capped flash (q9) and the drop (q23) open bigger holes. The swap is an
-iris wipe over 1.6 s, so the mean brightness changes slowly even when a bright back comes to the front.
+through the front's mid-darks as well as its blacks (below 36% brightness, was 20%). There is no flash limit any more
+(mixer.py, HITS AND LIGHT): a back may be as bright as a front, and any style may hit on the kick.
 
 IN THE LAB (mixer.py build_lab): the app's choices come through bcx12 (back), bcx13 (style), bcx14 (colour), bcx15
 (swap) and bcx16 (how much of the back: the intensity ramp brings it in as a chapter builds, 0-7). Every q is taken, so

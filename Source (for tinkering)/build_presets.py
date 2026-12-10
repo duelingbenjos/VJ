@@ -6,9 +6,9 @@ q-variables shared by every preset (set in per-frame code):
   q1 flash envelope (1 on a kick, decays)   q2 beat counter      q3 smoothed bass
   q4 'travel' (accumulates faster with bass) q5 random 0..1 per beat
   q6 treble (attenuated)                      q7 1 on the frame of a beat   q8 bass_att
-  q9 strobe envelope: like q1 but never retriggers faster than 2x per second. Every
-     full-screen flash/inversion uses q9 so the pack stays at 2 flashes/sec or fewer at any tempo.
-  q10 strobe counter (counts q9 triggers): used for big colour/scene swaps for the same reason.
+  q9 strobe envelope: the hit channel: 1 on every kick, drop and lone snare (10 Dec 2026: no rate cap; it was at
+     most 2 a second, for a flash rule Benji lifted: "Remove the flash limit anywhere it exists").
+  q10 strobe counter (counts q9 triggers): used for big colour/scene swaps.
   q11 preset-local clock (seconds since this preset loaded + a random offset). Shaders use it instead of
       'time', which keeps growing for the whole night and loses float precision after hours.
   q12 random seed chosen each time the preset loads, so repeats over a long night differ.
@@ -16,8 +16,7 @@ q-variables shared by every preset (set in per-frame code):
   q22 energy 0..1: low in a breakdown, 1 when the tune is going   q29 tops 0..1: how present the highs are
   q23 drop envelope: 1 when the tune comes back or a roll lets go, eases off over about 2 s   q24 drop count
   q25 rush 0..1: snare density / riser tension   q26 mid_att   q27 random 0..1, new each snare
-  q30 capped strobes since the last drop (big at load). Whole-screen changes tied to a drop start on the drop
-      and end on a later strobe, so they never add a flash of their own.
+  q30 strobes since the last drop (big at load).
 Presets that opt in to the 'fx' layer (fx_frame below; same q13-q16 meaning as the Vol. 4 amp layer) also get:
   q13 echo zoom factor per frame   q14 echo spin per frame (radians)   q15 symmetry mode index
   q16 echo decay per frame         q17 phrase counter (+1 every ~8 s, on a rate-capped beat)
@@ -160,20 +159,16 @@ FRAME = [
     "lastfall=if(isfall,time,lastfall); hi=if(isjump,1,if(isfall,0,hi)); hi=if(above(dens,1.6)+above(time-lastfall,12),1,hi); energy=energy+(0.12+0.88*hi-energy)*min(1,dt*if(above(hi,0.5),14,2.5));",
     # drop = a band more than doubling, or the first kick after a roll / fill / riser lets go. At most one every 3 s.
     "isrel=above(rpk,0.7)*isbeat*min(1,below(rush,rpk*0.5)+above(bgap,0.6));",
-    # A drop is allowed to change the whole screen, so it belongs to the capped flash channel: if it lands
-    # inside the 0.5 s after a flash it is held (dpend) until that window closes.
+    # a drop fires the moment it is heard (10 Dec 2026: it used to wait out the 0.5 s after a flash)
     "dpend=max(dpend,min(1,isjump+isrel)*above(time-lastdrop,3)*above(time-t0,1.5)); rpk=if(isrel,0,rpk);",
-    "isdrop=dpend*above(time-laststrobe,0.5); dpend=if(isdrop,0,dpend);",
+    "isdrop=dpend; dpend=if(isdrop,0,dpend);",
     "lastdrop=if(isdrop,time,lastdrop); drop=max(isdrop,drop*pow(0.5,dt/0.8)); dcount=dcount+isdrop;",
     "q19=snare; q20=sncount; q21=hat; q22=energy; q23=drop; q24=dcount; q25=rush; q26=mid_att; q27=snrnd; q28=hcount; q29=tops;",
-    # the one rate-capped full-screen flash channel: kicks, drops and (when kicks are sparse) snares, never closer than 0.5 s
-    # A snare only takes the flash when no kick has landed in the last 0.35 s, so kicks keep priority.
-    # btres (only the Mixer Lab sets it, mixer.TEMPO_FRAME: 0 everywhere else) keeps the channel free for the half
-    # second before bar 1 of a phrase, so the lab's bar-1 accent can take it
-    "isstrobe=min(1,isbeat+issn*hi*above(bgap,0.35)+isdrop)*above(time-laststrobe,0.5)*(1-btres);",
-    # Kick envelope (q1). Only the kick that owns the capped flash gets full strength; a kick inside the 0.5 s
-    # window punches at 55%, which keeps kick-driven brightness changes between flashes small.
-    "flash=max(isbeat*(0.55+0.45*isstrobe),flash*pow(0.80,60/max(fps,10)));",
+    # the hit channel: every kick, every drop and (when no kick landed in the last 0.35 s) a snare. No rate cap since
+    # 10 Dec 2026 (it was at most one every 0.5 s, for the flash rule Benji lifted).
+    "isstrobe=min(1,isbeat+issn*hi*above(bgap,0.35)+isdrop);",
+    # Kick envelope (q1): every kick at full strength (it was 55% for a kick inside the old 0.5 s window).
+    "flash=max(isbeat,flash*pow(0.80,60/max(fps,10)));",
     "laststrobe=if(isstrobe,time,laststrobe);",
     "strobe=max(isstrobe,strobe*pow(0.70,60/max(fps,10)));",
     "scount=scount+isstrobe; q10=scount; sdrop=if(isdrop,scount,sdrop); q30=scount-sdrop;",
@@ -302,8 +297,8 @@ HM_BOIL = """    float bst = floor(q11 * 10.0);
 #   tops  q29   colour follows how present the highs are (filter sweeps drain it)
 #   hats  q21   nothing here since 1 Dec 2026: the foil flecks (warm-white specks on every hat, Benji's "white dots")
 #               are now the Mixer's opt-in "foil" post (mixer_parts/screens.py)
-#   strobe q9   the rate-capped channel (never more than 2 a second): a brightness pop on kicks and snares
-# Snare, hat and rush are not rate-capped, so they never change the brightness of the whole screen.
+#   strobe q9   the hit channel (every kick, drop and lone snare): a brightness pop
+# (The pack's own presets keep this layer; the Mixer Lab has a louder one, mixer.LAB_REACT.)
 HM_REACT = """    float rxl = dot(col, float3(0.30, 0.55, 0.15));
     col = lerp(float3(rxl, rxl, rxl), col, (0.60 + 0.40 * q22) * (0.82 + 0.18 * q29) * 1.12 + 0.35 * q23);
     col *= (0.70 + 0.30 * q22) * (1.0 + 0.30 * q9 * q22 + 0.15 * q23);

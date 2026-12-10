@@ -24,8 +24,8 @@ THE PART CONTRACT (every part, here and in mixer_parts/*.py, keeps it; mixer.py 
 A part is a dict: code (HLSL statements, indented four spaces) and needs (keys of NEEDS, the helper code it calls),
 and as needed exports, requires, label, about, origin (below). Per slot, what it reads and what it sets:
     SOURCE   warp  reads c (float2: the screen, centred: x -0.5..0.5 across, y down, about -0.28..0.28; one unit is
-                   the full width) and sets s (float3: its picture, starts black). Sits on black or near black, so the
-                   motions and looks have room to stack on it.
+                   the full width) and sets s (float3: its picture, starts black). Leave some dark room in it (the
+                   back layer shows through the front's darks), but the lit parts may be as big and bright as they like.
     MOTION   warp  reads s, c, uv and sampler_main (the last frame) and sets col (float3). "none" is col = s. Never
                    gains above 1: keep max(s, the faded last frame), or move towards s, so a dark source stays dark;
                    fade with mx_fade / mx_to (8-bit safe, below), not a plain multiply.
@@ -75,19 +75,17 @@ TEXTURES. A shader may use 16 texture units (sampler budget, below). A source ma
 (bc_ sheets: the lab packs up to eight sources and every motion into one warp shader), a fold, look or post at most
 one (they all share the lab's comp shader). main, the blurs and noise_lq are the engine's.
 
-THE FLASH RULE. At most two full-screen flashes a second, as mactest/flash.sh measures them (a swing of 10% of white in
-the whole screen's mean brightness). Only the capped channel (q9, q10, and the drop) may change the brightness of a
-large area; the kick (q1), snare (q19) and hats (q21) drive small things only. Every Mix and lab preset also gets the
-pack's reaction layer (build_presets.HM_REACT), whose capped pop lifts the whole picture by up to 30% on each capped
-flash: on a picture whose mean brightness is above about 12% of white (in linear light, as flash.sh counts it) that pop
-alone is a flash, so twice a second. Feedback adds brightness (max() of a picture and its copies) and magnifies, so a
-motion or fold must not pile up bright copies: keep trails and tunnel copies dim (trails and tunnel cap theirs at 0.55
-and 0.5) and do not magnify a bright middle over the screen. 27 Nov: with q9 zeroed, kells under tunnel went from 41
-swings in 18 s to 3. Measure a part that adds feedback or magnifies on the rig with bright sources (errortext, kells,
-gabba). A palette never raises brightness (check_palette).
-10 Dec 2026: Benji lifted the rule for the lab ("Forget the safety thing it's all good. Flash away"). It is no longer
-a gate for parts or looks: kick-driven and full-screen hits are allowed, and the lab's reaction layer (LAB_REACT,
-below) pops on every kick and whites out on the drop. linuxtest/bombast.py still counts flashes, as information.
+HITS AND LIGHT (10 Dec 2026). There is no flash limit. Benji, after the location test: "everything feels too dark",
+"it should all be more bombastic", then "Forget the safety thing it's all good. Flash away" and "Remove the flash
+limit anywhere it exists". The old flash rule (at most two full-screen flashes a second, only through a rate-capped
+channel) is gone from the code: q9 fires on every kick, drop and lone snare, a palette may brighten, and the lab's
+reaction layer (LAB_REACT, below) pops on every kick and whites out on the drop. Any part may drive any area from the
+kick (q1, q7), the snare (q19), the hats (q21), the hits (q9), the drop (q23) or the beat clock. Big, bright,
+white-hot shapes and full-screen hits are welcome; a picture that stays dark or still is the failure now. Notes in
+older parts about "the flash rule" or "the capped channel" are history, not rules. One thing still holds, for looks
+rather than safety: feedback adds brightness (max() of a picture and its copies), so a motion or fold that piles up
+bright copies runs away to a flat white screen that never clears; keep the copies decaying. linuxtest/bombast.py
+measures brightness, white-hot area, shape size, colour, movement and drop impact (and counts flashes, as information).
 
 THE Q-VARIABLES. FRAME (build_presets.py) sets these every frame; they are the only ones a part may read:
     q1   kick envelope: 1 on a kick that owns the capped flash (0.55 on one inside its 0.5 s window), x0.80 a frame
@@ -119,9 +117,8 @@ hears (and on the K key):
     bt_beats     beats counted since the app started                bt_bars  bars since bar 1 of the phrase (16 = a phrase)
     bt_beatpulse, bt_barpulse, bt_phrasepulse    1 on the one frame a beat, a bar, a phrase starts
 The helpers mx_beat, mx_bar and mx_phrase (below) ease them. Outside Bog Couture.app these names do not exist: a part
-that reads one only works in our app (the pack's own presets do not use them). The beat clock never changes the
-brightness by itself: a part that flashes on it must go through the capped channel like everything else (LAB_FRAME's
-bar-1 accent does).
+that reads one only works in our app (the pack's own presets do not use them). A part may flash on the beat clock
+as freely as on the kick.
 q13-q18, q31 and q32 are not for parts (mixer.py refuses a part that reads one). In the Mix presets build() uses q14
 (the scene), q15 (the scene before) and q16 (the eased mix between them: build_presets6.modes). In the lab they carry
 the app's choices (LAB_FRAME): q31 = bcx2 the source, q32 = bcx3 the motion, q13 = bcx4 the look, q17 = bcx5 folds
@@ -164,8 +161,8 @@ from build_presets import HM_BOIL, HM_LIGHT
 
 # ---- the lab's reaction layer (10 Dec 2026): louder than the pack's (build_presets HM_BOIL / HM_REACT) --------------
 # Benji after the location test: "everything feels too dark", "more dynamic and bombastic", "a bit more action", and
-# then "Forget the safety thing it's all good. Flash away": the flash rule (THE FLASH RULE above) no longer holds the
-# lab back. The pack's own presets keep the old layer. What changes, against HM_BOIL and HM_REACT:
+# then "Flash away" (HITS AND LIGHT, above: no flash limit). The pack's own presets keep the old layer. What changes,
+# against HM_BOIL and HM_REACT:
 #   level     the tune at 135% (was 100%), breakdowns at 90% (was 70%)
 #   colour    richer all the time (a breakdown keeps 85% of its colour, was 60%), more at the drop
 #   kick      every kick pops the whole picture (q1, up to +30%) and pushes in 4.5%; the capped hits pop it 35% (was 30%)
@@ -492,9 +489,9 @@ POSTS = {
 # A palette is data: colour stops (dark to bright) for a gradient map of the look's brightness, so the posts' tape
 # noise and dropouts stay neutral. stops: 3-8 RGB triples, evenly spaced from black (0) to white (1); steps=True for
 # hard bands instead of a blend; keep: how much of the look's own colour is kept on top (0 none); mix: how much of the
-# mapped picture is used (1 all). Every palette must not raise brightness anywhere (check_palette, below): each stop
-# may be no brighter than its place on the scale, so the bright colours sit at the top only, and the darkest is near
-# black. "original" (first, and the default) changes nothing and adds no code.
+# mapped picture is used (1 all). Since 10 Dec 2026 a palette may brighten (bright colours low on the scale, a light
+# darkest stop): check_palette only checks the shape. "original" (first, and the default) changes nothing and adds no
+# code.
 PALETTES = {
     "original": dict(label="original", about="the look's own colours", stops=None),
     "mono": dict(label="mono", about="black to white", keep=0.0, stops=[(0.0, 0.0, 0.0), (1.0, 1.0, 1.0)]),
@@ -581,8 +578,8 @@ def palette_code(name):
 
 
 def check_palette(name):
-    """Fails if a palette would make any brightness brighter (the flash rule: the picture's mean brightness after a
-    palette is never above before), or its darkest colour is not near black."""
+    """Fails if a palette's stops are malformed. (Until 10 Dec 2026 it also failed a palette that made anything brighter
+    or whose darkest stop was not near black: the flash rule, lifted.)"""
     pal = PALETTES[name]
     st = pal.get("stops")
     if not st:
@@ -590,22 +587,9 @@ def check_palette(name):
     n = len(st)
     if not 2 <= n <= 8:
         raise SystemExit("palette %r: 2 to 8 stops" % name)
-    if _luma(st[0]) > 0.02:
-        raise SystemExit("palette %r: the darkest stop must be near black (brightness %.3f)" % (name, _luma(st[0])))
-    mix = pal.get("mix", 1.0)
-    for i in range(513):
-        t = i / 512.0
-        if pal.get("steps"):
-            g = st[min(int(t * n), n - 1)]
-        else:
-            x = t * (n - 1)
-            k = min(int(x), n - 2)
-            g = [a + (b - a) * (x - k) for a, b in zip(st[k], st[k + 1])]
-        out = (1 - mix) * t + mix * _luma(g)        # the kept colour adds no brightness (its brightness is 0)
-        # 5 Dec, xmas chop: a palette may carry lift= (at most 0.25): it may then make a brightness up to that much
-        # brighter (rave-flyer neon that reads in a lit room). The darkest stop must still be near black.
-        if out > t + min(pal.get("lift", 0.0), 0.25) + 0.004:
-            raise SystemExit("palette %r makes brightness %.3f into %.3f: a stop is too bright for its place" % (name, t, out))
+    for stop in st:
+        if len(stop) != 3 or not all(0.0 <= v <= 1.0 for v in stop):
+            raise SystemExit("palette %r: every stop is three values 0..1" % name)
 
 
 # ---------------------------------------------------------------- more parts: every mixer_parts/*.py, in name order
@@ -962,20 +946,16 @@ LAB_VEIL_COMP = """    float lab_veil = floor(q32 / 64.0 + 0.001) / 255.0;
 """
 # The phrase in the lab (Bog Couture.app's beat clock, bt_*; bcx11 = 1 while the "Phrase Accents in the Lab" setting is
 # on, and only while the beat is heard, bt_lock above 0.4):
-#   bar 1 of each phrase hits harder: the capped flash fires on it with half a drop's surge (q23 = 0.45) - or, if a
-#   kick took the flash within 0.08 s of it, the surge joins that one. One flash either way, inside the flash rule; q24
-#   (the drop count) is not touched. To keep the channel free for it, btres holds kicks and snares off the capped
-#   flash for the 0.55 s before bar 1 (FRAME's isstrobe in build_presets.py multiplies by 1 - btres; nothing else sets
-#   it, so the pack's presets are unchanged). The kicks still punch, at the 55% of a kick inside the window.
+#   bar 1 of each phrase hits harder: the hit channel (q9) fires on it with half a drop's surge (q23 = 0.45); q24
+#   (the drop count) is not touched. (Until 10 Dec 2026 it waited for a free slot in the rate-capped channel.)
 #   the last bar of the phrase builds: q25 (rush, what shakes and tears) rises over its beats 2-4 to 0.8 (the parts
 #   read q25 for movement only, never brightness).
 TEMPO_INIT = ["btpend=-100; btdone=-99;"]
 TEMPO_FRAME = [
     "btacc=above(bcx11,0.5)*above(bt_lock,0.4); btpend=if(bt_phrasepulse*btacc,time,btpend); btwin=below(time-btpend,0.15)*below(btdone,btpend);",
-    "btfire=btwin*above(time-laststrobe,0.5); btjoin=btwin*below(time-laststrobe,0.08)*(1-btfire);",
-    "laststrobe=if(btfire,time,laststrobe); strobe=max(strobe,btfire); scount=scount+btfire; drop=max(drop,0.45*min(1,btfire+btjoin)); btdone=if(btfire+btjoin,btpend,btdone);",
-    "btfill=btacc*equal(bt_bar,16)*min(1,max(0,(bt_barpos-1)/3)); q9=strobe; q10=scount; q23=drop; q30=scount-sdrop; q25=max(q25,0.8*btfill);",
-    "btres=btacc*equal(bt_bar,16)*above(bt_barpos,4-0.55*bt_bpm/60);"]
+    "btfire=btwin;",
+    "laststrobe=if(btfire,time,laststrobe); strobe=max(strobe,btfire); scount=scount+btfire; drop=max(drop,0.45*btfire); btdone=if(btfire,btpend,btdone);",
+    "btfill=btacc*equal(bt_bar,16)*min(1,max(0,(bt_barpos-1)/3)); q9=strobe; q10=scount; q23=drop; q30=scount-sdrop; q25=max(q25,0.8*btfill);"]
 # everything a lab preset runs per frame: the slot choices, the phrase, and the back layer's swap (backdrop.LAB_FRAME,
 # which also packs the back's choices into q13 and q16 after LAB_FRAME set them)
 LAB_FRAME_ALL = LAB_FRAME + TEMPO_FRAME + BACKDROP["lab_frame"]
