@@ -113,6 +113,8 @@ this one), +name (folds and posts: always on).
     walk       {"on":true}  {"action":"next"}  {"action":"stay"}
     smart      {"on":true}  {} (flip)                       smart auto-cycle on / off (README: SMART AUTO-CYCLE; kept
                                                             in the settings file; off: rhythm, auto-cycle as before)
+    tear       {"step":"Off|A little|Some|A lot|Full"}  {"amount":0.65}   Tears and Cuts (README: TEARS AND CUTS; kept
+                                                            in the settings file; the lab presets are made again)
     hold       {"on":true}                                  the hold key (\)
     tempo      {"action":"tap|halve|double|auto|bar1|beat1|earlier|later|beat_back|beat_on"}
     intensity  {"value":1.2} (0-1.5, where the ramp is now)   {"dir":1} / {"dir":-1} (Shift+] / Shift+[)
@@ -164,7 +166,8 @@ THE STATE
            [names]}, text, from, lookInForce, encounter, rows {<slot>: true = random, false = locked}, set [looks on],
            namedSet, auto {on, mode, seconds, drops, bars, text}, walk {on, look, next, elapsed, dwell, text}, hold, calm,
            rhythm {on, look, text, push, energy}, smart {on, valid, score, light, life, bars, stay, holding, text},
-           tempo {bpm, locked, found, tapped, beat, bar, phase, taps, confidence,
+           tear {amount, name, lab: the amount the lab presets have, remaking}, tempo {bpm, locked, found, tapped,
+           beat, bar, phase, taps, confidence,
            octave, offsetMs, text}, mood {warm, mood, confidence, rising, breakdown, silent, scores, drives, chapter,
            chapterMood, chapterOnScreen, text}, intensity {value, offset, ramp}, levels {kick, snare, hats, bass,
            energy, drop, rush, loudDb}, react, flash {lastSecond: capped flashes in the last second (q10), cap 2, ok,
@@ -187,7 +190,7 @@ PHONE VIEW (v1)
   bass meters, flashes a second and frame times; DROP, Back, Random, Love; the looks grid with thumbnails: tap plays,
   hold for in / out of the set, duplicate, delete), Mix (the parts of every slot, the row's lock, the "random from
   these" pool), Control (auto, smart and its score, walk, hold, playlist, chapters, encounters, the lab, the random
-  rows; intensity, auto
+  rows, tears and cuts; intensity, auto
   seconds, the four reactions, the no-back share; tap tempo, half, double, bar 1, nudges), Lists (playlists and their
   entries, named sets, chapters by mood, saving: as a look, the mix, the set, love, never).
   The pencil edits the pages: every panel gets up / down / to another page / remove; "+ Panel" adds one of: now,

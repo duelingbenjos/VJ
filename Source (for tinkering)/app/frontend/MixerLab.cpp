@@ -520,6 +520,22 @@ std::string Fmt(double v)
     return b;
 }
 
+/// Tears and Cuts (stage 6's tear window, mixer.py's TEAR_AMOUNT): the steps the Mixer Lab and the remote offer. Each
+/// change makes the lab presets again (in the background), so steps and not a slider.
+struct TearStep
+{
+    const char* name;
+    double amount;
+};
+const TearStep TEAR_STEPS[] = {{"Off", 0.0}, {"A little", 0.15}, {"Some", 0.35}, {"A lot", 0.65}, {"Full", 1.0}};
+
+std::string TearName(double amount)
+{
+    for (const TearStep& t : TEAR_STEPS)
+        if (std::fabs(t.amount - amount) < 0.005) return t.name;
+    return Fmt(amount);
+}
+
 /// Seconds as the playlist shows them: 0:45, 3:20, 1:02:00.
 std::string Clock(double seconds)
 {
@@ -1419,6 +1435,7 @@ bool MixerLab::LabStale() const
     {
         return true;
     }
+    if (std::fabs(_labTear - TearAmount()) > 0.0005) return true; // made with another Tears and Cuts amount
     for (auto& in : _inputs)
     {
         if (MTime(in.first) != in.second) return true;
@@ -1569,6 +1586,7 @@ bool MixerLab::LoadManifest()
         for (int s = 0; s < kSlots; s++) _parts[s] = parts[s];
         _labs = labs;
         _labCostBudget = root->optValue<double>("cost_budget", 0.0);
+        _labTear = root->optValue<double>("tear_amount", 0.35); // (a lab.json from before the setting: mixer.py's 0.35)
         _manifestStamp = stamp;
     }
     catch (const std::exception& e)
@@ -1615,12 +1633,17 @@ bool MixerLab::LoadManifest()
 
 void MixerLab::RebuildLab(bool wait)
 {
-    std::string cmd = Shell(_python) + " " + Shell(_mixer) + " --lab-all " + Shell(_labDir) + " 2>&1";
+    // Tears and Cuts goes to mixer.py as BOG_TEAR_AMOUNT (its TEAR_AMOUNT; lab.json says which amount it used)
+    char tear[48];
+    snprintf(tear, sizeof(tear), "BOG_TEAR_AMOUNT=%.3f ", TearAmount());
+    std::string cmd = std::string(tear) + Shell(_python) + " " + Shell(_mixer) + " --lab-all " + Shell(_labDir) + " 2>&1";
     if (!wait)
     {
         if (!_labJob.valid())
         {
-            poco_information(_logger, "lab: mixer.py or its parts changed, making the lab presets again");
+            poco_information(_logger, "lab: mixer.py, its parts or Tears and Cuts (" + TearName(TearAmount()) +
+                                          ") changed, making the lab presets again");
+            _labJobTear = TearAmount();
             _labJob = std::async(std::launch::async, [cmd]() { return Run(cmd); });
         }
         return;
@@ -1632,6 +1655,25 @@ void MixerLab::RebuildLab(bool wait)
         Note("Mixer Lab: mixer.py --lab-all failed (see the log)");
     }
     LoadManifest();
+}
+
+double MixerLab::TearAmount() const
+{
+    const double v = _config->getDouble("tearAmount", 0.35);
+    return v != v ? 0.35 : std::max(0.0, std::min(1.0, v));
+}
+
+void MixerLab::SetTear(double amount, const std::string& from)
+{
+    // Tears and Cuts: kept in the settings file; the lab presets are made again in the background (they are drawn as
+    // they are until then), and on the next start too if the app quits first
+    amount = amount != amount ? 0.35 : std::max(0.0, std::min(1.0, amount));
+    _config->setDouble("tearAmount", amount);
+    SaveSetting("tearAmount", Fmt(amount));
+    poco_information(_logger, "tears and cuts: " + TearName(amount) + " (" + Fmt(amount) + ", " + from + ")");
+    const bool remake = LabStale();
+    if (remake) RebuildLab(false);
+    Toast("TEARS", TearName(amount) + (remake ? ": making the lab presets again (in the background)" : ": the lab presets have it"));
 }
 
 bool MixerLab::EnsureParts()
@@ -3258,8 +3300,11 @@ void MixerLab::BeforeRender()
             size_t before = _parts[kSource].size();
             LoadManifest();
             if (_on) Toast("LAB", "made again: " + std::to_string(_parts[kSource].size()) + " sources" +
-                                      (before != _parts[kSource].size() ? " (was " + std::to_string(before) + ")" : ""));
+                                      (before != _parts[kSource].size() ? " (was " + std::to_string(before) + ")" : "") +
+                                      ", tears and cuts " + TearName(_labTear));
+            if (std::fabs(_labTear - TearAmount()) > 0.0005) RebuildLab(false); // Tears and Cuts changed while it was made
         }
+        _labJobTear = -1.0;
         StartGroupsReload(); // the group wildcards may match new parts
     }
     if (_groupsJob.valid() && _groupsJob.wait_for(std::chrono::seconds(0)) == std::future_status::ready)
@@ -10155,6 +10200,20 @@ void MixerLab::DrawMenu()
         ImGui::Separator();
         if (ImGui::MenuItem("Beat Gate (black between the beats)", KeyName("gate").c_str(), GateOn())) DoAction("gate", false);
         if (ImGui::MenuItem("Gate Length: Short / Medium / Long", KeyName("gate_length").c_str())) DoAction("gate_length", false);
+        ImGui::EndMenu();
+    }
+    if (ImGui::BeginMenu("Tears and Cuts"))
+    {
+        // stage 6's tear window: how much the drop and the phrase's last bar may tear and cut (never outside them)
+        ImGui::MenuItem("Only on the drop and in the phrase's last bar:", "", false, false);
+        const double tear = TearAmount();
+        for (const TearStep& t : TEAR_STEPS)
+            if (ImGui::MenuItem(t.name, Fmt(t.amount).c_str(), std::fabs(t.amount - tear) < 0.005)) SetTear(t.amount, "the menu");
+        ImGui::Separator();
+        std::string now = "  the lab presets have " + TearName(_labTear);
+        if (_labJob.valid()) now = "  making the lab presets again (" + TearName(_labJobTear) + ")...";
+        else if (std::fabs(_labTear - tear) > 0.0005) now = "  the lab presets still have " + TearName(_labTear) + " (made again when the lab is on)";
+        ImGui::MenuItem(now.c_str(), "", false, false);
         ImGui::EndMenu();
     }
     if (ImGui::BeginMenu("Mood and Chapters"))

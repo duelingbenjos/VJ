@@ -621,6 +621,8 @@ std::string MixerLab::RemoteLive() const
     j.KN("light", std::round(_sm.light * 100) / 100).KN("life", std::round(_sm.life * 100) / 100);
     j.KN("bars", _sm.have ? static_cast<double>(_barStarts - _sm.startBars) : 0.0).KN("stay", _sm.stayBars).KB("holding", SmartHolding());
     j.KS("text", SmartText()).EndObj();
+    // Tears and Cuts: the amount, its step's name, what the lab presets were made with, and whether they are being made
+    j.Key("tear").Obj().KN("amount", TearAmount()).KS("name", TearName(TearAmount())).KN("lab", _labTear).KB("remaking", _labJob.valid()).EndObj();
     const auto& t = _tempo;
     j.Key("tempo").Obj().KN("bpm", std::round(t.bpm * 10) / 10).KB("locked", t.locked).KB("found", t.everLocked).KB("tapped", t.manual);
     j.KN("beat", t.beatInBar + 1).KN("bar", t.barInPhrase + 1).KN("phase", std::round(t.phase * 100) / 100).KN("taps", t.taps);
@@ -1166,6 +1168,16 @@ std::string MixerLab::RemoteCommand(const std::string& body)
     {
         // smart auto-cycle on / off ({"on": true}, or {} to flip it); kept in the settings file like the panel's button
         SetSmart(ArgBool(o, "on", !SmartOn()), "the phone");
+    }
+    else if (cmd == "tear")
+    {
+        // Tears and Cuts: {"step": "A lot"} (Off, A little, Some, A lot, Full) or {"amount": 0.65}; the lab is made again
+        const std::string step = ArgStr(o, "step");
+        double amount = -1;
+        for (const TearStep& t : TEAR_STEPS)
+            if (step == t.name) amount = t.amount;
+        if (amount < 0 && !step.empty()) error = "tear: the steps are Off, A little, Some, A lot and Full";
+        else SetTear(amount >= 0 ? amount : ArgNum(o, "amount", TearAmount()), "the phone");
     }
     else if (cmd == "hold")
     {

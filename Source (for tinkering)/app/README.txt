@@ -438,6 +438,12 @@ auto-cycle are exactly as before.
     "smart: skip: too dark (score 0.12: light 0.12, life 0.55)"; "rhythm: <look> drop: held (0.71 good, stays 20 more
     bars), one light row: PALETTE ceefax ...". BOG_SCORE_LOG=1 (tests): scored and logged ("smart now: ...", once a
     second) even with the switch off, changing nothing. BOG_SEED=n (tests): the same random picks on every run.
+TEARS AND CUTS (10 Dec; Mixer > Tears and Cuts, the phone's Control page; tearAmount in the settings file). Since
+stage 6 the lab tears the picture and cuts its framing only on the drop's first beat and in the phrase's last bar; this
+says how much: Off (0), A little (0.15), Some (0.35, the default), A lot (0.65), Full (1). mixer.py gets it as
+BOG_TEAR_AMOUNT (its TEAR_AMOUNT) and lab.json says which amount the lab presets were made with, so a change makes them
+again in the background (the menu and the phone say so while it runs; about a minute), and a start with another
+amount makes them again too. The specialiser makes its presets with the same amount.
 PREVIOUS (Shift+Backspace): the last 20 combinations on screen, one step back at a time; it holds the look (\ lets
 go) so it can be loved. LOVE (Shift+Return): the parts on screen that the look playing does not have yet go into its
 line (only rows it names: a row it leaves open takes anything already); with no look playing, into "Loved tonight"

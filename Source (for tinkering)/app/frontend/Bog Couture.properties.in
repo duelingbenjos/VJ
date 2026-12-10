@@ -273,6 +273,13 @@ bogCouture.warmLab = false
 # Where the lab presets are made (mixer.py --lab-all, again whenever mixer.py or mixer_parts/*.py change)
 bogCouture.labDir = ~/Library/Caches/Bog Couture/Mixer Lab
 
+# Tears and Cuts (Mixer > Tears and Cuts, the phone's Control page): how much the lab may tear the picture and cut its
+# framing, 0 to 1. Tears and cuts happen only on the drop's first beat and in the phrase's last bar; this scales them.
+# The steps: Off 0, A little 0.15, Some 0.35, A lot 0.65, Full 1. A change makes the lab presets again in the
+# background (mixer.py gets it as BOG_TEAR_AMOUNT), so it shows after a minute or so, and at the next start if the app
+# quits first.
+bogCouture.tearAmount = 0.35
+
 # Where mixer.py is, and the Python that runs it. "Return" in the lab saves to saved_mixes.txt next to mixer.py; the
 # groups (mixer_groups.txt), named sets (mixer_sets.txt) and playlists (mixer_playlists.txt) are next to it too.
 bogCouture.mixer = @PACK@/Source (for tinkering)/mixer.py

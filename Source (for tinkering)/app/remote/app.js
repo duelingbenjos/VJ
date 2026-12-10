@@ -336,6 +336,14 @@ const PANELS = {
         rows.append(rowBtns[k]);
       }
       rows.append(h('button', { class: 'chip', onclick: () => send({ cmd: 'rows', all: 'on' }), text: 'All random' }));
+      // Tears and Cuts: steps, not a slider (each change makes the lab presets again, in the background)
+      const tears = h('div', { class: 'chips' });
+      const tearBtns = {};
+      for (const name of ['Off', 'A little', 'Some', 'A lot', 'Full']) {
+        tearBtns[name] = h('button', { class: 'chip', onclick: () => send({ cmd: 'tear', step: name }), text: name });
+        tears.append(tearBtns[name]);
+      }
+      const tearNote = h('div', { class: 'muted' }, 'Tears and cuts, on the drop and the last bar only');
       const el = h('div', { class: 'stack' },
         h('div', { class: 'grid2' },
           btn('auto', 'Auto', () => send({ cmd: 'auto', on: !(S.live && S.live.auto.on) })),
@@ -351,7 +359,7 @@ const PANELS = {
           btn('enc', 'Encounters', () => send({ cmd: 'setting', key: 'encounters', value: !(S.live && S.live.settings.encounters) })),
           btn('lab', 'Lab', () => send({ cmd: 'lab', on: !(S.live && S.live.lab.on) }))),
         h('div', { class: 'muted' }, 'Random rows (red = locked: a random pick keeps it)'),
-        rows);
+        rows, tearNote, tears);
       return {
         el,
         update(L) {
@@ -363,6 +371,11 @@ const PANELS = {
           on('chapters', L.settings.moodDrives); on('enc', L.settings.encounters); on('lab', L.lab.on);
           b.walknext.disabled = b.stay.disabled = !L.walk.on;
           for (const k in rowBtns) rowBtns[k].className = 'chip ' + (L.rows[k] ? '' : 'lock');
+          if (L.tear) {
+            for (const k in tearBtns) tearBtns[k].classList.toggle('on', L.tear.name === k);
+            tearNote.textContent = 'Tears and cuts, on the drop and the last bar only: ' + L.tear.name +
+              (L.tear.remaking ? ' (making the lab presets again…)' : '');
+          }
         },
       };
     },

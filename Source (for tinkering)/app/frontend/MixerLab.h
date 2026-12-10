@@ -467,6 +467,8 @@ private:
 
     // mixer.py and the files
     bool LabStale() const;
+    double TearAmount() const;                                   //!< bogCouture.tearAmount, 0..1 (0.35)
+    void SetTear(double amount, const std::string& from);       //!< a step of Tears and Cuts: the lab is made again
     bool LoadManifest();
     void RebuildLab(bool wait);
     bool EnsureParts();
@@ -670,6 +672,8 @@ private:
     std::string _groupsStamp;
     std::string _manifestStamp;                                  //!< lab.json's mtime when it was read ("" = none)
     double _labCostBudget{0.0};                                  //!< lab.json's cost_budget (ms; 0 = no budget)
+    double _labTear{0.35};                                       //!< lab.json's tear_amount: the presets were made with it
+    double _labJobTear{-1.0};                                    //!< the tear amount the running lab job makes them with
     std::vector<std::pair<std::string, std::string>> _inputs;    //!< what the lab was made from: path, mtime
     std::string _partsDir;
     std::vector<std::string> _partsFiles;

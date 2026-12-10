@@ -225,8 +225,24 @@ from build_presets import HM_BOIL, HM_LIGHT
 # TEAR AMOUNT: how much tearing and cutting the tear window lets through, 0..1. 0 = no tears or cuts at all; 1 = the
 # slices at their full size and every cut of the cut folds, inside the window (never outside it). This is the one
 # place it is set: mx_tear_amount() below returns it, and everything reads it through mx_tear() / mx_tear_cut().
-# (To feed it from the app later: make mx_tear_amount() return the app's value instead of this constant.)
-TEAR_AMOUNT = 0.35
+# The app's setting (bogCouture.tearAmount: Off 0, A little 0.15, Some 0.35, A lot 0.65, Full 1) comes in as
+# BOG_TEAR_AMOUNT when the app runs mixer.py --lab-all or mixer_special.py; it is read here once, and nowhere else.
+# lab.json says which amount the lab presets were made with, so the app makes them again when the setting changes.
+TEAR_AMOUNT_DEFAULT = 0.35
+
+
+def _tear_amount_from_app():
+    """BOG_TEAR_AMOUNT clamped to 0..1; TEAR_AMOUNT_DEFAULT when it is unset or not a number"""
+    try:
+        v = float(os.environ.get("BOG_TEAR_AMOUNT", ""))
+    except ValueError:
+        return TEAR_AMOUNT_DEFAULT
+    if v != v:  # NaN
+        return TEAR_AMOUNT_DEFAULT
+    return min(1.0, max(0.0, v))
+
+
+TEAR_AMOUNT = _tear_amount_from_app()
 
 LAB_BOIL = """    float bst = floor(q11 * 10.0);
     float2 uvb = uv + float2(sin(uv.y * 37.0 + bst * 1.7) + 0.5 * sin(uv.y * 91.0 - bst * 2.3), cos(uv.x * 41.0 - bst * 1.3) + 0.5 * cos(uv.x * 87.0 + bst * 2.9)) * 0.0012;
@@ -1545,7 +1561,7 @@ def lab_all(d):
             os.remove(os.path.join(d, f))
     manifest = dict(format=2, budget=SAMPLER_BUDGET, cost_budget=COST_BUDGET, mixer=os.path.abspath(__file__), slots=parts_info(),
                     labs=[e for f, milk, e in labs], inputs=_inputs(), parts_dir=os.path.join(HERE, "mixer_parts"),
-                    parts_files=_parts_files())
+                    parts_files=_parts_files(), tear_amount=round(TEAR_AMOUNT, 3))
     _write_if_changed(os.path.join(d, "lab.json"), json.dumps(manifest, indent=1) + "\n")
     return labs, changed
 

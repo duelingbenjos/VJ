@@ -512,7 +512,7 @@ index 7d428e0..a9912d4 100644
  
      if (renderWidth != _renderWidth || renderHeight != _renderHeight)
      {
-@@ -213,9 +314,417 @@ void RenderLoop::CheckViewportSize()
+@@ -213,9 +314,425 @@ void RenderLoop::CheckViewportSize()
          _renderWidth = renderWidth;
          _renderHeight = renderHeight;
  
@@ -637,6 +637,13 @@ index 7d428e0..a9912d4 100644
 +        args += buf;
 +    }
 +    sig = args;
++    // Tears and Cuts (bogCouture.tearAmount): mixer_special.py makes the preset with it (BOG_TEAR_AMOUNT, as the
++    // lab's own presets are made), and another amount is another preset
++    double tearAmount = config.getDouble("bogCouture.tearAmount", 0.35);
++    tearAmount = tearAmount != tearAmount ? 0.35 : std::max(0.0, std::min(1.0, tearAmount));
++    char tearEnv[48];
++    snprintf(tearEnv, sizeof(tearEnv), "BOG_TEAR_AMOUNT=%.3f ", tearAmount);
++    sig += tearEnv;
 +
 +    if (!enabled || !labOn)
 +    {
@@ -703,7 +710,8 @@ index 7d428e0..a9912d4 100644
 +            // one job at a time, on its own thread; the result is picked up on a later frame
 +            auto job = std::make_shared<SpecialiseJob>();
 +            job->sig = sig;
-+            std::string cmd = "cd " + ShellQuote(dir) + " && " + ShellQuote(config.getString("bogCouture.python", "/usr/bin/python3")) +
++            std::string cmd = "cd " + ShellQuote(dir) + " && " + tearEnv +
++                              ShellQuote(config.getString("bogCouture.python", "/usr/bin/python3")) +
 +                              " -B mixer_special.py --bcx " + args + " 2>/dev/null";
 +            _specJob = job;
 +            std::thread([job, cmd]() {
