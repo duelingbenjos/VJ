@@ -37,11 +37,15 @@ flashback covers about a quarter of the screen for half a beat, and the look tak
 reaction layer's capped pop lands at 8%.
 
 No textures, no words.
+
+THE TEAR WINDOW (10 Dec 2026, mixer.py SMOOTH ACTION): amenchop only chops inside the tear window (the drop's first
+beat or so and the phrase's last bar, where it plays the chop backwards), and there only the deals mx_tear_cut() lets
+through (mixer.TEAR_AMOUNT of them). The rest of the time the picture is whole, seams and all gone.
 """
 
 GEOMS = {
-    "amenchop": dict(label="amen chop", about="strips re-dealt on every snare and kick like a chopped amen; half-time smear on the drop, reversed stutter in the phrase's last bar",
-                     origin="new (xmas, jungle)", needs=["hash"], code="""    float ac_lk = step(0.01, bt_lock);
+    "amenchop": dict(label="amen chop", about="strips re-dealt on the snares and kicks like a chopped amen, on the drop's first beat (half-time smear) and in the phrase's last bar (reversed stutter); whole between them",
+                     origin="new (xmas, jungle)", needs=["hash", "mx_tear"], code="""    float ac_lk = step(0.01, bt_lock);
     float ac_fill = ac_lk * step(15.5, bt_bar);
     float ac_half = step(q30, 7.5) * (1.0 - ac_fill);
     float ac_hz = step(0.5, frac(q24 * 0.5));
@@ -64,8 +68,9 @@ GEOMS = {
     float ac_dy = (ac_h - 0.5) * 0.30 * step(0.45, bc_hash(float2(ac_si, ac_d + 9.0))) * (1.0 - ac_fill);
     ac_dy += ac_half * q11 * 0.06 * lerp(-1.0, 1.0, step(0.5, ac_h));
     float2 ac_du = float2((ac_j + ac_ff) / ac_n - ac_s.x, ac_dy);
-    u = frac(u + lerp(ac_du, ac_du.yx, ac_hz));
-    bright *= lerp(0.70, 1.0, smoothstep(0.0, 0.0025 * ac_n, min(ac_f, 1.0 - ac_f)));
+    float ac_on = mx_tear_cut(lerp(ac_d, ac_k + 900.0, ac_fill));
+    u = frac(u + lerp(ac_du, ac_du.yx, ac_hz) * ac_on);
+    bright *= lerp(1.0, lerp(0.70, 1.0, smoothstep(0.0, 0.0025 * ac_n, min(ac_f, 1.0 - ac_f))), ac_on);
 """),
 }
 

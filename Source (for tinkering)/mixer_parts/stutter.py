@@ -31,12 +31,20 @@ the same with a 1.25-1.6x punch-in: 3 a second, swings up to 20%; without the fo
 Everything wraps, by mirroring or round, so no border ever shows.
 
 No textures, no words, no exports.
+
+THE TEAR WINDOW (10 Dec 2026, mixer.py SMOOTH ACTION). Benji: "the tearing is getting a bit jarring on the eyes after
+long periods", "tears are cool for emphasis but not all the time". The cuts above now happen only inside the tear
+window (the drop's first beat or so and the phrase's last bar), and of the steps that would cut there only the share
+mx_tear_cut() lets through (mixer.TEAR_AMOUNT). The rest of the time the fold holds one framing and moves it smoothly:
+every two bars it eases (over two beats) to a new pull-back (none half the time, else 1.4x, or 2x: the 2 x 2 mirrored
+tiles) and a new lean (up to 20 degrees either way), mirrored at the edges as the cut framings are. Still in a
+breakdown, as before.
 """
 
 GEOMS = {
     # the whole picture hard-cut between framings on the beat clock's sixteenths; nothing in a breakdown
-    "stutter": dict(label="stutter cut", about="hard cuts between framings (flipped, turned, mirrored, tiled, offset) on the sixteenths while the tune runs, 32nd bursts on the drop; still in a breakdown",
-                    origin="new (the Bangface weekender's screens)", needs=["hash", "rot", "mx_since"],
+    "stutter": dict(label="stutter cut", about="hard cuts between framings (flipped, turned, mirrored, tiled, offset) on the drop's first beat and in the phrase's last bar; between them one framing that eases to a new pull-back and lean every two bars; still in a breakdown",
+                    origin="new (the Bangface weekender's screens)", needs=["hash", "rot", "mx_since", "mx_tear"],
                     code="""    float st_e = q22;
     float st_run = step(0.5, st_e) * step(mx_since_kick(), 1.6);
     float st_dw = max(step(q30, 15.5) * st_run, step(0.03, q23));
@@ -51,7 +59,7 @@ GEOMS = {
     float st_h1 = bc_hash(float2(st_n, 5.9 + q12));
     float st_h2 = bc_hash(float2(st_n, 9.1 + q12));
     float st_h3 = bc_hash(float2(st_n, 13.7 + q12));
-    float st_on = st_act * step(0.62 - 0.14 * step(0.9, st_e) - 0.20 * st_dw, st_h0);
+    float st_on = st_act * step(0.62 - 0.14 * step(0.9, st_e) - 0.20 * st_dw, st_h0) * mx_tear_cut(st_n);
     float st_k = floor(st_h1 * 9.999);
     float st_fx = step(abs(st_k - 0.0), 0.5) + step(abs(st_k - 2.0), 0.5);
     float st_fy = step(abs(st_k - 1.0), 0.5) + step(abs(st_k - 2.0), 0.5);
@@ -72,6 +80,15 @@ GEOMS = {
     st_p.x = st_p.x * (1.0 + st_k2);
     float2 st_m = float2(1.0, 1.0) - abs(frac((st_p + float2(0.5, 0.5)) * 0.5) * 2.0 - float2(1.0, 1.0));
     st_m = lerp(st_m, frac(st_p + float2(0.5, 0.5)), st_of);
-    u = lerp(u, st_m, st_on);
+    float st_b2 = floor(bt_bars * 0.5 + 0.25);
+    float st_e2 = smoothstep(0.0, 2.0, (bt_bars - 2.0 * st_b2) * 4.0 + bt_barpos);
+    float st_g0 = bc_hash(float2(st_b2 - 1.0, 17.3 + q12));
+    float st_g1 = bc_hash(float2(st_b2, 17.3 + q12));
+    float st_sm = saturate((st_e - 0.45) * 5.0);
+    float st_zs = lerp(step(0.5, st_g0) * (0.4 + 0.6 * step(0.8, st_g0)), step(0.5, st_g1) * (0.4 + 0.6 * step(0.8, st_g1)), st_e2) * st_sm;
+    float st_as = lerp(step(0.35, frac(st_g0 * 5.3)) * (frac(st_g0 * 9.7) - 0.5), step(0.35, frac(st_g1 * 5.3)) * (frac(st_g1 * 9.7) - 0.5), st_e2) * 0.7 * st_sm;
+    float2 st_q = bc_rot((u - float2(0.5, 0.5)) * aspect.xy, st_as) / aspect.xy * (1.0 + st_zs);
+    float2 st_hd = float2(1.0, 1.0) - abs(frac((st_q + float2(0.5, 0.5)) * 0.5) * 2.0 - float2(1.0, 1.0));
+    u = lerp(st_hd, st_m, st_on);
 """),
 }

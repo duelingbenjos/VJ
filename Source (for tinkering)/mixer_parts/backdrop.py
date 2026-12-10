@@ -40,6 +40,10 @@ BACK_FRAME (per frame) keeps the swap's state: it flips on the drop (q24 countin
 when the swap is set to still. A lab preset that loads starts unswapped.
 IN A MIX PRESET (mixer.py build, --emit, the group presets) the choices are constants, and the swap state comes from
 q17 (on the drop), q18 (on bar 1) or q13 (both), which the Mix presets do not otherwise use.
+
+THE PUMP (10 Dec 2026, smooth action): bkx_gain (1.0 unless something sets it between pre and mix) multiplies the back
+layer. The lab sets it, and scales bkx_c, so the back pumps against the front on every kick: brighter and bigger while
+the front ducks (mixer.py LAB_BACK_PUMP).
 """
 import sys
 
@@ -406,6 +410,7 @@ DECL = """    float2 bkx_c0 = (uv - float2(0.5, 0.5)) * aspect.xy;
     float bkx_w = 0.0;
     float bkx_opq = 9.0;
     float bkx_rim = 0.0;
+    float bkx_gain = 1.0;
 """
 
 
@@ -438,7 +443,7 @@ float3 bf = lerp(col, bkx_s, bkx_flag);
 float3 bb = lerp(bkx_s * bkx_in, col * bkx_fin, bkx_flag);
 float bkx_bl = dot(bb, float3(0.299, 0.587, 0.114));
 bb = lerp(bb, float3(bkx_bl, bkx_bl, bkx_bl) * float3(0.92, 0.95, 1.05), 0.8 * step(2.5, bkx_bpal) * step(bkx_bpal, 3.5)) * (1.0 - 0.3 * step(2.5, bkx_bpal) * step(bkx_bpal, 3.5));
-bb *= (0.75 + 0.25 * bkx_amt) * (1.0 - 0.5 * step(0.5, bkx_bpal) * step(bkx_bpal, 1.5));
+bb *= (0.75 + 0.25 * bkx_amt) * bkx_gain * (1.0 - 0.5 * step(0.5, bkx_bpal) * step(bkx_bpal, 1.5));
 """ + _chain("bkx_sty", styles, _sub("mix", styles)) + """float bkx_r = length(bkx_c0) - (1.0 - (1.0 - bkx_prog) * (1.0 - bkx_prog)) * 0.62;
 col *= 1.0 - 0.8 * smoothstep(0.008, 0.0, abs(bkx_r)) * step(bkx_prog, 0.995);
 """

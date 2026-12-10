@@ -88,15 +88,15 @@ def specialise(sc, punch=0.05, vig=0.5):
     back = M._has_back(sc)
     ST = [sc["backstyle"]]
     warp = M._needs([src, mot]) + "shader_body\n{\n" + M.C0 + "    float3 s = float3(0.0, 0.0, 0.0);\n" + _fixed(src) + \
-        "    float3 col = s;\n" + _fixed(mot) + M.LAB_VEIL_WARP + "    ret = col;\n}\n"
+        "    float3 col = s;\n" + _fixed(mot) + M.LAB_TRAIL_WARP + M.LAB_VEIL_WARP + "    ret = col;\n}\n"
     bright = M._uses_bright(G)
     comp = M._needs([M.GEOMS[n] for n in G] + [look] + [M.POSTS[n] for n in P] +
                     (M.BACKDROP["parts_for"]([sc["back"]], ST) if back else [])) + "shader_body\n{\n" + _decode(sc) + \
         "    float2 u0 = (uv - float2(0.5, 0.5)) / (1.0 + %.3f * q1) + float2(0.5, 0.5);\n    float2 u = u0;\n" % punch + \
-        ("    float bright = 1.0;\n" if bright else "") + (M.BACKDROP["pre"](ST) if back else "")
+        ("    float bright = 1.0;\n" if bright else "") + (M.BACKDROP["pre"](ST) + M.LAB_BACK_PUMP if back else "")
     for g in [n for n in M.GEOMS if n in G]:          # in --list order, as the lab's toggles run
         comp += _fixed(M.GEOMS[g])
-    comp += "    float3 col = float3(0.0, 0.0, 0.0);\n" + _fixed(look) + ("    col *= bright;\n" if bright else "")
+    comp += "    float3 col = float3(0.0, 0.0, 0.0);\n" + _fixed(look) + M.LAB_BLOOM + ("    col *= bright;\n" if bright else "")
     if back:
         comp += M.BACKDROP["mix"](["none", sc["back"]], ST)
     if sc["palette"] != "original":

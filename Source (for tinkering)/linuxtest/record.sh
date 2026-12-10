@@ -147,6 +147,7 @@ done
 # the take: the track starts, a new look every SECS/N seconds
 STEP=$(python3 -I -c "print($SECS/max(1,${#LOOKS[@]}))")
 T0=$(date +%s.%N)
+echo "take starts at unix $T0"     # tearcount.py lines the app's log (drops, phrase starts) up with the video by this
 pw-play --target "bog_video_in$SFX" "$RUN/track.wav" &
 PIDS+=($!)
 [ ${#LOOKS[@]} -gt 0 ] || sleep "$SECS"

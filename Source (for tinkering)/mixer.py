@@ -70,6 +70,9 @@ prefix your own (pic_, scr_, ...). The shared helpers, for any part:
     mx_to, mx_fade    mx_to(p, t, k): p moved towards t by k; mx_fade(p, d): p faded by d. Both always move by at least
                       about 1/255, so slow fades and dim trails do not stall in the 8-bit feedback buffer
     mx_prev           mx_prev(p): the last frame at a centred position, black off the screen instead of wrapping
+    mx_tear           mx_tear(): how much tearing and cutting is allowed now, 0..1 (TEARS AND CUTS, below);
+                      mx_tear_cut(n): 1 if step n of a fold that cuts in steps may cut
+    mx_kseg           mx_kseg(n): a kaleidoscope's segment count, n easing to n - 2 .. n + 4 every two bars
 
 TEXTURES. A shader may use 16 texture units (sampler budget, below). A source may use at most two sheets of its own
 (bc_ sheets: the lab packs up to eight sources and every motion into one warp shader), a fold, look or post at most
@@ -86,6 +89,16 @@ older parts about "the flash rule" or "the capped channel" are history, not rule
 rather than safety: feedback adds brightness (max() of a picture and its copies), so a motion or fold that piles up
 bright copies runs away to a flat white screen that never clears; keep the copies decaying. linuxtest/bombast.py
 measures brightness, white-hot area, shape size, colour, movement and drop impact (and counts flashes, as information).
+
+TEARS AND CUTS (10 Dec 2026, stage 6). Benji: "the tearing is getting a bit jarring on the eyes after long periods",
+"tears are cool for emphasis but not all the time". Tearing the picture (slices, blocks or strips thrown sideways, a
+shake) and hard-cutting its framing are accents now: allowed on the drop's first beat or so and in the phrase's last
+bar (the fill), and scaled by TEAR_AMOUNT (below, 0.35). A part that tears or cuts multiplies what it does by
+mx_tear(), or gates each cut with mx_tear_cut(step number), and outside the window holds one framing: it may move as
+much as it likes, smoothly (eased on the beat clock or on an envelope). The lab's reaction layer does the same and
+reacts in smooth ways the rest of the time: a sidechain pump, light and a camera on the beat clock (SMOOTH ACTION,
+below). Parts made before this that still tear whenever they like: the mosh motion, the tape, rewind, ffwd and pause
+folds and the glitch post (their tearing is what they are; picked on purpose).
 
 THE Q-VARIABLES. FRAME (build_presets.py) sets these every frame; they are the only ones a part may read:
     q1   kick envelope: 1 on a kick that owns the capped flash (0.55 on one inside its 0.5 s window), x0.80 a frame
@@ -166,22 +179,164 @@ from build_presets import HM_BOIL, HM_LIGHT
 #   level     the tune at 135% (was 100%), breakdowns at 90% (was 70%)
 #   colour    richer all the time (a breakdown keeps 85% of its colour, was 60%), more at the drop
 #   kick      every kick pops the whole picture (q1, up to +30%) and pushes in 4.5%; the hits (q9) pop it 35% (was 30%)
-#   white-hot what is brighter than white burns to white instead of staying a flat colour
-#   drop      the lunge is 20% (was 10%), and the highlights burn out to white (x3.4, the darks stay dark) and ease back
-#             in about a quarter of a second (a lerp to white looked milky grey)
-#   snare     the slices stay the pack's size (10 Dec 01:02, Benji: "the tearing is getting a bit jarring on the eyes after
-#             long periods"; they were made bigger earlier that night and put back)
-LAB_BOIL = HM_BOIL.replace(
-    "uvb = (uvb - float2(0.5, 0.5)) * (1.0 - 0.10 * q23) + float2(0.5, 0.5);",
-    "uvb = (uvb - float2(0.5, 0.5)) * (1.0 - 0.20 * q23 - 0.045 * q1 * q22) + float2(0.5, 0.5);")
-assert LAB_BOIL != HM_BOIL and "0.20 * q23" in LAB_BOIL
+#   white-hot what is brighter than white burns to white instead of staying a flat colour. Judged on brightness, not on
+#             the strongest channel: a saturated colour pushed past 1 keeps its hue (on the strongest channel a boosted
+#             cyan went a third grey, and the backs lost a third of their colour)
+#   drop      the lunge is 20% (was 10%), the picture surges 55% and the highlights burn out to white (x4, the darks stay
+#             dark) and ease back in about a quarter of a second (a lerp to white looked milky grey). Stage 6 made the
+#             stretch between drops livelier (the pump, the light), so the drop surge went up from 25% to keep it standing out
+#
+# SMOOTH ACTION (stage 6, 10 Dec 2026). Benji, 01:02: "the tearing is getting a bit jarring on the eyes after long
+# periods. We need other ways to make the app react to the music." 01:35: "For the tears etc id like if those vary.
+# Yes, tears are cool for emphasis but not all the time."
+#   THE TEAR WINDOW   mx_tear() (NEEDS, below) says how much tearing is allowed now: TEAR_AMOUNT inside the window, 0
+#             outside it. The window is the drop's first beat or so (q23 above 0.75, closing by 0.55: a third to two
+#             thirds of a second) and the phrase's last bar (bar 16 of the beat clock: the fill). Everything that tears
+#             or cuts multiplies by it: here the snare slices and the rush shake; in the parts the cut folds (stutter,
+#             amenchop, barflip's beat flips, marquee's jolt, blockshift), each of which holds one framing outside the
+#             window. mx_tear_cut(n) is the same for a fold that cuts in steps: 1 if step n may cut (a draw per step
+#             against mx_tear(), so TEAR_AMOUNT is the share of the steps that cut).
+#   FLAVOURS  every 8 bars one of three reactions leads and the other two drop to about a third: the pump, the light,
+#             the camera, in an order set by the visit's seed (q12) and moved on by every drop (q24); they cross-fade
+#             over the first two beats (lab_ip, lab_il, lab_ic: 0..1 each). The slices change too: 7, 11, 15 or 19
+#             bands, lying or (a third of the time) standing.
+#   A PUMP    a sidechain compressor on the picture: on every kick it ducks (smaller and dimmer, deepest about 60 ms
+#             after the kick, so the kick's own pop lands first), is back by 220 ms and swells past (a 16% overshoot
+#             about a beat later, into the next kick). lab_dk is the envelope. While the pump leads the kick's pop and
+#             punch give way to it, and a little make-up gain keeps the level. A back layer pumps against the front:
+#             brighter and bigger while the front ducks (LAB_BACK_PUMP, through backdrop's bkx_gain).
+#   B LIGHT   a soft bloom of the picture's own blur on every kick (LAB_BLOOM, before the palette; not on the drop,
+#             whose burn keeps the darks dark); a band of light crossing
+#             the picture in a bar's first two beats (each bar its own lean and direction; at most 1.5x, so it never
+#             clips a whole area to white between drops and the drop keeps its headroom) and, while the light leads,
+#             a fan of beams swinging from above the screen; the hue turned a step every bar (out for eight bars and
+#             back for eight: half a turn at the far end while the light leads, a quarter otherwise) and a fifth of a
+#             turn on every drop; and in the warp the trails follow the energy (LAB_TRAIL_WARP: long ghosts in a
+#             breakdown, a little tighter while the tune runs).
+#   C CAMERA  on the beat clock, all eased: a new pose every bar (a roll of up to 6 degrees, a swing of up to 5% and a
+#             push of up to 10%, reached over the bar's first beat), on every beat a push and a small whip to a new
+#             lean and push (reached in the beat's first 0.4), a sway from side to side a beat each way, a slow dolly
+#             in over the phrase that lets go in the last bar, and a push with a smooth rumble as a roll or riser
+#             builds (q25). These are the sizes while the camera leads: a third of them otherwise. Where the
+#             kaleido fold is on its segment count eases between 4, 6, 8 and 10 every two bars (mx_kseg).
+#   The picture is mirrored at the screen's edges (not wrapped), so a duck, a roll or a swing never shows a seam.
+#   Nothing here is a cut: every value is a continuous function of the beat clock or of an envelope.
+
+# TEAR AMOUNT: how much tearing and cutting the tear window lets through, 0..1. 0 = no tears or cuts at all; 1 = the
+# slices at their full size and every cut of the cut folds, inside the window (never outside it). This is the one
+# place it is set: mx_tear_amount() below returns it, and everything reads it through mx_tear() / mx_tear_cut().
+# (To feed it from the app later: make mx_tear_amount() return the app's value instead of this constant.)
+TEAR_AMOUNT = 0.35
+
+LAB_BOIL = """    float bst = floor(q11 * 10.0);
+    float2 uvb = uv + float2(sin(uv.y * 37.0 + bst * 1.7) + 0.5 * sin(uv.y * 91.0 - bst * 2.3), cos(uv.x * 41.0 - bst * 1.3) + 0.5 * cos(uv.x * 87.0 + bst * 2.9)) * 0.0012;
+    float lab_tear = mx_tear();
+    float lab_bars = floor(bt_bars + 0.5);
+    float lab_fn = floor(lab_bars / 8.0);
+    float lab_fx = smoothstep(0.0, 2.0, (lab_bars - 8.0 * lab_fn) * 4.0 + bt_barpos);
+    float lab_fd = 1.0 + step(0.5, frac(q12 * 7.0));
+    float lab_f1 = lab_fn * lab_fd + floor(q12 * 2.999) + q24;
+    lab_f1 = lab_f1 - 3.0 * floor((lab_f1 + 0.5) / 3.0);
+    float lab_f0 = lab_f1 + 3.0 - lab_fd;
+    lab_f0 = lab_f0 - 3.0 * floor((lab_f0 + 0.5) / 3.0);
+    float lab_ip = lerp(step(lab_f0, 0.5), step(lab_f1, 0.5), lab_fx);
+    float lab_il = lerp(step(abs(lab_f0 - 1.0), 0.5), step(abs(lab_f1 - 1.0), 0.5), lab_fx);
+    float lab_ic = lerp(step(1.5, lab_f0), step(1.5, lab_f1), lab_fx);
+    float lab_h1 = frac(sin(lab_bars * 12.9898 + q12 * 78.233) * 43758.5453);
+    float lab_h0 = frac(sin((lab_bars - 1.0) * 12.9898 + q12 * 78.233) * 43758.5453);
+    float lab_be = smoothstep(0.0, 1.0, bt_barpos);
+    float lab_en = 0.35 + 0.65 * q22;
+    float lab_ca = (0.35 + 0.65 * lab_ic) * lab_en;
+    float lab_cr = lerp(frac(lab_h0 * 3.17), frac(lab_h1 * 3.17), lab_be) - 0.5;
+    float lab_cx = lerp(frac(lab_h0 * 7.31), frac(lab_h1 * 7.31), lab_be) - 0.5;
+    float lab_cz = lerp(frac(lab_h0 * 13.7), frac(lab_h1 * 13.7), lab_be);
+    float lab_bp = smoothstep(0.0, 0.18, bt_phase) * (1.0 - bt_phase) * (1.0 - bt_phase);
+    float lab_bn = floor(bt_beats - bt_phase + 0.5);
+    float lab_g1 = frac(sin(lab_bn * 12.9898 + q12 * 78.233 + 4.1) * 43758.5453);
+    float lab_g0 = frac(sin((lab_bn - 1.0) * 12.9898 + q12 * 78.233 + 4.1) * 43758.5453);
+    float lab_ge = smoothstep(0.0, 0.4, bt_phase);
+    float lab_wr = lerp(frac(lab_g0 * 3.17), frac(lab_g1 * 3.17), lab_ge) - 0.5;
+    float lab_wz = lerp(frac(lab_g0 * 7.31), frac(lab_g1 * 7.31), lab_ge);
+    float lab_sw = sin(3.14159 * bt_barpos);
+    lab_sw = lab_sw * (1.5 - 0.5 * lab_sw * lab_sw);
+    float lab_px = bt_phrasepos * 0.0625;
+    float lab_dl = smoothstep(0.0, 0.9, lab_px) * (1.0 - smoothstep(0.92, 1.0, lab_px));
+    float lab_ru = smoothstep(0.3, 0.9, q25);
+    float lab_kt = -log(max(q1, 0.000001)) / 13.39;
+    float lab_dk = (1.0 - exp(-lab_kt * 25.0)) * exp(-lab_kt * 4.5) * cos(lab_kt * 7.0) * q22;
+    float lab_pop = 1.0 - 0.65 * lab_ip;
+    float lab_pg = 1.0 + (0.08 + 0.37 * lab_ip) * ((0.13 + 0.15 * lab_ip) * q22 - lab_dk);
+    float lab_fl = (0.15 + 0.45 * lab_il) * q1 * q22 * (1.0 - 0.8 * q23);
+    float lab_sh = frac(sin(lab_fn * 7.13 + q24 * 3.71 + q12 * 31.7) * 43758.5453);
+    float lab_sb = 7.0 + 4.0 * floor(lab_sh * 3.999);
+    float lab_so = step(0.66, frac(lab_sh * 5.3));
+    float2 lab_sq = lerp(uv, uv.yx, lab_so);
+    float sgh = frac(sin(floor(lab_sq.y * lab_sb + q27 * 5.0) * 91.7 + q20 * 13.1) * 43758.5453);
+    float lab_sj = (sgh - 0.5) * step(0.7, frac(sgh * 7.31)) * q19 * (0.03 + 0.10 * q25) * lab_tear;
+    uvb += lerp(float2(lab_sj, 0.0), float2(0.0, lab_sj * 1.5), lab_so);
+    float shk = floor(q11 * 60.0);
+    uvb += (float2(frac(sin(shk * 12.9898) * 43758.5453), frac(sin(shk * 78.233) * 43758.5453)) - float2(0.5, 0.5)) * 0.02 * max(q25 - 0.5, 0.0) * q22 * lab_tear;
+    float lab_zm = 1.0 - 0.20 * q23 - 0.045 * q1 * q22 * (1.0 - 0.8 * lab_ip) + 0.04 * q1 * lab_ip + (0.020 + 0.110 * lab_ip) * lab_dk - (0.05 * lab_bp + 0.10 * lab_cz + 0.06 * lab_wz) * lab_ca - 0.06 * lab_dl * lab_en - 0.05 * lab_ru;
+    float lab_ra = (0.20 * lab_cr + 0.09 * lab_wr) * lab_ca;
+    float2 lab_of = float2(0.10 * lab_cx + 0.02 * lab_sw, 0.012 * cos(1.5708 * bt_barpos)) * lab_ca + float2(sin(q11 * 47.0), cos(q11 * 41.0)) * 0.004 * lab_ru;
+    float2 lab_p = (uvb - float2(0.5, 0.5)) * aspect.xy;
+    float lab_cs = cos(lab_ra);
+    float lab_sn = sin(lab_ra);
+    lab_p = float2(lab_p.x * lab_cs - lab_p.y * lab_sn, lab_p.x * lab_sn + lab_p.y * lab_cs) * lab_zm + lab_of;
+    uvb = lab_p / aspect.xy + float2(0.5, 0.5);
+    uvb = float2(1.0, 1.0) - abs(float2(1.0, 1.0) - abs(uvb));
+"""
 LAB_REACT = """    float rxl = dot(col, float3(0.30, 0.55, 0.15));
     col = max(lerp(float3(rxl, rxl, rxl), col, (0.85 + 0.30 * q22) * (0.88 + 0.12 * q29) * 1.10 + 0.40 * q23), float3(0.0, 0.0, 0.0));
-    col *= (0.90 + 0.45 * q22) * (1.0 + 0.30 * q1 * q22 + 0.35 * q9 * q22 + 0.25 * q23);
+    float rht = 1.0 - abs(frac((lab_bars - 1.0 + lab_be) * 0.0625) * 2.0 - 1.0);
+    float rha = 6.2832 * ((0.25 + 0.25 * lab_il) * rht + 0.21 * (q24 - q23 * q23));
+    float rhc = cos(rha);
+    float rhs = sin(rha);
+    float rhl = dot(col, float3(0.30, 0.55, 0.15));
+    float3 rhv = max(col * rhc + float3(col.z - col.y, col.x - col.z, col.y - col.x) * (0.57735 * rhs) + float3(1.0, 1.0, 1.0) * ((col.x + col.y + col.z) * 0.33333 * (1.0 - rhc)), float3(0.0, 0.0, 0.0));
+    col = rhv * clamp(rhl / max(dot(rhv, float3(0.30, 0.55, 0.15)), 0.001), 0.6, 1.6);
+    float2 rsp = (uv - float2(0.5, 0.5)) * aspect.xy;
+    float rsa = (frac(lab_h1 * 5.71) - 0.5) * 1.4;
+    float rst = saturate(bt_barpos * 0.5);
+    float rsx = dot(rsp, float2(cos(rsa), sin(rsa))) - (step(0.5, frac(lab_h1 * 9.13)) * 2.0 - 1.0) * (rst * rst * (3.0 - 2.0 * rst) - 0.5) * 1.5;
+    float rlt = exp(-rsx * rsx * 45.0) * sin(3.14159 * rst) * (0.30 + 0.70 * lab_il) * step(frac(lab_h1 * 3.3), 0.45 + 0.55 * lab_il);
+    float rbf = 0.5 + 0.5 * cos(atan2(rsp.x, rsp.y + 0.45) * 9.0 + 2.5 * sin(1.5708 * bt_barpos));
+    rlt += rbf * rbf * rbf * rbf * lab_il * (0.35 + 0.65 * q1);
+    rlt *= 0.4 + 0.6 * q22;
+    col = col * (1.0 + 0.5 * rlt) + (float3(0.5, 0.5, 0.5) + 0.5 * cos(6.2832 * (float3(lab_h1, lab_h1, lab_h1) + float3(0.0, 0.33, 0.67)))) * (0.07 * rlt * (1.0 - q23));
+    col *= (0.90 + 0.45 * q22) * (1.0 + (0.30 * q1 + 0.35 * q9) * q22 * lab_pop + 0.55 * q23) * lab_pg;
     float rwo = q23 * q23 * q23 * q23;
-    col = col * (1.0 + 2.4 * rwo) + float3(0.06, 0.06, 0.06) * rwo;
+    col = col * (1.0 + 3.0 * rwo) + float3(0.06, 0.06, 0.06) * rwo;
     float rmx = max(col.x, max(col.y, col.z));
-    col = lerp(col, float3(rmx, rmx, rmx), smoothstep(0.95, 1.7, rmx) * 0.7);
+    col = lerp(col, float3(rmx, rmx, rmx), smoothstep(1.1, 2.0, dot(col, float3(0.30, 0.55, 0.15))) * 0.7);
+"""
+# The helpers the reaction layer calls (keys of NEEDS): lab_write() and _text() put them in the comp shader's head.
+LAB_NEEDS = ["mx_tear"]
+# In the lab's warp, after the motion: the trails follow the energy. In a breakdown the last frame lingers where it was
+# (a ghost no brighter than 0.6, fading by 3% a frame at the bottom of the breakdown), so whatever moves leaves a long
+# trail; while the tune runs what the motion added over the source fades 2.5% a frame faster.
+LAB_TRAIL_WARP = """    float lab_brk = saturate((0.80 - q22) * 1.6);
+    if (lab_brk > 0.01)
+    {
+        float3 lab_gh = tex2D(sampler_main, c / aspect.xy + float2(0.5, 0.5)).xyz;
+        lab_gh *= min(1.0, 0.60 / max(max(lab_gh.x, lab_gh.y), max(lab_gh.z, 0.001)));
+        col = max(col, max(lab_gh * (0.86 + 0.11 * lab_brk) - float3(0.004, 0.004, 0.004), float3(0.0, 0.0, 0.0)) * smoothstep(0.0, 0.3, lab_brk));
+    }
+    col = s + (col - s) * (1.0 - 0.025 * saturate((q22 - 0.6) * 2.5));
+"""
+# In the lab's comp, after the look and before the palette: the kick's bloom (the picture's blur, in the look's own
+# colour where it is lit and as white light where it is dark, so a one-colour look stays one colour).
+LAB_BLOOM = """    if (lab_fl > 0.004)
+    {
+        float lab_bl = dot(GetBlur1(u) * 0.6 + GetBlur2(u) * 0.9, float3(0.30, 0.55, 0.15));
+        col += (col * (0.70 / max(dot(col, float3(0.30, 0.55, 0.15)), 0.08)) + float3(0.18, 0.18, 0.18)) * (lab_bl * lab_fl);
+    }
+"""
+# In the lab's comp, after the back's geometry (backdrop.pre): the back pumps against the front. bkx_gain is the back's
+# brightness (backdrop.py multiplies the back layer by it); the back's picture grows as the whole picture ducks.
+LAB_BACK_PUMP = """    bkx_gain = 1.0 + (0.25 + 0.55 * lab_ip) * lab_dk;
+    bkx_c *= 1.0 - (0.03 + 0.07 * lab_ip) * lab_dk;
+    u = lerp(u, (u - float2(0.5, 0.5)) * (1.0 - (0.03 + 0.07 * lab_ip) * lab_dk) + float2(0.5, 0.5), step(0.5, bkx_flag));
 """
 build_presets.FINISHES["lab"] = (LAB_BOIL, LAB_REACT, HM_LIGHT)
 from build_presets3 import sdf_fn
@@ -315,6 +470,38 @@ float mx_since_snare()
     return tex2D(sampler_main, q).xyz * step(abs(q.x - 0.5), 0.5) * step(abs(q.y - 0.5), 0.5);
 }
 """,
+    # THE TEAR WINDOW (10 Dec 2026; SMOOTH ACTION, above): how much tearing and cutting is allowed now. Anything that
+    # tears the picture or hard-cuts its framing multiplies by mx_tear(), or asks mx_tear_cut(n) whether step n may
+    # cut, and holds one framing (it may still move smoothly) when the answer is 0.
+    "mx_tear": """float mx_tear_amount()
+{
+    return %.3f;
+}
+float mx_tear_window()
+{
+    return max(step(0.01, bt_lock) * step(15.5, bt_bar), smoothstep(0.55, 0.75, q23));
+}
+float mx_tear()
+{
+    return mx_tear_window() * mx_tear_amount();
+}
+float mx_tear_cut(float n)
+{
+    float k = n - 1024.0 * floor(n / 1024.0);
+    return step(frac(sin(k * 12.9898 + q12 * 78.233) * 43758.5453), mx_tear() - 0.001);
+}
+""" % TEAR_AMOUNT,
+    # a kaleidoscope's segment count on the beat clock: n, easing to n - 2, n, n + 2 or n + 4 every two bars (over the
+    # unit's first two beats). The fold must be seamless for a count that is not whole: fold abs(angle) (kaleido, below)
+    "mx_kseg": """float mx_kseg(float n)
+{
+    float b = floor(bt_bars * 0.5 + 0.25);
+    float e = smoothstep(0.0, 2.0, (bt_bars - 2.0 * b) * 4.0 + bt_barpos);
+    float h0 = frac(sin((b - 1.0) * 12.9898 + q12 * 78.233) * 43758.5453);
+    float h1 = frac(sin(b * 12.9898 + q12 * 78.233) * 43758.5453);
+    return n + 2.0 * lerp(floor(h0 * 3.999) - 1.0, floor(h1 * 3.999) - 1.0, e);
+}
+""",
 }
 NEED_DEPS = {}
 
@@ -409,10 +596,14 @@ GEOMS = {
     # size: at 0.42 it magnified a bright middle over the whole screen, and the gabba triskele (yellow for four
     # flashes after a drop), turning on every kick, changed the whole folded screen at every kick: 4 flashes a second
     # measured (27 Nov). At 0.6 still 1-3 a run; at 0.8 0-1, trails over it 1
-    "kaleido": dict(label="kaleido", about="folded six ways, turning on the kick", origin="09 Handbag Kaleidoscope", needs=[], code="""    float2 kc = (u - float2(0.5, 0.5)) * aspect.xy;
+    # 10 Dec 2026 (smooth action): the count of folds eases between 4, 6, 8 and 10 every two bars (mx_kseg). The angle
+    # is brought into -pi..pi about the fold's own turning axis and folded on its absolute value, so the pattern is
+    # mirrored about that axis and a count that is not whole (in the middle of an ease) leaves no seam.
+    "kaleido": dict(label="kaleido", about="folded six ways (easing to four, eight or ten every two bars), turning on the kick", origin="09 Handbag Kaleidoscope", needs=["mx_kseg"], code="""    float2 kc = (u - float2(0.5, 0.5)) * aspect.xy;
     float kr = length(kc);
     float ka = atan2(kc.y, kc.x) + q11 * 0.1 + q1 * 0.06;
-    float kseg = 1.0471976;
+    ka = abs(ka - 6.2831853 * floor(ka / 6.2831853 + 0.5));
+    float kseg = 6.2831853 / mx_kseg(6.0);
     ka = abs(ka - kseg * floor(ka / kseg) - kseg * 0.5);
     u = (float2(cos(ka), sin(ka)) * kr * 0.80 + float2(0.16 * sin(q11 * 0.21), 0.09 * cos(q11 * 0.27))) / aspect.xy + float2(0.5, 0.5);
 """),
@@ -998,16 +1189,16 @@ def build_lab(punch=0.05, vig=0.5, S=None, M=None, G=None, L=None, P=None, B=Non
     warp = _needs([SOURCES[n] for n in S] + [MOTIONS[n] for n in M]) + "shader_body\n{\n" + C0 + \
         "    float3 s = float3(0.0, 0.0, 0.0);\n" + _chain("q31", S, SOURCES) + \
         "    float3 col = s;\n    float lab_mo = q32 - 64.0 * floor(q32 / 64.0 + 0.001);\n" + _chain("lab_mo", M, MOTIONS) + \
-        LAB_VEIL_WARP + "    ret = col;\n}\n"
+        LAB_TRAIL_WARP + LAB_VEIL_WARP + "    ret = col;\n}\n"
     bright = _uses_bright(G)
     back = len(B) > 1
     comp = _needs([GEOMS[n] for n in G] + [LOOKS[n] for n in L] + [POSTS[n] for n in P] +
                   (BACKDROP["parts_for"](B, ST) if back else [])) + "shader_body\n{\n" + BACKDROP["lab_decode"] + \
         "    float2 u0 = (uv - float2(0.5, 0.5)) / (1.0 + %.3f * q1) + float2(0.5, 0.5);\n    float2 u = u0;\n" % punch + \
-        ("    float bright = 1.0;\n" if bright else "") + (BACKDROP["pre"](ST) if back else "")
+        ("    float bright = 1.0;\n" if bright else "") + (BACKDROP["pre"](ST) + LAB_BACK_PUMP if back else "")
     for g in G:
         comp += _toggle("q17", gi.index(g), GEOMS[g])
-    comp += "    float3 col = float3(0.0, 0.0, 0.0);\n" + _chain("bkx_look", L, LOOKS) + ("    col *= bright;\n" if bright else "")
+    comp += "    float3 col = float3(0.0, 0.0, 0.0);\n" + _chain("bkx_look", L, LOOKS) + LAB_BLOOM + ("    col *= bright;\n" if bright else "")
     if back:
         comp += BACKDROP["mix"](B, ST)
     pals = [n for n in PALETTES if n != "original"]
@@ -1026,6 +1217,19 @@ def build_lab(punch=0.05, vig=0.5, S=None, M=None, G=None, L=None, P=None, B=Non
     return warp, comp
 
 
+def _lab_head(comp):
+    """A comp shader with the helpers the lab's reaction layer calls (LAB_NEEDS) in its head, each piece once."""
+    head, body = comp.split("shader_body", 1)
+    have = {_piece_key(p)[1] for p in _pieces(head)}
+    add = [_piece_key(p)[1] for k in _need_order(LAB_NEEDS) for p in _pieces(NEEDS[k])]
+    return head + "".join(x for x in add if x not in have) + "shader_body" + body
+
+
+def lab_write(name, warp, comp, frame_extra=(), init_extra=()):
+    """write_preset with the lab's reaction layer (LAB_BOIL, LAB_REACT) and the helpers it calls."""
+    return write_preset(name, warp, _lab_head(comp), frame_extra=frame_extra, init_extra=init_extra, finish="lab")
+
+
 def _text(name, warp, comp, frame=(), init=()):
     """The .milk text of a preset, without touching the pack."""
     import tempfile, build_presets
@@ -1033,7 +1237,7 @@ def _text(name, warp, comp, frame=(), init=()):
         old = build_presets.OUT
         build_presets.OUT = d
         try:
-            path = write_preset(name, warp, comp, frame_extra=list(frame), init_extra=list(init), finish="lab")
+            path = lab_write(name, warp, comp, frame_extra=list(frame), init_extra=list(init))
         finally:
             build_presets.OUT = old
         return open(path, newline="").read()
@@ -1655,7 +1859,7 @@ def group_presets(only=None):
         mi, mf = modes(len(scenes), 12) if len(scenes) > 1 else ([], [])
         bi, bf = back_frame(scenes)
         name = "Group - " + re.sub(r'[\\/:*?"<>|]', "_", g["name"])
-        paths.append(write_preset(name, w, cc, frame_extra=mf + bf, init_extra=mi + bi, finish="lab"))
+        paths.append(lab_write(name, w, cc, frame_extra=mf + bf, init_extra=mi + bi))
     return paths
 
 
@@ -2198,8 +2402,8 @@ if __name__ == "__main__":
             pal = "" if sc["palette"] == "original" else " " + sc["palette"]
             bi, bf = back_frame([sc])
             bk = " over %s" % sc["back"] if _has_back(sc) else ""
-            print(write_preset("Mix %02d - %s %s %s%s%s" % (i + 1, sc["source"], sc["motion"], sc["look"], pal, bk), w, c,
-                               frame_extra=bf, init_extra=bi, finish="lab"))
+            print(lab_write("Mix %02d - %s %s %s%s%s" % (i + 1, sc["source"], sc["motion"], sc["look"], pal, bk), w, c,
+                            frame_extra=bf, init_extra=bi))
     else:
         for p in main(a or None):
             print(p)

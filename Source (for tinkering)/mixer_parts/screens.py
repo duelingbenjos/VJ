@@ -154,8 +154,9 @@ GEOMS = {
 """),
     # 42 Hex Marquee: whatever is showing scrolls across the screen like the slogan on the LED wall, jolting on
     # the kick. Best under the hex marquee look.
-    "marquee": dict(label="marquee", about="the picture scrolling sideways round and round like a marquee, jolting on the kick",
-                    origin="42 Hex Marquee, 23 Flip-Dot Marquee", needs=[], code="""    u.x = frac(u.x + q11 * 0.09 + 0.015 * q1);
+    # (10 Dec 2026: the jolt only inside the tear window, mixer.py SMOOTH ACTION; the scroll itself is smooth.)
+    "marquee": dict(label="marquee", about="the picture scrolling sideways round and round like a marquee, jolting on the kick at the drop and in the phrase's last bar",
+                    origin="42 Hex Marquee, 23 Flip-Dot Marquee", needs=["mx_tear"], code="""    u.x = frac(u.x + q11 * 0.09 + 0.015 * q1 * mx_tear());
 """),
     # 58 Ribbon Marquee: three ribbon boards, top to bottom, each showing the middle of the picture and scrolling
     # its own way at its own speed.
@@ -185,15 +186,18 @@ GEOMS = {
 """),
     # 93 Wake.exe / 92 Bogamp: a broken video file. On a drop, half the picture's blocks are dragged off along their
     # own motion, smearing, and whole rows of blocks slip; a few blocks on every snare.
-    "blockshift": dict(label="block shift", about="datamosh: blocks of the picture dragged and smeared along their own motion, half of them on a drop, a few per snare",
-                       origin="93 Wake.exe, 92 Bogamp", needs=["hash", "mx_dropwin"], code="""    float xbs_d = """ + RW + """;
+    # 10 Dec 2026 (the tear window, mixer.py SMOOTH ACTION): only inside the window (the drop's first beat or so and
+    # the phrase's last bar), the share of blocks dragged and the rows' slip both scaled by mx_tear().
+    "blockshift": dict(label="block shift", about="datamosh: blocks of the picture dragged and smeared along their own motion on a drop, a few per snare in the phrase's last bar",
+                       origin="93 Wake.exe, 92 Bogamp", needs=["hash", "mx_dropwin", "mx_tear"], code="""    float xbs_d = """ + RW + """;
+    float xbs_t = mx_tear();
     float2 xbs_g = uv * float2(24.0, 14.0);
     float2 xbs_b = floor(xbs_g);
     float xbs_e = floor(q11 * 6.0);
-    float xbs_on = step(1.0 - (0.55 * xbs_d + 0.12 * step(0.3, q19) * (1.0 - xbs_d)), bc_hash(xbs_b + float2(xbs_e, 17.0)));
+    float xbs_on = step(1.0 - (0.55 * xbs_d + 0.12 * step(0.3, q19) * (1.0 - xbs_d)) * xbs_t, bc_hash(xbs_b + float2(xbs_e, 17.0))) * step(0.001, xbs_t);
     float2 xbs_mv = (float2(bc_hash(xbs_b + float2(3.0, xbs_e)), bc_hash(xbs_b + float2(xbs_e, 5.0))) - float2(0.5, 0.5)) * float2(0.16, 0.10);
     u += xbs_mv * xbs_on * (0.4 + 0.6 * frac(xbs_g.y)) * (0.6 + 0.4 * xbs_d);
-    u.x += (bc_hash(float2(xbs_b.y, xbs_e)) - 0.5) * 0.2 * step(0.8, bc_hash(float2(xbs_b.y, xbs_e + 40.0))) * xbs_d;
+    u.x += (bc_hash(float2(xbs_b.y, xbs_e)) - 0.5) * 0.2 * step(0.8, bc_hash(float2(xbs_b.y, xbs_e + 40.0))) * xbs_d * xbs_t;
 """),
     # 124 Gabba Kaleidoscope: folded six ways, the whole pattern stomping round on every kick (a half segment, so
     # the mirrors and the middles swap places), the slice of the picture it folds wandering slowly. It reads the
