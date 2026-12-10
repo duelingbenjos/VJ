@@ -3409,6 +3409,7 @@ void MixerLab::AfterRender()
     // a look's thumbnail: the frame just drawn, before the HUD goes on it
     if (!_thumbWant.empty() && _thumbAt >= 0 && Now() >= _thumbAt && _on && _ready && Now() - _labLoadedAt > 1.5) CaptureThumb();
     DrawGate(); // the beat gate: black between the beats (after the thumbnail, which wants the picture)
+    FlashGuard(); // the flash rule on what the screen shows, the gate included (before the HUD goes on)
     // BOG_TEMPO_DEBUG=1 (tests): q5-q8 of the preset on screen once a second, for a test preset that copies bt_* there
     static const bool debugQ = getenv("BOG_TEMPO_DEBUG") != nullptr;
     if (debugQ && Now() - _debugQAt >= 1.0)
@@ -3610,7 +3611,16 @@ bool MixerLab::GateShut() const
 {
     // black now: the gate is on, the beat is being heard, and this beat's picture has had its time. Without a tempo
     // lock the gate stays open: a lost beat must never black the show out.
-    return GateOn() && _tempo.locked && _tempo.phase >= GateLength();
+    if (!GateOn() || !_tempo.locked) return false;
+    // 10 Dec: above bogCouture.gateHalfAbove (115 BPM) the gate works over two beats, the picture from the start of
+    // every other beat: a black every beat at drum and bass tempos was nearly 3 full-screen flashes a second, over the
+    // pack's rule of 2
+    if (_tempo.bpm > _config->getDouble("gateHalfAbove", 115.0))
+    {
+        double two = _tempo.beats - 2.0 * std::floor(_tempo.beats / 2.0);
+        return two / 2.0 >= GateLength();
+    }
+    return _tempo.phase >= GateLength();
 }
 
 void MixerLab::SetGate(bool on, double length)
@@ -3691,6 +3701,264 @@ void MixerLab::DrawGate()
     glColorMask(prevMask[0], prevMask[1], prevMask[2], prevMask[3]);
     if (prevScissor) glEnable(GL_SCISSOR_TEST);
     if (prevDraw != 0) glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(prevDraw));
+}
+
+// ------------------------------------------------------------------------------------------ the flash guard
+
+// The flash guard (10 Dec 2026). The pack's flash rule (mixer.py, THE FLASH RULE: at most 2 full-screen flashes a
+// second, a flash being a pair of opposing swings of 10% of white in the whole screen's mean, in linear light) was
+// kept by the parts' own design and checked on the rig with mactest/flash.sh. The 10 Dec round makes the picture
+// brighter and the cuts harder, so the app now holds the rule itself, on what the screen really shows (the gate
+// included), whatever the preset does: each frame the finished picture is shrunk to 32 x 18 (two linear blits) and
+// read back, its mean taken in linear light, and the swings counted as flashcount.py counts them, against a slightly
+// stricter swing (bogCouture.flashGuardSwing, 9% of white). A swing that would make more than flashGuardMax flashes
+// in the last second (2: four swings) is held: the previous picture is blended over this one just enough that the
+// screen stays within 80% of a swing of the last turning point, so the change comes a few frames later, softer,
+// instead of as a flash. The read-back waits for the frame (about 0.1-0.3 ms here); bogCouture.flashGuard = false
+// turns it off. The log says how often it held.
+namespace
+{
+const float* FgLinear()
+{
+    static float t[256];
+    static bool made = false;
+    if (!made)
+    {
+        for (int i = 0; i < 256; i++)
+        {
+            double c = i / 255.0;
+            t[i] = static_cast<float>(c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4));
+        }
+        made = true;
+    }
+    return t;
+}
+
+GLuint FgShader(GLenum type, const char* src, Poco::Logger& log)
+{
+    GLuint sh = glCreateShader(type);
+    glShaderSource(sh, 1, &src, nullptr);
+    glCompileShader(sh);
+    GLint ok = 0;
+    glGetShaderiv(sh, GL_COMPILE_STATUS, &ok);
+    if (!ok)
+    {
+        char msg[1024] = {0};
+        glGetShaderInfoLog(sh, sizeof(msg) - 1, nullptr, msg);
+        poco_error_f1(log, "flash guard: shader failed: %s", std::string(msg));
+        glDeleteShader(sh);
+        return 0;
+    }
+    return sh;
+}
+} // namespace
+
+bool MixerLab::FlashGuardSetup(int w, int h)
+{
+    // a small copy of the picture (an eighth across), the 32 x 18 one that is read back, and the previous finished
+    // picture (full size), which a held swing is blended with
+    auto target = [](unsigned int& t, unsigned int& f, int tw, int th) {
+        if (!t) glGenTextures(1, &t);
+        glBindTexture(GL_TEXTURE_2D, t);
+        glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, tw, th, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+        if (!f) glGenFramebuffers(1, &f);
+        glBindFramebuffer(GL_FRAMEBUFFER, f);
+        glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, t, 0);
+        return glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+    };
+    bool ok = target(_fgMidTex, _fgMidFbo, std::max(w / 8, 32), std::max(h / 8, 18)) && target(_fgSmallTex, _fgSmallFbo, 32, 18)
+              && target(_fgPrevTex, _fgPrevFbo, w, h);
+    if (ok && !_fgProg)
+    {
+        // one full-screen triangle drawing the previous picture with alpha a (GLSL 3.30 core: the Mac's 4.1 core
+        // context and Mesa's both take it)
+        const char* vs = "#version 330 core\n"
+                         "out vec2 uv;\n"
+                         "void main() {\n"
+                         "  vec2 p = vec2(gl_VertexID == 1 ? 3.0 : -1.0, gl_VertexID == 2 ? 3.0 : -1.0);\n"
+                         "  uv = p * 0.5 + 0.5;\n"
+                         "  gl_Position = vec4(p, 0.0, 1.0);\n"
+                         "}\n";
+        const char* fs = "#version 330 core\n"
+                         "in vec2 uv;\n"
+                         "uniform sampler2D prev;\n"
+                         "uniform float a;\n"
+                         "out vec4 colour;\n"
+                         "void main() { colour = vec4(texture(prev, uv).rgb, a); }\n";
+        GLuint v = FgShader(GL_VERTEX_SHADER, vs, _logger), f = FgShader(GL_FRAGMENT_SHADER, fs, _logger);
+        if (v && f)
+        {
+            GLuint prog = glCreateProgram();
+            glAttachShader(prog, v);
+            glAttachShader(prog, f);
+            glLinkProgram(prog);
+            GLint linked = 0;
+            glGetProgramiv(prog, GL_LINK_STATUS, &linked);
+            if (linked)
+            {
+                _fgProg = prog;
+                _fgUniA = glGetUniformLocation(prog, "a");
+                GLint prevProg = 0;
+                glGetIntegerv(GL_CURRENT_PROGRAM, &prevProg);
+                glUseProgram(prog);
+                glUniform1i(glGetUniformLocation(prog, "prev"), 0);
+                glUseProgram(static_cast<GLuint>(prevProg));
+                glGenVertexArrays(1, &_fgVao);
+            }
+            else
+            {
+                poco_error(_logger, "flash guard: the blend program did not link");
+                glDeleteProgram(prog);
+            }
+        }
+        if (v) glDeleteShader(v);
+        if (f) glDeleteShader(f);
+    }
+    _fgW = w;
+    _fgH = h;
+    _fgHavePrev = false;
+    return ok && _fgProg != 0;
+}
+
+void MixerLab::FlashGuard()
+{
+    if (_fgFailed || !_config->getBool("flashGuard", true)) return;
+    GLint vp[4] = {0, 0, 0, 0};
+    glGetIntegerv(GL_VIEWPORT, vp);
+    const int w = vp[2], h = vp[3];
+    if (w < 64 || h < 36) return;
+
+    GLint prevRead = 0, prevDraw = 0, prevProg = 0, prevVao = 0, prevTex = 0, prevActive = 0, packAlign = 4;
+    GLint prevSrc = 0, prevDst = 0, prevSrcA = 0, prevDstA = 0;
+    glGetIntegerv(GL_READ_FRAMEBUFFER_BINDING, &prevRead);
+    glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &prevDraw);
+    glGetIntegerv(GL_CURRENT_PROGRAM, &prevProg);
+    glGetIntegerv(GL_VERTEX_ARRAY_BINDING, &prevVao);
+    glGetIntegerv(GL_ACTIVE_TEXTURE, &prevActive);
+    glActiveTexture(GL_TEXTURE0);
+    glGetIntegerv(GL_TEXTURE_BINDING_2D, &prevTex);
+    glGetIntegerv(GL_PACK_ALIGNMENT, &packAlign);
+    glGetIntegerv(GL_BLEND_SRC_RGB, &prevSrc);
+    glGetIntegerv(GL_BLEND_DST_RGB, &prevDst);
+    glGetIntegerv(GL_BLEND_SRC_ALPHA, &prevSrcA);
+    glGetIntegerv(GL_BLEND_DST_ALPHA, &prevDstA);
+    const GLboolean prevScissor = glIsEnabled(GL_SCISSOR_TEST);
+    const GLboolean prevBlend = glIsEnabled(GL_BLEND);
+    if (prevScissor) glDisable(GL_SCISSOR_TEST);
+    auto restore = [&]() {
+        glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(prevRead));
+        glBindFramebuffer(GL_DRAW_FRAMEBUFFER, static_cast<GLuint>(prevDraw));
+        glUseProgram(static_cast<GLuint>(prevProg));
+        glBindVertexArray(static_cast<GLuint>(prevVao));
+        glBindTexture(GL_TEXTURE_2D, static_cast<GLuint>(prevTex));
+        glActiveTexture(static_cast<GLenum>(prevActive));
+        glPixelStorei(GL_PACK_ALIGNMENT, packAlign);
+        glBlendFuncSeparate(static_cast<GLenum>(prevSrc), static_cast<GLenum>(prevDst), static_cast<GLenum>(prevSrcA), static_cast<GLenum>(prevDstA));
+        if (prevBlend) glEnable(GL_BLEND); else glDisable(GL_BLEND);
+        if (prevScissor) glEnable(GL_SCISSOR_TEST);
+    };
+    if ((w != _fgW || h != _fgH) && !FlashGuardSetup(w, h))
+    {
+        _fgFailed = true;
+        poco_error(_logger, "flash guard: could not set up its framebuffers or program: off for this run");
+        restore();
+        return;
+    }
+
+    // 1. what the screen shows: its mean relative luminance, % of white
+    const int mw = std::max(w / 8, 32), mh = std::max(h / 8, 18);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, _fgMidFbo);
+    glBlitFramebuffer(0, 0, w, h, 0, 0, mw, mh, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, _fgMidFbo);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, _fgSmallFbo);
+    glBlitFramebuffer(0, 0, mw, mh, 0, 0, 32, 18, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, _fgSmallFbo);
+    unsigned char px[32 * 18 * 4];
+    glPixelStorei(GL_PACK_ALIGNMENT, 1);
+    glReadPixels(0, 0, 32, 18, GL_RGBA, GL_UNSIGNED_BYTE, px);
+    const float* lin = FgLinear();
+    double sum = 0.0;
+    for (int i = 0; i < 32 * 18; i++) sum += 0.2126 * lin[px[i * 4]] + 0.7152 * lin[px[i * 4 + 1]] + 0.0722 * lin[px[i * 4 + 2]];
+    const double m = sum / (32.0 * 18.0) * 100.0;
+
+    // 2. the swing it would make (flashcount.py's turning points), and the hold when it is one too many
+    const double now = Now();
+    const double th = std::max(2.0, _config->getDouble("flashGuardSwing", 9.0));
+    const int maxFlashes = std::max(1, _config->getInt("flashGuardMax", 2));
+    while (!_fgSwings.empty() && now - _fgSwings.front() >= 1.0) _fgSwings.erase(_fgSwings.begin());
+    double a = 0.0, out = m;
+    if (_fgExt < 0.0)
+    {
+        _fgExt = m;
+        _fgDir = 0;
+    }
+    else if (_fgHavePrev)
+    {
+        bool swing = (_fgDir >= 0 && m > _fgExt) || (_fgDir <= 0 && m < _fgExt) ? _fgDir == 0 && std::fabs(m - _fgExt) >= th
+                                                                                : std::fabs(m - _fgExt) >= th;
+        if (swing && static_cast<int>(_fgSwings.size()) + 1 > 2 * maxFlashes)
+        {
+            const double goal = _fgExt + (m > _fgExt ? 0.8 : -0.8) * th;
+            const double d = _fgPrevOut - m;
+            a = std::fabs(d) > 1e-6 ? std::min(1.0, std::max(0.0, (goal - m) / d)) : 1.0;
+            out = m + a * d;
+            _fgHeld++;
+            _fgMaxSwing = std::max(_fgMaxSwing, std::fabs(m - _fgExt));
+        }
+    }
+    if ((_fgDir >= 0 && out > _fgExt) || (_fgDir <= 0 && out < _fgExt))
+    {
+        if (_fgDir == 0 && std::fabs(out - _fgExt) >= th)
+        {
+            _fgDir = out > _fgExt ? 1 : -1;
+            _fgSwings.push_back(now);
+        }
+        if (_fgDir != 0) _fgExt = out;
+    }
+    else if (_fgDir != 0 && std::fabs(out - _fgExt) >= th)
+    {
+        _fgDir = -_fgDir;
+        _fgSwings.push_back(now);
+        _fgExt = out;
+    }
+
+    // 3. the hold: the previous picture over this one, with alpha a
+    if (a > 0.002 && _fgHavePrev)
+    {
+        glBindFramebuffer(GL_FRAMEBUFFER, 0);
+        glViewport(0, 0, w, h);
+        glUseProgram(_fgProg);
+        glBindVertexArray(_fgVao);
+        glBindTexture(GL_TEXTURE_2D, _fgPrevTex);
+        glUniform1f(_fgUniA, static_cast<float>(a));
+        glEnable(GL_BLEND);
+        glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
+        glDrawArrays(GL_TRIANGLES, 0, 3);
+    }
+    // 4. this finished picture, for the next frame
+    glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+    glBindFramebuffer(GL_DRAW_FRAMEBUFFER, _fgPrevFbo);
+    glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    _fgHavePrev = true;
+    _fgPrevOut = out;
+    _fgSeen++;
+    restore();
+
+    if (now - _fgLogAt >= 10.0)
+    {
+        if (_fgHeld > 0)
+            poco_information(_logger, Poco::format("flash guard: held %ld of %ld frames in the last 10 s (biggest swing held %.0f%% of white)",
+                                                   _fgHeld, _fgSeen, _fgMaxSwing));
+        _fgLogAt = now;
+        _fgHeld = 0;
+        _fgSeen = 0;
+        _fgMaxSwing = 0.0;
+    }
 }
 
 // ------------------------------------------------------------------------------------------ mood and chapters

@@ -486,6 +486,22 @@ private:
     void SetGate(bool on, double length);       //!< sets and saves it, with a toast and a log line
     void GateAction(const std::string& action); //!< the keys: gate (on / off), gate_length (short, medium, long)
     void DrawGate();                            //!< AfterRender: clears the window's picture to black while it is shut
+    // the flash guard (10 Dec 2026, bogCouture.flashGuard): the pack's flash rule (at most 2 full-screen flashes a
+    // second) held by the app on the finished picture, whatever the preset, the gate or the cuts do
+    void FlashGuard();                          //!< AfterRender, after the gate: measures the picture, holds a swing over the rule
+    bool FlashGuardSetup(int w, int h);
+    unsigned int _fgMidFbo{0}, _fgMidTex{0}, _fgSmallFbo{0}, _fgSmallTex{0}, _fgPrevFbo{0}, _fgPrevTex{0};
+    unsigned int _fgProg{0}, _fgVao{0};
+    int _fgUniA{-1}, _fgW{0}, _fgH{0};
+    bool _fgFailed{false};
+    bool _fgHavePrev{false};
+    double _fgExt{-1.0};                        //!< the output's last turning point (% of white, linear light)
+    int _fgDir{0};
+    double _fgPrevOut{0.0};
+    std::vector<double> _fgSwings;              //!< times of the output's swings in the last second
+    long _fgHeld{0}, _fgSeen{0};
+    double _fgLogAt{0.0};
+    double _fgMaxSwing{0.0};
     float DrawBeatDots(ImDrawList* dl, float x, float y, float size, float alpha) const;
     void PlaylistAction(const std::string& action);
     bool PlaylistsReady() const;
