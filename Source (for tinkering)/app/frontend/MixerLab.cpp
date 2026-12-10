@@ -1712,7 +1712,11 @@ void MixerLab::SetTear(double amount, const std::string& from)
     amount = amount != amount ? 0.35 : std::max(0.0, std::min(1.0, amount));
     _config->setDouble("tearAmount", amount);
     SaveSetting("tearAmount", Fmt(amount));
-    if (!_on) _tearTarget = amount; // the lab is off: its next start (EnterLab) makes them with it anyway
+    if (!_on)
+    {
+        _tearTarget = amount; // the lab is off: made now in the background, so its next start does not wait for mixer.py
+        if (TearStale()) RebuildLab(false);
+    }
     const bool now = std::fabs(TearTarget() - amount) <= 0.0005;
     poco_information(_logger, "tears and cuts: " + TearName(amount) + " (" + Fmt(amount) + ", " + from + ")" +
                                   (now ? "" : "; the lab presets keep " + TearName(TearTarget()) + " until the lab starts again"));
