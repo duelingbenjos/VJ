@@ -1,60 +1,70 @@
 """Mixer SOURCES for the card table (10 Dec 2026, after the location test: "everything feels too dark", "it should all
 be more bombastic", "we want a bit more action", then "More cards things. Lofi is nice, fruit storm. Go the extra
 mile."). Four pictures drawn in code: no textures, nothing copied (our own pips, courts, chips and fruit), so each
-also runs as a BACK. Big flat saturated shapes on black, white-hot where they land.
+also runs as a BACK. Big flat saturated shapes, about half the screen lit in full colour and half left dark (the back
+layer shows through there), white-hot only where something lands or hits.
 
     dealthand   "Dealt hand": five big cards thrown in from the dealer's point at the top, one landing on each beat
                 (white-hot as it lands, a ring running out from it), in a fan, a row, a five-spot, a staircase or a
-                wheel that goes round; the
-                cards turn right over in a wave on the last beat of each bar (from the beat clock) and the hand rocks on
-                the snare; the hand jumps card by card on the beats it is held,
-                and after two bars it is swept off sideways and the next is dealt. Behind the hand a sunburst of
-                sixteen thick gold spokes shoots out on every kick. Bar 1 of the phrase (which the app puts on each
-                drop) is a royal flush dealt at double speed, bigger, with a shower of cards behind it.
-    cascade     "Shuffle cascade": a stream of cards springing in an arc from one deck to the other, a card leaving on
-                every sixteenth, each turning face up and coming at you over the top of the arc; the other way each
-                bar; every four bars a new figure (one arc, a fountain from the middle, the arc again, a bridge into
-                the middle). The decks shrink and grow as the cards cross. On the drop the stream is blown off the
-                screen and a waterfall of tumbling cards fills it for about four seconds, then the stream flies back.
-    chips       "Chip stacks": five towers of casino chips, each jumping to a new height on every beat (they stack
-                and topple), stretched like a spring by the kick; three big chips bounce across in front, each landing
-                on a beat and spinning; on the drop the towers go to full height and a jackpot shower of spinning
-                chips falls for about four seconds (fullest and fastest in its first second).
+                wheel that goes round; the cards turn right over in a wave on the last beat of each bar (from the beat
+                clock) and the hand rocks on the snare; the hand jumps card by card on the beats it is held, and after
+                two bars it is swept off sideways and the next is dealt. Behind the hand a sunburst of sixteen spokes
+                in two colours (a new pair each hand) fills the screen: it turns half a spoke on every beat, flares on
+                the kick, and a pulse of light runs out along it each beat. Bar 1 of the phrase (which the app puts on
+                each drop) is a royal flush dealt at double speed, bigger, with a shower of cards behind it, and on the
+                drop the sunburst closes up into a white-hot disc.
+    cascade     "Shuffle cascade": a stream of cards springing in an arc from one deck to the other over a rainbow
+                bridge (six bands in the deck's colours, stepping round a colour every beat, a pulse running across
+                them), a card leaving on every sixteenth, each turning face up and coming at you over the top of the
+                arc. Every four bars a new figure (one arc, a fountain from the middle, the arc the other way, a bridge
+                into the middle): the stream pauses for the last two beats of each four bars, so it changes with the
+                air empty, never mid-flight. On the drop the stream is blown off the screen and a waterfall of tumbling
+                cards fills it for about four seconds, then the stream flies back.
+    chips       "Chip stacks": a giant chip behind, turning half an insert on every beat (a new colour each bar);
+                in front five towers of chips (three to seven, a new count each four bars), each jumping to a new
+                height on every beat (they stack and topple), stretched like a spring by the kick; three big chips
+                bounce across in front, each landing on a beat and spinning; on the drop the towers go to full height,
+                the giant chip swells white-hot and a jackpot shower of spinning chips falls for about four seconds.
     fruitstorm  "Fruit storm": cherries, lemons, orange and lime slices, watermelon, grapes and bananas blowing across
                 in three depths, carried on with the beat and thrown forward by each kick; some of them swell, flash
-                and throw a ring of juice on every kick, all of them spin on the snare; every other four bars a giant
-                fruit turns in the middle, a new one each bar; on the drop a wave of huge fruit sweeps across.
+                and throw a ring of juice on every kick, all of them spin on the snare. From bar 5 of the phrase a
+                giant fruit turns in the middle, a new one each bar, springing in on the bar, with a splash of juice
+                rays in its colours behind it (turning half a ray a beat, a pulse running out each beat); on the drop
+                a wave of huge fruit sweeps across.
 
-THE FOUR-COLOUR DECK. Spades white, hearts red, diamonds cyan, clubs green. A card is a flat block of its suit's
-colour with black pips (the back layer shows through them) and a white rim, in the tune and in a breakdown alike
-("everything feels too dark"). In a build-up while the tune is down (q25 with low energy; a busy break leaves the cards full) it turns to a dark card with a neon rim and glowing
-pips and the whole picture pulls back, so the drop comes up from small outlines to big full colour. Ace to ten are pips in rows
-(the lower half upside down, as on a real card), dealt mostly as aces and low cards so the pips stay big. Jack, queen
-and king are one bold silhouette each, double-headed: a robe with the suit cut out of the chest, a head with two eyes,
-and a cap with a feather, a bun and a tiara, or a three-pointed crown. The backs are pink and white harlequin.
+THE FOUR-COLOUR DECK. Spades gold, hearts red, diamonds cyan, clubs green (all four full colours: a white suit washed
+the picture out on the rig). A card is a flat block of its suit's colour with black pips (the back layer shows through
+them) and a white rim, in the tune and in a breakdown alike ("everything feels too dark"). In a build-up while the
+tune is down (q25 with low energy; a busy break leaves the cards full) it turns to a dark card with a neon rim and
+glowing pips and the whole picture pulls back, so the drop comes up from small outlines to big full colour. Ace to ten
+are pips in rows (the lower half upside down, as on a real card), dealt mostly as aces and low cards so the pips stay
+big. Jack, queen and king are one bold silhouette each, double-headed: a robe with the suit cut out of the chest, a
+head with two eyes, and a cap with a feather, a bun and a tiara, or a three-pointed crown. The backs are a pink and
+gold harlequin.
 
 REACTIONS (10 Dec, Benji: "the tearing is getting a bit jarring on the eyes after long periods. We need other ways to
 make the app react to the music"): nothing here tears, slices or cuts. Everything is light, scale, colour and eased
-movement: a card landing, a flip, a tower growing, a chip bouncing, a fruit swelling.
+movement: a card landing, a flip, a tower growing, a chip bouncing, a fruit swelling, the rays and the rainbow stepping
+round on the beat (eased over the first third of the beat, never a jump).
 
 THE CLOCK. dl_t() is the app's beat count (2.9 beats a second with no tempo yet), dl_pb() the beats into the phrase
-(0..64), dl_phr() the phrase's number, dl_sd() the seconds since the drop. Everything keeps time with them, so the
-pictures carry on through a breakdown at the tune's speed (a little smaller, never dark) and come back on the drop.
+(0..64), dl_phr() the phrase's number, dl_sd() the seconds since the drop, dl_step(t, e) the beat count stepping once a
+beat (eased over the first e of it). Everything keeps time with them, so the pictures carry on through a breakdown at
+the tune's speed (a little dimmer, never dark) and come back on the drop.
 
 THE LEVEL. Each source hands on 56% of its colours while the tune runs (s = o * dl_lv()). The lab's reaction layer
 (mixer.py LAB_REACT) multiplies the picture by 1.35 then and by up to 2.2 on a kick, the clean look's glow adds a
-quarter, and what goes over white is burnt to white: at 56% the suits keep their colour between kicks and go
-white-hot on them (at 70% and more the first takes on the rig were pale all the time: saturation 11-21 against 39 for
-the baseline back). In a breakdown the lab multiplies by 0.95, so there the level rises to 80% and the picture stays
-as bright.
+quarter, and what goes over white is burnt to white: at 56% the colours stay full between kicks and go white-hot on
+them (at 70% and more the first takes on the rig were pale all the time). In a breakdown the lab multiplies by 0.95, so
+there the level rises to 72%: the picture stays lit, a little under the tune, which leaves the drop room to land.
 
 THE DROP AND THE PHRASE. q23 is 1 as a drop lands and halves every 0.8 s; the app also sets it to 0.45 on bar 1 of
 each phrase (the phrase accent, mixer.py TEMPO_FRAME), without counting a drop in q24. So:
     the blast   dl_bl(), 1 as a real drop lands and 0 from 0.9 s after it, and 0 all through a phrase accent. Only a
                 real drop gets it: the picture punched a third bigger and easing back, the shower at its fullest and
                 run on five beats in that time (dl_tw: a continuous clock, fast at first), the fruit thrown nine
-                beats on, the hand's sunburst out to the corners. The lab whites the first quarter second out; after
-                that the blast is in full colour.
+                beats on, the rays closed up white. The lab whites the first quarter second out; after that the blast
+                is in full colour.
     the shower  what follows a drop for about four seconds, and what a phrase accent starts on its own (it comes in
                 on the phrase's first beat, with the lab's flash, at about half the blast's fullness, less in a
                 breakdown): cards or chips falling behind, the cascade's stream thrown out and flying back, the wave
@@ -64,8 +74,9 @@ throw, the stream's throw) is zero at 0.45 and grows from there.
 
 THE PART CONTRACT at the top of mixer.py holds: each sets s from c on black. Helper names start dl_. Every pixel does
 a fixed, small amount of work: the hand is five cards (each skipped outside its own circle), the cascade eight, the
-towers are worked out for the pixel's own column only, and the showers, the waterfall and the fruit are one thing a
-grid cell. Costs (mixer_costs weights) are set at the bottom of this file.
+towers are worked out for the pixel's own column only, the showers, the waterfall and the fruit are one thing a grid
+cell, and the rays and the rainbow one angle or one distance. Costs (mixer_costs weights) are at the bottom of this
+file.
 """
 from mixer import _indent
 
@@ -118,7 +129,7 @@ float dl_tw(float t, float k)
 }
 float dl_lv()
 {
-    return (0.80 - 0.24 * smoothstep(0.2, 0.9, q22)) * (1.0 + 0.15 * smoothstep(0.35, 0.8, dl_bl()));
+    return (0.72 - 0.16 * smoothstep(0.2, 0.9, q22)) * (1.0 + 0.15 * smoothstep(0.35, 0.8, dl_bl()));
 }
 float dl_sh(float td, float t1, float t2)
 {
@@ -130,11 +141,44 @@ float dl_sd()
 }
 float3 dl_ink(float su)
 {
-    float3 k = float3(1.0, 1.0, 1.0);
-    k = lerp(k, float3(1.0, 0.10, 0.20), step(0.5, su));
-    k = lerp(k, float3(0.0, 0.85, 1.0), step(1.5, su));
-    k = lerp(k, float3(0.22, 1.0, 0.18), step(2.5, su));
+    float3 k = float3(1.0, 0.80, 0.0);
+    k = lerp(k, float3(1.0, 0.08, 0.22), step(0.5, su));
+    k = lerp(k, float3(0.0, 0.80, 1.0), step(1.5, su));
+    k = lerp(k, float3(0.25, 1.0, 0.15), step(2.5, su));
     return k;
+}
+float3 dl_hue(float k)
+{
+    k = k - 6.0 * floor(k / 6.0);
+    float3 o = float3(1.0, 0.80, 0.0);
+    o = lerp(o, float3(1.0, 0.08, 0.58), step(0.5, k));
+    o = lerp(o, float3(0.0, 0.85, 1.0), step(1.5, k));
+    o = lerp(o, float3(1.0, 0.42, 0.0), step(2.5, k));
+    o = lerp(o, float3(0.45, 1.0, 0.05), step(3.5, k));
+    o = lerp(o, float3(0.68, 0.32, 1.0), step(4.5, k));
+    return o;
+}
+float3 dl_deep(float k)
+{
+    k = k - 6.0 * floor(k / 6.0);
+    float3 o = float3(0.05, 0.20, 1.0);
+    o = lerp(o, float3(0.55, 0.0, 1.0), step(0.5, k));
+    o = lerp(o, float3(0.95, 0.0, 0.70), step(1.5, k));
+    o = lerp(o, float3(1.0, 0.0, 0.18), step(2.5, k));
+    o = lerp(o, float3(0.0, 0.62, 0.62), step(3.5, k));
+    o = lerp(o, float3(0.0, 0.70, 0.22), step(4.5, k));
+    return o;
+}
+float2 dl_rays(float2 p, float n, float turn)
+{
+    float a = atan2(p.y, p.x) * 0.159155 * n + turn;
+    float w = abs(frac(a) - 0.5);
+    float e = 0.0012 * n / max(length(p), 0.02);
+    return float2(smoothstep(0.25 + e, 0.25 - e, w), step(0.25, frac(floor(a) * 0.5)));
+}
+float dl_step(float t, float e)
+{
+    return floor(t) + smoothstep(0.0, e, frac(t));
 }
 """,
     # dl_suit(p, su): the distance to a pip about one unit high, centred (0 spade, 1 heart, 2 diamond, 3 club).
@@ -244,8 +288,8 @@ float4 dl_card(float2 p, float h, float fl, float ax, float2 id, float solid, fl
         {
             float2 r = float2(q.x + q.y * 0.7, q.x - q.y * 0.7) * 5.0;
             float hq = abs(step(0.5, frac(r.x)) - step(0.5, frac(r.y)));
-            ink = lerp(float3(1.0, 0.16, 0.62), float3(1.0, 1.0, 1.0), hot);
-            o = lerp(ink, float3(1.0, 1.0, 1.0), hq) * lerp(0.45, 1.0, solid);
+            ink = lerp(float3(1.0, 0.10, 0.58), float3(1.0, 1.0, 1.0), hot);
+            o = lerp(ink, lerp(float3(1.0, 0.78, 0.0), float3(1.0, 1.0, 1.0), hot), hq) * lerp(0.45, 1.0, solid);
         }
         o = lerp(o, lerp(ink, float3(1.0, 1.0, 1.0), solid), smoothstep(-0.05, -0.035, db));
         o *= 0.5 + 0.5 * abs(fl);
@@ -327,7 +371,7 @@ float3 dl_chipface(float2 q, float ci, float spin)
     float3 o = lerp(dl_chipink(ci), float3(1.0, 1.0, 1.0), step(0.5, frac(a * 1.2732)) * step(0.76, r));
     o = lerp(o, float3(1.0, 1.0, 1.0), step(abs(r - 0.70), 0.045));
     float pip = dl_suit(bc_rot(q, -spin) / 0.74, ci - 4.0 * floor(ci / 4.0)) * 0.74;
-    o = lerp(o, float3(1.0, 1.0, 1.0), smoothstep(0.03, -0.03, pip) * step(r, 0.62));
+    o = lerp(o, float3(1.0, 1.0, 1.0), smoothstep(0.012, -0.012, pip) * step(r, 0.62));
     return o * (1.0 - 0.45 * smoothstep(0.92, 1.0, r));
 }
 float4 dl_stack(float2 p, float R, float n, float th, float seed, float spin)
@@ -447,6 +491,17 @@ float4 dl_fruit(float2 q, float ty, float aa)
     o *= 0.50 + 0.50 * smoothstep(0.0, -0.03, d);
     return float4(o, smoothstep(aa, -aa, d));
 }
+float3 dl_fruitink(float ty)
+{
+    float3 o = float3(1.0, 0.05, 0.16);
+    o = lerp(o, float3(1.0, 0.92, 0.08), step(0.5, ty));
+    o = lerp(o, float3(1.0, 0.48, 0.0), step(1.5, ty));
+    o = lerp(o, float3(0.30, 1.0, 0.12), step(2.5, ty));
+    o = lerp(o, float3(1.0, 0.12, 0.30), step(3.5, ty));
+    o = lerp(o, float3(0.74, 0.28, 1.0), step(4.5, ty));
+    o = lerp(o, float3(1.0, 0.88, 0.08), step(5.5, ty));
+    return o;
+}
 float4 dl_orchard(float2 p, float sz, float seed, float spin, float kn, float kp, float grow, float band)
 {
     float2 g = p / sz;
@@ -458,10 +513,10 @@ float4 dl_orchard(float2 p, float sz, float seed, float spin, float kn, float kp
     float h2 = frac(h1 * 41.3);
     float h3 = frac(h1 * 97.7);
     float pop = step(0.66, frac(h3 + kn * 0.618)) * kp;
-    float sc = (0.56 + 0.14 * h3) * grow * (1.0 + 0.24 * pop);
+    float sc = (0.62 + 0.16 * h3) * grow * (1.0 + 0.24 * pop);
     float2 q = bc_rot(f - (float2(h2, h3) - float2(0.5, 0.5)) * 0.18, (h2 - 0.5) * spin + h1 * 6.283) / max(sc, 0.001);
     float4 fr = float4(0.0, 0.0, 0.0, 0.0);
-    float on = step(0.14, h1) * step(abs(id.x + 0.5), band);
+    float on = step(0.08, h1) * step(abs(id.x + 0.5), band);
     if (on > 0.5 && dot(q, q) < 0.60)
     {
         fr = dl_fruit(q, floor(h2 * 6.999), 0.0035 / (sz * max(sc, 0.05)));
@@ -490,7 +545,11 @@ def src(key, label, about, needs, code):
 # a phrase (the app puts bar 1 on each drop) is the royal flush, a card every half beat, with the cards raining behind
 # while the drop rings (q23). On the last beat of each bar every landed card turns right over, a wave from the left
 # (off the beat clock: on every snare it left the hand showing its backs most of the time); the snare rocks the hand.
-src("dealthand", "Dealt hand", "five big cards dealt in on the beat, white-hot as they land, turned over on the snare, swept off every two bars; a royal flush and a shower of cards on the drop",
+# Behind it the rays: sixteen spokes from just above the middle, two colours a hand (cross-faded over the hand's first
+# beat) with the gaps in a deep colour (dark room: the back shows through them), turning half a spoke a beat (eased over
+# the beat's first third) and a little all the time; a pulse of light runs out along them each beat, the kick lights
+# them, and the drop closes them up into a white-hot disc.
+src("dealthand", "Dealt hand", "five big cards dealt in on the beat over a two-colour sunburst that turns on the beat, white-hot as they land, turned over each bar, swept off every two bars; a royal flush and a shower of cards on the drop",
     ["dl_base", "dl_cards", "dl_hand", "rot"], """float t = dl_t();
 float pb = dl_pb() + 0.5;
 float hn = floor(pb / 8.0);
@@ -508,23 +567,28 @@ float ss = frac((t + 1.0) * 0.25) * 240.0 / max(bt_bpm, 60.0);
 float wob = 0.10 * q19 * (1.0 - 2.0 * step(0.25, frac(q20 * 0.5)));
 float bl = dl_bl();
 float2 p = bc_rot(c, 0.035 * sin(t * 0.39) + wob) * (1.0 + 0.35 * dl_rz()) / (1.0 + 0.06 * q1 * solid + 0.20 * q23 + 0.30 * bl);
-float3 o = float3(0.0, 0.0, 0.0);
+float en = max(dl_en(), dw);
+float2 sp = p - float2(0.0, 0.03);
+float sr = length(sp);
+float2 ry = dl_rays(sp, 16.0, 0.5 * dl_step(t, 0.3) + 0.03 * t);
+float bk = floor(dl_h(hid, 5.0) * 5.999);
+float bk0 = floor(dl_h(hid - 1.0, 5.0) * 5.999);
+float3 bcol = lerp(lerp(dl_hue(bk0), dl_hue(bk0 + 2.0), ry.y), lerp(dl_hue(bk), dl_hue(bk + 2.0), ry.y), smoothstep(-0.5, 0.5, hu));
+float pul = exp(-abs(sr - 0.03 - 0.70 * frac(t)) * 12.0) * (1.0 - frac(t));
+float blit = lerp(ry.x * smoothstep(0.04, 0.08, sr), 1.0, 0.75 * bl);
+float3 dcol = lerp(dl_deep(bk0 + 3.0), dl_deep(bk + 3.0), smoothstep(-0.5, 0.5, hu));
+float3 o = lerp(dcol * (0.42 + 0.12 * q1 * en + 0.3 * pul), lerp(bcol, float3(1.0, 1.0, 1.0), 0.8 * bl) * (0.45 + 0.25 * en + 0.35 * q1 * en + 0.70 * pul * (0.35 + 0.65 * en) + 0.5 * dw), blit);
 float rd = max(smoothstep(0.0, 0.35, bl), dw * (0.22 + 0.26 * dl_en()));
 if (rd > 0.0)
 {
     float4 rn = dl_rain(p, 0.21, dl_tw(t, 5.0) * 1.3, 3.0, 1.0 - 0.9 * rd);
-    o = rn.xyz * rn.w * 0.85;
+    o = lerp(o, rn.xyz * 0.85, rn.w);
 }
 float li = clamp(floor(hu / gap), 0.0, 4.0);
 float rs = max(hu - li * gap, 0.0);
 float4 rsl = dl_slot(li, lay, t);
 float ring = smoothstep(0.012, 0.0, abs(length(p - rsl.xy) - 0.15 - rs * 0.42)) * exp(-rs * 2.5) * step(0.0, hu) * step(hu, 6.85);
-float2 sp = p - float2(0.0, 0.02);
-float sr = length(sp);
-float si = atan2(sp.y, sp.x) * 2.5465 + t * 0.125;
-float sl2 = 0.30 + 0.14 * step(0.25, frac(floor(si) * 0.5)) + 0.16 * q1 + 0.9 * bl;
-float sun = smoothstep(0.27, 0.20, abs(frac(si) - 0.5)) * smoothstep(0.12, 0.16, sr) * (smoothstep(sl2, sl2 - 0.02, sr) * (0.60 * q1 * solid + 0.45 * dw + 0.5 * bl) + 0.32 * q21 * solid * smoothstep(0.25, 0.23, sr));
-o = max(o, float3(ring + sun, ring + sun * 0.80, ring + sun * 0.08));
+o = max(o, float3(ring, ring, ring));
 float jb = floor(hu) - 5.0 * floor(floor(hu) / 5.0);
 float fi = 0.0;
 for (int i = 0; i < 5; i++)
@@ -564,51 +628,71 @@ s = o * dl_lv();
 # top. On the drop the waterfall falls behind the stream at once (two depths of tumbling cards, dl_sh: full through
 # the blast, about half after, thinning out after three seconds); 0.9 s on the stream is thrown outwards off the
 # screen, and it flies back in as the waterfall thins. A phrase accent does the same without the blast.
-src("cascade", "Shuffle cascade", "a stream of cards springing in an arc between two decks, one on every sixteenth, the other way each bar; on the drop a waterfall of tumbling cards fills the screen",
+# Under the arc the rainbow bridge: six bands at a fixed distance inside the path, stepping a colour on every beat, a
+# pulse of light running across them each beat, wider on the kick; behind everything a deep two-colour sky. The figure
+# and the direction are the four-bar block's: no card leaves in the block's last two beats (the stream empties, as the
+# flight is two beats) so the next figure starts from an empty arc instead of mirroring the cards in flight.
+src("cascade", "Shuffle cascade", "a stream of cards springing in an arc between two decks over a rainbow bridge, one on every sixteenth, a new figure every four bars; on the drop a waterfall of tumbling cards fills the screen",
     ["dl_base", "dl_cards", "rot"], """float t = dl_t();
 float pb = dl_pb();
 float td = dl_sd();
 float solid = 1.0 - smoothstep(0.25, 0.70, dl_rz());
-float bar = floor(pb / 4.0);
-float mode = floor(bar / 4.0) + q24;
+float blk = floor(pb / 16.0);
+float mode = blk + q24;
 mode = mode - 4.0 * floor(mode / 4.0);
 float mir = step(0.25, frac(mode * 0.5));
 float rev = mir * step(2.5, mode);
-float dirn = 1.0 - 2.0 * step(0.25, frac(bar * 0.5));
+float dirn = 1.0 - 2.0 * step(0.25, frac(floor((blk + q24) * 0.5) * 0.5));
 float2 p = c * (1.0 + 0.35 * dl_rz()) / (1.0 + 0.05 * q1 * solid + 0.12 * q23 + 0.35 * dl_bl());
 float2 pm = float2(lerp(p.x * dirn, abs(p.x), mir), p.y);
 float xa = lerp(-0.36, 0.0, mir);
 float xb = lerp(0.36, 0.40, mir);
 float hgt = 0.30 + 0.05 * q1 * solid + 0.03 * sin(t * 0.7854);
 float ex = 1.0 + 5.0 * smoothstep(0.45, 0.33, q23) * (1.0 - smoothstep(2.5, 3.3, td));
-float3 o = float3(0.0, 0.0, 0.0);
+float3 o = lerp(dl_deep(blk + q24 + 1.0), dl_deep(blk + q24 + 3.0), smoothstep(-0.30, 0.30, p.y)) * (0.40 + 0.10 * q1 * solid) * smoothstep(0.75, 0.25, length(p * float2(0.8, 1.2)));
 float wf = 1.0 - 0.93 * dl_sh(td, 2.6, 3.8);
 if (wf < 1.0)
 {
     float4 w2 = dl_rain(p + float2(0.07, 0.0), 0.25, dl_tw(t, 5.0) * 0.8, 2.0, wf);
-    o = w2.xyz * w2.w * 0.8;
+    o = lerp(o, w2.xyz * 0.8, w2.w);
     float4 w1 = dl_rain(p, 0.43, dl_tw(t, 5.0), 1.0, wf);
     o = lerp(o, w1.xyz, w1.w);
 }
-float prog = frac(pb / 4.0);
+float sx = saturate((pm.x - xa) / (xb - xa));
+float sy = (0.15 - hgt * 4.0 * sx * (1.0 - sx)) * ex + 0.10 * (1.0 - ex);
+float slp = hgt * 4.0 * (1.0 - 2.0 * sx) / (xb - xa) * ex;
+float dn = (sy - pm.y) / sqrt(1.0 + slp * slp);
+float bw = 0.034 * (1.0 + 0.25 * q1 * solid);
+float bnd = floor((-dn - 0.075) / bw);
+float inb = step(0.0, bnd) * step(bnd, 5.5) * smoothstep(0.5, 0.42, abs(frac((-dn - 0.075) / bw) - 0.5)) * smoothstep(0.0, 0.05, sx) * smoothstep(1.0, 0.95, sx) * step(abs(pm.x - (xa + xb) * 0.5), (xb - xa) * 0.5);
+float bru = exp(-abs(bnd - 6.0 * frac(t)) * 1.2) * (1.0 - frac(t));
+o = lerp(o, dl_hue(bnd + dl_step(t, 0.25)) * (0.50 + 0.25 * dl_en() + 0.35 * q1 * solid + 0.6 * bru), inb * wf * saturate(2.0 - ex));
+float prog = saturate((pb - 16.0 * blk) / 14.0);
 float isb = step((xa + xb) * 0.5, pm.x);
 float2 dq = pm - float2(lerp(xa, xb, isb), 0.27);
 float dh = 0.025 + 0.11 * lerp(1.0 - prog, prog, abs(isb - rev));
 float deck = step(abs(dq.x + 0.012 * (dl_h(floor(dq.y * 150.0), 4.0) - 0.5)), 0.075) * step(-dh, dq.y) * step(dq.y, 0.004) * (2.0 - ex);
 o = lerp(o, float3(1.0, 1.0, 1.0) * (0.45 + 0.55 * step(0.4, frac(dq.y * 150.0))), saturate(deck));
 o = lerp(o, float3(1.0, 0.16, 0.62), saturate(deck) * step(dq.y, -dh + 0.012));
-float bt8 = t * 4.0;
+float bt8 = pb * 4.0;
 float kk = 0.0;
 for (int i = 0; i < 8; i++)
 {
     float j = lerp(kk * 0.5, 7.0 - (kk - 1.0) * 0.5, step(0.25, frac(kk * 0.5)));
     float sj = (frac(bt8) + j) / 8.0;
-    float cid = floor(bt8) - j;
-    float sr = lerp(sj, 1.0 - sj, rev);
-    float arc = 4.0 * sj * (1.0 - sj);
-    float2 pos = float2(lerp(xa, xb, sr), 0.13 - hgt * arc) * ex + float2(0.0, 0.10 * (1.0 - ex));
-    float hh = 0.13 * (1.0 + 1.25 * arc);
-    float2 d = pm - pos;
+    float cp = floor(bt8) - j;
+    float cid = cp + 256.0 * dl_phr();
+    float2 d = pm - float2(9.0, 9.0);
+    float hh = 0.0;
+    float sr = 0.0;
+    if (cp >= 0.0 && cp - 64.0 * floor(cp / 64.0) < 56.0)
+    {
+        sr = lerp(sj, 1.0 - sj, rev);
+        float arc = 4.0 * sj * (1.0 - sj);
+        float2 pos = float2(lerp(xa, xb, sr), 0.15 - hgt * arc) * ex + float2(0.0, 0.10 * (1.0 - ex));
+        hh = 0.15 * (1.0 + 1.20 * arc);
+        d = pm - pos;
+    }
     if (dot(d, d) < hh * hh * 0.42)
     {
         float fl = -cos(3.1416 * saturate(sj * 3.0));
@@ -626,8 +710,10 @@ s = o * dl_lv();
 # Five towers, each 0.2 of the width (a pixel only works out the tower of its own column). A tower's height is drawn by
 # lot each beat and eased over the beat's first quarter (mx_beat), so on every beat some shoot up and some topple; the
 # kick stretches every chip apart like a spring, and a breakdown keeps them low. Three big chips bounce across in
-# front, landing on alternate beats (a flash as each lands), turning edge-on and round as they spin.
-src("chips", "Chip stacks", "five towers of casino chips jumping to new heights on every beat and sprung by the kick, big chips bouncing across in front; a jackpot shower of chips on the drop",
+# front, landing on alternate beats (a flash as each lands), turning edge-on and round as they spin. Behind the towers
+# a giant chip on a deep felt turns half an insert on every beat (the inserts and the gaps trade places) and flips over on each bar's first half beat (to
+# a new colour, edge-on at the change, so it never cuts from one colour to the next).
+src("chips", "Chip stacks", "a giant chip turning on the beat behind towers of chips jumping to new heights on every beat and sprung by the kick, big chips bouncing across; a jackpot shower of chips on the drop",
     ["dl_base", "dl_cards", "dl_chips", "rot", "mx_beat"], """float t = dl_t();
 float td = dl_sd();
 float dw = smoothstep(0.03, 0.25, q23);
@@ -649,7 +735,21 @@ float n = lerp(1.0 + floor(dl_h(bn - 1.0, sd) * nmax), 1.0 + floor(dl_h(bn, sd) 
 n = lerp(n * (0.70 + 0.30 * en), nmax + 1.0, dw * 0.8) * smoothstep(0.0, 0.05, frac(blk)) * (1.0 - smoothstep(0.95, 1.0, frac(blk)));
 float4 st = dl_stack(p - float2((sx + 0.5 - N * 0.5) * W, 0.25), R, n, th * (1.0 + 0.45 * q1 * en), sd, sd + 0.3927 * (q28 - q21));
 st *= step(0.05, n);
-float3 o = st.xyz * st.w;
+float bl = dl_bl();
+float gs = 0.29 * (1.0 + 0.06 * q1 * en + 0.35 * bl);
+float gfe = smoothstep(0.0, 0.5, frac(dl_pb() * 0.25) * 4.0);
+float gsq = max(abs(cos(3.1416 * gfe)), 0.04);
+float2 gq = (p - float2(0.0, -0.04)) / gs;
+gq.x /= gsq;
+float gr = length(gq);
+float3 o = dl_deep(floor(dl_pb() / 16.0) + q24 + 2.0) * (0.40 + 0.10 * q1 * en) * smoothstep(0.80, 0.20, length(p * float2(0.8, 1.2)));
+if (gr < 1.0)
+{
+    float3 gf0 = o;
+    float3 gf = dl_chipface(gq, floor(dl_pb() * 0.25) - step(gfe, 0.5) + floor(q12 * 5.0), 0.3927 * dl_step(t, 0.3));
+    o = lerp(gf0, lerp(gf, float3(1.0, 1.0, 1.0), 0.6 * bl) * (0.50 + 0.20 * en + 0.35 * q1 * en + 0.4 * dw), smoothstep(1.0, 0.97, gr));
+}
+o = lerp(o, st.xyz, st.w);
 float fi = 0.0;
 for (int i = 0; i < 3; i++)
 {
@@ -680,14 +780,16 @@ s = o * dl_lv();
 """)
 
 # ================================================================= fruitstorm
-# Three depths of fruit, far to near, each on its own staggered grid sliding across (adv: on with the beat, a lurch
-# with every kick, a long one on the drop), the whole storm tilting slowly. Each kick about a third of the fruit swell
-# and flash white and throw a ring of juice (a different third each kick); the snare gives every fruit a turn. In a
-# breakdown the near fruit are gone and the rest are small. Blocks 2 and 4 of the phrase's four (bars 5-8, 13-16)
-# have a giant fruit in the middle, a new kind each bar, springing in. On the drop the whole storm is thrown nine
-# beats on in under a second (the blast), then a strip of huge fruit, two columns wide, crosses the screen in about
-# two seconds (the strip alone on a phrase accent).
-src("fruitstorm", "Fruit storm", "bright fruit blowing across in three depths, thrown forward and bursting on the kick, spun by the snare, a giant fruit in the middle some bars; a wave of huge fruit on the drop",
+# Three depths of fruit, far to near, each on its own staggered grid sliding across (adv: on with the beat, a lurch with
+# every kick, a long one on the drop), the whole storm tilting slowly. Each kick about a third of the fruit swell and
+# flash white and throw a ring of juice (a different third each kick); the snare gives every fruit a turn. In a
+# breakdown the near fruit are gone and the rest are small. From bar 5 (blocks 2-4 of the phrase's four) a giant fruit
+# turns in the middle, a new kind each bar, springing in, and behind the storm a splash of juice rays in its colours
+# spreads out from the middle on each bar over the last bar's (so the colour changes as a wipe, not a cut); the giant
+# goes in the phrase's last two beats. The sky behind is a deep colour, a new one each four bars. On the drop the whole
+# storm is thrown nine beats on in under a second (the blast), then a strip of huge fruit, two columns wide, crosses the
+# screen in about two seconds (the strip alone on a phrase accent).
+src("fruitstorm", "Fruit storm", "bright fruit blowing across in three depths, thrown forward and bursting on the kick, spun by the snare, a giant fruit with a splash of juice rays in the middle; a wave of huge fruit on the drop",
     ["dl_base", "dl_fruit", "rot", "hash"], """float t = dl_t();
 float pb = dl_pb();
 float td = dl_sd();
@@ -700,24 +802,35 @@ float2 p = bc_rot(c, 0.20 * sin(t * 0.098) + 0.05 * sin(t * 0.39)) * (1.0 + 0.35
 p.x *= 1.0 - 2.0 * step(0.25, frac(q24 * 0.5));
 float adv = t + 0.7 * (q2 - q1) + 9.0 * (q24 - bl * bl);
 float sdx = floor(q12 * 40.0) + q24;
-float4 f1 = dl_orchard(p + float2(-adv * 0.030, adv * 0.007), 0.105, 1.0 + sdx, spin, q2, kp, 0.8 + 0.2 * en, 999.0);
-float3 o = f1.xyz * f1.w * (0.70 + 0.28 * q21);
-float4 f2 = dl_orchard(p + float2(-adv * 0.055, -adv * 0.011), 0.17, 2.0 + sdx, -spin, q2 + 3.0, kp, 0.8 + 0.2 * en, 999.0);
-o = lerp(o, f2.xyz, f2.w);
 float blk = pb / 16.0;
-float hin = step(0.25, frac(floor(blk) * 0.5)) * smoothstep(0.0, 0.05, frac(blk)) * (1.0 - smoothstep(0.95, 1.0, frac(blk))) * en;
+float hin = step(0.9, blk) * smoothstep(1.0, 1.05, blk) * (1.0 - smoothstep(62.0, 63.8, pb)) * max(en, 0.6);
+float hb = floor(pb / 4.0);
+float hty = hb + sdx - 7.0 * floor((hb + sdx) / 7.0);
+float2 hc = float2(0.06 * sin(t * 0.39), 0.03 * sin(t * 0.52));
+float2 ry = dl_rays(p - hc, 14.0, 0.5 * dl_step(t, 0.3) - 0.04 * t);
+float hr = length(p - hc);
+float hty0 = hty - 1.0 + 7.0 * step(hty, 0.5);
+float hsp = step(hr, 0.05 + 0.9 * smoothstep(0.0, 0.6, frac(pb * 0.25) * 4.0));
+float3 hk = lerp(dl_fruitink(hty0), dl_fruitink(hty), hsp);
+float3 hk2 = lerp(dl_hue(hty0 * 2.0 + 1.0), dl_hue(hty * 2.0 + 1.0), hsp);
+float pul = exp(-abs(hr - 0.70 * frac(t)) * 10.0) * (1.0 - frac(t));
+float3 o = dl_deep(floor(pb / 16.0) + q24 + sdx) * (0.40 + 0.10 * kp + 0.15 * pul);
+o = lerp(o, lerp(hk, hk2, ry.y) * (0.40 + 0.25 * en + 0.35 * kp + 0.6 * pul), ry.x * hin * smoothstep(0.08, 0.14, hr));
+float4 f1 = dl_orchard(p + float2(-adv * 0.030, adv * 0.007), 0.15, 1.0 + sdx, spin, q2, kp, 0.8 + 0.2 * en, 999.0);
+o = lerp(o, f1.xyz * (0.70 + 0.28 * q21), f1.w);
+float4 f2 = dl_orchard(p + float2(-adv * 0.055, -adv * 0.011), 0.24, 2.0 + sdx, -spin, q2 + 3.0, kp, 0.8 + 0.2 * en, 999.0);
+o = lerp(o, f2.xyz, f2.w);
 if (hin > 0.01)
 {
-    float hb = floor(pb / 4.0);
-    float hs = 0.44 * hin * (1.0 + 0.13 * kp) * (1.0 - 0.6 * exp(-frac(pb / 4.0) * 20.0));
-    float2 hq = bc_rot(p - float2(0.06 * sin(t * 0.39), 0.03 * sin(t * 0.52)), 0.35 * sin(t * 0.196) + 0.5 * (q20 - q19)) / hs;
+    float hs = 0.56 * hin * (1.0 + 0.13 * kp) * (1.0 - 0.6 * exp(-frac(pb / 4.0) * 20.0));
+    float2 hq = bc_rot(p - hc, 0.35 * sin(t * 0.196) + 0.5 * (q20 - q19)) / hs;
     if (dot(hq, hq) < 0.36)
     {
-        float4 fh = dl_fruit(hq, hb + sdx - 7.0 * floor((hb + sdx) / 7.0), 0.004 / hs);
+        float4 fh = dl_fruit(hq, hty, 0.004 / hs);
         o = lerp(o, lerp(fh.xyz, float3(1.0, 1.0, 1.0), 0.25 * q1 * q1), fh.w);
     }
 }
-float4 f3 = dl_orchard(p + float2(-adv * 0.10, adv * 0.018), 0.27, 3.0 + sdx, spin, q2 + 6.0, kp, 0.7 + 0.3 * en, 999.0);
+float4 f3 = dl_orchard(p + float2(-adv * 0.10, adv * 0.018), 0.36, 3.0 + sdx, spin, q2 + 6.0, kp, 0.7 + 0.3 * en, 999.0);
 o = lerp(o, f3.xyz, f3.w);
 if (td > 0.9 && td < 3.3)
 {
