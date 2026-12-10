@@ -622,7 +622,12 @@ std::string MixerLab::RemoteLive() const
     j.KN("bars", _sm.have ? static_cast<double>(_barStarts - _sm.startBars) : 0.0).KN("stay", _sm.stayBars).KB("holding", SmartHolding());
     j.KS("text", SmartText()).EndObj();
     // Tears and Cuts: the amount, its step's name, what the lab presets were made with, and whether they are being made
-    j.Key("tear").Obj().KN("amount", TearAmount()).KS("name", TearName(TearAmount())).KN("lab", _labTear).KB("remaking", _labJob.valid()).EndObj();
+    // active: what the lab presets have; next: the setting, when it waits for the next lab start ("" = none)
+    {
+        const bool pending = std::fabs(TearAmount() - _labTear) > 0.0005;
+        j.Key("tear").Obj().KN("amount", TearAmount()).KS("name", TearName(TearAmount())).KN("lab", _labTear).KB("remaking", _labJob.valid());
+        j.KS("active", TearName(_labTear)).KS("next", pending ? TearName(TearAmount()) : std::string()).EndObj();
+    }
     const auto& t = _tempo;
     j.Key("tempo").Obj().KN("bpm", std::round(t.bpm * 10) / 10).KB("locked", t.locked).KB("found", t.everLocked).KB("tapped", t.manual);
     j.KN("beat", t.beatInBar + 1).KN("bar", t.barInPhrase + 1).KN("phase", std::round(t.phase * 100) / 100).KN("taps", t.taps);

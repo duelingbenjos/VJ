@@ -637,9 +637,9 @@ index 7d428e0..a9912d4 100644
 +        args += buf;
 +    }
 +    sig = args;
-+    // Tears and Cuts (bogCouture.tearAmount): mixer_special.py makes the preset with it (BOG_TEAR_AMOUNT, as the
-+    // lab's own presets are made), and another amount is another preset
-+    double tearAmount = config.getDouble("bogCouture.tearAmount", 0.35);
++    // Tears and Cuts: the amount the lab was made with (labTearAmount, from lab.json; not the setting, which waits
++    // for the next lab start), as BOG_TEAR_AMOUNT to mixer_special.py; another amount is another preset
++    double tearAmount = config.getDouble("bogCouture.labTearAmount", config.getDouble("bogCouture.tearAmount", 0.35));
 +    tearAmount = tearAmount != tearAmount ? 0.35 : std::max(0.0, std::min(1.0, tearAmount));
 +    char tearEnv[48];
 +    snprintf(tearEnv, sizeof(tearEnv), "BOG_TEAR_AMOUNT=%.3f ", tearAmount);

@@ -468,6 +468,9 @@ private:
     // mixer.py and the files
     bool LabStale() const;
     double TearAmount() const;                                   //!< bogCouture.tearAmount, 0..1 (0.35)
+    double TearTarget() const;                                   //!< the amount the lab is made with until the lab starts again
+    bool TearStale() const;                                      //!< the lab presets need making again for Tears and Cuts
+    void LabMade(double asked);                                  //!< after a good --lab-all: lab.json read, the amount checked
     void SetTear(double amount, const std::string& from);       //!< a step of Tears and Cuts: the lab is made again
     bool LoadManifest();
     void RebuildLab(bool wait);
@@ -674,6 +677,9 @@ private:
     double _labCostBudget{0.0};                                  //!< lab.json's cost_budget (ms; 0 = no budget)
     double _labTear{0.35};                                       //!< lab.json's tear_amount: the presets were made with it
     double _labJobTear{-1.0};                                    //!< the tear amount the running lab job makes them with
+    double _labAskedTear{-1.0};                                  //!< the amount the last good --lab-all was asked for (-1 = none yet)
+    double _tearTarget{-1.0};                                    //!< the amount this lab start makes them with (set at launch / lab on)
+    bool _tearIgnoredLogged{false};                              //!< "mixer.py did not use the amount" logged once
     std::vector<std::pair<std::string, std::string>> _inputs;    //!< what the lab was made from: path, mtime
     std::string _partsDir;
     std::vector<std::string> _partsFiles;

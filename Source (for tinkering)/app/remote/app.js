@@ -372,9 +372,11 @@ const PANELS = {
           b.walknext.disabled = b.stay.disabled = !L.walk.on;
           for (const k in rowBtns) rowBtns[k].className = 'chip ' + (L.rows[k] ? '' : 'lock');
           if (L.tear) {
-            for (const k in tearBtns) tearBtns[k].classList.toggle('on', L.tear.name === k);
-            tearNote.textContent = 'Tears and cuts, on the drop and the last bar only: ' + L.tear.name +
-              (L.tear.remaking ? ' (making the lab presets again…)' : '');
+            const active = L.tear.active || L.tear.name;
+            for (const k in tearBtns) tearBtns[k].classList.toggle('on', active === k);
+            tearNote.textContent = 'Tears and cuts, on the drop and the last bar only: ' + active +
+              (L.tear.remaking ? ' (making the lab presets again…)' : '') +
+              (L.tear.next ? '. Next time the lab starts: ' + L.tear.next : '');
           }
         },
       };
