@@ -990,7 +990,11 @@ std::string MixerLab::RemoteCommand(const std::string& body)
             else
             {
                 // smart auto-cycle: Random soon after the picture changed by itself counts against what was on screen
-                if (Now() - _sm.autoAt < 20.0) ScoreMark(0.1, 3.0, "the phone's Random within 20 s of an automatic change");
+                if (Now() - _sm.autoAt < 20.0)
+                {
+                    ScoreMark(0.1, 3.0, "the phone's Random within 20 s of an automatic change");
+                    _sm.autoAt = -100; // once: its own pick is not automatic
+                }
                 Pick(false); // R (from the pool, while it is on)
             }
         }

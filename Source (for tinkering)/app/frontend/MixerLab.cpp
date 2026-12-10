@@ -1350,7 +1350,11 @@ void MixerLab::DoAction(const std::string& action, bool shift)
     if (action == "random")
     {
         // smart auto-cycle: R soon after the picture changed by itself counts against what was on screen
-        if (Now() - _sm.autoAt < 20.0) ScoreMark(0.1, 3.0, "R within 20 s of an automatic change");
+        if (Now() - _sm.autoAt < 20.0)
+        {
+            ScoreMark(0.1, 3.0, "R within 20 s of an automatic change");
+            _sm.autoAt = -100; // once: R's own pick is not automatic, a second R does not count against it
+        }
         Pick(false);
         return;
     }
@@ -3444,13 +3448,19 @@ void MixerLab::BeforeRender()
         }
         // the walk between looks, then the look's rhythm (it wins over auto-cycle while a look with one plays)
         int rhythmLook = -1;
+        const double smartMovedAt = _sm.movedAt;
         SmartTick(plMoved); // smart auto-cycle (bogCouture.scoreDrives; off: it does nothing)
+        const bool smartMoved = _sm.movedAt != smartMovedAt; // it picked anew this frame: auto-cycle waits a frame
         WalkTick(drop && !plMoved);
         const bool rhythmed = RhythmInForce(rhythmLook) != nullptr;
         if (!plMoved) RhythmTick(drop);
         if (_frozen || _calm)
         {
             // the look held (the hold key), or a breakdown's calm look (moodDrives): no auto-cycle
+        }
+        else if (smartMoved)
+        {
+            // smart auto-cycle moved on this frame (its own pick): not a second pick on top of it
         }
         else if (rhythmed)
         {
@@ -9014,10 +9024,13 @@ void MixerLab::SaveScores()
         o << kv.first << b;
     }
     const std::string tmp = _sm.file + ".tmp";
+    std::ofstream f(tmp);
+    f << o.str();
+    f.close(); // the flush can fail too: close, then check, then rename (never a short file over the good one)
+    if (f.fail())
     {
-        std::ofstream f(tmp);
-        f << o.str();
-        if (!f) return;
+        std::remove(tmp.c_str());
+        return;
     }
     rename(tmp.c_str(), _sm.file.c_str());
 }
