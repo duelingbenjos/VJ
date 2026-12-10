@@ -350,6 +350,8 @@ s = o3 + float3(1.0, 0.97, 0.90) * glint * (1.0 - core);
 # their blaze (white, falling away over the beat, less in a breakdown): where it is on, the wedge's black edges and
 # the gap between rim and ray close, so wedge and ray are one white shape. The drop: three rings (rph counts fifths of
 # a second since the drop less the way out from the rim; rgk the nearest of the three), gone in a second and a half.
+# The hub glyph's keyline is a bright colour hugging the white: it goes dark for the drop's burst and dims on the
+# kick, or the finish's white-out takes it for more glyph and the sign in the hub swells into a blob.
 src("zodiacwheel", "Zodiac wheel", "a big wheel of the twelve signs in the elements' colours; three signs blaze each beat, it turns a sign a bar, the sign at the top huge in the hub; it pushes in for the second half of the phrase and spins on the drop",
     ["zd_glyph", "zd_clock", "zd_ink", "rot"],
     """float bt = zd_beats();
@@ -390,7 +392,7 @@ if (r > R1 && r < R2)
     float d = zd_glyph(g, ki);
     float ink = smoothstep(0.17, 0.11, d);
     float edge = lerp(smoothstep(0.012, 0.022, min(r - R1, R2 - r)), 1.0, hot) * smoothstep(0.5, 0.455, abs(la));
-    float3 fill = lerp(ca * (0.20 + 0.16 * en), lerp(ca * (0.70 + 0.30 * lu), float3(1.0, 1.0, 1.0), max(top * (0.45 + 0.40 * kp), 0.9 * hot)), glow) * edge;
+    float3 fill = lerp(ca * (0.20 + 0.16 * en), lerp(ca * (0.70 + 0.30 * lu), float3(1.0, 1.0, 1.0), max(max(top * (0.45 + 0.40 * kp), 0.9 * hot), 0.7 * lu)), glow) * edge;
     float3 gcol = lerp(float3(1.0, 1.0, 1.0), float3(0.0, 0.0, 0.0), smoothstep(0.30, 0.55, glow));
     o = lerp(fill, gcol, ink * edge);
     o = max(o, float3(1.0, 1.0, 1.0) * smoothstep(0.009, 0.005, min(r - R1, R2 - r)));
@@ -407,15 +409,15 @@ if (r <= R1)
     }
     float3 ch = zd_ca(kt);
     float3 ch2 = zd_cb(kt);
-    float hw = 0.125 + 0.025 * kp;
+    float hw = 0.108 + 0.020 * kp;
     float hcore = smoothstep(hw, hw - 0.04, dh);
     float hkey = smoothstep(hw + 0.10, hw + 0.075, dh) * (1.0 - hcore);
     float ho = max(dh - hw - 0.15, 0.0);
     float hb = frac(ho * 2.4 - zd_step(bt));
     float hband = smoothstep(0.0, 0.12, hb) * smoothstep(0.62, 0.50, hb) * step(0.001, ho) * smoothstep(R1 - 0.004, R1 - 0.016, r);
     o = lerp(ch, ch2, step(0.5, frac(floor(ho * 2.4 - zd_step(bt)) * 0.5))) * hband * (0.45 + 0.25 * en + 0.30 * kp);
-    o = max(o, ch2 * hkey);
-    o = max(o, float3(1.0, 1.0, 1.0) * hcore * (1.0 + 0.5 * kp));
+    o = max(o, ch2 * hkey * (1.0 - 0.90 * dr) * (1.0 - 0.45 * min(kp, 1.0)));
+    o = max(o, float3(1.0, 1.0, 1.0) * hcore * (0.80 + 0.20 * en + 0.5 * kp));
 }
 if (r >= R2)
 {
@@ -428,7 +430,7 @@ if (r >= R2)
     float duty = 0.28 + 0.22 * en + 0.14 * glow + 0.20 * dr;
     float ray = smoothstep(duty + 0.04, duty - 0.04, rx) * max(smoothstep(0.283, 0.292, r), hot) * smoothstep(len + 0.02, len - 0.02, r * (1.0 - 0.5 * zs));
     o = lerp(zd_cb(ki), float3(1.0, 1.0, 1.0), max(0.25 * glow * pulse * kp, 0.9 * hot)) * ray * (0.30 + 0.26 * en + 0.22 * glow + 0.12 * kp + 0.30 * lu);
-    o = max(o, zd_ca(ki) * (0.75 * lu + 0.18 * dr) * smoothstep(0.283, 0.30, r));
+    o = max(o, lerp(zd_ca(ki), float3(1.0, 1.0, 1.0), 0.5 * lu) * (0.95 * lu + 0.18 * dr) * smoothstep(0.283, 0.30, r));
     o = max(o, float3(1.0, 0.95, 0.80) * bulb);
     float rph = (sd - (r - R2 - 0.03) / 0.42) * 5.0;
     float rgk = clamp(floor(rph + 0.5), 0.0, 2.0);
