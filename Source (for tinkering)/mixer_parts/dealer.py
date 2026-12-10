@@ -58,8 +58,8 @@ REACTIONS (10 Dec, Benji: "the tearing is getting a bit jarring on the eyes afte
 make the app react to the music"): nothing here tears, slices or cuts. Everything is light, scale, colour and eased
 movement: a card landing, a flip, a tower growing, a chip bouncing, a fruit swelling, the rays, the stripes, the rings
 and the rainbow stepping round on the beat (eased over the first third of the beat, never a jump), and dl_alt(t), 0
-on one beat and 1 on the next, for what swings between two places (the hand's rock, the arc's height, the giant
-chip's size).
+on one beat and 1 on the next, for what swings between two places: each picture rocks a few degrees from side to
+side with it, and so do the arc's height and the giant chip's size.
 
 THE CLOCK. dl_t() is the app's beat count (2.9 beats a second with no tempo yet), dl_pb() the beats into the phrase
 (0..64), dl_phr() the phrase's number, dl_sd() the seconds since the drop, dl_step(t, e) the beat count stepping once a
@@ -183,11 +183,11 @@ float3 dl_hue(float k)
 {
     k = k - 6.0 * floor(k / 6.0);
     float3 o = float3(1.0, 0.82, 0.0);
-    o = lerp(o, float3(1.0, 0.22, 0.62), step(0.5, k));
+    o = lerp(o, float3(1.0, 0.15, 0.60), step(0.5, k));
     o = lerp(o, float3(0.0, 0.88, 1.0), step(1.5, k));
     o = lerp(o, float3(1.0, 0.50, 0.0), step(2.5, k));
     o = lerp(o, float3(0.45, 1.0, 0.05), step(3.5, k));
-    o = lerp(o, float3(0.74, 0.40, 1.0), step(4.5, k));
+    o = lerp(o, float3(0.70, 0.36, 1.0), step(4.5, k));
     return o;
 }
 float3 dl_deep(float k)
@@ -428,7 +428,8 @@ float4 dl_stack(float2 p, float R, float n, float th, float seed, float spin)
                 float kb = floor(-ys / th);
                 float fr = frac(-ys / th);
                 float ins = step(0.5, frac(asin(dx) * 1.2732 + dl_h(kb, seed + 2.0))) * step(abs(fr - 0.5), 0.28);
-                float3 k = lerp(dl_chipink(floor(dl_h(kb, seed) * 4.999)), float3(1.0, 1.0, 1.0), ins);
+                float ck = floor(dl_h(kb, seed) * 4.999);
+                float3 k = lerp(dl_chipink(ck), lerp(float3(1.0, 1.0, 1.0), dl_chipink(ck + 2.0), 0.55), ins);
                 o = float4(k * (0.50 + 0.50 * cw) * smoothstep(0.0, 0.14, fr) * smoothstep(1.0, 0.86, fr), 1.0);
             }
             else
@@ -618,7 +619,7 @@ float3 bcol = lerp(lerp(dl_hue(bk0), dl_hue(bk0 + 2.0), ry.y), lerp(dl_hue(bk), 
 float pul = exp(-abs(sr - 0.03 - 0.70 * frac(t)) * 12.0) * (1.0 - frac(t));
 float blit = lerp(ry.x * smoothstep(0.04, 0.08, sr), 1.0, 0.75 * bl);
 float3 dcol = lerp(dl_deep(bk0 + 3.0), dl_deep(bk + 3.0), smoothstep(-0.5, 0.5, hu));
-float3 o = lerp(lerp(dcol * (0.44 + 0.08 * en + 0.15 * q1 * en + 0.35 * pul), bcol.yzx * 0.90, dl_dg()), lerp(bcol, float3(1.0, 1.0, 1.0), 0.8 * bl) * (0.60 + 0.32 * en + 0.35 * q1 * en + 0.70 * pul * (0.5 + 0.5 * en) + 0.25 * dw), blit);
+float3 o = lerp(lerp(dcol * (0.50 + 0.02 * en + 0.15 * q1 * en + 0.25 * pul), bcol.yzx * 0.90, dl_dg()), lerp(bcol, float3(1.0, 1.0, 1.0), 0.8 * bl) * (0.70 + 0.22 * en + 0.35 * q1 * en + 0.50 * pul * (0.5 + 0.5 * en) + 0.25 * dw), blit);
 float rd = max(smoothstep(0.0, 0.35, bl), dw * (0.30 + 0.35 * dl_en()));
 float li = clamp(floor(hu / gap), 0.0, 4.0);
 float rs = max(hu - li * gap, 0.0);
@@ -929,6 +930,8 @@ s = o * dl_lv();
 # Set here, not in mixer_costs.py, so this file is the whole addition. NOT MEASURED as they stand: the first version was
 # timed on the bmax's Iris Xe before the freeze of 10 Dec (1.4, 1.2, 0.7, 1.2), the sources have been reworked since
 # and the rig could not draw when they were finished, so these are those figures raised for what was added (a third
-# depth of waterfall, the fruit reel, the rings and stripes) and held on the heavy side until someone times them.
+# depth of waterfall, the fruit reel, the rings and stripes) and held on the heavy side until someone times them. A
+# rough check without a GPU (the same shaders run on the CPU, a frame timed against sources already in the table)
+# puts all four between globes (1.6) and deck (1.9) at their busiest, the second after a drop.
 import mixer_costs
-mixer_costs.COSTS["sources"].update(dealthand=1.6, cascade=1.8, chips=0.9, fruitstorm=1.6)
+mixer_costs.COSTS["sources"].update(dealthand=1.6, cascade=1.8, chips=1.2, fruitstorm=1.6)
