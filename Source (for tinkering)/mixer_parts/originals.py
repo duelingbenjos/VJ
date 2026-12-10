@@ -117,7 +117,8 @@ def src(key, label, about, origin, needs, code):
 #   the fill     (the phrase's last bar) a cut on each beat: the first three to the other saints, each framed its own
 #                way, with a flash of light; the fourth back to the saint of the moment
 #   the drop     the glass shatters out of the hexagon and flies over the screen, the bare light blazes in the empty
-#                frame, and the pieces come back together by the end of the bar as the next saint
+#                frame, and the pieces come back together by the end of the bar as the next saint, white-hot at
+#                first and clear within a second (the drop's light goes with q23 squared)
 # Taken out the same day: the snare knocking the glass into pixels for the length of the hit (Benji: "the tearing is
 # getting a bit jarring on the eyes after long periods": react with light, scale and eased motion). The snare has
 # the rays now. To put it back: pix = max(the lerp below, q19 * q19 / 36.0).
@@ -176,7 +177,7 @@ float lead = smoothstep(0.40, 0.47, max(pf.x, pf.y)) * smoothstep(1.0 / 300.0, 1
 float gl0 = dot(glass, float3(0.3, 0.55, 0.15));
 glass = max(lerp(float3(gl0, gl0, gl0), glass, 1.45), float3(0.0, 0.0, 0.0));
 float hc = exp(-dot(sh.xy, sh.xy) * 14.0);
-float fla = q1 * (0.08 + 0.90 * hc) + 0.12 * hit + 0.70 * q23 + 0.35 * fz * (1.0 - bt_phase);
+float fla = q1 * (0.08 + 0.90 * hc) + 0.12 * hit + 0.70 * q23 * q23 + 0.35 * fz * (1.0 - bt_phase);
 glass = (glass * (0.52 + fla + 1.5 * sh.w) + float3(1.0, 0.95, 0.86) * fla * (gl0 * gl0 * (0.4 + 0.9 * hc) + 0.20 * hc * hc * hc)) * (1.0 - 0.8 * lead);
 s = lerp(o, glass, won);
 """)

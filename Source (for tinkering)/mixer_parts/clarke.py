@@ -261,7 +261,8 @@ def src(key, label, about, origin, needs, code):
 #   the fill     (the phrase's last bar) a cut on each beat: the first three to close-ups of other panels, each with a
 #                flash of light, the fourth to the next phrase's panel
 #   the drop     the glass shatters and flies out over the whole screen, the bare light blazes in the empty bay, and
-#                the pieces come back together by the end of the bar as the next window
+#                the pieces come back together by the end of the bar as the next window, white-hot at first and
+#                clear within a second (the drop's light goes with q23 squared)
 # The hats spark on the brightest pieces. Dark panels (St Brigid, St Dymphna, the Geneva Brigid) are lifted so they do
 # not sag.
 src("clarkewin", "Clarke windows", "a Harry Clarke window panel blazing in a dark bay: white-hot on the kick, the camera moving over it on the beat, shattering on the drop",
@@ -290,7 +291,7 @@ float2 lp = float2(0.20 * sin(q4 * 0.31), 0.16 * sin(q4 * 0.23 + 1.0) - 0.08);
 float hc = exp(-dot(wp - lp, wp - lp) * 14.0);
 float ray = clk_rays(wp - float2(lp.x * 2.0, -0.9), q4 * 2.5 + 1.2 * (q10 - hit));
 float wl = clk_light(cc) * (0.53 + 0.36 * ray);
-float fla = q1 * (0.10 + 1.00 * hc) + 0.15 * hit + 0.80 * q23 + 0.35 * fz * (1.0 - bt_phase);
+float fla = q1 * (0.10 + 1.00 * hc) + 0.15 * hit + 0.80 * q23 * q23 + 0.35 * fz * (1.0 - bt_phase);
 float wsk = mx_since_kick();
 float wgl = smoothstep(0.035, 0.0, abs(wp.x + wp.y * 0.45 - (wsk * 2.4 - 0.7))) * step(wsk, 0.6) * 0.35;
 float wsp = q21 * step(0.82, wl0) * step(0.85, bc_hash(floor(wp * 60.0) + float2(q28, 3.0))) * 0.4;
@@ -363,7 +364,7 @@ float3 fown = saturate(lerp(float3(fl0, fl0, fl0), ft, 2.4));
 float3 fjm = lerp(jdeep * 0.55, jew, smoothstep(0.25, 0.62, fl0)) * (0.28 + 0.55 * fl0);
 fjm = lerp(fjm, float3(1.0, 0.97, 0.90), smoothstep(0.90, 1.0, fl0) * 0.4);
 float3 fcol = lerp(fown * 0.85, fjm, 0.75) * smoothstep(0.05, 0.25, fl0);
-fcol *= 1.0 + 0.12 * q1 + 0.12 * hit + 0.5 * q23 + 1.5 * sh.w + 0.35 * fz * (1.0 - bt_phase);
+fcol *= 1.0 + 0.12 * q1 + 0.12 * hit + 0.5 * q23 * q23 + 1.5 * sh.w + 0.35 * fz * (1.0 - bt_phase);
 fcol += float3(1.0, 0.96, 0.90) * fl0 * fl0 * fl0 * (0.5 * hit + 0.4 * q1);
 fcol += jew * step(0.80, fl0) * q21 * step(0.8, bc_hash(floor(fp * 70.0) + float2(q28, 7.0))) * 0.5;
 float fsd = smoothstep(0.10, 0.20, dot(clk_fig(fp * 0.985 - float2(0.022, 0.016), fkn), float3(0.34, 0.33, 0.33))) * step(bu.x, 0.002);
@@ -423,7 +424,7 @@ float2 sun = float2((frac(q5 * 7.31) - 0.5) * 0.7, (frac(q5 * 3.17) - 0.5) * 0.3
 float hc = exp(-dot(c - sun, c - sun) * 16.0);
 float ray = clk_rays(c - float2(0.3 * sin(q4 * 0.2), -0.75), q4 * 2.5 + 1.2 * (q10 - hit));
 float pl = clk_light(pp) * (0.48 + 0.34 * ray);
-float fla = q1 * (0.08 + 1.00 * hc) + 0.15 * hit + 0.70 * q23 + 0.35 * fz * (1.0 - bt_phase);
+float fla = q1 * (0.08 + 1.00 * hc) + 0.15 * hit + 0.70 * q23 * q23 + 0.35 * fz * (1.0 - bt_phase);
 float psp = q21 * step(0.82, pl0) * step(0.85, bc_hash(floor(pp * 160.0) + float2(q28, 5.0))) * 0.4;
 float3 pcol = pg * (pl + fla + psp + 1.5 * sh.w);
 pcol += float3(1.0, 0.95, 0.86) * fla * (pl0 * pl0 * (0.4 + 0.9 * hc) + 0.20 * hc * hc * hc) * won;
