@@ -105,7 +105,7 @@ def src(key, label, about, origin, needs, code):
 # into big leaded pixels and builds back up as the next saint (every 3.5 units of the bass travel, about five seconds
 # while the tune runs).
 # 10 Dec 2026 (Benji, after the location test: "more dynamic and bombastic"), with the Clarke windows' pieces
-# (mixer_parts/clarke.py, "clk_fx", and its CUTS AND TEARS: the cut window set there holds for this one too):
+# (mixer_parts/clarke.py, "clk_fx", and its CUTS AND TEARS, which hold for this one too):
 #   the rays     every other ray fires on the kick and the rest on the snare (all of them on a hit and the drop):
 #                brighter, and white-hot where they leave the window; each hit turns them a notch
 #   the glass    the kick flares it white-hot from the middle, each hit lifts all of it, and the whole window (frames,
@@ -114,8 +114,9 @@ def src(key, label, about, origin, needs, code):
 #                window to a push of 55% in on the saint (the hexagon filling the screen), leaning up to 3.5 degrees
 #                (pushed in on one bar, pulled back on the next); on every beat a small push and lean on top. A fifth of
 #                that in a breakdown; still for the bar of a burst.
-#   the fill     (the phrase's last bar) a cut on each beat: the first three to the other saints, each framed its own
-#                way, with a flash of light; the fourth back to the saint of the moment
+#   the fill     (the phrase's last bar) on each of its first three beats perhaps a cut (clk_pic) to another saint,
+#                framed its own way, with a flash of light; then the window burns up to white and the saint of the
+#                moment comes back out of it on the downbeat
 #   the drop     the glass shatters out of the hexagon and flies over the screen, the bare light blazes in the empty
 #                frame, and the pieces come back together by the end of the bar as the next saint, white-hot at
 #                first and clear within a second (the drop's light goes with q23 squared)
@@ -125,9 +126,8 @@ def src(key, label, about, origin, needs, code):
 src("saints", "Saints in glass", "a saint in stained glass in a hexagon window: rays firing on the kick and snare, the camera moving over it on the beat, the glass shattering on the drop",
     "28 Saint of the Bog", ["org_saint", "clk_fx", "hash", "hsv", "rot"], """float hit = clk_hit();
 float2 bu = clk_burst();
-float2 pic = clk_pic();
-float fz = clk_fill() * step(0.5, pic.y);
-float4 cam = clk_cam(3.3 + q12);
+float3 pic = clk_pic();
+float4 cam = clk_cam(3.3 + q12, pic.y);
 float cw = clk_camw();
 float cz = 1.0 + cw * 0.55 * cam.z;
 float2 w = (bc_rot(c, cw * 0.06 * cam.w) / cz + cw * cam.xy * float2(0.035, 0.025) * (0.3 + 1.7 * cam.z)) / (1.45 * (1.0 + 0.09 * clk_punch()));
@@ -177,9 +177,9 @@ float lead = smoothstep(0.40, 0.47, max(pf.x, pf.y)) * smoothstep(1.0 / 300.0, 1
 float gl0 = dot(glass, float3(0.3, 0.55, 0.15));
 glass = max(lerp(float3(gl0, gl0, gl0), glass, 1.45), float3(0.0, 0.0, 0.0));
 float hc = exp(-dot(sh.xy, sh.xy) * 14.0);
-float fla = q1 * (0.08 + 0.90 * hc) + 0.12 * hit + 0.70 * q23 * q23 + 0.35 * fz * (1.0 - bt_phase);
+float fla = q1 * (0.08 + 0.90 * hc) + 0.12 * hit + 0.70 * q23 * q23 + 0.35 * pic.z * (1.0 - bt_phase);
 glass = (glass * (0.52 + fla + 1.5 * sh.w) + float3(1.0, 0.95, 0.86) * fla * (gl0 * gl0 * (0.4 + 0.9 * hc) + 0.20 * hc * hc * hc)) * (1.0 - 0.8 * lead);
-s = lerp(o, glass, won);
+s = lerp(lerp(o, glass, won), float3(1.0, 1.0, 1.0), clk_veil());
 """)
 
 # ================================================================= 59 Hamilton's Bridge

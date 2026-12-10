@@ -2,22 +2,25 @@
 the stained-glass saints, St Patrick and the like, and asked for Harry Clarke).
 
     clarkewin   Clarke windows: one of his panels big in the middle, backlit in a dark bay, two more at the sides. The
-                kick flares the light white-hot through the middle of the glass, the snare lights a side panel, each
-                hit punches the panel bigger and throws shafts of its colours out over the stone; shafts of light sweep
-                across the glass; the camera moves over the bay on the beat (a new framing every bar, a push or a
-                close look at part of the glass, and a small push and lean on every beat); in the phrase's last bar it
-                cuts on the beats to close-ups of other panels and lands on the next one; on each drop the glass
-                shatters, the bare light blazes in the empty bay, and the pieces come back together as the next window
-    clarkefig   Clarke figures: a figure cut out of his book illustrations (Poe 1919-23, Andersen 1916), bigger than
-                the screen is high, ink black and two jewel colours at full strength, swinging on every kick, a
-                sunburst in its jewel behind it and one of his windows huge behind that (the snare lights it); the
-                camera pushes in and leans on the beat; in the phrase's last bar it cuts on the beats through the other
-                figures and lands on the next; on each drop the figure bursts into pieces and comes back as the next
+                kick flares the light white-hot through the middle of the glass, the snare lights a side panel, each hit
+                punches the panel bigger and throws shafts of its colours out over the stone; shafts of light sweep
+                across the glass; the camera moves over the bay on the beat (a new framing every bar, a push or a close
+                look at part of the glass, and a small push and lean on every beat); in the phrase's last bar it may cut
+                on a beat to a close-up of another panel, and the phrase ends in white, out of which the next panel
+                comes on the downbeat; on each drop the glass shatters, the bare light blazes in the empty bay, and the
+                pieces come back together as the next window
+    clarkefig   Clarke figures: a figure cut out of his book illustrations (Poe 1919-23, Andersen 1916), bigger than the
+                screen is high, ink black and two jewel colours at full strength, swinging on every kick, a sunburst in
+                its jewel behind it and one of his windows huge behind that (the snare lights it); the camera pushes in
+                and leans on the beat; in the phrase's last bar it may cut on a beat to another figure, and the next
+                comes out of white on the downbeat; on each drop the figure bursts into pieces and comes back as the
+                next
     clarkepan   a whole Clarke window (the Sacred Heart chapel's three lights, or the Clontarf window): the camera
-                glides over it on the beat (to another part of it every bar, closer or further, with a push and lean
-                on every beat); each kick throws white-hot sunlight through a new part of the glass; in the phrase's
-                last bar it cuts on the beats to other parts and lands on the other window; on each drop the camera
-                pulls back, the whole window shatters across the screen and comes back together as the other window
+                glides over it on the beat (to another part of it every bar, closer or further, with a push and lean on
+                every beat); each kick throws white-hot sunlight through a new part of the glass; in the phrase's last
+                bar it may cut on a beat to another part, and the other window comes out of white on the downbeat; on
+                each drop the camera pulls back, the whole window shatters across the screen and comes back together as
+                the other window
 
 10 Dec 2026, after the location test (Benji: "Harry Clark stuff is cool but I need it all to be more dynamic and
 bombastic"; "Doesn't have to be bangface level, but we want a bit more action"): they were gentle by design (the light
@@ -25,19 +28,20 @@ breathing, a glint after the kick, a new window lighting piece by piece on the d
 the glass white-hot and the hits punch it (there is no flash limit any more: HITS AND LIGHT in mixer.py). The pieces
 of the new version are in "clk_fx" below, shared by all three and by "saints" (originals.py): the hit eased
 (clk_hit), the drop's burst (clk_burst, clk_shards), the camera on the beat clock (clk_cam), the picture's number
-(clk_pic), the cut window (clk_fill, clk_cutwin) and the shafts of light (clk_rays).
+(clk_pic), the white the phrase ends in (clk_veil) and the shafts of light (clk_rays).
 
 CUTS AND TEARS. The same night Benji found the tearing "a bit jarring on the eyes after long periods ... tears are cool
 for emphasis but not all the time", and asked for the reactions to vary. So a hard change of picture or framing is an
-accent here, and only inside THE CUT WINDOW (clk_fill and clk_cutwin, the one place it is set): the phrase's last bar
-(bar 16, the fill: a cut on each of its four beats, the last landing on the next phrase's picture) and the drop (the
-burst, whose pieces carry the change). The rest of the time the picture holds and moves smoothly: the camera eases to a
+accent here, and only inside mixer.py's tear window (TEARS AND CUTS there): the phrase's last bar (bar 16, the fill) and
+the drop. In the fill each of the first three beats may cut to a picture and framing of its own, held until the next
+cut: mx_tear_cut(n) draws each one against TEAR_AMOUNT (0.35 now, so about one cut a fill; 0 = none, 1 = all three). The
+next phrase's picture is not a cut: the phrase ends in white (clk_veil, the last half beat of the fill burning up to
+white and the downbeat coming out of it), and the change of picture and framing happens inside the white. On the drop
+the burst's pieces carry the change. The rest of the time the picture holds and moves smoothly: the camera eases to a
 new framing every bar and gives a small push and lean on every beat (clk_cam: every value a continuous function of the
 beat clock, each bar's framing drawn at random, so no two bars move alike), and the kick, the snare and the hits answer
-with light, scale and colour. (The first version of this round cut the panels on the beat clock all the time; the
-second dissolved to a new one every bar. Both were taken out.) The stage 6 branch (stage6-smooth) adds mixer.py's own
-mx_tear() / mx_tear_cut(n) for this window: once it is in, clk_cutwin() returns mx_tear_window() and clk_fill() its
-fill half, and nothing else here changes.
+with light, scale and colour. (The first version of this round cut the panels on the beat clock all the time; the second
+dissolved to a new one every bar. Both were taken out.)
 
 The glass is Clarke's own: photographs of his windows (cropped, levelled, not cut into panes by us), so every lead line
 is his. No mosaic or pane overlay (Benji had the "leaded" look removed): the only time the glass is in pieces is the
@@ -102,22 +106,22 @@ float3 clk_fig(float2 p, float k)
 }
 """,
     # What makes them hit (10 Dec), shared by the three sources here and by "saints":
-    #   THE CUT WINDOW (the one place it is set; see CUTS AND TEARS at the top of the file):
-    #   clk_fill()     1 in the phrase's last bar (bar 16 of the beat clock, the fill) once a tempo is heard, else 0
-    #   clk_cutwin()   1 in the fill and over the drop's first beat or so (q23 above 0.75, closing by 0.55), else 0.
-    #                  The same window as stage6-smooth's mx_tear_window(): switch these two to it when that lands.
-    #   clk_pic()      the picture's number, for the sources that hold one picture a phrase: x = the phrase's picture
-    #                  (one more each phrase, counted from where the beat clock puts bar 1; it moves on at the fill's
-    #                  fourth beat, so the new phrase starts on the picture the fill landed on), y = 1, 2, 3 on the
-    #                  fill's first three beats (a cut to a picture of their own), else 0. x and y only change inside
-    #                  the cut window (and where the beat clock moves bar 1, which it does on a drop it hears).
-    #   clk_cam(k)     the camera, on the beat clock: xy = where it looks (-1..1 each), z = how far it has pushed in
+    #   clk_pic()      the picture's number, for the sources that hold one picture a phrase (CUTS AND TEARS at the
+    #                  top of the file): x = the phrase's picture (one more each phrase, counted from where the beat
+    #                  clock puts bar 1), y = which of the fill's cuts holds now (1, 2 or 3: the beat it came on; 0
+    #                  before the first and outside the fill), z = 1 through a beat that cut, else 0. Each of the fill's
+    #                  first three beats cuts if mx_tear_cut(4 x + beat) says so. x moves on at the downbeat, inside
+    #                  clk_veil's white (and where the beat clock moves bar 1, which it does on a drop it hears).
+    #   clk_veil()     the white the phrase ends in: up from nothing half a beat before the downbeat to full white a
+    #                  tenth of a beat before it, and down again over the same, so the picture and the camera change
+    #                  unseen. Every source here lerps its colour to white by it, last.
+    #   clk_cam(k, st) the camera, on the beat clock: xy = where it looks (-1..1 each), z = how far it has pushed in
     #                  (0..1), w = its lean (-1..1). A new framing every bar, drawn at random (k: a seed per source;
     #                  pushed in on one bar, pulled back on the next, so every bar moves), eased in and out over the
     #                  bar's first beat and a half; on every beat a small push and lean on top, reached in the first
-    #                  40% of the beat; in the fill a cut to a framing of its own on each of the first three beats, and
-    #                  on the fourth to the framing the next bar starts from. With no tempo yet the kicks are the
-    #                  beats. Continuous everywhere outside the cut window.
+    #                  40% of the beat; while one of the fill's cuts holds (st = clk_pic().y, 1..3) a framing of its
+    #                  own. With no tempo yet the kicks are the beats. Continuous everywhere but at those cuts and at
+    #                  the downbeat, which clk_veil hides.
     #   clk_camw()     how much the camera moves: 1 while the tune runs, 0.2 in a breakdown, 0 during the drop's burst
     #                  (it eases back in over the quarter bar after the pieces are home)
     #   clk_hit()      the hit (q9), eased: 1 on the hit, a third left after 0.15 s (q9 itself is gone in 0.1 s, too
@@ -136,28 +140,30 @@ float3 clk_fig(float2 p, float k)
     #                  w = 1 as a piece turns face on (a glint). Every pixel looks only at the piece whose place it is
     #                  in, so no loop: one hash pair, two turns.
     #   clk_jewel(k)   sapphire, ruby, emerald, amethyst, gold (k mod 5)
-    "clk_fx": """float clk_fill()
-{
-    return step(0.01, bt_lock) * step(15.5, bt_bar);
-}
-float clk_cutwin()
-{
-    return max(clk_fill(), smoothstep(0.55, 0.75, q23));
-}
-float2 clk_pic()
+    "clk_fx": """float3 clk_pic()
 {
     float ps = floor(bt_beats + 0.001) - 4.0 * (bt_bar - 1.0) - (bt_beat - 1.0);
-    float f = clk_fill() * bt_beat;
-    float ph = floor((ps + 0.5) / 64.0) + step(3.5, f);
+    float ph = floor((ps + 0.5) / 64.0);
     ph = ph - 256.0 * floor(ph / 256.0);
-    return float2(ph, f * step(f, 3.5)) * step(0.01, bt_lock);
+    float f = step(15.5, bt_bar) * bt_beat;
+    float a1 = mx_tear_cut(ph * 4.0 + 1.0) * step(0.5, f);
+    float a2 = mx_tear_cut(ph * 4.0 + 2.0) * step(1.5, f);
+    float a3 = mx_tear_cut(ph * 4.0 + 3.0) * step(2.5, f);
+    float st = lerp(lerp(a1, 2.0, a2), 3.0, a3);
+    float cn = a1 * step(f, 1.5) + a2 * step(f, 2.5) + a3 * step(f, 3.5);
+    return float3(ph, st, cn) * step(0.01, bt_lock);
+}
+float clk_veil()
+{
+    float q = (bt_bar - 1.0) * 4.0 + bt_barpos;
+    return smoothstep(0.6, 0.1, min(q, 64.0 - q)) * step(0.01, bt_lock);
 }
 float4 clk_pose(float n, float k)
 {
     float m = n - 512.0 * floor(n / 512.0);
     return float4(bc_hash(float2(m, k)) * 2.0 - 1.0, bc_hash(float2(m, k + 3.1)) * 2.0 - 1.0, 0.5 * bc_hash(float2(m, k + 5.7)) + 0.5 * (m - 2.0 * floor(m * 0.5)), bc_hash(float2(m, k + 8.3)) * 2.0 - 1.0);
 }
-float4 clk_cam(float k)
+float4 clk_cam(float k, float st)
 {
     float lk = step(0.01, bt_lock);
     float kb = mx_kicks() * 0.25;
@@ -168,9 +174,7 @@ float4 clk_cam(float k)
     t = 1.0 - (1.0 - t) * (1.0 - t) * (1.0 - t);
     float4 g = lerp(clk_pose(bn * 4.0 + be - 1.0, k + 20.0), clk_pose(bn * 4.0 + be, k + 20.0), t);
     float4 run = lerp(clk_pose(bn - 1.0, k), clk_pose(bn, k), smoothstep(0.0, 1.5, bp)) + 0.3 * (g - float4(0.0, 0.0, 0.5, 0.0));
-    float4 home = clk_pose(bn, k) + 0.3 * (clk_pose(bn * 4.0 + 3.0, k + 20.0) - float4(0.0, 0.0, 0.5, 0.0));
-    float4 cut = lerp(home, clk_pose(bn * 4.0 + be, k + 40.0), step(be, 2.5));
-    return lerp(run, cut, clk_fill());
+    return lerp(run, clk_pose(bn * 4.0 + st, k + 40.0), step(0.5, st));
 }
 float clk_hit()
 {
@@ -235,7 +239,7 @@ float3 clk_jewel(float k)
 }
 """,
 }
-NEED_DEPS = {"clk_fx": ["mx_since", "mx_kicks", "hash", "rot"]}
+NEED_DEPS = {"clk_fx": ["mx_since", "mx_kicks", "mx_tear", "hash", "rot"]}
 
 SOURCES = {}
 
@@ -258,8 +262,9 @@ def src(key, label, about, origin, needs, code):
 #   the snare    lights the side panels, left and right in turn
 #   the hit      the punch, a lift over the whole panel, and twelve hard-edged shafts of the glass's own colours thrown
 #                out over the stone (the colour at each angle is read from the glass on the way out)
-#   the fill     (the phrase's last bar) a cut on each beat: the first three to close-ups of other panels, each with a
-#                flash of light, the fourth to the next phrase's panel
+#   the fill     (the phrase's last bar) on each of its first three beats perhaps a cut (clk_pic) to a close-up of
+#                another panel, with a flash of light; then the bay burns up to white and the next phrase's panel comes
+#                out of it on the downbeat
 #   the drop     the glass shatters and flies out over the whole screen, the bare light blazes in the empty bay, and
 #                the pieces come back together by the end of the bar as the next window, white-hot at first and
 #                clear within a second (the drop's light goes with q23 squared)
@@ -270,9 +275,9 @@ src("clarkewin", "Clarke windows", "a Harry Clarke window panel blazing in a dar
     ["clk_sheet", "clk_light", "clk_fx", "hash", "rot", "mx_since"],
     """float hit = clk_hit();
 float2 bu = clk_burst();
-float2 pic = clk_pic();
-float fz = clk_fill() * step(0.5, pic.y);
-float4 cam = clk_cam(1.3 + q12);
+float3 pic = clk_pic();
+float fz = step(0.5, pic.y);
+float4 cam = clk_cam(1.3 + q12, pic.y);
 float cw = clk_camw();
 float cz = 1.0 + cw * (0.62 * cam.z * cam.z - 0.10);
 float2 cc = bc_rot(c, cw * 0.06 * cam.w) / cz + cw * cam.xy * float2(0.05, 0.035) * (0.4 + 1.6 * cam.z);
@@ -291,7 +296,7 @@ float2 lp = float2(0.20 * sin(q4 * 0.31), 0.16 * sin(q4 * 0.23 + 1.0) - 0.08);
 float hc = exp(-dot(wp - lp, wp - lp) * 14.0);
 float ray = clk_rays(wp - float2(lp.x * 2.0, -0.9), q4 * 2.5 + 1.2 * (q10 - hit));
 float wl = clk_light(cc) * (0.53 + 0.36 * ray);
-float fla = q1 * (0.10 + 1.00 * hc) + 0.15 * hit + 0.80 * q23 * q23 + 0.35 * fz * (1.0 - bt_phase);
+float fla = q1 * (0.10 + 1.00 * hc) + 0.15 * hit + 0.80 * q23 * q23 + 0.35 * pic.z * (1.0 - bt_phase);
 float wsk = mx_since_kick();
 float wgl = smoothstep(0.035, 0.0, abs(wp.x + wp.y * 0.45 - (wsk * 2.4 - 0.7))) * step(wsk, 0.6) * 0.35;
 float wsp = q21 * step(0.82, wl0) * step(0.85, bc_hash(floor(wp * 60.0) + float2(q28, 3.0))) * 0.4;
@@ -316,7 +321,7 @@ o = max(o, sg * step(abs(cc.x), 0.80));
 float hr = dot(wp, wp);
 float3 hole = (float3(1.0, 0.95, 0.85) * 1.4 * exp(-hr * 18.0) + float3(1.0, 0.62, 0.22) * (0.30 + 0.45 * sbm) * exp(-hr * 2.5)) * (0.12 + 1.5 * q23);
 o = lerp(o, hole, step(edm, 0.0));
-s = lerp(o, wcol, won);
+s = lerp(lerp(o, wcol, won), float3(1.0, 1.0, 1.0), clk_veil());
 """)
 
 # ================================================================= clarkefig
@@ -329,18 +334,17 @@ s = lerp(o, wcol, won);
 # a little; on every beat a small push), and the window behind moves with it at half the distance, so the figure stands
 # out from it. Behind the figure a sunburst of fourteen hard-edged bars in the jewel, which the kick and the hit throw
 # out; behind that one of the window panels, twice the screen's height and drifting, which the snare lights. In the
-# phrase's last bar it cuts on the beats through the other three figures, each in a jewel of its own, and the fourth
-# lands on the next phrase's figure. On each drop the figure bursts into pieces and comes back together over the bar as
-# the next one. The hats spark on its brightest colours. (Until 10 Dec: a new figure every eight snares, lighting up
-# brightest first.)
+# phrase's last bar it may cut on a beat to another of the figures, each in a jewel of its own, and the next phrase's
+# figure comes out of white on the downbeat. On each drop the figure bursts into pieces and comes back together over the
+# bar as the next one. The hats spark on its brightest colours. (Until 10 Dec: a new figure every eight snares, lighting
+# up brightest first.)
 src("clarkefig", "Clarke figures", "a figure cut from Harry Clarke's illustrations, bigger than the screen, in jewel colours, swinging on the kick over a sunburst and a window",
     "new (Harry Clarke): his illustrations for Poe (1923) and Andersen (1916)",
     ["clk_sheet", "clk_fx", "hash", "rot", "mx_since"],
     """float hit = clk_hit();
 float2 bu = clk_burst();
-float2 pic = clk_pic();
-float fz = clk_fill() * step(0.5, pic.y);
-float4 cam = clk_cam(2.3 + q12);
+float3 pic = clk_pic();
+float4 cam = clk_cam(2.3 + q12, pic.y);
 float cw = clk_camw();
 float cz = 1.0 + cw * 0.35 * cam.z;
 float2 cv = cw * float2(0.04 * cam.x, 0.11 * cam.y * cam.z);
@@ -364,7 +368,7 @@ float3 fown = saturate(lerp(float3(fl0, fl0, fl0), ft, 2.4));
 float3 fjm = lerp(jdeep * 0.55, jew, smoothstep(0.25, 0.62, fl0)) * (0.28 + 0.55 * fl0);
 fjm = lerp(fjm, float3(1.0, 0.97, 0.90), smoothstep(0.90, 1.0, fl0) * 0.4);
 float3 fcol = lerp(fown * 0.85, fjm, 0.75) * smoothstep(0.05, 0.25, fl0);
-fcol *= 1.0 + 0.12 * q1 + 0.12 * hit + 0.5 * q23 * q23 + 1.5 * sh.w + 0.35 * fz * (1.0 - bt_phase);
+fcol *= 1.0 + 0.12 * q1 + 0.12 * hit + 0.5 * q23 * q23 + 1.5 * sh.w + 0.35 * pic.z * (1.0 - bt_phase);
 fcol += float3(1.0, 0.96, 0.90) * fl0 * fl0 * fl0 * (0.5 * hit + 0.4 * q1);
 fcol += jew * step(0.80, fl0) * q21 * step(0.8, bc_hash(floor(fp * 70.0) + float2(q28, 7.0))) * 0.5;
 float fsd = smoothstep(0.10, 0.20, dot(clk_fig(fp * 0.985 - float2(0.022, 0.016), fkn), float3(0.34, 0.33, 0.33))) * step(bu.x, 0.002);
@@ -379,19 +383,19 @@ float flen = 0.16 + 0.20 * q1 + 0.10 * hit + 0.30 * q23;
 fbk += jew * fbar * smoothstep(flen, flen * 0.55, length(cb)) * (0.08 + 0.40 * max(q1, hit) + 0.5 * q23);
 fbk += jew * (0.10 + 0.25 * hit + 0.2 * q1) * exp(-dot(cb, cb) * 7.0);
 fbk += float3(0.010, 0.008, 0.016);
-s = lerp(fbk, fcol, fin);
+s = lerp(lerp(fbk, fcol, fin), float3(1.0, 1.0, 1.0), clk_veil());
 """ % {"n": NFIG})
 
 # ================================================================= clarkepan
-# A whole window, close (the window two and two thirds of a screen high at rest), with shafts of light sweeping
-# across the glass. The camera keeps to the lights: the top third of both windows is dark tracery. In a breakdown it
-# drifts up and down the window and across it. While the tune runs it moves on the beat clock (clk_cam): every bar it
-# glides to another part of the window, closer (up to two and a half screens high) or further (a whole screen), easing
-# in and out over the bar's first beat and a half, with a small push and lean on every beat. Each kick throws white-hot
-# sunlight through a new part of the picture (a third of the screen across; q5 picks the place), each hit pushes 9%
-# closer and lifts all of the glass. In the phrase's last bar it cuts on each beat to another part of the window, the
-# fourth landing on the other window. On each drop the camera pulls back fast (a tenth of a bar, eased), so the whole
-# window stands in the middle of the screen, and the window shatters: the pieces fly out across the screen, a gold
+# A whole window, close (the window two and two thirds of a screen high at rest), with shafts of light sweeping across
+# the glass. The camera keeps to the lights: the top third of both windows is dark tracery. In a breakdown it drifts up
+# and down the window and across it. While the tune runs it moves on the beat clock (clk_cam): every bar it glides to
+# another part of the window, closer (up to two and a half screens high) or further (a whole screen), easing in and out
+# over the bar's first beat and a half, with a small push and lean on every beat. Each kick throws white-hot sunlight
+# through a new part of the picture (a third of the screen across; q5 picks the place), each hit pushes 9% closer and
+# lifts all of the glass. In the phrase's last bar it may cut on a beat to another part of the window, and the other
+# window comes out of white on the downbeat. On each drop the camera pulls back fast (a tenth of a bar, eased), so the
+# whole window stands in the middle of the screen, and the window shatters: the pieces fly out across the screen, a gold
 # sunburst with a white-hot middle blazes in the shape of the window's own openings, shafts of the glass's colours fan
 # out over the dark on either side, and by the end of the bar the pieces have come back together as the other window;
 # then the camera pushes back in over a third of a bar. The hats spark on the brightest pieces.
@@ -400,9 +404,8 @@ src("clarkepan", "Clarke window pan", "a whole Harry Clarke window: the camera g
     ["clk_sheet", "clk_light", "clk_fx", "hash", "rot"],
     """float hit = clk_hit();
 float2 bu = clk_burst();
-float2 pic = clk_pic();
-float fz = clk_fill() * step(0.5, pic.y);
-float4 cam = clk_cam(4.3 + q12);
+float3 pic = clk_pic();
+float4 cam = clk_cam(4.3 + q12, pic.y);
 float cw = clk_camw();
 float db = clk_dropbars();
 float wide = smoothstep(0.0, 0.10, db) * (1.0 - smoothstep(0.9, 1.3, db));
@@ -424,7 +427,7 @@ float2 sun = float2((frac(q5 * 7.31) - 0.5) * 0.7, (frac(q5 * 3.17) - 0.5) * 0.3
 float hc = exp(-dot(c - sun, c - sun) * 16.0);
 float ray = clk_rays(c - float2(0.3 * sin(q4 * 0.2), -0.75), q4 * 2.5 + 1.2 * (q10 - hit));
 float pl = clk_light(pp) * (0.48 + 0.34 * ray);
-float fla = q1 * (0.08 + 1.00 * hc) + 0.15 * hit + 0.70 * q23 * q23 + 0.35 * fz * (1.0 - bt_phase);
+float fla = q1 * (0.08 + 1.00 * hc) + 0.15 * hit + 0.70 * q23 * q23 + 0.35 * pic.z * (1.0 - bt_phase);
 float psp = q21 * step(0.82, pl0) * step(0.85, bc_hash(floor(pp * 160.0) + float2(q28, 5.0))) * 0.4;
 float3 pcol = pg * (pl + fla + psp + 1.5 * sh.w);
 pcol += float3(1.0, 0.95, 0.86) * fla * (pl0 * pl0 * (0.4 + 0.9 * hc) + 0.20 * hc * hc * hc) * won;
@@ -435,5 +438,5 @@ float3 hole = (float3(1.0, 0.95, 0.85) * 1.4 * exp(-hr * 9.0) + float3(1.0, 0.62
 float pex = max(max(abs(pp.x) / (0.5 * clk_aspect(pk)), abs(pp.y) * 2.0), 0.01);
 float3 ec = clk_window(pp / pex * 0.80, pk);
 float3 o = float3(0.012, 0.010, 0.018) + (ec + float3(0.05, 0.06, 0.12)) * sbm * (0.10 + 0.6 * max(q1, hit) + 0.9 * q23) * smoothstep(1.6, 0.3, length(pp)) * step(1.0, pex);
-s = lerp(o + hole, pcol, won);
+s = lerp(lerp(o + hole, pcol, won), float3(1.0, 1.0, 1.0), clk_veil());
 """)
