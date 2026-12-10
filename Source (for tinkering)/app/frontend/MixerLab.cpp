@@ -9049,6 +9049,11 @@ void MixerLab::SmartMove(int look, const std::string& why, bool skipped)
     _lastRhythmChange = Now();
     _lastAuto = Now();
     _autoDropCount = 0;
+    // its own move always starts a new record, even when the look pins the source, look and back (only free rows
+    // changed): else the record's bars never restart and the two-skips guard never holds
+    SmartClose(why);
+    _sm.have = false;
+    _sm.autoAt = Now();
 }
 
 void MixerLab::SmartTick(bool plMoved)
