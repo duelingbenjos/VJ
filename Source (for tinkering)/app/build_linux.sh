@@ -4,6 +4,8 @@
 # folder instead of an .app bundle. The Mac's build_app.sh is untouched by this script and the other way round.
 #
 # usage: build_linux.sh [install folder]        (default ~/.local/opt/bog-couture)
+#        BOG_BUILD_JOBS=N                       compile jobs (default: every core; 2 on a shared machine)
+# Any other install folder is a side install: the app only, the vj launcher and the menu entry are left alone.
 #
 # Installs:
 #   ~/.local/opt/bog-couture/Bog Couture              the app (named so its settings, log and window match the Mac's)
@@ -24,11 +26,12 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 PACKROOT="$(cd "$HERE/../.." && pwd)"
-DEST="${1:-$HOME/.local/opt/bog-couture}"
+DEFAULT_DEST="$HOME/.local/opt/bog-couture"
+DEST="${1:-$DEFAULT_DEST}"; DEST="${DEST%/}"
 W="${BOG_APP_WORK:-${XDG_CACHE_HOME:-$HOME/.cache}/BogCoutureApp}"
 PM_TAG=v4.1.8
 FE_COMMIT=86885bef2e2d7b7b0a6f13180309cf893b5bb5b0   # projectMSDL tag 2.0.0-pre1 = the Steam 2.0.0 build's code (as build_app.sh)
-JOBS="$(nproc 2>/dev/null || echo 4)"
+JOBS="${BOG_BUILD_JOBS:-$(nproc 2>/dev/null || echo 4)}"   # BOG_BUILD_JOBS=2 on a shared machine (a compile job holds 1-2 GB)
 mkdir -p "$W"
 
 CMAKE="${CMAKE:-$(command -v cmake || true)}"
@@ -126,6 +129,12 @@ fi
 
 mkdir -p "$(dirname "$DEST")"
 rm -rf "$DEST"; cp -R "$STAGE" "$DEST"; chmod 755 "$DEST"
+# a side install (any folder but the default: a test build next to the real one) stops here: the vj launcher and the
+# desktop's menu entry keep pointing at the default folder's app
+if [ "$(realpath -m "$DEST")" != "$(realpath -m "$DEFAULT_DEST")" ]; then
+  echo "built: $DEST/Bog Couture  (a side install: vj and the menu entry still start $DEFAULT_DEST)"
+  exit 0
+fi
 mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications"
 # a wrapper, not a link: the app finds its settings notes and the remote's page next to its own path
 for w in vj bog-couture; do

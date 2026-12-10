@@ -21,6 +21,7 @@
 #      BOG_REC_CMDS (phone-remote commands sent just before the take, ';' between them: a name, e.g. 'gate.toggle',
 #      or a whole command as JSON, e.g. '{"cmd":"combo","combo":{"source":"reticle"}}'),
 #      BOG_REC_NOLOOKS=1 (no looks played: the take shows what BOG_REC_CMDS set up; it still warms up for WARMUP s)
+#      BOG_REC_PROPS (more lines for the run's settings file, e.g. $'bogCouture.encounters = false')
 # (SDL2's names, SDL_VIDEODRIVER and SDL_AUDIODRIVER: the app is SDL2 code on sdl2-compat, which ignores SDL3's)
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
@@ -86,6 +87,8 @@ bogCouture.remotePort = $PORT
 bogCouture.remotePin = $PIN
 bogCouture.remoteToasts = false
 EOF
+# BOG_REC_PROPS: more settings lines for this run (newlines between them), after the ones above (a later line wins)
+[ -z "${BOG_REC_PROPS:-}" ] || printf '%s\n' "$BOG_REC_PROPS" >> "$BOG_SETTINGS_DIR/Bog Couture.properties"
 
 # the app saves a look's thumbnail into look_thumbs/ the first time it plays: a test run must not add any
 ls "$SRC/look_thumbs" > "$RUN/thumbs.before" 2>/dev/null || true
