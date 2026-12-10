@@ -376,6 +376,7 @@ private:
         std::string why;            //!< set by whatever is about to change the picture by itself (read on the next frame)
         double autoAt{-100};        //!< when the picture last changed by itself (a quick R after it counts against it)
         double movedAt{-100};       //!< when smart auto-cycle itself last picked anew (a skip, moving on)
+        bool picking{false};        //!< SmartMove's Pick: candidates in the loaded lab preset are preferred
         // the parts' and pairs' scores
         std::map<std::string, ScoreStat> stats, seed;
         std::map<std::string, double> goodCombos; //!< combinations that scored well or were kept: when last on screen

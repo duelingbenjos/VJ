@@ -2447,6 +2447,7 @@ void MixerLab::Pick(bool forAuto, bool quiet, bool bridge)
             if (_combosSeen.count(key)) w *= SmartSeenFactor(key, cool); // 0.002, unless smart auto-cycle knows it as a good one
         }
         if (smartPicks) w *= ScorePrior(c);
+        if (_sm.picking && _loadedLab >= 0 && LabFor(c) != _loadedLab) w *= 0.1; // a smart skip: a load (maybe a compile) is rare
         if (sameTwice) w *= 0.05;
         cands.push_back({c, from, w, fits});
     }
@@ -9037,7 +9038,12 @@ void MixerLab::SmartMove(int look, const std::string& why, bool skipped)
         bool every[kSlots]{};
         RhythmStep(look, 99, every, false, "smart: " + why);
     }
-    else Pick(true);
+    else
+    {
+        _sm.picking = true;
+        Pick(true);
+        _sm.picking = false;
+    }
     _sm.why = why;
     _sm.movedAt = Now();
     _lastRhythmChange = Now();
