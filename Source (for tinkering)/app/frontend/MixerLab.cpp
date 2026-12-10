@@ -2111,6 +2111,7 @@ void MixerLab::LoadLab(int lab, bool smooth)
     poco_information_f3(_logger, "lab: loaded %s (%z bytes) in %.0f ms", _labs[lab].file, text.size(), ms);
     _framesToTime = 3; // the driver may finish compiling at the first draw: time the next frames too
     _labLoadedAt = Now();
+    _labDrawnAt = _labLoadedAt;
     _loadedLab = lab;
     _loadedFile = _labs[lab].file;
     _loadedStamp = MTime(_labDir + "/" + _loadedFile);
@@ -3523,6 +3524,7 @@ void MixerLab::BeforeRender()
 
 void MixerLab::AfterRender()
 {
+    if (_framesToTime == 3) _labDrawnAt = Now(); // the first frame after a lab load is drawn: smart's settle starts now
     ReadDrops();
     // a look's thumbnail: the frame just drawn, before the HUD goes on it
     if (!_thumbWant.empty() && _thumbAt >= 0 && Now() >= _thumbAt && _on && _ready && Now() - _labLoadedAt > 1.5) CaptureThumb();
@@ -8651,7 +8653,7 @@ void MixerLab::ScoreTick()
     _sm.pboAt[a] = now;
     _sm.pboSeg[a] = _sm.seg;
     // scored? (the picture is kept either way, for the next ones to be compared with)
-    _sm.pboOk[a] = now - _labLoadedAt > 1.5 && VeilNow() < 0.3 && now - _sm.changedAt > 0.2 && !_mood.silent && Energy() >= 0;
+    _sm.pboOk[a] = now - std::max(_labLoadedAt, _labDrawnAt) > 1.5 && VeilNow() < 0.3 && now - _sm.changedAt > 0.2 && !_mood.silent && Energy() >= 0;
     glPixelStorei(GL_PACK_ALIGNMENT, packAlign);
     glBindBuffer(GL_PIXEL_PACK_BUFFER, static_cast<GLuint>(prevPack));
     glBindFramebuffer(GL_READ_FRAMEBUFFER, static_cast<GLuint>(prevRead));

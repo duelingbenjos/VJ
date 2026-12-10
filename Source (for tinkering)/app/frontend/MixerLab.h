@@ -832,6 +832,7 @@ private:
     std::string _thumbWant;      //!< capture this look's thumbnail ...
     double _thumbAt{-1};         //!< ... at this time (Now())
     double _labLoadedAt{0};
+    double _labDrawnAt{0};        //!< the first frame after a lab load was drawn (a first compile can take seconds)
     int _thumbLoadsThisFrame{0};
     double _lastRhythmChange{-100};
     int _rhythmPush{0};          //!< Shift+] / Shift+[ on the look's pace and size
