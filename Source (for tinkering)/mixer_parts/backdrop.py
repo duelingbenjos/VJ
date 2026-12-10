@@ -39,7 +39,7 @@ IN THE LAB (mixer.py build_lab): the app's choices come through bcx12 (back), bc
 (swap) and bcx16 (how much of the back: the intensity ramp brings it in as a chapter builds, 0-7). Every q is taken, so
 they are packed into q13 and q16 with the look and the palette (exact: every value an integer below 2^24):
     q13 = look + 64 x back + 16384 x (swapped x 256 + the wipe's progress 0..255)
-    q16 = palette + 64 x (style + 16 x (colour + 4 x (swap + 4 x amount)))
+    q16 = palette + 64 x (style + 16 x (colour + 8 x (swap + 4 x amount)))   (colour 3 bits since 10 Dec)
 BACK_FRAME (per frame) keeps the swap's state: it flips on the drop (q24 counting on) and/or on bar 1 of the phrase
 (bt_phrasepulse, only while the beat is heard), never twice within 2 s (the app puts bar 1 on every drop), and swaps back
 when the swap is set to still. A lab preset that loads starts unswapped.
@@ -226,7 +226,86 @@ BACKSTYLES = {
     col = float3(1.0, 1.0, 1.0) - (float3(1.0, 1.0, 1.0) - saturate(bf)) * (float3(1.0, 1.0, 1.0) - b2);
     bkx_w = saturate(dot(b2, %(L)s) / max(dot(col, %(L)s), 0.001));
 """ % dict(L=_LUMA)),
-    "peek": dict(label="peek", about="the back only through tears on the snare, glitch cells on the hats, a ring running out on each capped flash and a slash on the drop",
+    # 10 Dec 2026, Benji: "peak does not do enough. It's cool but not enough. Too fast, we don't see enough underneath."
+    # The old peek (tears on the snare, cells on the hats: open about a twentieth of a second, 2-3% of the screen) is
+    # kept as "glitch peek". This one opens a shape every two beats on the beat clock: it opens over a quarter beat,
+    # holds, and closes by the next one; the shape and its place are new each time (a band, an iris, the front split
+    # down the middle, a slash, blinds, or a card suit). About 20% of the screen in a breakdown, 35% in the tune and
+    # half on the drop, the back at full strength inside, a lit rim on the cut.
+    "peek": dict(label="peek", about="the back through a big opening every two beats (a band, an iris, a split, a slash, blinds or a card suit) that opens fast, holds and closes, with a lit rim",
+                 needs=[], geo="""    bkx_c = bkx_c0 * 0.96 + float2(0.02 * sin(q11 * 0.21), 0.012 * sin(q11 * 0.17));
+    float pkb = bt_beats * 0.5;
+    float pkk = floor(pkb);
+    float pkt = (pkb - pkk) * 2.0;
+    float pko = smoothstep(0.0, 0.25, pkt) * (1.0 - smoothstep(1.2, 2.0, pkt));
+    float pkr = frac(sin(pkk * 12.9898 + q12 * 78.233) * 43758.5453);
+    float pkq = frac(sin(pkk * 39.3468 + q12 * 11.135) * 43758.5453);
+    float pks = (0.62 + 0.38 * q22 + 0.40 * q23) * pko;
+    float2 pp = bkx_c0 - float2((pkq - 0.5) * 0.42, (frac(pkq * 7.31) - 0.5) * 0.16);
+    float pd = 1.0;
+    // the shapes (y down): a band across, an iris, a split, a slash, blinds, or a suit (heart, spade, diamond, club)
+    if (pkr < 0.18)
+    {
+        pd = abs(bkx_c0.y - (pkq - 0.5) * 0.18) - 0.10 * pks;
+    }
+    else if (pkr < 0.36)
+    {
+        pd = length(pp) - 0.25 * pks;
+    }
+    else if (pkr < 0.50)
+    {
+        pd = abs(bkx_c0.x - (pkq - 0.5) * 0.30) - 0.17 * pks;
+    }
+    else if (pkr < 0.62)
+    {
+        float2 pn = normalize(float2(1.0, pkq > 0.5 ? 1.6 : -1.6));
+        pd = abs(dot(bkx_c0 - float2((pkq - 0.5) * 0.3, 0.0), pn)) - 0.085 * pks;
+    }
+    else if (pkr < 0.74)
+    {
+        pd = (abs(frac(bkx_c0.y * 7.0 + pkq) - 0.5) - 0.18 * pks) / 7.0;
+    }
+    else
+    {
+        float pz = max(0.40 * pks, 0.001);
+        float2 sp = pp / pz;
+        float su = floor(pkq * 4.0);
+        float sx = abs(sp.x);
+        float sh;
+        if (su < 0.5)
+        {
+            sh = min(length(float2(sx - 0.25, sp.y + 0.15)) - 0.28, sx + abs(sp.y - 0.08) - 0.42);
+        }
+        else if (su < 1.5)
+        {
+            sh = min(length(float2(sx - 0.25, sp.y - 0.12)) - 0.28, sx + abs(sp.y + 0.02) - 0.42);
+            sh = min(sh, max(sx - 0.05 - 0.3 * max(sp.y - 0.25, 0.0), abs(sp.y - 0.40) - 0.16));
+        }
+        else if (su < 2.5)
+        {
+            sh = (sx * 1.35 + abs(sp.y)) * 0.75 - 0.40;
+        }
+        else
+        {
+            sh = min(length(float2(sp.x, sp.y + 0.22)) - 0.22, length(float2(sx - 0.24, sp.y - 0.08)) - 0.22);
+            sh = min(sh, max(sx - 0.05 - 0.3 * max(sp.y - 0.2, 0.0), abs(sp.y - 0.36) - 0.16));
+        }
+        pd = sh * pz;
+    }
+    bkx_in = smoothstep(0.010, -0.006, pd) * step(0.001, pko);
+    bkx_rim = smoothstep(0.016, 0.0, abs(pd)) * pko;
+    bkx_need = bkx_in;
+""", mix="""    col = lerp(bf, bb, bkx_in) + float3(1.0, 0.93, 0.82) * bkx_rim * (0.55 + 0.45 * q22);
+    bkx_w = bkx_in;
+"""),
+    "giant": dict(label="giant", about="the back huge, dim and turning slowly behind everything, a colossus over the scene",
+                  needs=["rot"], geo="""    bkx_c = bc_rot(bkx_c0, q11 * 0.006 + q12 * 6.28) / 2.3 + float2(0.05 * sin(q11 * 0.013), 0.03 * sin(q11 * 0.017));
+    bkx_opq = 0.36;
+""", mix="""    float k = smoothstep(0.05, 0.36, dot(bf, %(L)s));
+    col = bf + bb * 0.66 * (1.0 - k);
+    bkx_w = (1.0 - k) * step(0.004, dot(bb, %(L)s));
+""" % dict(L=_LUMA)),
+    "glitchpeek": dict(label="glitch peek", about="the back only through tears on the snare, glitch cells on the hats, a ring running out on each capped flash and a slash on the drop",
                  needs=["hash"], geo="""    bkx_c = bkx_c0 * 0.97 + float2(0.015 * sin(q11 * 0.7), 0.0);
     float tear = step(abs(uv.y - frac(q27 * 7.31 + 0.13)), 0.04 * q19) + step(abs(uv.y - frac(q27 * 3.77 + 0.61)), 0.022 * q19);
     float2 gc = floor(uv * float2(26.0, 15.0));
@@ -239,12 +318,34 @@ BACKSTYLES = {
 """, mix="""    col = lerp(bf, bb, bkx_in);
     bkx_w = bkx_in;
 """),
-    "giant": dict(label="giant", about="the back huge, dim and turning slowly behind everything, a colossus over the scene",
-                  needs=["rot"], geo="""    bkx_c = bc_rot(bkx_c0, q11 * 0.006 + q12 * 6.28) / 2.3 + float2(0.05 * sin(q11 * 0.013), 0.03 * sin(q11 * 0.017));
-    bkx_opq = 0.36;
-""", mix="""    float k = smoothstep(0.05, 0.36, dot(bf, %(L)s));
-    col = bf + bb * 0.66 * (1.0 - k);
-    bkx_w = (1.0 - k) * step(0.004, dot(bb, %(L)s));
+    # ---- 10 Dec 2026, Benji: "Need more color / blending modes on the backgrounds as well". Blends, after the others
+    # so the styles before them keep their places.
+    "glow": dict(label="glow", about="the back added onto the front like light: the two together brighter than either",
+                 needs=["rot"], geo="""    bkx_c = bc_rot(bkx_c0, 0.06 * sin(q11 * 0.031)) * (0.92 + 0.04 * sin(q11 * 0.027)) + float2(0.05 * sin(q11 * 0.041), 0.03 * cos(q11 * 0.033));
+""", mix="""    col = bf + bb * 0.70;
+    bkx_w = saturate(dot(bb, %(L)s) * 0.70 / max(dot(col, %(L)s), 0.001));
+""" % dict(L=_LUMA)),
+    "dodge": dict(label="colour dodge", about="the back burns light into the front: where the back is bright, the front's colours blaze",
+                  needs=["rot"], geo="""    bkx_c = bc_rot(bkx_c0, -0.05 * sin(q11 * 0.029)) * 0.95 + float2(0.04 * cos(q11 * 0.037), 0.03 * sin(q11 * 0.043));
+""", mix="""    float3 dg = saturate(bb * 0.88);
+    float3 dd = bf / max(float3(1.0, 1.0, 1.0) - dg, float3(0.12, 0.12, 0.12));
+    col = dd + dg * 0.22;
+    bkx_w = saturate(dot(dg, %(L)s));
+""" % dict(L=_LUMA)),
+    "lumakey": dict(label="luma key", about="the front's darks and mid-darks keyed out: the back fills them at full strength, the front's bright parts on top",
+                    needs=[], geo="""    bkx_c = bkx_c0 * 0.97 + float2(0.025 * sin(q11 * 0.023), 0.015 * sin(q11 * 0.031));
+    bkx_opq = 0.34;
+""", mix="""    float k = smoothstep(0.16, 0.32, dot(bf, %(L)s));
+    col = lerp(bb * 1.05, bf, k);
+    bkx_w = 1.0 - k;
+""" % dict(L=_LUMA)),
+    "difference": dict(label="difference on hits", about="the back laid over the front; on every kick and every big hit the two subtract, inverting the colours for a moment",
+                       needs=["rot"], geo="""    bkx_c = bc_rot(bkx_c0, 0.04 * sin(q11 * 0.039)) * 0.94 + float2(0.04 * sin(q11 * 0.029), 0.025 * cos(q11 * 0.035));
+""", mix="""    float fk = smoothstep(0.05, 0.36, dot(bf, %(L)s));
+    float3 base = bf + bb * 0.60 * (1.0 - fk);
+    float hit = saturate(max(q9, q1 * 0.85) * 1.2 + q23);
+    col = lerp(base, abs(bf - bb * 1.15), hit);
+    bkx_w = max(1.0 - fk, hit);
 """ % dict(L=_LUMA)),
 }
 
@@ -260,6 +361,10 @@ BACKPALS = {
     "dark": dict(label="darker", about="the back at half brightness"),
     "complement": dict(label="complementary", about="the back's colours turned round the grey axis (the opposite hue, the same brightness)"),
     "faded": dict(label="faded", about="the back washed out, nearly grey, like a photo on the wall"),
+    # 10 Dec 2026: more colour on the backs (applied after the palette, in POST, as complementary is)
+    "neon": dict(label="neon", about="the back as a second palette: its darks magenta, its lights electric cyan, its brightest white"),
+    "drift": dict(label="drift", about="the back's colours turning round the colour wheel once a phrase, jumping on each drop"),
+    "vivid": dict(label="vivid", about="the back's colours pushed to full saturation and a little brighter"),
 }
 
 
@@ -305,6 +410,7 @@ DECL = """    float2 bkx_c0 = (uv - float2(0.5, 0.5)) * aspect.xy;
     float bkx_fin = 1.0;
     float bkx_w = 0.0;
     float bkx_opq = 9.0;
+    float bkx_rim = 0.0;
 """
 
 
@@ -336,7 +442,7 @@ if (max(bkx_need * step(dot(col, float3(0.30, 0.55, 0.15)), bkx_opq), bkx_flag) 
 float3 bf = lerp(col, bkx_s, bkx_flag);
 float3 bb = lerp(bkx_s * bkx_in, col * bkx_fin, bkx_flag);
 float bkx_bl = dot(bb, float3(0.299, 0.587, 0.114));
-bb = lerp(bb, float3(bkx_bl, bkx_bl, bkx_bl) * float3(0.92, 0.95, 1.05), 0.8 * step(2.5, bkx_bpal)) * (1.0 - 0.3 * step(2.5, bkx_bpal));
+bb = lerp(bb, float3(bkx_bl, bkx_bl, bkx_bl) * float3(0.92, 0.95, 1.05), 0.8 * step(2.5, bkx_bpal) * step(bkx_bpal, 3.5)) * (1.0 - 0.3 * step(2.5, bkx_bpal) * step(bkx_bpal, 3.5));
 bb *= (0.75 + 0.25 * bkx_amt) * (1.0 - 0.5 * step(0.5, bkx_bpal) * step(bkx_bpal, 1.5));
 """ + _chain("bkx_sty", styles, _sub("mix", styles)) + """float bkx_r = length(bkx_c0) - (1.0 - (1.0 - bkx_prog) * (1.0 - bkx_prog)) * 0.62;
 col *= 1.0 - 0.8 * smoothstep(0.008, 0.0, abs(bkx_r)) * step(bkx_prog, 0.995);
@@ -351,6 +457,19 @@ POST = """    if (bkx_w * step(1.5, bkx_bpal) * step(bkx_bpal, 2.5) > 0.001)
         bkx_cc *= min(1.0, bkx_l / max(dot(bkx_cc, float3(0.299, 0.587, 0.114)), 0.0001));
         col = lerp(col, bkx_cc, saturate(bkx_w));
     }
+    if (bkx_w * step(3.5, bkx_bpal) > 0.001)
+    {
+        float bkx_y = dot(col, float3(0.299, 0.587, 0.114));
+        float bkx_n = saturate(bkx_y * 1.5);
+        float3 bkx_neo = lerp(float3(1.0, 0.04, 0.72), float3(0.08, 0.92, 1.0), smoothstep(0.30, 0.75, bkx_n)) * smoothstep(0.0, 0.22, bkx_n) * (0.35 + 0.75 * bkx_n);
+        bkx_neo = lerp(bkx_neo, float3(1.0, 1.0, 1.0), smoothstep(0.82, 1.0, bkx_n) * 0.7);
+        float bkx_a = 6.2832 * (bt_phrasepos / 16.0) + q24 * 1.3;
+        float3 bkx_k = float3(0.57735, 0.57735, 0.57735);
+        float3 bkx_v = max(float3(bkx_y, bkx_y, bkx_y) + (col - float3(bkx_y, bkx_y, bkx_y)) * 2.2, float3(0.0, 0.0, 0.0));
+        float3 bkx_dr = bkx_v * cos(bkx_a) + cross(bkx_k, bkx_v) * sin(bkx_a) + bkx_k * dot(bkx_k, bkx_v) * (1.0 - cos(bkx_a));
+        float3 bkx_nc = bkx_neo * step(bkx_bpal, 4.5) + max(bkx_dr, float3(0.0, 0.0, 0.0)) * step(4.5, bkx_bpal) * step(bkx_bpal, 5.5) + bkx_v * 1.15 * step(5.5, bkx_bpal);
+        col = lerp(col, bkx_nc, saturate(bkx_w));
+    }
 """
 
 # the lab's decode of q13 and q16 (see the docstring); bkx_look and bkx_pal replace q13 and q16 in the look and palette
@@ -362,8 +481,8 @@ LAB_DECODE = """    float bkx_look = q13 - 64.0 * floor(q13 / 64.0);
     float bkx_pal = q16 - 64.0 * floor(q16 / 64.0);
     float bkx_rest = floor(q16 / 64.0);
     float bkx_sty = bkx_rest - 16.0 * floor(bkx_rest / 16.0);
-    float bkx_bpal = floor(bkx_rest / 16.0) - 4.0 * floor(bkx_rest / 64.0);
-    float bkx_amt = floor(bkx_rest / 256.0) / 7.0;
+    float bkx_bpal = floor(bkx_rest / 16.0) - 8.0 * floor(bkx_rest / 128.0);
+    float bkx_amt = floor(bkx_rest / 512.0) / 7.0;
 """
 
 # per frame in the lab: the swap's state (see the docstring)
@@ -372,7 +491,7 @@ LAB_FRAME = [
     "bkm=bcx15; bkdrop=above(q24,bkq24+0.5)*above(bkq24,-0.5); bkq24=q24; bkph=bt_phrasepulse*above(bt_lock,0.4);",
     "bktrig=above(bkdrop*(equal(bkm,1)+equal(bkm,3))+bkph*(equal(bkm,2)+equal(bkm,3))+equal(bkm,0)*bkpar,0.5)*above(time-bkt,2.0)*above(bcx12,0.5);",
     "bkpar=if(bktrig,1-bkpar,bkpar); bkt=if(bktrig,time,bkt); bkprog=min(1,max(0,(time-bkt)/1.6));",
-    "q13=bcx4+64*bcx12+16384*(bkpar*256+floor(bkprog*255)); q16=bcx8+64*(bcx13+16*(bcx14+4*(bcx15+4*bcx16)));",
+    "q13=bcx4+64*bcx12+16384*(bkpar*256+floor(bkprog*255)); q16=bcx8+64*(bcx13+16*(bcx14+8*(bcx15+4*bcx16)));",
 ]
 
 # per frame in a Mix preset: q17 swaps on the drop, q18 on bar 1, q13 on both (each: swapped x 256 + progress)
@@ -421,8 +540,8 @@ def check():
         for key in ("geo", "mix"):
             for ln, line in M.split_statements(p[key]):
                 problems.append("back style %r, %s line %d runs on to the next line: %s" % (n, key, ln, line[:80]))
-    if len(BACKSTYLES) > 16 or len(BACKPALS) > 4 or len(BACKSWAPS) > 4:
-        problems.append("at most 16 back styles, 4 back colours and 4 swaps (q16 packs them)")
+    if len(BACKSTYLES) > 16 or len(BACKPALS) > 8 or len(BACKSWAPS) > 4:
+        problems.append("at most 16 back styles, 8 back colours and 4 swaps (q16 packs them)")
     if problems:
         raise SystemExit("the back layer breaks its contract:\n  " + "\n  ".join(problems))
 
