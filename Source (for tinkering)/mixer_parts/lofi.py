@@ -67,7 +67,7 @@ LOOKS = {
     lf_v = (float3(1.0, 1.0, 1.0) - exp(-max(lf_v, float3(0.0, 0.0, 0.0)) * 2.0)) * float3(1.16, 1.10, 0.98);
     float lf_l = dot(lf_v, float3(0.30, 0.59, 0.11));
     lf_v = lerp(float3(lf_l, lf_l, lf_l), lf_v, 1.12);
-    lf_v += lf_grain(uv) * 0.055 * smoothstep(0.0, 0.12, lf_l);
+    lf_v += (lf_grain(uv) * 0.035 + lf_grain(float2(uv.x * 0.16, uv.y) + float2(0.31, 0.57)) * 0.050) * smoothstep(0.0, 0.12, lf_l);
     col = max(lf_v, float3(0.0, 0.0, 0.0));
 """),
 }
@@ -81,7 +81,7 @@ POSTS = {
     float sf_l = dot(col, float3(0.30, 0.59, 0.11));
     float3 sf_v = lerp(float3(sf_l, sf_l, sf_l), col, 0.90 + 0.25 * q23) * float3(1.07, 1.0, 0.88);
     sf_v = sf_v * 1.25 / (float3(1.0, 1.0, 1.0) + 0.25 * sf_v);
-    sf_v = lerp(float3(0.090, 0.046, 0.060), float3(1.0, 0.965, 0.87), saturate(sf_v));
+    sf_v = lerp(float3(0.084, 0.060, 0.064), float3(1.0, 0.965, 0.87), saturate(sf_v));
     float2 sf_d1 = (uv - float2(-0.04 + 0.10 * sin(q11 * 0.071 + q12 * 6.0), 0.5 + 0.36 * sin(q11 * 0.113 + 1.0))) * float2(1.5, 1.0);
     float2 sf_d2 = (uv - float2(1.04 - 0.10 * sin(q11 * 0.059 + 2.0), 0.5 + 0.36 * sin(q11 * 0.087 + 3.0))) * float2(1.6, 1.0);
     float3 sf_lk = float3(1.0, 0.46, 0.14) * exp(-dot(sf_d1, sf_d1) * 6.5) * (0.20 + 0.42 * sf_fl * (1.0 - sf_odd) + 0.35 * sf_sw);
@@ -132,12 +132,12 @@ POSTS = {
     float rs_k = 0.76 * (1.0 + 0.18 * q1);
     float rs_da = smoothstep(0.06, -0.06, length(rs_ga) - rs_k * sqrt(rs_a)) * step(0.02, rs_a);
     float rs_db = smoothstep(0.06, -0.06, length(rs_gb) - rs_k * sqrt(rs_b)) * step(0.02, rs_b);
-    float3 rs_pa = float3(0.985, 0.945, 0.850) * (saturate(1.0 - abs(rs_bt)) + saturate(1.0 - abs(rs_bt - 4.0)));
-    rs_pa += float3(1.0, 0.86, 0.86) * saturate(1.0 - abs(rs_bt - 1.0)) + float3(1.0, 0.95, 0.70) * saturate(1.0 - abs(rs_bt - 2.0)) + float3(0.84, 0.96, 0.86) * saturate(1.0 - abs(rs_bt - 3.0));
-    rs_pa *= 0.975 + 0.05 * lf_grain(uv);
+    float3 rs_pa = float3(1.0, 0.90, 0.42) * (saturate(1.0 - abs(rs_bt)) + saturate(1.0 - abs(rs_bt - 4.0)));
+    rs_pa += float3(1.0, 0.60, 0.74) * saturate(1.0 - abs(rs_bt - 1.0)) + float3(0.50, 0.96, 0.74) * saturate(1.0 - abs(rs_bt - 2.0)) + float3(0.52, 0.80, 1.0) * saturate(1.0 - abs(rs_bt - 3.0));
+    rs_pa *= (0.62 + 0.05 * q1) * (0.975 + 0.05 * lf_grain(uv));
     float3 rs_o = rs_pa * lerp(float3(1.0, 1.0, 1.0), rs_ia, rs_da * (0.90 + 0.10 * lf_grain(uv + float2(0.37, 0.11)))) * lerp(float3(1.0, 1.0, 1.0), rs_ib, rs_db * 0.92);
     float2 rs_vg = (uv - float2(0.5, 0.5)) * float2(1.0, 1.15);
-    col = rs_o * (1.0 - 0.14 * dot(rs_vg, rs_vg)) * (1.0 + 0.07 * q1) / ((0.90 + 0.45 * q22) * (1.0 + 0.30 * q1 * q22 + 0.35 * q9 * q22 + 0.25 * q23));
+    col = rs_o * (1.0 - 0.14 * dot(rs_vg, rs_vg));
 """),
 }
 

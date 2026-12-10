@@ -166,8 +166,9 @@ assert all(len(pts) <= NSTOP and len(j) <= 2 for _, pts, j in STARS) and [g[0] f
 
 
 def _stars_hlsl():
-    """The places of sign k's stops (p0..p10; the ones past its last stop sit on it), how many it has (np), how many
-    beats apart they ignite (st: the figure is whole by the eleventh beat) and its two jumps (j1, j2; -9 for none)."""
+    """The places of sign k's stops (p0..p10; only its own are set, and nothing reads past them), how many it has
+    (np), how many beats apart they ignite (st: the figure is whole by the eleventh beat) and its two jumps (j1, j2;
+    -9 for none)."""
     out = []
     for i in range(NSTOP):
         out.append("float2 p%d = float2(0.0, 0.0);" % i)
@@ -175,8 +176,7 @@ def _stars_hlsl():
     for k, (name, pts, jumps) in enumerate(STARS):
         out.append("if (abs(k - %d.0) < 0.5)" % k)
         out.append("{")
-        for i in range(NSTOP):
-            x, y = pts[min(i, len(pts) - 1)]
+        for i, (x, y) in enumerate(pts):
             out.append("    p%d = %s;" % (i, _v2(x, y)))
         out.append("    np = %d.0;" % len(pts))
         out.append("    st = %d.0;" % max(1, 10 // (len(pts) - 1)))
@@ -248,16 +248,11 @@ float3 zd_cb(float k)
     return e < 0.5 ? float3(1.0, 0.86, 0.0) : (e < 1.5 ? float3(1.0, 0.80, 0.10) : (e < 2.5 ? float3(1.0, 0.10, 0.80) : float3(0.0, 1.0, 0.78)));
 }
 """,
-    # joinstars: zd_orb(d, r) a star's disc and glow (x) and white-hot middle (y) at distance d, r its size;
-    # zd_draw(q, a, b, t) the distance to the line from a as far as it has been drawn (t 0..1), far away while t is 0
+    # joinstars: zd_orb(d, r) a star's disc and glow (x) and white-hot middle (y) at distance d, r its size
     "zd_stars": """float2 zd_orb(float d, float r)
 {
     float g = saturate(1.0 - d / (r * 3.2));
     return float2(max(smoothstep(r, r * 0.55, d), 0.55 * g * g), smoothstep(r * 0.62, r * 0.25, d));
-}
-float zd_draw(float2 q, float2 a, float2 b, float t)
-{
-    return zd_seg(q, a, lerp(a, b, t)) + 9.0 * step(t, 0.001);
 }
 """,
 }
@@ -282,9 +277,9 @@ src("starsign", "Starsign flyer", "one star sign, huge and white-hot, on a two-c
 float bp = zd_bp();
 float sd = zd_sd();
 float en = smoothstep(0.35, 0.85, q22);
-float dr = smoothstep(0.02, 0.18, q23);
+float dr = smoothstep(0.25, 0.55, q23);
 float kp = sqrt(max(q1, 0.0));
-float lu = exp(-sd * 2.2);
+float lu = exp(-sd * 1.6);
 float k1 = zd_bar() + floor(q12 * 12.0) + q24 * 5.0;
 float k0 = k1 - 1.0;
 k1 = k1 - 12.0 * floor(k1 / 12.0);
@@ -314,15 +309,17 @@ float a = atan2(p.y, p.x) * 2.2281692 + zd_step(bt * 0.5) * 0.5 + 0.15 * sin(bt 
 float rx = abs(frac(a) - 0.5) * 2.0;
 float duty = 0.30 + 0.22 * en + 0.16 * kp + 0.25 * dr;
 float rsh = smoothstep(duty + 0.05, duty - 0.05, rx);
-float ray = rsh * smoothstep(reach - 0.35, reach + 0.15, o) * (0.42 + 0.20 * en + 0.30 * kp + 0.5 * dr);
+float ray = rsh * smoothstep(reach - 0.35, reach + 0.15, o) * (0.36 + 0.26 * en + 0.30 * kp + 0.5 * dr);
 float3 rc = lerp(lerp(cb, ca, step(0.5, frac(floor(a) * 0.5))), float3(1.0, 1.0, 1.0), 0.75 * lu);
 float2 gc = floor(c * float2(5.0, 5.0) + float2(0.5, 0.5));
 float gh = bc_hash(gc + float2(q28 * 0.37, 3.0));
 float2 gd = c * 5.0 - gc - (float2(gh, frac(gh * 7.31)) - float2(0.5, 0.5)) * 0.6;
 float glint = step(0.62, frac(gh * 13.7)) * q21 * saturate(1.0 - (abs(gd.x) * abs(gd.y) * 260.0 + dot(gd, gd) * 9.0));
 float3 o3 = rc * ray;
-o3 = lerp(o3, bc * (0.46 + 0.30 * rsh) * (0.90 + 0.30 * kp + 0.5 * lu), band);
+o3 = lerp(o3, bc * (0.46 + 0.30 * rsh) * (0.66 + 0.24 * en + 0.30 * kp + 0.5 * lu), band);
 o3 = max(o3, lerp(cb, ca, rsh) * (0.62 * lu + 0.20 * dr));
+float wv = smoothstep(0.50, 0.20, abs(o - 0.20 - sd * 2.6)) * saturate(1.5 - sd * 0.9) * step(0.5, q24) * step(0.001, o);
+o3 = lerp(o3, float3(1.0, 1.0, 1.0), wv);
 o3 *= smoothstep(w + 0.02, w + 0.09, d);
 o3 = lerp(o3, float3(1.0, 1.0, 1.0), core);
 s = o3 + float3(1.0, 0.97, 0.90) * glint * (1.0 - core);
@@ -341,9 +338,9 @@ float bp = zd_bp();
 float pp = zd_pp();
 float sd = zd_sd();
 float en = smoothstep(0.35, 0.85, q22);
-float dr = smoothstep(0.02, 0.18, q23);
+float dr = smoothstep(0.25, 0.55, q23);
 float kp = sqrt(max(q1, 0.0));
-float lu = exp(-sd * 2.2);
+float lu = exp(-sd * 1.6);
 float n1 = zd_bar() + floor(q12 * 12.0) + q24 * 5.0;
 float eb = min(bp, 1.0);
 float T = n1 - 1.0 + smoothstep(0.0, 1.0, eb) + 0.10 * sin(3.1416 * eb) * (1.0 - eb) - 12.0 * exp(-sd * 2.0);
@@ -362,7 +359,8 @@ float pulse = exp(-bph * 2.6);
 float turn = i - n1 - floor(bt);
 float lit = step(abs(turn - 4.0 * floor(turn / 4.0 + 0.5)), 0.5);
 float top = step(abs(i - n1), 0.5);
-float glow = max(max(lit * (0.60 + 0.40 * pulse), top), dr);
+float hot = lit * pulse;
+float glow = max(max(lit * (0.30 + 0.70 * pulse), top), dr);
 float3 ca = zd_ca(ki);
 float3 o = float3(0.0, 0.0, 0.0);
 float R1 = 0.135;
@@ -372,11 +370,11 @@ if (r > R1 && r < R2)
     float2 g = float2(r * sin(la * 0.5236), 0.195 - r * cos(la * 0.5236)) / (0.047 * (1.0 + 0.16 * glow * kp));
     float d = zd_glyph(g, ki);
     float ink = smoothstep(0.17, 0.11, d);
-    float edge = smoothstep(0.012, 0.022, min(r - R1, R2 - r)) * smoothstep(0.5, 0.455, abs(la));
-    float3 fill = lerp(ca * (0.22 + 0.10 * en), lerp(ca * 0.66, float3(1.0, 1.0, 1.0), top * (0.45 + 0.40 * kp) + 0.6 * lu), glow) * edge;
+    float edge = lerp(smoothstep(0.012, 0.022, min(r - R1, R2 - r)), 1.0, hot) * smoothstep(0.5, 0.455, abs(la));
+    float3 fill = lerp(ca * (0.20 + 0.16 * en), lerp(ca * (0.70 + 0.30 * lu), float3(1.0, 1.0, 1.0), max(top * (0.45 + 0.40 * kp), 0.9 * hot)), glow) * edge;
     float3 gcol = lerp(float3(1.0, 1.0, 1.0), float3(0.0, 0.0, 0.0), smoothstep(0.30, 0.55, glow));
     o = lerp(fill, gcol, ink * edge);
-    o = max(o, float3(1.0, 1.0, 1.0) * smoothstep(0.006, 0.003, min(r - R1, R2 - r)));
+    o = max(o, float3(1.0, 1.0, 1.0) * smoothstep(0.009, 0.005, min(r - R1, R2 - r)));
 }
 if (r <= R1)
 {
@@ -407,14 +405,15 @@ if (r >= R2)
     float bon = step(0.5, frac((floor(bs) + floor(bt * 2.0)) * 0.5));
     float bulb = smoothstep(0.0085, 0.0055, length(bd)) * (0.30 + 0.70 * max(bon, dr));
     float rx = abs(la) * 2.0;
-    float len = 0.36 + 0.14 * frac(i * 0.5) * 2.0 + 0.10 * kp + 0.14 * glow * pulse + 0.30 * dr + 0.05 * sin(i * 1.9 - bt * 1.5708);
-    float duty = 0.30 + 0.16 * en + 0.14 * glow + 0.20 * dr;
-    float ray = smoothstep(duty + 0.04, duty - 0.04, rx) * smoothstep(0.283, 0.292, r) * smoothstep(len + 0.02, len - 0.02, r * (1.0 - 0.5 * zs));
-    o = lerp(zd_cb(ki), float3(1.0, 1.0, 1.0), 0.25 * glow * pulse * kp + 0.6 * lu) * ray * (0.34 + 0.16 * en + 0.22 * glow + 0.12 * kp);
-    o = max(o, zd_ca(ki) * (0.55 * lu + 0.18 * dr) * smoothstep(0.283, 0.30, r));
+    float len = 0.36 + 0.14 * frac(i * 0.5) * 2.0 + 0.10 * kp + 0.14 * glow * pulse + 0.30 * dr + 0.30 * hot + 0.05 * sin(i * 1.9 - bt * 1.5708);
+    float duty = 0.28 + 0.22 * en + 0.14 * glow + 0.20 * dr;
+    float ray = smoothstep(duty + 0.04, duty - 0.04, rx) * max(smoothstep(0.283, 0.292, r), hot) * smoothstep(len + 0.02, len - 0.02, r * (1.0 - 0.5 * zs));
+    o = lerp(zd_cb(ki), float3(1.0, 1.0, 1.0), max(0.25 * glow * pulse * kp, 0.9 * hot)) * ray * (0.30 + 0.26 * en + 0.22 * glow + 0.12 * kp + 0.30 * lu);
+    o = max(o, zd_ca(ki) * (0.75 * lu + 0.18 * dr) * smoothstep(0.283, 0.30, r));
     o = max(o, float3(1.0, 0.95, 0.80) * bulb);
-    float rg = abs(r - R2 - 0.02 - sd * 0.42);
-    o = max(o, float3(1.0, 1.0, 1.0) * smoothstep(0.012, 0.004, rg) * saturate(1.0 - sd / 1.2));
+    float rph = (sd - (r - R2 - 0.03) / 0.42) * 5.0;
+    float rgk = clamp(floor(rph + 0.5), 0.0, 2.0);
+    o = max(o, float3(1.0, 1.0, 1.0) * smoothstep(0.034, 0.016, abs(rph - rgk) * 0.084) * saturate(1.6 - sd));
 }
 s = o;
 """)
@@ -425,19 +424,24 @@ s = o;
 # sign) but for the pan in over the first beat and the drop's whip (three cells, easing out). cell is the pixel's cell,
 # k its sign, q the place in the sign's own box. n counts the beats into the four bars for the cell in front (the stops
 # ignite st beats apart) and is past the end for every other cell, so a passing figure is whole.
+# What is drawn, back to front: a soft two-colour glow (neb), the glyph's contour lines (gband; they move half a line
+# a beat, so each beat's picture is the last one's negative) and the glyph itself in its colour (gcore: lit while the
+# figure is drawn, blazing when it is whole), all of it held under full brightness so the figure on top stays the
+# brightest thing; then the figure: fat white-hot lines and star discs, each inside a black keyline. sf fades a cell
+# out towards its edges, so no seam crosses the screen in a pan.
 _JOIN_HEAD = """float bt = zd_beats();
 float pp = zd_pp();
 float sd = zd_sd();
 float en = smoothstep(0.35, 0.85, q22);
-float dr = smoothstep(0.02, 0.18, q23);
+float dr = smoothstep(0.25, 0.55, q23);
 float kp = sqrt(max(q1, 0.0));
-float lu = exp(-sd * 2.2);
+float lu = exp(-sd * 1.6);
 float cyc = floor(pp * 0.25);
 float cbt = (pp - cyc * 4.0) * 4.0;
 float S = zd_phr() * 4.0 + cyc + floor(q12 * 12.0) + q24 * 5.0;
 float cam = S - (1.0 - smoothstep(0.0, 1.0, cbt)) - 3.0 * (1.0 - smoothstep(0.0, 1.5, sd));
-float zm = 1.0 + 0.05 * kp + 0.03 * sin(bt * 0.3927) + 0.25 * lu;
-float2 w = bc_rot(c - float2(0.0, 0.006 * sin(bt * 0.131 + 1.0)), 0.04 * sin(bt * 0.19635)) / zm;
+float zm = 1.0 + 0.06 * kp + 0.07 * cos(1.5708 * zd_step(bt)) + 0.25 * lu;
+float2 w = bc_rot(c - float2(0.0, 0.006 * sin(bt * 0.131 + 1.0)), 0.04 * sin(bt * 0.19635) + 0.06 * sin(1.5708 * zd_step(bt))) / zm;
 float wx = w.x / 1.25 + cam;
 float cell = floor(wx + 0.5);
 float k = cell - 12.0 * floor(cell / 12.0);
@@ -448,42 +452,45 @@ float n = lerp(99.0, cbt, front);
 _JOIN_TAIL = """float done = saturate((n - (np - 1.0) * st) * 2.0);
 float prog = saturate(n / ((np - 1.0) * st));
 float pls = exp(-frac(n / st) * st * 2.2) * (1.0 - done);
-float near = step(bd, 90.0);
-float dd = sqrt(bd);
-float fl = exp(-ba * 1.6);
-float2 orb = zd_orb(dd, 0.110 + 0.10 * fl + 0.03 * kp + 0.08 * lu) * near;
-float spike = near * saturate(1.0 - (abs(be.x) * abs(be.y) * 900.0 + dd * (3.2 - 1.8 * fl))) * (0.55 + 0.45 * fl);
 float la = n - L * st;
-float lr = length(q - pl);
+float fl = exp(-la * 1.6);
+float2 ef = q - pl;
+float lr = length(ef);
+float dd = sqrt(bd);
+float r0 = 0.135 + 0.035 * kp + 0.08 * lu;
+float2 orb = max(zd_orb(dd, r0), zd_orb(lr, r0 + 0.15 * fl) * saturate(fl * 8.0));
+float spike = saturate(1.0 - (abs(ef.x) * abs(ef.y) * 500.0 + lr * (2.2 - 1.3 * fl))) * fl;
 float sr = 0.07 + 2.6 * (1.0 - (1.0 - saturate(la)) * (1.0 - saturate(la)));
 float sfade = saturate(1.0 - la) * step(la, 1.0) * (1.0 - done);
-float ring = smoothstep(0.060, 0.015, abs(lr - sr)) * sfade;
+float ring = smoothstep(0.070, 0.020, abs(lr - sr)) * sfade;
 float shock = exp(-abs(lr - sr) * 5.0) * smoothstep(sr + 0.05, sr - 0.6, lr) * sfade;
-float dots = smoothstep(0.012, 0.004, abs(sqrt(dn) - 0.040)) * step(dn, 90.0) * (0.55 + 0.25 * kp);
+float dots = smoothstep(0.020, 0.008, abs(sqrt(dn) - 0.065)) * step(dn, 90.0) * (0.60 + 0.30 * kp);
 float3 ca = zd_ca(k);
 float3 cb = zd_cb(k);
 float dg = zd_glyph(q / 1.12, k);
 float gw = 0.10 + 0.03 * kp;
 float gcore = smoothstep(gw, gw - 0.05, dg);
 float go = max(dg - gw - 0.10, 0.0);
-float gx = go * 2.2 - zd_step(bt) - 3.0 * lu;
+float gx = go * 2.2 - 0.5 * zd_step(bt) - 3.0 * lu;
 float gb = frac(gx);
-float gband = smoothstep(0.0, 0.10, gb) * smoothstep(0.46 + 0.10 * kp, 0.36 + 0.10 * kp, gb) * step(0.001, go) * exp(-go * 0.55);
+float gband = smoothstep(0.0, 0.10, gb) * smoothstep(0.46 + 0.10 * kp, 0.36 + 0.10 * kp, gb) * step(0.001, go) * exp(-go * 0.35);
+float sf = smoothstep(2.66, 2.05, abs(q.x));
 float tw = bc_hash(floor(w * 46.0 + float2(cam * 9.0, 0.0)));
 float2 tf = frac(w * 46.0 + float2(cam * 9.0, 0.0)) - float2(0.5, 0.5);
 float tiny = step(0.90, tw) * smoothstep(0.30, 0.05, length(tf)) * (0.35 + 0.65 * step(0.5, frac(tw * 37.0 + q28 * 0.618)) * q21 + 0.3 * kp);
 float neb = exp(-dot(q, q) * 0.30);
-float3 o = lerp(ca, cb, 0.5 + 0.5 * sin(q.x * 1.7 + q.y * 2.3 + bt * 0.3927)) * neb * (0.24 + 0.12 * prog + 0.06 * en + 0.10 * kp + 0.12 * pls + 0.20 * done * (0.4 + 0.6 * kp));
-o += float3(0.85, 0.90, 1.0) * tiny;
+float3 o = lerp(ca, cb, 0.5 + 0.5 * sin(q.x * 1.7 + q.y * 2.3 + bt * 0.3927)) * neb * (0.16 + 0.08 * prog + 0.05 * en + 0.08 * kp + 0.10 * pls + 0.16 * done * (0.4 + 0.6 * kp));
 o = max(o, lerp(ca, cb, 0.5) * (0.55 * lu + 0.16 * dr));
-o = max(o, lerp(cb, ca, step(0.5, frac(floor(gx) * 0.5))) * gband * (0.34 + 0.20 * prog + 0.30 * done + 0.25 * kp + 0.6 * dr));
-o = max(o, ca * gcore * (0.50 + 0.22 * prog + 0.10 * kp + 0.30 * pls + done * (0.22 + 0.40 * kp)));
-o += lerp(cb, float3(1.0, 1.0, 1.0), 0.3) * shock * 0.45;
-float lcore = smoothstep(0.050 + 0.016 * kp, 0.030, dl);
-float lglow = saturate(1.0 - dl / 0.18);
-o *= 1.0 - 0.70 * smoothstep(0.13, 0.07, dl) * (1.0 - lcore);
-o = max(o, lerp(cb, float3(1.0, 1.0, 1.0), lcore * 0.85) * max(lcore, 0.45 * lglow * lglow) * (0.85 + 0.30 * kp));
-o = max(o, ca * orb.x * (0.9 + 0.3 * kp));
+o = max(o, lerp(cb, ca, step(0.5, frac(floor(gx) * 0.5))) * gband * (0.26 + 0.14 * prog + 0.12 * en + 0.26 * done + 0.22 * kp + 0.6 * dr));
+o = max(o, ca * gcore * (0.42 + 0.16 * prog + 0.10 * kp + 0.24 * pls + done * (0.30 + 0.40 * kp)));
+o *= sf;
+o += float3(0.85, 0.90, 1.0) * tiny;
+o += lerp(cb, float3(1.0, 1.0, 1.0), 0.3) * shock * 0.60;
+float lcore = smoothstep(0.078 + 0.020 * kp, 0.048, dl);
+float lglow = saturate(1.0 - dl / 0.24);
+o *= 1.0 - 0.85 * max(smoothstep(0.20, 0.12, dl) * (1.0 - lcore), smoothstep(r0 * 1.75, r0 * 1.25, dd));
+o = max(o, lerp(cb, float3(1.0, 1.0, 1.0), lcore * 0.9) * max(lcore, 0.40 * lglow * lglow) * (0.85 + 0.30 * kp));
+o = max(o, lerp(ca, float3(1.0, 1.0, 1.0), 0.55) * orb.x * (0.9 + 0.3 * kp));
 o = max(o, float3(0.80, 0.86, 1.0) * dots);
 o = max(o, lerp(cb, float3(1.0, 1.0, 1.0), 0.35) * ring);
 o = lerp(o, float3(1.0, 1.0, 1.0), saturate(orb.y + spike));
@@ -492,30 +499,35 @@ s = o;
 
 
 def _join_code():
-    out = [_JOIN_HEAD, _stars_hlsl(), "float dl = 9.0;", "float bd = 99.0;", "float2 be = float2(0.0, 0.0);", "float ba = 0.0;",
-           "float dn = 99.0;", "float2 pl = p0;", "float lit = 0.0;", "float d2 = 0.0;", "float sel = 0.0;",
-           "float2 e2 = float2(0.0, 0.0);", "float L = min(floor(n / st), np - 1.0);", "if (abs(q.x) < 1.5)", "{"]
+    """The star loop, as light as it goes: a sign's stops are only its own (a guard on np, the same for every pixel of
+    a cell), each one distance and two mins (bd the nearest lit star, dn the nearest still to come); a line is only
+    worked out once the pen has reached it; the flare, the spikes and the rings are drawn once, for the newest star
+    (pl, la)."""
+    out = [_JOIN_HEAD, _stars_hlsl(), "float dl = 9.0;", "float bd = 99.0;", "float dn = 99.0;", "float2 pl = p0;",
+           "float lit = 0.0;", "float d2 = 0.0;", "float2 e2 = float2(0.0, 0.0);", "float L = min(floor(n / st), np - 1.0);",
+           "if (abs(q.x) < 1.6)", "{"]
     for i in range(NSTOP):
-        # stop i: lit from its beat on. bd, be, ba: the nearest lit star's squared distance, offset and age;
-        # dn: the nearest stop still to come; pl: where the latest star to ignite is
-        out.append("    lit = step(%d.0 * st, n) * step(%d.5, np);" % (i, i))
-        out.append("    e2 = q - p%d;" % i)
-        out.append("    d2 = dot(e2, e2);")
-        out.append("    sel = lit * step(d2, bd);")
-        out.append("    bd = lerp(bd, d2, sel);")
-        out.append("    be = lerp(be, e2, sel);")
-        out.append("    ba = lerp(ba, n - %d.0 * st, sel);" % i)
-        out.append("    dn = min(dn, d2 + 99.0 * (1.0 - (1.0 - lit) * step(%d.5, np)));" % i)
-        out.append("    pl = lerp(pl, p%d, step(abs(L - %d.0), 0.5));" % (i, i))
+        out.append("    if (np > %d.5)" % i)
+        out.append("    {")
+        out.append("        lit = step(%d.0 * st, n);" % i)
+        out.append("        e2 = q - p%d;" % i)
+        out.append("        d2 = dot(e2, e2);")
+        out.append("        bd = min(bd, d2 + 99.0 * (1.0 - lit));")
+        out.append("        dn = min(dn, d2 + 99.0 * lit);")
+        out.append("        pl = lerp(pl, p%d, step(abs(L - %d.0), 0.5));" % (i, i))
+        out.append("    }")
     for i in range(NSTOP - 1):
-        out.append("    dl = min(dl, zd_draw(q, p%d, p%d, saturate((n - %d.0 * st) / st) * step(%d.5, np) * (1.0 - step(abs(j1 - %d.0), 0.5)) * (1.0 - step(abs(j2 - %d.0), 0.5))));"
-                   % (i, i + 1, i, i + 1, i, i))
+        out.append("    if (n > %d.0 * st + 0.001 && np > %d.5)" % (i, i + 1))
+        out.append("    {")
+        out.append("        dl = min(dl, zd_seg(q, p%d, lerp(p%d, p%d, saturate((n - %d.0 * st) / st))) + 9.0 * (step(abs(j1 - %d.0), 0.5) + step(abs(j2 - %d.0), 0.5)));"
+                   % (i, i, i + 1, i, i, i))
+        out.append("    }")
     out.append("}")
     out.append(_JOIN_TAIL)
     return "".join(x if x.endswith("\n") else x + "\n" for x in out)
 
 
-src("joinstars", "Join the stars", "a star sign's constellation as a join-the-dots: a star ignites each beat and the line runs on; when the figure is whole its glyph blazes behind, then the sky turns to the next sign; the drop whips three signs along",
+src("joinstars", "Join the stars", "a star sign's constellation as a join-the-dots in fat white-hot lines over the sign's glowing glyph: a star ignites with a flare and a shock ring on the beat and the line runs on; when the figure is whole the glyph blazes, then the sky turns to the next sign; the drop whips three signs along",
     ["zd_glyph", "zd_stars", "zd_clock", "zd_ink", "rot", "hash"], _join_code())
 
 # ================================================================= signtunnel
@@ -534,8 +546,8 @@ float pp = zd_pp();
 float sd = zd_sd();
 float en = smoothstep(0.35, 0.85, q22);
 float kp = sqrt(max(q1, 0.0));
-float lu = exp(-sd * 2.2);
-float dr = smoothstep(0.02, 0.18, q23);
+float lu = exp(-sd * 1.6);
+float dr = smoothstep(0.25, 0.55, q23);
 float ph = smoothstep(8.0, 9.0, pp) * (1.0 - smoothstep(15.0, 16.0, pp));
 float2 p = c - float2(0.05 * sin(bt * 0.19635), 0.03 * sin(bt * 0.1309 + 1.0)) * (0.35 + 0.65 * ph);
 p = p * (1.0 + 0.07 * kp + 0.25 * lu);
@@ -558,12 +570,13 @@ float ed = min(min(fa, 1.0 - fa), min(fz, 1.0 - fz)) * 2.7;
 float tile = smoothstep(0.15, 0.15 + aa, ed);
 float bph = frac(bt);
 float wv = 8.5 - 9.8 * sqrt(bph);
-float wave = exp(-abs(lr - wv) * 1.8) * (0.65 + 0.35 * en);
+float wave = exp(-abs(lr - wv) * 1.8) * (0.50 + 0.50 * en);
 float lit = saturate(wave + 0.20 * kp * exp(-lr * 0.5) + 0.80 * lu + 0.20 * dr);
+float tl = max(tile, smoothstep(0.50, 0.85, lit));
 float3 ca = zd_ca(k);
-float3 tc = lerp(ca, zd_cb(k), 0.2 + 0.2 * sin(bt * 0.3927 + ri * 1.3)) * (0.42 + 0.10 * en + 0.18 * kp);
-float3 o = lerp(lerp(tc, float3(1.0, 1.0, 1.0), 0.85 * lit), float3(0.0, 0.0, 0.0), key);
-o = lerp(o, lerp(float3(1.0, 1.0, 1.0), ca * 0.18, smoothstep(0.4, 0.8, lit)), ink) * tile;
+float3 tc = lerp(ca, zd_cb(k), 0.2 + 0.2 * sin(bt * 0.3927 + ri * 1.3));
+float3 o = lerp(lerp(tc * (0.30 + 0.22 * en + 0.18 * kp), lerp(tc, float3(1.0, 1.0, 1.0), saturate(0.90 * lu + 0.25 * dr)), lit), float3(0.0, 0.0, 0.0), key);
+o = lerp(o, lerp(float3(1.0, 1.0, 1.0), ca * 0.18, smoothstep(0.4, 0.8, lit)), ink) * tl;
 float kc = zd_bar() + floor(q12 * 12.0) + q24 * 5.0;
 kc = kc - 12.0 * floor(kc / 12.0);
 float3 core = lerp(zd_cb(kc) * (0.75 + 0.25 * kp), float3(1.0, 1.0, 1.0), saturate(exp(-r * 32.0) * (1.2 + 0.6 * kp) + lu));
