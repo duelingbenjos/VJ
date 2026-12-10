@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """How much a recording hits: the numbers for the 10 Dec "more action, brighter" round, measured the same way on the
-current build, a new version and (for direction only: phone footage of a screen) the Bangface clips.
+current build, a new version and (for direction only: phone footage of a screen) reference clips.
 
     bombast.py <video> [--drops 15,45,75,105] [--bpm 170] [--json out.json]
     bombast.py --compare before.json after.json        the change, and the round's targets, side by side
