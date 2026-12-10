@@ -129,11 +129,11 @@ float dl_tw(float t, float k)
 }
 float dl_lv()
 {
-    return (0.72 - 0.16 * smoothstep(0.2, 0.9, q22)) * (1.0 + 0.15 * smoothstep(0.35, 0.8, dl_bl()));
+    return (0.78 - 0.22 * smoothstep(0.2, 0.9, q22)) * (1.0 + 0.15 * smoothstep(0.35, 0.8, dl_bl()));
 }
 float dl_sh(float td, float t1, float t2)
 {
-    return max(smoothstep(0.0, 0.35, dl_bl()), (0.22 + 0.26 * dl_en()) * smoothstep(0.0, 0.15, td) * (1.0 - smoothstep(t1, t2, td)));
+    return max(smoothstep(0.0, 0.35, dl_bl()), (0.45 + 0.45 * dl_en()) * smoothstep(0.0, 0.15, td) * (1.0 - smoothstep(t1, t2, td)));
 }
 float dl_sd()
 {
@@ -303,6 +303,7 @@ float2 dl_pick(float n, float k)
 }
 float4 dl_rain(float2 p, float sz, float t, float seed, float dens)
 {
+    t = t - 1024.0 * floor(t / 1024.0);
     float2 g = p / float2(sz * 0.8, sz);
     float cx = floor(g.x);
     float hc = dl_h(cx, seed);
@@ -325,27 +326,27 @@ float4 dl_rain(float2 p, float sz, float t, float seed, float dens)
     # going round with the beat count t): x, y, its tilt, its size
     "dl_hand": """float4 dl_slot(float fi, float lay, float t)
 {
-    float a = (fi - 2.0) * 0.30;
-    float4 sl = float4(0.56 * sin(a), 0.60 - 0.56 * cos(a), a, 1.0);
+    float a = (fi - 2.0) * 0.26;
+    float4 sl = float4(0.50 * sin(a), 0.47 - 0.50 * cos(a), a, 0.92);
     if (lay > 3.5)
     {
         a = fi * 1.2566 + t * 0.3927;
-        sl = float4(0.31 * cos(a), 0.115 * sin(a), 0.35 * cos(a), 0.80 + 0.14 * sin(a));
+        sl = float4(0.29 * cos(a), 0.10 * sin(a), 0.35 * cos(a), 0.80 + 0.14 * sin(a));
     }
     else if (lay > 2.5)
     {
-        sl = float4((fi - 2.0) * 0.165, (2.0 - fi) * 0.05, -0.20 + fi * 0.04, 1.0);
+        sl = float4((fi - 2.0) * 0.145, (2.0 - fi) * 0.045, -0.20 + fi * 0.04, 0.95);
     }
     else if (lay > 1.5)
     {
         float m = step(0.5, fi);
         float sx = step(2.5, fi) * 2.0 - 1.0;
         float sy = step(0.25, frac(fi * 0.5)) * 2.0 - 1.0;
-        sl = float4(0.31 * sx * m, 0.125 * sy * m, 0.25 * sx * sy * m, 1.22 - 0.50 * m);
+        sl = float4(0.29 * sx * m, 0.12 * sy * m, 0.25 * sx * sy * m, 1.15 - 0.47 * m);
     }
     else if (lay > 0.5)
     {
-        sl = float4((fi - 2.0) * 0.19, 0.02 * sin(fi * 2.4), 0.10 * sin(fi * 1.7 + 1.0), 0.92);
+        sl = float4((fi - 2.0) * 0.155, 0.02 * sin(fi * 2.4), 0.10 * sin(fi * 1.7 + 1.0), 0.90);
     }
     return sl;
 }
@@ -368,7 +369,7 @@ float3 dl_chipface(float2 q, float ci, float spin)
 {
     float r = length(q);
     float a = atan2(q.y, q.x) + spin;
-    float3 o = lerp(dl_chipink(ci), float3(1.0, 1.0, 1.0), step(0.5, frac(a * 1.2732)) * step(0.76, r));
+    float3 o = lerp(dl_chipink(ci), dl_chipink(ci + 2.0), step(0.5, frac(a * 1.2732)) * step(0.76, r));
     o = lerp(o, float3(1.0, 1.0, 1.0), step(abs(r - 0.70), 0.045));
     float pip = dl_suit(bc_rot(q, -spin) / 0.74, ci - 4.0 * floor(ci / 4.0)) * 0.74;
     o = lerp(o, float3(1.0, 1.0, 1.0), smoothstep(0.012, -0.012, pip) * step(r, 0.62));
@@ -404,6 +405,7 @@ float4 dl_stack(float2 p, float R, float n, float th, float seed, float spin)
 }
 float4 dl_chiprain(float2 p, float sz, float t, float seed, float dens)
 {
+    t = t - 1024.0 * floor(t / 1024.0);
     float2 g = p / sz;
     float cx = floor(g.x);
     float hc = dl_h(cx, seed);
@@ -502,14 +504,14 @@ float3 dl_fruitink(float ty)
     o = lerp(o, float3(1.0, 0.88, 0.08), step(5.5, ty));
     return o;
 }
-float4 dl_orchard(float2 p, float sz, float seed, float spin, float kn, float kp, float grow, float band)
+float4 dl_orchard(float2 p, float2 off, float sz, float seed, float spin, float kn, float kp, float grow, float band)
 {
-    float2 g = p / sz;
+    float2 g = p / sz + off - 256.0 * floor(off / 256.0);
     float row = floor(g.y);
     g.x += 0.5 * step(0.25, frac(row * 0.5));
     float2 id = float2(floor(g.x), row);
     float2 f = float2(frac(g.x) - 0.5, frac(g.y) - 0.5);
-    float h1 = bc_hash(id + float2(seed * 7.3, seed * 1.7));
+    float h1 = bc_hash(id - 256.0 * floor(id / 256.0) + float2(seed * 7.3, seed * 1.7));
     float h2 = frac(h1 * 41.3);
     float h3 = frac(h1 * 97.7);
     float pop = step(0.66, frac(h3 + kn * 0.618)) * kp;
@@ -558,7 +560,7 @@ float hid = dl_phr() * 8.0 + hn + floor(q12 * 64.0) + q24 * 5.0;
 float first = step(hn - 8.0 * floor(hn / 8.0), 0.5);
 float gap = lerp(1.0, 0.5, first);
 float lay = floor(dl_h(hid, 1.0) * 4.999) * (1.0 - first);
-float flush = max(first, step(0.65, dl_h(hid, 2.0)));
+float flush = max(first, step(0.85, dl_h(hid, 2.0)));
 float fsu = lerp(floor(dl_h(hid, 3.0) * 3.999), 1.0 + floor(dl_h(hid, 3.0) * 2.999), first);
 float dirn = 1.0 - 2.0 * step(0.5, frac(hid * 0.5));
 float dw = smoothstep(0.03, 0.25, q23);
@@ -577,8 +579,8 @@ float3 bcol = lerp(lerp(dl_hue(bk0), dl_hue(bk0 + 2.0), ry.y), lerp(dl_hue(bk), 
 float pul = exp(-abs(sr - 0.03 - 0.70 * frac(t)) * 12.0) * (1.0 - frac(t));
 float blit = lerp(ry.x * smoothstep(0.04, 0.08, sr), 1.0, 0.75 * bl);
 float3 dcol = lerp(dl_deep(bk0 + 3.0), dl_deep(bk + 3.0), smoothstep(-0.5, 0.5, hu));
-float3 o = lerp(dcol * (0.42 + 0.12 * q1 * en + 0.3 * pul), lerp(bcol, float3(1.0, 1.0, 1.0), 0.8 * bl) * (0.45 + 0.25 * en + 0.35 * q1 * en + 0.70 * pul * (0.35 + 0.65 * en) + 0.5 * dw), blit);
-float rd = max(smoothstep(0.0, 0.35, bl), dw * (0.22 + 0.26 * dl_en()));
+float3 o = lerp(dcol * (0.55 + 0.15 * q1 * en + 0.35 * pul), lerp(bcol, float3(1.0, 1.0, 1.0), 0.8 * bl) * (0.62 + 0.18 * en + 0.35 * q1 * en + 0.70 * pul * (0.5 + 0.5 * en) + 0.5 * dw), blit);
+float rd = max(smoothstep(0.0, 0.35, bl), dw * (0.30 + 0.35 * dl_en()));
 if (rd > 0.0)
 {
     float4 rn = dl_rain(p, 0.21, dl_tw(t, 5.0) * 1.3, 3.0, 1.0 - 0.9 * rd);
@@ -611,7 +613,8 @@ for (int i = 0; i < 5; i++)
             float fph = saturate((ss - 0.03 * fi) / 0.28);
             float fl = lerp(-cos(3.1416 * e), cos(6.2832 * fph), step(1.0, fly));
             float2 id = dl_pick(hid, fi + 10.0);
-            id = float2(lerp(id.x, lerp(10.0 + fi, 1.0, step(3.5, fi)), first), lerp(id.y, fsu, flush));
+            float su = floor(dl_h(hid, 3.0) * 3.999) + fi * (1.0 + 2.0 * step(0.5, dl_h(hid, 4.0)));
+            id = float2(lerp(id.x, lerp(10.0 + fi, 1.0, step(3.5, fi)), first), lerp(su - 4.0 * floor(su / 4.0), fsu, flush));
             float4 cd = dl_card(bc_rot(d, -tilt), hh, fl, 0.0, id, solid, saturate(hot + 0.5 * jmp));
             o = lerp(o, cd.xyz, cd.w);
         }
@@ -648,14 +651,16 @@ float2 pm = float2(lerp(p.x * dirn, abs(p.x), mir), p.y);
 float xa = lerp(-0.36, 0.0, mir);
 float xb = lerp(0.36, 0.40, mir);
 float hgt = 0.30 + 0.05 * q1 * solid + 0.03 * sin(t * 0.7854);
-float ex = 1.0 + 5.0 * smoothstep(0.45, 0.33, q23) * (1.0 - smoothstep(2.5, 3.3, td));
-float3 o = lerp(dl_deep(blk + q24 + 1.0), dl_deep(blk + q24 + 3.0), smoothstep(-0.30, 0.30, p.y)) * (0.40 + 0.10 * q1 * solid) * smoothstep(0.75, 0.25, length(p * float2(0.8, 1.2)));
-float wf = 1.0 - 0.93 * dl_sh(td, 2.6, 3.8);
+float ex = 1.0 + 5.0 * smoothstep(0.45, 0.33, q23) * (1.0 - smoothstep(2.9, 3.7, td));
+float3 o = lerp(dl_deep(blk + q24 + 1.0), dl_deep(blk + q24 + 3.0), smoothstep(-0.30, 0.30, p.y)) * (0.55 + 0.15 * q1 * solid) * (0.45 + 0.55 * smoothstep(0.80, 0.25, length(p * float2(0.8, 1.2))));
+float wf = 1.0 - 0.95 * dl_sh(td, 3.0, 4.2);
 if (wf < 1.0)
 {
-    float4 w2 = dl_rain(p + float2(0.07, 0.0), 0.25, dl_tw(t, 5.0) * 0.8, 2.0, wf);
-    o = lerp(o, w2.xyz * 0.8, w2.w);
-    float4 w1 = dl_rain(p, 0.43, dl_tw(t, 5.0), 1.0, wf);
+    float4 w3 = dl_rain(p + float2(0.03, 0.0), 0.20, dl_tw(t, 5.0) * 0.7, 3.0, wf);
+    o = lerp(o, w3.xyz * 0.65, w3.w);
+    float4 w2 = dl_rain(p + float2(0.07, 0.0), 0.30, dl_tw(t, 5.0) * 0.85, 2.0, wf);
+    o = lerp(o, w2.xyz * 0.82, w2.w);
+    float4 w1 = dl_rain(p, 0.44, dl_tw(t, 5.0), 1.0, wf);
     o = lerp(o, w1.xyz, w1.w);
 }
 float sx = saturate((pm.x - xa) / (xb - xa));
@@ -690,7 +695,7 @@ for (int i = 0; i < 8; i++)
         sr = lerp(sj, 1.0 - sj, rev);
         float arc = 4.0 * sj * (1.0 - sj);
         float2 pos = float2(lerp(xa, xb, sr), 0.15 - hgt * arc) * ex + float2(0.0, 0.10 * (1.0 - ex));
-        hh = 0.15 * (1.0 + 1.20 * arc);
+        hh = 0.15 * (1.0 + 1.20 * arc) * (1.0 - 0.25 * mir);
         d = pm - pos;
     }
     if (dot(d, d) < hh * hh * 0.42)
@@ -742,12 +747,12 @@ float gsq = max(abs(cos(3.1416 * gfe)), 0.04);
 float2 gq = (p - float2(0.0, -0.04)) / gs;
 gq.x /= gsq;
 float gr = length(gq);
-float3 o = dl_deep(floor(dl_pb() / 16.0) + q24 + 2.0) * (0.40 + 0.10 * q1 * en) * smoothstep(0.80, 0.20, length(p * float2(0.8, 1.2)));
+float3 o = dl_deep(floor(dl_pb() / 16.0) + q24 + 2.0) * (0.55 + 0.15 * q1 * en) * (0.45 + 0.55 * smoothstep(0.80, 0.25, length(p * float2(0.8, 1.2))));
 if (gr < 1.0)
 {
     float3 gf0 = o;
     float3 gf = dl_chipface(gq, floor(dl_pb() * 0.25) - step(gfe, 0.5) + floor(q12 * 5.0), 0.3927 * dl_step(t, 0.3));
-    o = lerp(gf0, lerp(gf, float3(1.0, 1.0, 1.0), 0.6 * bl) * (0.50 + 0.20 * en + 0.35 * q1 * en + 0.4 * dw), smoothstep(1.0, 0.97, gr));
+    o = lerp(gf0, lerp(gf, float3(1.0, 1.0, 1.0), 0.6 * bl) * (0.62 + 0.20 * en + 0.35 * q1 * en + 0.4 * dw), smoothstep(1.0, 0.97, gr));
 }
 o = lerp(o, st.xyz, st.w);
 float fi = 0.0;
@@ -800,10 +805,9 @@ float bl = dl_bl();
 float spin = 0.5 * (q20 - q19) + 0.25 * t;
 float2 p = bc_rot(c, 0.20 * sin(t * 0.098) + 0.05 * sin(t * 0.39)) * (1.0 + 0.35 * dl_rz()) / (1.0 + 0.07 * kp + 0.12 * q23 + 0.45 * bl);
 p.x *= 1.0 - 2.0 * step(0.25, frac(q24 * 0.5));
-float adv = t + 0.7 * (q2 - q1) + 9.0 * (q24 - bl * bl);
+float adv = t - 4096.0 * floor(t / 4096.0) + q2 - 4096.0 * floor(q2 / 4096.0) - q1 + 9.0 * (q24 - bl * bl);
 float sdx = floor(q12 * 40.0) + q24;
-float blk = pb / 16.0;
-float hin = step(0.9, blk) * smoothstep(1.0, 1.05, blk) * (1.0 - smoothstep(62.0, 63.8, pb)) * max(en, 0.6);
+float hin = smoothstep(8.0, 8.2, pb) * (1.0 - smoothstep(62.0, 63.8, pb)) * max(en, 0.6);
 float hb = floor(pb / 4.0);
 float hty = hb + sdx - 7.0 * floor((hb + sdx) / 7.0);
 float2 hc = float2(0.06 * sin(t * 0.39), 0.03 * sin(t * 0.52));
@@ -814,15 +818,15 @@ float hsp = step(hr, 0.05 + 0.9 * smoothstep(0.0, 0.6, frac(pb * 0.25) * 4.0));
 float3 hk = lerp(dl_fruitink(hty0), dl_fruitink(hty), hsp);
 float3 hk2 = lerp(dl_hue(hty0 * 2.0 + 1.0), dl_hue(hty * 2.0 + 1.0), hsp);
 float pul = exp(-abs(hr - 0.70 * frac(t)) * 10.0) * (1.0 - frac(t));
-float3 o = dl_deep(floor(pb / 16.0) + q24 + sdx) * (0.40 + 0.10 * kp + 0.15 * pul);
-o = lerp(o, lerp(hk, hk2, ry.y) * (0.40 + 0.25 * en + 0.35 * kp + 0.6 * pul), ry.x * hin * smoothstep(0.08, 0.14, hr));
-float4 f1 = dl_orchard(p + float2(-adv * 0.030, adv * 0.007), 0.15, 1.0 + sdx, spin, q2, kp, 0.8 + 0.2 * en, 999.0);
+float3 o = dl_deep(floor(pb / 16.0) + q24 + sdx) * (0.55 + 0.15 * kp + 0.25 * pul);
+o = lerp(o, lerp(hk, hk2, ry.y) * (0.58 + 0.20 * en + 0.35 * kp + 0.6 * pul), ry.x * smoothstep(0.03, 0.08, hr));
+float4 f1 = dl_orchard(p, float2(adv * 0.3125, adv * 0.0625), 0.15, 1.0 + sdx, spin, q2, kp, 0.8 + 0.2 * en, 999.0);
 o = lerp(o, f1.xyz * (0.70 + 0.28 * q21), f1.w);
-float4 f2 = dl_orchard(p + float2(-adv * 0.055, -adv * 0.011), 0.24, 2.0 + sdx, -spin, q2 + 3.0, kp, 0.8 + 0.2 * en, 999.0);
+float4 f2 = dl_orchard(p, float2(adv * 0.375, -adv * 0.0625), 0.24, 2.0 + sdx, -spin, q2 + 3.0, kp, 0.8 + 0.2 * en, 999.0);
 o = lerp(o, f2.xyz, f2.w);
 if (hin > 0.01)
 {
-    float hs = 0.56 * hin * (1.0 + 0.13 * kp) * (1.0 - 0.6 * exp(-frac(pb / 4.0) * 20.0));
+    float hs = 0.56 * hin * (1.0 + 0.13 * kp + 0.08 * exp(-frac(t) * 6.0)) * (1.0 - 0.6 * exp(-frac(pb / 4.0) * 20.0));
     float2 hq = bc_rot(p - hc, 0.35 * sin(t * 0.196) + 0.5 * (q20 - q19)) / hs;
     if (dot(hq, hq) < 0.36)
     {
@@ -830,11 +834,11 @@ if (hin > 0.01)
         o = lerp(o, lerp(fh.xyz, float3(1.0, 1.0, 1.0), 0.25 * q1 * q1), fh.w);
     }
 }
-float4 f3 = dl_orchard(p + float2(-adv * 0.10, adv * 0.018), 0.36, 3.0 + sdx, spin, q2 + 6.0, kp, 0.7 + 0.3 * en, 999.0);
+float4 f3 = dl_orchard(p, float2(adv * 0.5, adv * 0.125), 0.36, 3.0 + sdx, spin, q2 + 6.0, kp, 0.75 + 0.25 * en, 999.0);
 o = lerp(o, f3.xyz, f3.w);
 if (td > 0.9 && td < 3.3)
 {
-    float4 f4 = dl_orchard(p - float2(-1.5 + (td - 0.92) * 1.3, 0.03), 0.47, 4.0 + q24, spin, q2, kp, 1.25, 1.2);
+    float4 f4 = dl_orchard(p - float2(-1.5 + (td - 0.92) * 1.3, 0.03), float2(0.0, 0.0), 0.47, 4.0 + q24, spin, q2, kp, 1.25, 1.2);
     o = lerp(o, f4.xyz, f4.w);
 }
 s = o * dl_lv();
