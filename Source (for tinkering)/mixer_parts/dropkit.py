@@ -44,18 +44,20 @@ already burns the drop's highlights to white).
                 turned back by as much (dk_turn, dk_ink). Only on a real drop (q30, the hits since it, tells one from
                 the phrase accent).
   FOLD
-    dropslam    "Drop slam". The drop rams the picture in (1.8 to 2.9 times, a new depth each drop) and it bounces back
-                out and in again on the beat, rocking and swaying, for about a bar; while the drop still rings every
-                kick punches it in 9%. The ram is a hard punch on TEAR_AMOUNT of the drops (a draw per drop against
-                mx_tear_amount(); the drop's first frame is inside the tear window) and eased in over four or five
-                frames on the rest. After that all of it is eased: no slices, no per-frame jitter. Still otherwise.
-                (Under the bomb's flood the ram itself is hidden; the bounce shows through the ring as it opens.)
+    dropslam    "Drop slam". The drop rams the picture in (1.8 to 2.9 times, a new depth each drop) with a corkscrew
+                twist of 50 to 80 degrees, one way or the other in turn; it unwinds past level and settles over about
+                two beats, the zoom pulsing on the beat as it lets go, with a small sway; while the drop still rings
+                every kick punches it in 9%. The ram is a hard punch on TEAR_AMOUNT of the drops (a draw per drop
+                against mx_tear_amount(); the drop's first frame is inside the tear window) and eased in over four or
+                five frames on the rest. After that all of it is eased: no slices, no per-frame jitter. Still
+                otherwise. (Under the bomb's flood the ram itself is hidden; the twist shows through the ring as it
+                opens.)
 
 THE CLOCK. Everything times itself from q23, the drop envelope (1 on the drop, halving every 0.8 s), so "seconds since
 the drop" is -1.154 ln q23 (dk_sd). The lab's phrase accent (bar 1 of a phrase lifts q23 to 0.45) reads as 0.92 s
 after a drop, and the kit answers it as a smaller event: no flood, no first ring and no suits; the sunburst as it
 draws back in, a colour wash on the accent's own kick, the kick rings, the fat lasers for a second or so, and of the
-slam only a small eased bounce (7%). With no
+slam only a small eased push (5%). With no
 tempo yet (bt_lock 0) the lasers sweep at 2.9 beats a second, the slam bounces at 174 BPM and the strobe has no
 sixteenths.
 
@@ -367,9 +369,9 @@ DROPSLAM = """    float sd = dk_sd();
     float bps = bt_bpm / 60.0;
     float hd = step(dk_rnd(q24 + floor(q12 * 97.0), 9.0), mx_tear_amount());
     float at = lerp(1.0 - exp(-sd * 25.0), 1.0, hd);
-    float bnc = exp(-sd * 2.2) * abs(cos(3.1416 * sd * bps)) * at;
+    float bnc = exp(-sd * 2.6) * (0.72 + 0.28 * cos(6.2832 * sd * bps)) * at;
     float z = 1.0 - (0.45 + 0.20 * dk_rnd(q24, 4.0)) * bnc - 0.09 * q1 * smoothstep(0.02, 0.15, q23);
-    float tw = 0.30 * (step(0.5, frac(q24 * 0.5)) * 2.0 - 1.0) * exp(-sd * 3.5) * cos(3.1416 * sd * bps) * at;
+    float tw = (0.9 + 0.5 * dk_rnd(q24, 6.0)) * (step(0.5, frac(q24 * 0.5)) * 2.0 - 1.0) * exp(-sd * 3.2) * cos(1.5708 * sd * bps) * at;
     float2 sh = float2(sin(sd * bps * 12.566 + q24 * 2.4), sin(sd * bps * 9.425 + q24 * 4.1)) * 0.022 * exp(-sd * 2.4);
     float2 d = bc_rot((u - float2(0.5, 0.5)) * aspect.xy, tw) * z;
     d *= 1.0 + 2.0 * bnc * dot(d, d);
@@ -394,6 +396,6 @@ POSTS = {
 
 GEOMS = {
     "dropslam": dict(label="Drop slam",
-                     about="the drop rams the picture in and it bounces on the beat, rocking and swaying for a bar; every kick punches in while the drop rings",
+                     about="the drop rams the picture in with a corkscrew twist that unwinds over two beats; every kick punches in while the drop rings",
                      origin="new (the drop kit)", needs=["dk_clock", "rot", "mx_tear"], code=DROPSLAM),
 }
