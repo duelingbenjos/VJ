@@ -6,9 +6,10 @@ also runs as a BACK. Big flat saturated shapes on black, white-hot where they la
     dealthand   "Dealt hand": five big cards thrown in from the dealer's point at the top, one landing on each beat
                 (white-hot as it lands, a ring running out from it), in a fan, a row, a five-spot, a staircase or a
                 wheel that goes round; the
-                cards turn right over in a wave on each snare, the hand jumps card by card on the beats it is held,
+                cards turn right over in a wave on the last beat of each bar (from the beat clock) and the hand rocks on
+                the snare; the hand jumps card by card on the beats it is held,
                 and after two bars it is swept off sideways and the next is dealt. Behind the hand a sunburst of
-                sixteen thick white spokes shoots out on every kick. Bar 1 of the phrase (which the app puts on each
+                sixteen thick gold spokes shoots out on every kick. Bar 1 of the phrase (which the app puts on each
                 drop) is a royal flush dealt at double speed, bigger, with a shower of cards behind it.
     cascade     "Shuffle cascade": a stream of cards springing in an arc from one deck to the other, a card leaving on
                 every sixteenth, each turning face up and coming at you over the top of the arc; the other way each
@@ -26,7 +27,7 @@ also runs as a BACK. Big flat saturated shapes on black, white-hot where they la
 
 THE FOUR-COLOUR DECK. Spades white, hearts red, diamonds cyan, clubs green. A card is a flat block of its suit's
 colour with black pips (the back layer shows through them) and a white rim, in the tune and in a breakdown alike
-("everything feels too dark"). In a snare roll or a riser (q25) it turns to a dark card with a neon rim and glowing
+("everything feels too dark"). In a build-up while the tune is down (q25 with low energy; a busy break leaves the cards full) it turns to a dark card with a neon rim and glowing
 pips and the whole picture pulls back, so the drop comes up from small outlines to big full colour. Ace to ten are pips in rows
 (the lower half upside down, as on a real card), dealt mostly as aces and low cards so the pips stay big. Jack, queen
 and king are one bold silhouette each, double-headed: a robe with the suit cut out of the chest, a head with two eyes,
@@ -81,9 +82,18 @@ float dl_en()
 {
     return smoothstep(0.35, 0.85, q22);
 }
+float dl_rz()
+{
+    return q25 * (1.0 - smoothstep(0.35, 0.85, q22)) * (1.0 - smoothstep(0.03, 0.25, q23));
+}
+float dl_bk(float t)
+{
+    float b = (t + 1.0) * 0.5;
+    return floor(b) + smoothstep(0.0, 0.2, frac(b));
+}
 float dl_lv()
 {
-    return 0.98 - 0.28 * smoothstep(0.2, 0.9, q22);
+    return 0.80 - 0.24 * smoothstep(0.2, 0.9, q22);
 }
 float dl_sd()
 {
@@ -451,7 +461,7 @@ def src(key, label, about, needs, code):
 # a phrase (the app puts bar 1 on each drop) is the royal flush, a card every half beat, with the cards raining behind
 # while the drop rings (q23). The snare turns every landed card right over, a wave from the left.
 src("dealthand", "Dealt hand", "five big cards dealt in on the beat, white-hot as they land, turned over on the snare, swept off every two bars; a royal flush and a shower of cards on the drop",
-    ["dl_base", "dl_cards", "dl_hand", "rot", "mx_since"], """float t = dl_t();
+    ["dl_base", "dl_cards", "dl_hand", "rot"], """float t = dl_t();
 float pb = dl_pb() + 0.5;
 float hn = floor(pb / 8.0);
 float hu = pb - hn * 8.0 - 0.5;
@@ -463,9 +473,10 @@ float flush = max(first, step(0.65, dl_h(hid, 2.0)));
 float fsu = lerp(floor(dl_h(hid, 3.0) * 3.999), 1.0 + floor(dl_h(hid, 3.0) * 2.999), first);
 float dirn = 1.0 - 2.0 * step(0.5, frac(hid * 0.5));
 float dw = smoothstep(0.03, 0.25, q23);
-float solid = max(1.0 - smoothstep(0.25, 0.70, q25), dw);
-float ss = mx_since_snare();
-float2 p = bc_rot(c, 0.035 * sin(t * 0.39)) * (1.0 + 0.45 * q25 * (1.0 - dw)) / (1.0 + 0.06 * q1 * solid + 0.20 * q23);
+float solid = 1.0 - smoothstep(0.25, 0.70, dl_rz());
+float ss = frac((t + 1.0) * 0.25) * 240.0 / max(bt_bpm, 60.0);
+float wob = 0.10 * q19 * (1.0 - 2.0 * step(0.25, frac(q20 * 0.5)));
+float2 p = bc_rot(c, 0.035 * sin(t * 0.39) + wob) * (1.0 + 0.35 * dl_rz()) / (1.0 + 0.06 * q1 * solid + 0.20 * q23);
 float3 o = float3(0.0, 0.0, 0.0);
 if (dw > 0.0)
 {
@@ -481,7 +492,7 @@ float sr = length(sp);
 float si = atan2(sp.y, sp.x) * 2.5465 + t * 0.125;
 float sl2 = 0.30 + 0.14 * step(0.25, frac(floor(si) * 0.5)) + 0.16 * q1;
 float sun = smoothstep(0.27, 0.20, abs(frac(si) - 0.5)) * smoothstep(0.12, 0.16, sr) * (smoothstep(sl2, sl2 - 0.02, sr) * (0.60 * q1 * solid + 0.45 * dw) + 0.32 * q21 * solid * smoothstep(0.25, 0.23, sr));
-o = max(o, float3(ring + sun, ring + sun, ring + sun));
+o = max(o, float3(ring + sun, ring + sun * 0.80, ring + sun * 0.08));
 float jb = floor(hu) - 5.0 * floor(floor(hu) / 5.0);
 float fi = 0.0;
 for (int i = 0; i < 5; i++)
@@ -524,14 +535,14 @@ src("cascade", "Shuffle cascade", "a stream of cards springing in an arc between
     ["dl_base", "dl_cards", "rot"], """float t = dl_t();
 float pb = dl_pb();
 float td = dl_sd();
-float solid = max(1.0 - smoothstep(0.25, 0.70, q25), smoothstep(0.03, 0.25, q23));
+float solid = 1.0 - smoothstep(0.25, 0.70, dl_rz());
 float bar = floor(pb / 4.0);
 float mode = floor(bar / 4.0) + q24;
 mode = mode - 4.0 * floor(mode / 4.0);
 float mir = step(0.25, frac(mode * 0.5));
 float rev = mir * step(2.5, mode);
 float dirn = 1.0 - 2.0 * step(0.25, frac(bar * 0.5));
-float2 p = c * (1.0 + 0.45 * q25 * (1.0 - smoothstep(0.03, 0.25, q23))) / (1.0 + 0.05 * q1 * solid + 0.12 * q23);
+float2 p = c * (1.0 + 0.35 * dl_rz()) / (1.0 + 0.05 * q1 * solid + 0.12 * q23);
 float2 pm = float2(lerp(p.x * dirn, abs(p.x), mir), p.y);
 float xa = lerp(-0.36, 0.0, mir);
 float xb = lerp(0.36, 0.40, mir);
@@ -568,7 +579,7 @@ for (int i = 0; i < 8; i++)
     if (dot(d, d) < hh * hh * 0.42)
     {
         float fl = -cos(3.1416 * saturate(sj * 3.0));
-        float tilt = (sr - 0.5) * 2.2 + 0.4 * sin(cid * 2.4 + t * 0.5) + 1.5708 * (q20 - q19);
+        float tilt = (sr - 0.5) * 2.2 + 0.4 * sin(cid * 2.4 + t * 0.5) + 1.5708 * dl_bk(t) + 0.25 * q19;
         float hot = max(q1 * solid * smoothstep(0.22, 0.0, abs(sj - 0.5)) * 0.85, 0.6 * q21 * solid * smoothstep(0.22, 0.0, sj));
         float4 cd = dl_card(bc_rot(d, -tilt), hh, fl, 0.0, dl_pick(cid, 7.0 + floor(q12 * 20.0)), solid, hot);
         o = lerp(o, cd.xyz, cd.w);
@@ -590,7 +601,7 @@ float dw = smoothstep(0.03, 0.25, q23);
 float en = max(dl_en(), dw);
 float bt = mx_beat();
 float bn = floor(bt);
-float2 p = c * (1.0 + 0.40 * q25 * (1.0 - dw)) / (1.0 + 0.04 * q1 * en + 0.12 * q23);
+float2 p = c * (1.0 + 0.35 * dl_rz()) / (1.0 + 0.04 * q1 * en + 0.12 * q23);
 float blk = dl_pb() / 16.0;
 float bk = floor(blk) + q24;
 bk = bk - 4.0 * floor(bk / 4.0);
@@ -649,8 +660,8 @@ float td = dl_sd();
 float dw = smoothstep(0.03, 0.25, q23);
 float en = max(dl_en(), dw);
 float kp = q1 * en;
-float spin = 0.9 * (q20 - q19) + 0.25 * t;
-float2 p = bc_rot(c, 0.20 * sin(t * 0.098) + 0.05 * sin(t * 0.39)) * (1.0 + 0.45 * q25 * (1.0 - dw)) / (1.0 + 0.07 * kp + 0.12 * q23);
+float spin = 0.5 * (q20 - q19) + 0.25 * t;
+float2 p = bc_rot(c, 0.20 * sin(t * 0.098) + 0.05 * sin(t * 0.39)) * (1.0 + 0.35 * dl_rz()) / (1.0 + 0.07 * kp + 0.12 * q23);
 p.x *= 1.0 - 2.0 * step(0.25, frac(q24 * 0.5));
 float adv = t + 0.7 * (q2 - q1) + 9.0 * (q24 - q23);
 float sdx = floor(q12 * 40.0) + q24;
