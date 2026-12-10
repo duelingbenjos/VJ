@@ -6,8 +6,8 @@ the stained-glass saints, St Patrick and the like, and asked for Harry Clarke).
                 punches the panel bigger and throws shafts of its colours out over the stone; shafts of light sweep
                 across the glass; the camera moves over the bay on the beat (a new framing every bar, a push or a close
                 look at part of the glass, and a small push and lean on every beat); in the phrase's last bar it may cut
-                on a beat to a close-up of another panel, and the phrase ends in white, out of which the next panel
-                comes on the downbeat; on each drop the glass shatters, the bare light blazes in the empty bay, and the
+                on a beat to a close-up of another panel, and the phrase ends with the glass
+                blooming in its own light as the camera pushes in, the next panel coming on the downbeat; on each drop the glass shatters, the bare light blazes in the empty bay, and the
                 pieces come back together as the next window
     clarkefig   Clarke figures: a figure cut out of his book illustrations (Poe 1919-23, Andersen 1916), bigger than the
                 screen is high, ink black and two jewel colours at full strength, swinging on every kick, a sunburst in
@@ -28,16 +28,19 @@ breathing, a glint after the kick, a new window lighting piece by piece on the d
 the glass white-hot and the hits punch it (there is no flash limit any more: HITS AND LIGHT in mixer.py). The pieces
 of the new version are in "clk_fx" below, shared by all three and by "saints" (originals.py): the hit eased
 (clk_hit), the drop's burst (clk_burst, clk_shards), the camera on the beat clock (clk_cam), the picture's number
-(clk_pic), the white the phrase ends in (clk_veil) and the shafts of light (clk_rays).
+(clk_pic), the bloom the phrase turns over in (clk_veil, clk_veilw, clk_bloom) and the shafts of light (clk_rays).
 
 CUTS AND TEARS. The same night Benji found the tearing "a bit jarring on the eyes after long periods ... tears are cool
 for emphasis but not all the time", and asked for the reactions to vary. So a hard change of picture or framing is an
 accent here, and only inside mixer.py's tear window (TEARS AND CUTS there): the phrase's last bar (bar 16, the fill) and
 the drop. In the fill each of the first three beats may cut to a picture and framing of its own, held until the next
 cut: mx_tear_cut(n) draws each one against TEAR_AMOUNT (0.35 now, so about one cut a fill; 0 = none, 1 = all three). The
-next phrase's picture is not a cut: the phrase ends in white (clk_veil, the last half beat of the fill burning up to
-white and the downbeat coming out of it), and the change of picture and framing happens inside the white. On the drop
-the burst's pieces carry the change. The rest of the time the picture holds and moves smoothly: the camera eases to a
+next phrase's picture is not a bare cut: over the last half beat of the fill the glass blooms in its own light (its
+colours pushed up and a jewel glow over them, clk_bloom) while the camera pushes in 45%, and the change of picture and
+framing happens at the height of it, on the downbeat. (A full white frame every phrase was tried first: harsh, and on a
+drop it stacked on stage 6's surge into a white-out, so the bloom stays out of the drop, where the burst's pieces carry
+the change.) Every colour goes through clk_bloom's soft shoulder above 0.82, so the hits and the drop keep their hue
+under the surge instead of burning the panel white. The rest of the time the picture holds and moves smoothly: the camera eases to a
 new framing every bar and gives a small push and lean on every beat (clk_cam: every value a continuous function of the
 beat clock, each bar's framing drawn at random, so no two bars move alike), and the kick, the snare and the hits answer
 with light, scale and colour. (The first version of this round cut the panels on the beat clock all the time; the second
@@ -111,10 +114,12 @@ float3 clk_fig(float2 p, float k)
     #                  clock puts bar 1), y = which of the fill's cuts holds now (1, 2 or 3: the beat it came on; 0
     #                  before the first and outside the fill), z = 1 through a beat that cut, else 0. Each of the fill's
     #                  first three beats cuts if mx_tear_cut(4 x + beat) says so. x moves on at the downbeat, inside
-    #                  clk_veil's white (and where the beat clock moves bar 1, which it does on a drop it hears).
-    #   clk_veil()     the white the phrase ends in: up from nothing half a beat before the downbeat to full white a
-    #                  tenth of a beat before it, and down again over the same, so the picture and the camera change
-    #                  unseen. Every source here lerps its colour to white by it, last.
+    #                  the height of clk_veil's bloom (and where the beat clock moves bar 1, which it does on a drop it hears).
+    #   clk_veil()     the phrase's turn: up from nothing half a beat before the downbeat to 1 a tenth of a beat
+    #                  before it, and down again over the same. clk_veilw() is the same but 0 through a drop's burst.
+    #   clk_bloom(s, v, k)  the glass's own light at the turn (v = clk_veilw(): colours up 160% and jewel k glowing over
+    #                  them) and, always, a soft shoulder above 0.82 per channel, so bright glass keeps its hue. Every
+    #                  source here ends with it, and pushes its camera in by 45% of v.
     #   clk_cam(k, st) the camera, on the beat clock: xy = where it looks (-1..1 each), z = how far it has pushed in
     #                  (0..1), w = its lean (-1..1). A new framing every bar, drawn at random (k: a seed per source;
     #                  pushed in on one bar, pulled back on the next, so every bar moves), eased in and out over the
@@ -237,6 +242,17 @@ float3 clk_jewel(float k)
     w = lerp(w, float3(1.0, 0.72, 0.20), step(3.5, j));
     return w;
 }
+float clk_veilw()
+{
+    return clk_veil() * smoothstep(0.9, 1.1, clk_dropbars());
+}
+float3 clk_bloom(float3 s, float v, float k)
+{
+    float l = dot(s, float3(0.3, 0.55, 0.15));
+    float3 b = s * (1.0 + 1.6 * v) + clk_jewel(k) * v * (0.22 + 0.9 * l) + float3(0.08, 0.07, 0.06) * v * v;
+    float3 hi = float3(0.82, 0.82, 0.82) + 0.18 * (float3(1.0, 1.0, 1.0) - exp((float3(0.82, 0.82, 0.82) - max(b, float3(0.82, 0.82, 0.82))) * 5.5));
+    return lerp(b, hi, step(float3(0.82, 0.82, 0.82), b));
+}
 """,
 }
 NEED_DEPS = {"clk_fx": ["mx_since", "mx_kicks", "mx_tear", "hash", "rot"]}
@@ -263,8 +279,8 @@ def src(key, label, about, origin, needs, code):
 #   the hit      the punch, a lift over the whole panel, and twelve hard-edged shafts of the glass's own colours thrown
 #                out over the stone (the colour at each angle is read from the glass on the way out)
 #   the fill     (the phrase's last bar) on each of its first three beats perhaps a cut (clk_pic) to a close-up of
-#                another panel, with a flash of light; then the bay burns up to white and the next phrase's panel comes
-#                out of it on the downbeat
+#                another panel, with a flash of light; then the glass blooms in its own light, the camera pushes in and the next
+#                phrase's panel comes on the downbeat
 #   the drop     the glass shatters and flies out over the whole screen, the bare light blazes in the empty bay, and
 #                the pieces come back together by the end of the bar as the next window, white-hot at first and
 #                clear within a second (the drop's light goes with q23 squared)
@@ -279,7 +295,8 @@ float3 pic = clk_pic();
 float fz = step(0.5, pic.y);
 float4 cam = clk_cam(1.3 + q12, pic.y);
 float cw = clk_camw();
-float cz = 1.0 + cw * (0.62 * cam.z * cam.z - 0.10);
+float vw = clk_veilw();
+float cz = (1.0 + cw * (0.62 * cam.z * cam.z - 0.10)) * (1.0 + 0.45 * vw);
 float2 cc = bc_rot(c, cw * 0.06 * cam.w) / cz + cw * cam.xy * float2(0.05, 0.035) * (0.4 + 1.6 * cam.z);
 float kb = floor(q12 * 8.0) + 3.0 * (q24 - 1.0 + bu.y) + 5.0 * pic.x;
 float kn = kb + 2.0 * pic.y + step(2.5, pic.y);
@@ -296,7 +313,7 @@ float2 lp = float2(0.20 * sin(q4 * 0.31), 0.16 * sin(q4 * 0.23 + 1.0) - 0.08);
 float hc = exp(-dot(wp - lp, wp - lp) * 14.0);
 float ray = clk_rays(wp - float2(lp.x * 2.0, -0.9), q4 * 2.5 + 1.2 * (q10 - hit));
 float wl = clk_light(cc) * (0.53 + 0.36 * ray);
-float fla = q1 * (0.10 + 1.00 * hc) + 0.15 * hit + 0.80 * q23 * q23 + 0.35 * pic.z * (1.0 - bt_phase);
+float fla = q1 * (0.10 + 1.00 * hc) + 0.15 * hit + 0.40 * q23 * q23 + 0.35 * pic.z * (1.0 - bt_phase);
 float wsk = mx_since_kick();
 float wgl = smoothstep(0.035, 0.0, abs(wp.x + wp.y * 0.45 - (wsk * 2.4 - 0.7))) * step(wsk, 0.6) * 0.35;
 float wsp = q21 * step(0.82, wl0) * step(0.85, bc_hash(floor(wp * 60.0) + float2(q28, 3.0))) * 0.4;
@@ -310,7 +327,7 @@ float bang = max(q1, hit);
 float sbm = step(0.5, frac(atan2(wp.y, wp.x) * 1.9099 + q4 * 0.02 + 0.08 * (q10 - hit)));
 float slen = 0.04 + 0.42 * bang + 0.50 * q23;
 float3 o = float3(0.018, 0.016, 0.024) * (0.8 + 0.4 * tex2D(sampler_noise_lq, cc * 3.0).x);
-o += ec * (0.16 * wl * exp(-wout * 14.0) + sbm * smoothstep(slen, slen * 0.5, wout) * (0.15 + 0.65 * bang + 0.8 * q23));
+o += ec * (0.16 * wl * exp(-wout * 14.0) + sbm * smoothstep(slen, slen * 0.5, wout) * (0.15 + 0.65 * bang + 0.5 * q23));
 float wside = sign(cc.x + 0.0001);
 float2 sp = (cc - float2(wside * 0.555, 0.0)) / 0.489;
 float sk = floor(q12 * 8.0) + 3.0 * q24 + 5.0 * pic.x + 1.5 + 0.5 * wside;
@@ -319,9 +336,9 @@ float slit = step(0.0, wside * (frac(q20 * 0.5) * 4.0 - 1.0));
 float3 sg = clk_pane(sp, sk) * (0.42 + 0.05 * clamp(q3 - 1.0, -0.6, 1.0) + 0.9 * q19 * slit + 0.25 * hit);
 o = max(o, sg * step(abs(cc.x), 0.80));
 float hr = dot(wp, wp);
-float3 hole = (float3(1.0, 0.95, 0.85) * 1.4 * exp(-hr * 18.0) + float3(1.0, 0.62, 0.22) * (0.30 + 0.45 * sbm) * exp(-hr * 2.5)) * (0.12 + 1.5 * q23);
+float3 hole = (float3(1.0, 0.95, 0.85) * 1.4 * exp(-hr * 18.0) + float3(1.0, 0.62, 0.22) * (0.30 + 0.45 * sbm) * exp(-hr * 2.5)) * (0.12 + 0.8 * q23);
 o = lerp(o, hole, step(edm, 0.0));
-s = lerp(lerp(o, wcol, won), float3(1.0, 1.0, 1.0), clk_veil());
+s = clk_bloom(lerp(o, wcol, won), vw, pic.x + kn);
 """)
 
 # ================================================================= clarkefig
@@ -346,7 +363,8 @@ float2 bu = clk_burst();
 float3 pic = clk_pic();
 float4 cam = clk_cam(2.3 + q12, pic.y);
 float cw = clk_camw();
-float cz = 1.0 + cw * 0.35 * cam.z;
+float vw = clk_veilw();
+float cz = (1.0 + cw * 0.35 * cam.z) * (1.0 + 0.45 * vw);
 float2 cv = cw * float2(0.04 * cam.x, 0.11 * cam.y * cam.z);
 float2 cc = bc_rot(c, cw * 0.05 * cam.w) / cz + cv;
 float fkn = floor(q12 * %(n)d.0) + q24 - 1.0 + bu.y + pic.x + pic.y;
@@ -368,7 +386,7 @@ float3 fown = saturate(lerp(float3(fl0, fl0, fl0), ft, 2.4));
 float3 fjm = lerp(jdeep * 0.55, jew, smoothstep(0.25, 0.62, fl0)) * (0.28 + 0.55 * fl0);
 fjm = lerp(fjm, float3(1.0, 0.97, 0.90), smoothstep(0.90, 1.0, fl0) * 0.4);
 float3 fcol = lerp(fown * 0.85, fjm, 0.75) * smoothstep(0.05, 0.25, fl0);
-fcol *= 1.0 + 0.12 * q1 + 0.12 * hit + 0.5 * q23 * q23 + 1.5 * sh.w + 0.35 * pic.z * (1.0 - bt_phase);
+fcol *= 1.0 + 0.12 * q1 + 0.12 * hit + 0.25 * q23 * q23 + 1.5 * sh.w + 0.35 * pic.z * (1.0 - bt_phase);
 fcol += float3(1.0, 0.96, 0.90) * fl0 * fl0 * fl0 * (0.5 * hit + 0.4 * q1);
 fcol += jew * step(0.80, fl0) * q21 * step(0.8, bc_hash(floor(fp * 70.0) + float2(q28, 7.0))) * 0.5;
 float fsd = smoothstep(0.10, 0.20, dot(clk_fig(fp * 0.985 - float2(0.022, 0.016), fkn), float3(0.34, 0.33, 0.33))) * step(bu.x, 0.002);
@@ -383,7 +401,7 @@ float flen = 0.16 + 0.20 * q1 + 0.10 * hit + 0.30 * q23;
 fbk += jew * fbar * smoothstep(flen, flen * 0.55, length(cb)) * (0.08 + 0.40 * max(q1, hit) + 0.5 * q23);
 fbk += jew * (0.10 + 0.25 * hit + 0.2 * q1) * exp(-dot(cb, cb) * 7.0);
 fbk += float3(0.010, 0.008, 0.016);
-s = lerp(lerp(fbk, fcol, fin), float3(1.0, 1.0, 1.0), clk_veil());
+s = clk_bloom(lerp(fbk, fcol, fin), vw, pic.x + bk);
 """ % {"n": NFIG})
 
 # ================================================================= clarkepan
@@ -414,7 +432,8 @@ pk = pk - 2.0 * floor(pk / 2.0);
 float2 pd = float2(sin(q4 * 0.12 + q12 * 6.0), sin(q4 * 0.18 + q12 * 9.0));
 float2 pj = lerp(pd, clamp(0.35 * pd + cam.xy, float2(-1.0, -1.0), float2(1.0, 1.0)), cw);
 float pz = lerp(1.5, 1.0 + 1.5 * cam.z, cw);
-float ph = lerp(pz, 0.60, wide) * (1.0 + 0.09 * clk_punch() + 0.03 * clamp(q3 - 1.0, -0.6, 1.0));
+float vw = clk_veilw();
+float ph = lerp(pz, 0.60, wide) * (1.0 + 0.45 * vw) * (1.0 + 0.09 * clk_punch() + 0.03 * clamp(q3 - 1.0, -0.6, 1.0));
 float pw = clk_aspect(pk) * ph;
 float2 pc = float2(max(pw - 0.92, 0.0) * 0.5 * pj.x, max(ph - 0.50, 0.0) * 0.5 * (0.375 + 0.625 * pj.y)) * (1.0 - wide);
 float2 pp = (bc_rot(c, cw * 0.06 * cam.w * (1.0 - wide)) + pc) / ph;
@@ -427,16 +446,16 @@ float2 sun = float2((frac(q5 * 7.31) - 0.5) * 0.7, (frac(q5 * 3.17) - 0.5) * 0.3
 float hc = exp(-dot(c - sun, c - sun) * 16.0);
 float ray = clk_rays(c - float2(0.3 * sin(q4 * 0.2), -0.75), q4 * 2.5 + 1.2 * (q10 - hit));
 float pl = clk_light(pp) * (0.48 + 0.34 * ray);
-float fla = q1 * (0.08 + 1.00 * hc) + 0.15 * hit + 0.70 * q23 * q23 + 0.35 * pic.z * (1.0 - bt_phase);
+float fla = q1 * (0.08 + 1.00 * hc) + 0.15 * hit + 0.40 * q23 * q23 + 0.35 * pic.z * (1.0 - bt_phase);
 float psp = q21 * step(0.82, pl0) * step(0.85, bc_hash(floor(pp * 160.0) + float2(q28, 5.0))) * 0.4;
 float3 pcol = pg * (pl + fla + psp + 1.5 * sh.w);
 pcol += float3(1.0, 0.95, 0.86) * fla * (pl0 * pl0 * (0.4 + 0.9 * hc) + 0.20 * hc * hc * hc) * won;
 float pm = dot(clk_window(pp, pk), float3(0.34, 0.33, 0.33));
 float sbm = step(0.5, frac(atan2(pp.y, pp.x) * 1.9099 + q4 * 0.02 + 0.08 * (q10 - hit)));
 float hr = dot(pp, pp);
-float3 hole = (float3(1.0, 0.95, 0.85) * 1.4 * exp(-hr * 9.0) + float3(1.0, 0.62, 0.22) * (0.40 + 0.45 * sbm) * exp(-hr * 2.0)) * smoothstep(0.04, 0.16, pm) * (0.10 + 1.5 * q23);
+float3 hole = (float3(1.0, 0.95, 0.85) * 1.4 * exp(-hr * 9.0) + float3(1.0, 0.62, 0.22) * (0.40 + 0.45 * sbm) * exp(-hr * 2.0)) * smoothstep(0.04, 0.16, pm) * (0.10 + 0.8 * q23);
 float pex = max(max(abs(pp.x) / (0.5 * clk_aspect(pk)), abs(pp.y) * 2.0), 0.01);
 float3 ec = clk_window(pp / pex * 0.80, pk);
-float3 o = float3(0.012, 0.010, 0.018) + (ec + float3(0.05, 0.06, 0.12)) * sbm * (0.10 + 0.6 * max(q1, hit) + 0.9 * q23) * smoothstep(1.6, 0.3, length(pp)) * step(1.0, pex);
-s = lerp(lerp(o + hole, pcol, won), float3(1.0, 1.0, 1.0), clk_veil());
+float3 o = float3(0.012, 0.010, 0.018) + (ec + float3(0.05, 0.06, 0.12)) * sbm * (0.10 + 0.6 * max(q1, hit) + 0.5 * q23) * smoothstep(1.6, 0.3, length(pp)) * step(1.0, pex);
+s = clk_bloom(lerp(o + hole, pcol, won), vw, pic.x + pk);
 """)

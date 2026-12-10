@@ -115,8 +115,8 @@ def src(key, label, about, origin, needs, code):
 #                (pushed in on one bar, pulled back on the next); on every beat a small push and lean on top. A fifth of
 #                that in a breakdown; still for the bar of a burst.
 #   the fill     (the phrase's last bar) on each of its first three beats perhaps a cut (clk_pic) to another saint,
-#                framed its own way, with a flash of light; then the window burns up to white and the saint of the
-#                moment comes back out of it on the downbeat
+#                framed its own way, with a flash of light; then the glass blooms in its own light, the camera pushes in and
+#                the saint of the moment comes back on the downbeat
 #   the drop     the glass shatters out of the hexagon and flies over the screen, the bare light blazes in the empty
 #                frame, and the pieces come back together by the end of the bar as the next saint, white-hot at
 #                first and clear within a second (the drop's light goes with q23 squared)
@@ -129,7 +129,8 @@ float2 bu = clk_burst();
 float3 pic = clk_pic();
 float4 cam = clk_cam(3.3 + q12, pic.y);
 float cw = clk_camw();
-float cz = 1.0 + cw * 0.55 * cam.z;
+float vw = clk_veilw();
+float cz = (1.0 + cw * 0.55 * cam.z) * (1.0 + 0.45 * vw);
 float2 w = (bc_rot(c, cw * 0.06 * cam.w) / cz + cw * cam.xy * float2(0.035, 0.025) * (0.3 + 1.7 * cam.z)) / (1.45 * (1.0 + 0.09 * clk_punch()));
 float hz = tex2D(sampler_noise_hq, w * 0.6 + float2(q11 * 0.015, q11 * 0.01)).x;
 float3 o = lerp(float3(0.015, 0.01, 0.08), float3(0.06, 0.05, 0.20), hz * 0.7) * (0.55 + 0.45 * smoothstep(0.5, -0.3, w.y));
@@ -145,7 +146,7 @@ rc = lerp(rc, float3(1.0, 0.97, 0.90), saturate(rfire) * smoothstep(0.36, 0.17, 
 o = lerp(o, rc * (0.18 + 0.65 * rfire), rays * (1.0 - 0.6 * smoothstep(0.2, 0.5, r)));
 float2 hq = abs(w);
 float hd = max(hq.x * 0.8660254 + hq.y * 0.5, hq.y);
-float3 hole = (float3(1.0, 0.95, 0.85) * 1.4 * exp(-r * r * 150.0) + float3(1.0, 0.62, 0.22) * (0.30 + 0.45 * step(0.50, frac(rk))) * exp(-r * r * 22.0)) * (0.12 + 1.5 * q23);
+float3 hole = (float3(1.0, 0.95, 0.85) * 1.4 * exp(-r * r * 150.0) + float3(1.0, 0.62, 0.22) * (0.30 + 0.45 * step(0.50, frac(rk))) * exp(-r * r * 22.0)) * (0.12 + 0.8 * q23);
 o = lerp(o, lerp(float3(0.01, 0.0, 0.03), hole, step(hd, 0.165)), step(hd, 0.17));
 o += float3(0.2, 0.9, 1.0) * smoothstep(0.006, 0.0, abs(hd - 0.172)) * (0.9 + 0.3 * q1 + 0.6 * hit);
 o += float3(1.0, 0.2, 0.8) * smoothstep(0.005, 0.0, abs(hd - 0.185 - 0.01 * q1)) * 0.9;
@@ -177,9 +178,9 @@ float lead = smoothstep(0.40, 0.47, max(pf.x, pf.y)) * smoothstep(1.0 / 300.0, 1
 float gl0 = dot(glass, float3(0.3, 0.55, 0.15));
 glass = max(lerp(float3(gl0, gl0, gl0), glass, 1.45), float3(0.0, 0.0, 0.0));
 float hc = exp(-dot(sh.xy, sh.xy) * 14.0);
-float fla = q1 * (0.08 + 0.90 * hc) + 0.12 * hit + 0.70 * q23 * q23 + 0.35 * pic.z * (1.0 - bt_phase);
+float fla = q1 * (0.08 + 0.90 * hc) + 0.12 * hit + 0.40 * q23 * q23 + 0.35 * pic.z * (1.0 - bt_phase);
 glass = (glass * (0.52 + fla + 1.5 * sh.w) + float3(1.0, 0.95, 0.86) * fla * (gl0 * gl0 * (0.4 + 0.9 * hc) + 0.20 * hc * hc * hc)) * (1.0 - 0.8 * lead);
-s = lerp(lerp(o, glass, won), float3(1.0, 1.0, 1.0), clk_veil());
+s = clk_bloom(lerp(o, glass, won), vw, pic.x + 2.0);
 """)
 
 # ================================================================= 59 Hamilton's Bridge
