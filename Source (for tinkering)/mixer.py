@@ -85,6 +85,9 @@ motion or fold must not pile up bright copies: keep trails and tunnel copies dim
 and 0.5) and do not magnify a bright middle over the screen. 27 Nov: with q9 zeroed, kells under tunnel went from 41
 swings in 18 s to 3. Measure a part that adds feedback or magnifies on the rig with bright sources (errortext, kells,
 gabba). A palette never raises brightness (check_palette).
+10 Dec 2026: Benji lifted the rule for the lab ("Forget the safety thing it's all good. Flash away"). It is no longer
+a gate for parts or looks: kick-driven and full-screen hits are allowed, and the lab's reaction layer (LAB_REACT,
+below) pops on every kick and whites out on the drop. linuxtest/bombast.py still counts flashes, as information.
 
 THE Q-VARIABLES. FRAME (build_presets.py) sets these every frame; they are the only ones a part may read:
     q1   kick envelope: 1 on a kick that owns the capped flash (0.55 on one inside its 0.5 s window), x0.80 a frame
@@ -156,6 +159,34 @@ import re
 import sys
 import mixer_looks
 from build_presets import H_ROT, H_HASH, H_HSV, COMP_POST, H_SLOGANS, write_preset
+import build_presets
+from build_presets import HM_BOIL, HM_LIGHT
+
+# ---- the lab's reaction layer (10 Dec 2026): louder than the pack's (build_presets HM_BOIL / HM_REACT) --------------
+# Benji after the location test: "everything feels too dark", "more dynamic and bombastic", "a bit more action", and
+# then "Forget the safety thing it's all good. Flash away": the flash rule (THE FLASH RULE above) no longer holds the
+# lab back. The pack's own presets keep the old layer. What changes, against HM_BOIL and HM_REACT:
+#   level     the tune at 135% (was 100%), breakdowns at 90% (was 70%)
+#   colour    richer all the time (a breakdown keeps 85% of its colour, was 60%), more at the drop
+#   kick      every kick pops the whole picture (q1, up to +30%) and pushes in 4.5%; the capped hits pop it 35% (was 30%)
+#   white-hot what is brighter than white burns to white instead of staying a flat colour
+#   drop      the lunge is 20% (was 10%), with a white-out that burns off in about a quarter of a second
+#   snare     the slices jump further
+LAB_BOIL = HM_BOIL.replace(
+    "uvb.x += (sgh - 0.5) * step(0.7, frac(sgh * 7.31)) * q19 * (0.03 + 0.10 * q25);",
+    "uvb.x += (sgh - 0.5) * step(0.65, frac(sgh * 7.31)) * q19 * (0.05 + 0.12 * q25);").replace(
+    "uvb = (uvb - float2(0.5, 0.5)) * (1.0 - 0.10 * q23) + float2(0.5, 0.5);",
+    "uvb = (uvb - float2(0.5, 0.5)) * (1.0 - 0.20 * q23 - 0.045 * q1 * q22) + float2(0.5, 0.5);")
+assert LAB_BOIL != HM_BOIL and "0.20 * q23" in LAB_BOIL and "0.05 + 0.12" in LAB_BOIL
+LAB_REACT = """    float rxl = dot(col, float3(0.30, 0.55, 0.15));
+    col = max(lerp(float3(rxl, rxl, rxl), col, (0.85 + 0.30 * q22) * (0.88 + 0.12 * q29) * 1.10 + 0.40 * q23), float3(0.0, 0.0, 0.0));
+    col *= (0.90 + 0.45 * q22) * (1.0 + 0.30 * q1 * q22 + 0.35 * q9 * q22 + 0.25 * q23);
+    float rmx = max(col.x, max(col.y, col.z));
+    col = lerp(col, float3(rmx, rmx, rmx), smoothstep(0.95, 1.7, rmx) * 0.7);
+    float rwo = q23 * q23 * q23 * q23;
+    col = lerp(col, float3(1.0, 1.0, 1.0), rwo * 0.85);
+"""
+build_presets.FINISHES["lab"] = (LAB_BOIL, LAB_REACT, HM_LIGHT)
 from build_presets3 import sdf_fn
 from build_presets5 import H_TTX
 from build_presets6 import modes, MODEW, C0
@@ -1022,7 +1053,7 @@ def _text(name, warp, comp, frame=(), init=()):
         old = build_presets.OUT
         build_presets.OUT = d
         try:
-            path = write_preset(name, warp, comp, frame_extra=list(frame), init_extra=list(init), finish="light")
+            path = write_preset(name, warp, comp, frame_extra=list(frame), init_extra=list(init), finish="lab")
         finally:
             build_presets.OUT = old
         return open(path, newline="").read()
@@ -1644,7 +1675,7 @@ def group_presets(only=None):
         mi, mf = modes(len(scenes), 12) if len(scenes) > 1 else ([], [])
         bi, bf = back_frame(scenes)
         name = "Group - " + re.sub(r'[\\/:*?"<>|]', "_", g["name"])
-        paths.append(write_preset(name, w, cc, frame_extra=mf + bf, init_extra=mi + bi, finish="light"))
+        paths.append(write_preset(name, w, cc, frame_extra=mf + bf, init_extra=mi + bi, finish="lab"))
     return paths
 
 
@@ -2188,7 +2219,7 @@ if __name__ == "__main__":
             bi, bf = back_frame([sc])
             bk = " over %s" % sc["back"] if _has_back(sc) else ""
             print(write_preset("Mix %02d - %s %s %s%s%s" % (i + 1, sc["source"], sc["motion"], sc["look"], pal, bk), w, c,
-                               frame_extra=bf, init_extra=bi, finish="light"))
+                               frame_extra=bf, init_extra=bi, finish="lab"))
     else:
         for p in main(a or None):
             print(p)

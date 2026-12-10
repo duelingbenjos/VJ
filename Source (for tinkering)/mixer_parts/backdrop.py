@@ -25,6 +25,11 @@ THE SLOGAN BOARDS. Only the approved lines of SLOGANS.txt, through bc_slogans (o
 as everywhere): no new words. Each board typesets that line in one of the world's styles: teletext double height,
 a neon tube, knitted into a jumper, an enamel sign, chalk on a blackboard.
 
+10 DEC 2026: "the backgrounds in general seem quite dark". The back now starts at 75% of itself (the amount ramp was
+55%), and the styles show it brighter (depth 82%, wallpaper 72%, double 72%, giant 66%, window and peek 100%) and
+through the front's mid-darks as well as its blacks (below 36% brightness, was 20%). The flash rule below was lifted
+the same night ("Flash away"); what it says about the back is kept for the record.
+
 THE FLASH RULE. A back is dimmer than a front (each style keeps it in its place: depth at 50%, wallpaper 42%, ...), it
 moves slowly, and nothing in it is driven by the kick, snare or hats over a large area: peek opens small tears on the
 snare and small cells on the hats, and only the capped flash (q9) and the drop (q23) open bigger holes. The swap is an
@@ -153,11 +158,11 @@ BACKSTYLES = {
     "depth": dict(label="depth", about="the back smaller, slower, softened and dimmed, pulling away on the kick as the front punches in",
                   needs=["rot"], geo="""    float2 dp = bc_rot(bkx_c0, 0.05 * sin(q11 * 0.047 + q12 * 6.0));
     bkx_c = dp / (0.70 * (1.0 - 0.03 * q1)) + float2(0.06 * sin(q11 * 0.029 + q12 * 3.0), 0.035 * sin(q11 * 0.041));
-    bkx_opq = 0.20;
+    bkx_opq = 0.36;
 """, mix="""    float fl = dot(bf, %(L)s);
-    float k = smoothstep(0.025, 0.20, fl);
+    float k = smoothstep(0.05, 0.36, fl);
     float bl = dot(bb, %(L)s);
-    float3 bd = lerp(bb, float3(bl, bl, bl), 0.30) * 0.50 * saturate(1.0 - 1.4 * dot(bkx_c0, bkx_c0));
+    float3 bd = lerp(bb, float3(bl, bl, bl), 0.10) * 0.82 * saturate(1.0 - 0.9 * dot(bkx_c0, bkx_c0));
     col = bf + bd * (1.0 - k);
     bkx_w = (1.0 - k) * step(0.004, bl);
 """ % dict(L=_LUMA)),
@@ -167,7 +172,7 @@ BACKSTYLES = {
 """, mix="""    float fl = dot(bf, %(L)s);
     float k = smoothstep(0.07, 0.13, fl);
     float rim = smoothstep(0.012, 0.06, fl) * (1.0 - k);
-    col = lerp(bb * 0.80 * (1.0 - 0.9 * rim), bf, k);
+    col = lerp(bb * (1.0 - 0.9 * rim), bf, k);
     bkx_w = 1.0 - k;
 """ % dict(L=_LUMA)),
     "tv": dict(label="tv in the room", about="the back on an old telly in a lower corner of the scene (scanlines, glass glare, the red standby light); only the bright parts of the front pass in front of it",
@@ -196,7 +201,7 @@ BACKSTYLES = {
 """ % dict(L=_LUMA)),
     "silhouette": dict(label="silhouette", about="the front as a dark cut-out with a thin rim of light, over the back lit bright",
                        needs=[], geo="""    bkx_c = bkx_c0 / (1.0 + 0.05 * sin(q11 * 0.11)) + float2(0.02 * sin(q11 * 0.07), 0.01 * sin(q11 * 0.05));
-    bkx_opq = 0.15;
+    bkx_opq = 0.20;
 """, mix="""    float fl = dot(bf, %(L)s);
     float k = smoothstep(0.05, 0.15, fl);
     float glow = 0.045 * saturate(1.0 - 2.2 * dot(bkx_c0, bkx_c0));
@@ -209,15 +214,15 @@ BACKSTYLES = {
                       needs=[], geo="""    float2 wg = (bkx_c0 + float2(q11 * 0.007, q11 * 0.004)) / float2(0.20, 0.1125);
     wg.x += 0.5 * step(0.5, frac(floor(wg.y) * 0.5));
     bkx_c = (frac(wg) - float2(0.5, 0.5)) * float2(1.0, 0.5625);
-    bkx_opq = 0.20;
+    bkx_opq = 0.36;
 """, mix="""    float weave = 0.80 + 0.20 * sin(uv.x * texsize.x * 0.55) * sin(uv.y * texsize.y * 0.55);
-    float k = smoothstep(0.03, 0.20, dot(bf, %(L)s));
-    col = bf + bb * 0.42 * weave * (1.0 - k);
+    float k = smoothstep(0.05, 0.36, dot(bf, %(L)s));
+    col = bf + bb * 0.72 * weave * (1.0 - k);
     bkx_w = 1.0 - k;
 """ % dict(L=_LUMA)),
     "double": dict(label="double exposure", about="the two screened together like two exposures on one frame, the back drifting and turning on its own",
                    needs=["rot"], geo="""    bkx_c = bc_rot(bkx_c0, 0.08 * sin(q11 * 0.037)) * (0.90 + 0.04 * sin(q11 * 0.023)) + float2(0.07 * sin(q11 * 0.043), 0.04 * cos(q11 * 0.031));
-""", mix="""    float3 b2 = saturate(bb * 0.46);
+""", mix="""    float3 b2 = saturate(bb * 0.72);
     col = float3(1.0, 1.0, 1.0) - (float3(1.0, 1.0, 1.0) - saturate(bf)) * (float3(1.0, 1.0, 1.0) - b2);
     bkx_w = saturate(dot(b2, %(L)s) / max(dot(col, %(L)s), 0.001));
 """ % dict(L=_LUMA)),
@@ -231,14 +236,14 @@ BACKSTYLES = {
     float slash = step(abs(uv.x - frac(q24 * 0.618 + 0.2) + 0.06 * (uv.y - 0.5)), 0.12 * q23 * q23);
     bkx_in = saturate(tear + gl + hit + slash);
     bkx_need = bkx_in;
-""", mix="""    col = lerp(bf, bb * 0.80, bkx_in);
+""", mix="""    col = lerp(bf, bb, bkx_in);
     bkx_w = bkx_in;
 """),
     "giant": dict(label="giant", about="the back huge, dim and turning slowly behind everything, a colossus over the scene",
                   needs=["rot"], geo="""    bkx_c = bc_rot(bkx_c0, q11 * 0.006 + q12 * 6.28) / 2.3 + float2(0.05 * sin(q11 * 0.013), 0.03 * sin(q11 * 0.017));
-    bkx_opq = 0.20;
-""", mix="""    float k = smoothstep(0.025, 0.20, dot(bf, %(L)s));
-    col = bf + bb * 0.36 * (1.0 - k);
+    bkx_opq = 0.36;
+""", mix="""    float k = smoothstep(0.05, 0.36, dot(bf, %(L)s));
+    col = bf + bb * 0.66 * (1.0 - k);
     bkx_w = (1.0 - k) * step(0.004, dot(bb, %(L)s));
 """ % dict(L=_LUMA)),
 }
@@ -332,7 +337,7 @@ float3 bf = lerp(col, bkx_s, bkx_flag);
 float3 bb = lerp(bkx_s * bkx_in, col * bkx_fin, bkx_flag);
 float bkx_bl = dot(bb, float3(0.299, 0.587, 0.114));
 bb = lerp(bb, float3(bkx_bl, bkx_bl, bkx_bl) * float3(0.92, 0.95, 1.05), 0.8 * step(2.5, bkx_bpal)) * (1.0 - 0.3 * step(2.5, bkx_bpal));
-bb *= (0.55 + 0.45 * bkx_amt) * (1.0 - 0.5 * step(0.5, bkx_bpal) * step(bkx_bpal, 1.5));
+bb *= (0.75 + 0.25 * bkx_amt) * (1.0 - 0.5 * step(0.5, bkx_bpal) * step(bkx_bpal, 1.5));
 """ + _chain("bkx_sty", styles, _sub("mix", styles)) + """float bkx_r = length(bkx_c0) - (1.0 - (1.0 - bkx_prog) * (1.0 - bkx_prog)) * 0.62;
 col *= 1.0 - 0.8 * smoothstep(0.008, 0.0, abs(bkx_r)) * step(bkx_prog, 0.995);
 """

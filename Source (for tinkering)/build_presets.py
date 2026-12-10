@@ -331,12 +331,18 @@ HM_LIGHT = """    float gst = floor(q11 * 12.0);
 """
 
 
+# Other finishes, by name: (boil, react, tail) in place of HM_BOIL, HM_REACT and HM_PRINT / HM_LIGHT. mixer.py adds
+# "lab" (10 Dec 2026: the Mixer Lab's louder reaction layer); the pack's own presets keep "full" and "light".
+FINISHES = {}
+
+
 def handmade(comp, finish="full"):
+    boil, react, tail = FINISHES.get(finish, (HM_BOIL, HM_REACT, HM_PRINT if finish == "full" else HM_LIGHT))
     head, body = comp.split("shader_body", 1)
     i = body.index("{") + 1
-    body = body[:i] + "\n" + HM_BOIL + re.sub(r"\buv\b", "uvb", body[i:])
+    body = body[:i] + "\n" + boil + re.sub(r"\buv\b", "uvb", body[i:])
     k = body.rindex("    ret = col;")
-    body = body[:k] + HM_REACT + (HM_PRINT if finish == "full" else HM_LIGHT) + body[k:]
+    body = body[:k] + react + tail + body[k:]
     return head + "shader_body" + body
 
 
