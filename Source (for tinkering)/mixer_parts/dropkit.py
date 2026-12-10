@@ -111,6 +111,25 @@ float dk_rnd(float n, float k)
 {
     return frac(sin((n - 256.0 * floor(n / 256.0)) * 12.9898 + k * 78.233) * 43758.5453);
 }
+float dk_turn()
+{
+    float bars = floor(bt_bars + 0.5);
+    float fn = floor(bars / 8.0);
+    float fx = smoothstep(0.0, 2.0, (bars - 8.0 * fn) * 4.0 + bt_barpos);
+    float fd = 1.0 + step(0.5, frac(q12 * 7.0));
+    float f1 = fn * fd + floor(q12 * 2.999) + q24;
+    f1 = f1 - 3.0 * floor((f1 + 0.5) / 3.0);
+    float f0 = f1 + 3.0 - fd;
+    f0 = f0 - 3.0 * floor((f0 + 0.5) / 3.0);
+    float il = lerp(step(abs(f0 - 1.0), 0.5), step(abs(f1 - 1.0), 0.5), fx);
+    float ht = 1.0 - abs(frac((bars - 1.0 + smoothstep(0.0, 1.0, bt_barpos)) * 0.0625) * 2.0 - 1.0);
+    return (0.25 + 0.25 * il) * ht + 0.21 * (q24 - q23 * q23);
+}
+float3 dk_ink(float h, float v)
+{
+    float3 c = bc_hsv(h - dk_turn(), 1.0, 1.0);
+    return c * (v * dot(bc_hsv(h, 1.0, 1.0), float3(0.30, 0.55, 0.15)) / (dot(c, float3(0.30, 0.55, 0.15)) * dk_gain()));
+}
 """,
     # dk_fan: a fan of laser beams from a head at the origin, aimed at angle aim, da apart, nb beams either side of
     # the middle one, w wide. x: the white core, y: the glow, z: 0 or 1 for every other beam.
@@ -153,7 +172,7 @@ float dk_rnd(float n, float k)
     }
     return d;
 }
-float3 dk_card(float3 cl, float2 p, float j, float nsec, float lay, float3 tt)
+float3 dk_card(float3 cl, float2 p, float j, float nsec, float lay, float3 tt, float3 red)
 {
     float jw = j - nsec * floor(j / nsec);
     float h1 = dk_rnd(jw + lay * 37.0 + q24 * 11.0, 1.0 + lay);
@@ -171,9 +190,8 @@ float3 dk_card(float3 cl, float2 p, float j, float nsec, float lay, float3 tt)
         float id = floor(h5 * 3.999);
         float d = dk_suit(float2(q.x, -q.y), id) * sz;
         float aa = 1.5 * texsize.z;
-        float kv = 0.90 / dk_gain();
-        float3 ink = lerp(float3(0.02, 0.02, 0.04), float3(1.0, 0.06, 0.20) * kv, step(id, 1.5));
-        float wf = step(0.65, h4);
+        float3 ink = lerp(float3(0.02, 0.02, 0.04), red, step(id, 1.5));
+        float wf = step(0.75, h4);
         cl = lerp(cl, lerp(float3(1.0, 1.0, 1.0), ink, wf), smoothstep(aa, -aa, d - 0.12 * sz) * tt.z);
         cl = lerp(cl, lerp(ink, float3(1.0, 1.0, 1.0), wf), smoothstep(aa, -aa, d) * tt.z);
     }
@@ -181,11 +199,11 @@ float3 dk_card(float3 cl, float2 p, float j, float nsec, float lay, float3 tt)
 }
 """,
 }
-NEED_DEPS = {"dk_suits": ["dk_clock", "rot"]}
+NEED_DEPS = {"dk_clock": ["hsv"], "dk_suits": ["dk_clock", "rot"]}
 
 # ---------------------------------------------------------------- the drop bomb
 DROPBOMB = """    float sd = dk_sd();
-    if (sd < 5.0)
+    if (sd < 2.7)
     {
         float2 p = (uv_orig - float2(0.5, 0.5)) * aspect.xy;
         float r = length(p);
@@ -194,35 +212,37 @@ DROPBOMB = """    float sd = dk_sd();
         float3 hot = bc_hsv(hu, 1.0, 1.0);
         float3 cool = bc_hsv(hu + 0.5, 1.0, 1.0);
         float3 wht = float3(1.0, 1.0, 1.0);
+        float3 lw = float3(0.30, 0.55, 0.15);
         float R = 0.80 * (1.0 - exp(-sd * 4.0));
         float front = smoothstep(R - 0.015, R + 0.015, r);
         float hold = saturate(1.0 - sd / 0.6);
-        col *= 1.0 + (1.0 - front) * (0.35 * exp(-sd * 1.6) + 0.9 * exp(-(R - r) * 7.0) * hold);
+        float ra = atan2(p.y, p.x) + 0.25 * sd + hu * 6.2832;
+        col = lerp(col, hot * kv, (1.0 - front) * 0.85 * exp(-(R - r) * 9.0) * hold);
         if (sd < 0.9)
         {
             float zs = 1.0 - sd / 0.9;
             float2 dc = u - float2(0.5, 0.5);
-            float3 lw = float3(0.30, 0.55, 0.15);
             float z1 = dot(tex2D(sampler_main, float2(0.5, 0.5) + dc * (1.0 - 0.04 * zs)).xyz, lw);
             float z2 = dot(tex2D(sampler_main, float2(0.5, 0.5) + dc * (1.0 - 0.08 * zs)).xyz, lw);
             float z3 = dot(tex2D(sampler_main, float2(0.5, 0.5) + dc * (1.0 - 0.12 * zs)).xyz, lw);
             float z4 = dot(tex2D(sampler_main, float2(0.5, 0.5) + dc * (1.0 - 0.16 * zs)).xyz, lw);
-            col += float3(z1 + z2, z2 + z3, z3 + z4) * 0.40 * zs * (1.0 - front);
+            col += float3(z1 + z2, z2 + z3, z3 + z4) * (0.40 * zs * (1.0 - front) * min(1.0, 3.0 * kv));
         }
-        float ra = atan2(p.y, p.x) + 0.25 * sd + hu * 6.2832;
         float ry = (0.5 + 0.5 * sin(ra * 9.0)) * (0.5 + 0.5 * sin(ra * 14.0 + 1.7)) + 0.7 * pow(0.5 + 0.5 * sin(ra * 5.0 - 0.9), 6.0);
         float rm = smoothstep(R + 0.02, R - 0.12, r) * exp(-r * 2.2);
         float kf = q1 * saturate(q23 * 3.0);
-        col += lerp(hot, wht, 0.5) * ry * ry * rm * (0.6 * exp(-sd * 2.6) + 0.25 * kf);
+        col = lerp(col, lerp(hot, wht, 0.25) * (1.3 * kv), saturate(ry * ry * rm * (1.3 * exp(-sd * 2.6) + 0.5 * kf)));
         float sa = ra * 5.7296;
         float si = floor(sa) - 36.0 * floor(floor(sa) / 36.0);
         float gr = saturate(sd / 0.22);
         float sl = (0.08 + 0.15 * step(0.5, frac(si * 0.5)) + 0.13 * dk_rnd(si + q24 * 23.0, 7.0)) * gr * (2.0 - gr) * (1.0 - smoothstep(0.6, 1.5, sd)) * (1.0 + 0.30 * kf);
         float sw = 0.0035 + 0.014 * r;
         float sm = smoothstep(0.0015, -0.0015, length(float2(max(abs(r - 0.09 - 0.5 * sl) - 0.5 * sl, 0.0), abs(frac(sa) - 0.5) * 0.17453 * r)) - sw) * step(0.002, sl);
-        col += wht * sm * smoothstep(R + 0.02, R - 0.04, r) * 1.3 * saturate(4.0 - sd * 2.6);
-        float wo = step(0.34, dk_rnd(q24 + floor(q12 * 53.0), 11.0));
-        col = lerp(col, lerp(hot * kv, wht, saturate(hold * hold * 1.5) * wo), front * saturate(hold * 2.0));
+        col = lerp(col, lerp(wht * 1.3, cool * (1.2 * kv), step(0.5, frac(si * 0.5))), sm * smoothstep(R + 0.02, R - 0.04, r) * saturate(4.0 - sd * 2.6));
+        float pat = floor(dk_rnd(q24 + floor(q12 * 53.0), 11.0) * 2.999);
+        float fm = lerp(smoothstep(0.16, 0.48, r) * step(0.5, pat), step(0.5, frac(ra * 1.2732)), step(1.5, pat));
+        float hit = saturate(1.0 - sd * 20.0);
+        col = lerp(col, lerp(lerp(hot, cool, fm) * kv, wht, hit), front * saturate(hold * 2.0));
         float w = 0.022 + 0.07 * sd;
         float rs = saturate(1.9 - sd * 2.6);
         float bi = saturate(1.0 - abs(r - R + w * 0.9) / w);
@@ -233,90 +253,92 @@ DROPBOMB = """    float sd = dk_sd();
         float R3 = 0.80 * (1.0 - exp(-max(sd - 0.28, 0.0) * 4.0));
         float e2 = saturate(1.0 - abs(r - R2) / (w * 0.6)) * step(0.14, sd);
         float e3 = saturate(1.0 - abs(r - R3) / (w * 0.5)) * step(0.28, sd);
-        col = col * (1.0 + 1.5 * (e2 + e3) * rs) + (cool * e2 * e2 + hot * e3 * e3) * 0.5 * saturate(2.0 - sd * 2.2);
+        col = lerp(col, cool * kv, e2 * e2 * rs);
+        col = lerp(col, hot * kv, e3 * e3 * rs);
         float tk = mx_since_kick();
         float kr = saturate(1.0 - abs(r - 0.05 - 1.5 * tk) / (0.02 + 0.10 * tk));
-        float ks = kr * kr * saturate(q23 * 2.5) * saturate(1.3 - tk * 2.6) * step(0.3, sd);
-        col = col * (1.0 + 1.4 * ks) + lerp(cool, wht, 0.3) * ks * 0.30;
+        float ks = kr * kr * saturate(q23 * 6.0 - 1.0) * saturate(1.3 - tk * 2.6) * step(0.3, sd);
+        col = lerp(col, lerp(cool, hot, step(0.5, frac(q2 * 0.5))) * kv, 0.8 * ks);
     }
 """
 
 # ---------------------------------------------------------------- the kick strobe
-KICKSTROBE = """    float sd = dk_sd();
-    float run = smoothstep(0.5, 0.8, q22);
-    float lk = step(0.4, bt_lock);
-    float dw = smoothstep(0.06, 0.10, q23);
-    float pe = lk * smoothstep(14.0, 15.2, bt_phrasepos);
-    float ru = smoothstep(0.4, 0.8, q25);
-    float b1 = 0.5 * lerp(step(frac(q2 * 0.25), 0.2), step(bt_barpos, 0.8), lk);
-    float st = run * max(max(dw, pe), max(ru, b1));
-    float pk = step(0.9, st);
-    float sx = floor(bt_beats * 4.0);
-    float g16 = lk * run * step(0.08, sd) * step(frac(bt_beats * 4.0), 0.5) * mx_tear_cut(sx + 512.0);
-    float ng = max(pk * mx_tear_cut(q2) * step(0.5, q1), g16);
-    float fl = saturate(max(st * smoothstep(0.25, 0.62, q1) * (1.0 - ng), 0.7 * ru * smoothstep(0.30, 0.62, q19)));
-    float kv = 1.00 / dk_gain();
-    float3 tint = bc_hsv(q24 * 0.381 + q12 + 0.5 * step(0.5, frac((q2 + sx * g16) * 0.25)), 0.55, 1.0);
-    col = col * (1.0 + 2.2 * fl) + float3(0.10, 0.10, 0.10) * fl;
-    col = lerp(col, saturate(float3(1.0, 1.0, 1.0) - col) * tint * kv, ng);
+KICKSTROBE = """    float live = smoothstep(0.24, 0.36, q23);
+    if (live > 0.004)
+    {
+        float sd = dk_sd();
+        float kv = 0.90 / dk_gain();
+        float hu = q24 * 0.381 + q12;
+        float sx = floor(bt_beats * 4.0);
+        float g16 = step(0.4, bt_lock) * step(0.08, sd) * step(frac(bt_beats * 4.0), 0.5) * mx_tear_cut(sx + 512.0);
+        float ng = step(0.5, live) * max(mx_tear_cut(q2) * step(0.5, q1), g16);
+        float fl = live * smoothstep(0.25, 0.62, q1) * (1.0 - ng);
+        col = lerp(col, bc_hsv(hu + 0.5 * step(0.5, frac(q2 * 0.5)), 1.0, 1.0) * kv, 0.78 * fl);
+        float3 tint = bc_hsv(hu + 0.5 * step(0.5, frac((q2 + sx * g16) * 0.25)), 0.55, 1.0);
+        col = lerp(col, saturate(float3(1.0, 1.0, 1.0) - col) * tint * (1.1 * kv), ng);
+    }
 """
 
 # ---------------------------------------------------------------- the laser fans
-LASERS = """    float en = smoothstep(0.35, 0.85, q22);
-    float dw = smoothstep(0.02, 0.20, q23);
-    float t = dk_beats();
-    float bar = floor(t * 0.25);
-    float pp = bt_lock > 0.0 ? bt_phrasepos : 8.0;
-    float cfg = floor(dk_rnd(q24, 3.0) * 3.999);
-    float2 hd = float2(0.54 - 0.34 * step(2.5, cfg), 0.31 * (1.0 - 2.0 * step(abs(cfg - 1.0), 0.5)) * (1.0 - step(abs(cfg - 2.0), 0.5)) + 0.02 * step(2.5, cfg));
-    float ph = dk_rnd(q24, 5.0) * 6.2832;
-    float sp = 0.7854 * (1.0 + dw);
-    float2 tg = float2(0.30 * sin(t * sp + ph) + 0.05 * (q5 - 0.5) * q1, -0.03 * sign(hd.y) + 0.13 * sin(t * 0.5236 + ph * 0.7));
-    float be = smoothstep(0.0, 0.25, frac(t * 0.25));
-    float sym = 1.0 - 2.0 * lerp(step(0.6, dk_rnd(bar - 1.0, 1.0)), step(0.6, dk_rnd(bar, 1.0)), be);
-    float wd = 0.45 + 1.1 * lerp(dk_rnd(bar - 1.0, 2.0), dk_rnd(bar, 2.0), be);
-    float nb = floor(4.0 * max(en * (0.35 + 0.65 * saturate(pp / 8.0)), dw) + 0.3);
-    float da = 0.075 * max(wd, dw) * (1.0 + 1.3 * sqrt(max(q1, 0.0)) * en + 0.8 * dw) * (1.0 + 0.35 * sin(t * 1.5708));
-    float w = 0.0022 * (1.0 + 1.0 * dw + 0.6 * q1);
-    float lv = (0.22 + 0.78 * max(en, dw)) * (0.75 + 0.5 * q1) * (1.0 + 0.5 * dw);
-    float2 p = (uv_orig - float2(0.5, 0.5)) * aspect.xy;
-    float2 p1 = p - hd;
-    float2 p2 = float2(-p.x, p.y) - hd;
-    float3 f1 = dk_fan(p1, atan2(tg.y - hd.y, tg.x - hd.x), da, nb, w);
-    float3 f2 = dk_fan(p2, atan2(tg.y - hd.y, sym * tg.x - hd.x), da, nb, w);
-    float r1 = length(p1);
-    float r2 = length(p2);
-    float hu = frac(q24 * 0.293 + q12 + 0.5);
-    float3 ia = bc_hsv(hu, 1.0, 1.0);
-    float3 ib = bc_hsv(hu + 0.42, 1.0, 1.0);
-    float k1 = lerp(1.0 + 0.6 * q21, step(0.42, frac(r1 * 13.0 - t * 2.0)), f1.z);
-    float k2 = lerp(1.0 + 0.6 * q21, step(0.42, frac(r2 * 13.0 - t * 2.0)), f2.z);
-    float kv = 0.90 / dk_gain();
-    float a1 = saturate((f1.y * (1.0 - 0.45 * f1.z) + f1.x * k1) * (0.62 + 0.38 * exp(-r1 * 1.6)) * lv);
-    float a2 = saturate((f2.y * (1.0 - 0.45 * f2.z) + f2.x * k2) * (0.62 + 0.38 * exp(-r2 * 1.6)) * lv);
-    col = lerp(col, lerp(ia, ib, f1.z) * kv * (1.0 + (1.0 + 0.8 * q1) * f1.x * k1), a1);
-    col = lerp(col, lerp(ib, ia, f2.z) * kv * (1.0 + (1.0 + 0.8 * q1) * f2.x * k2), a2);
+LASERS = """    float dw = smoothstep(0.02, 0.20, q23);
+    float bu = smoothstep(0.50, 0.85, q25);
+    float live = max(smoothstep(0.03, 0.16, q23), 0.75 * bu);
+    if (live > 0.004)
+    {
+        float t = dk_beats();
+        float bar = floor(t * 0.25);
+        float cfg = floor(dk_rnd(q24, 3.0) * 2.999);
+        float2 hd = float2(0.54 - 0.34 * step(1.5, cfg), 0.31 * (1.0 - 2.0 * step(abs(cfg - 1.0), 0.5)) + 0.02 * step(1.5, cfg));
+        float ph = dk_rnd(q24, 5.0) * 6.2832;
+        float sp = 0.7854 * (1.0 + dw);
+        float2 tg = float2(0.30 * sin(t * sp + ph) + 0.05 * (q5 - 0.5) * q1, -0.03 * sign(hd.y) + 0.13 * sin(t * 0.5236 + ph * 0.7));
+        float be = smoothstep(0.0, 0.25, frac(t * 0.25));
+        float sym = 1.0 - 2.0 * lerp(step(0.6, dk_rnd(bar - 1.0, 1.0)), step(0.6, dk_rnd(bar, 1.0)), be);
+        float wd = 0.45 + 1.1 * lerp(dk_rnd(bar - 1.0, 2.0), dk_rnd(bar, 2.0), be);
+        float nb = floor(4.0 * max(0.6 * bu, dw) + 0.3);
+        float da = 0.075 * max(wd, dw) * (1.0 + 1.3 * sqrt(max(q1, 0.0)) + 0.8 * dw) * (1.0 + 0.35 * sin(t * 1.5708));
+        float w = 0.0024 * (1.0 + 1.4 * dw + 0.6 * q1);
+        float lv = live * (0.75 + 0.5 * q1) * (1.0 + 0.5 * dw);
+        float2 p = (uv_orig - float2(0.5, 0.5)) * aspect.xy;
+        float2 p1 = p - hd;
+        float2 p2 = float2(-p.x, p.y) - hd;
+        float3 f1 = dk_fan(p1, atan2(tg.y - hd.y, tg.x - hd.x), da, nb, w);
+        float3 f2 = dk_fan(p2, atan2(tg.y - hd.y, sym * tg.x - hd.x), da, nb, w);
+        float r1 = length(p1);
+        float r2 = length(p2);
+        float hu = frac(q24 * 0.293 + q12 + 0.5);
+        float3 ia = bc_hsv(hu, 1.0, 1.0);
+        float3 ib = bc_hsv(hu + 0.42, 1.0, 1.0);
+        float k1 = lerp(1.0 + 0.6 * q21, step(0.42, frac(r1 * 13.0 - t * 2.0)), f1.z);
+        float k2 = lerp(1.0 + 0.6 * q21, step(0.42, frac(r2 * 13.0 - t * 2.0)), f2.z);
+        float kv = 0.90 / dk_gain();
+        float a1 = saturate((f1.y * (1.0 - 0.45 * f1.z) + f1.x * k1) * (0.62 + 0.38 * exp(-r1 * 1.6)) * lv);
+        float a2 = saturate((f2.y * (1.0 - 0.45 * f2.z) + f2.x * k2) * (0.62 + 0.38 * exp(-r2 * 1.6)) * lv);
+        col = lerp(col, lerp(ia, ib, f1.z) * kv * (1.0 + (1.0 + 0.8 * q1) * f1.x * k1), a1);
+        col = lerp(col, lerp(ib, ia, f2.z) * kv * (1.0 + (1.0 + 0.8 * q1) * f2.x * k2), a2);
+    }
 """
 
 # ---------------------------------------------------------------- the suit burst
 SUITBURST = """    float sd = dk_sd();
-    if (sd < 4.2 && q30 < 30.5)
+    if (sd < 3.2 && q30 < 4.0 + 9.0 * sd)
     {
         float2 p = (uv_orig - float2(0.5, 0.5)) * aspect.xy;
-        p.y -= 0.035 * sd * sd;
-        float3 tt = float3((1.0 - exp(-sd * 2.4)) / 2.4 + 0.02 * sd, sd, smoothstep(0.03, 0.10, sd) * saturate((4.2 - sd) / 1.2));
+        p.y -= 0.05 * sd * sd;
+        float3 tt = float3((1.0 - exp(-sd * 2.8)) / 2.8 + 0.02 * sd, sd, smoothstep(0.03, 0.10, sd) * saturate((3.2 - sd) / 0.9));
+        float3 red = dk_ink(0.975, 1.0);
         float2 pc = bc_rot(p, -0.10 * sd);
         float f = atan2(pc.y, pc.x) / 0.44880;
-        col = dk_card(col, pc, floor(f), 14.0, 2.0, tt);
-        col = dk_card(col, pc, floor(f) + step(0.5, frac(f)) * 2.0 - 1.0, 14.0, 2.0, tt);
+        col = dk_card(col, pc, floor(f), 14.0, 2.0, tt, red);
+        col = dk_card(col, pc, floor(f) + step(0.5, frac(f)) * 2.0 - 1.0, 14.0, 2.0, tt, red);
         pc = bc_rot(p, 0.07 * sd + 0.3);
         f = atan2(pc.y, pc.x) / 0.57120;
-        col = dk_card(col, pc, floor(f), 11.0, 1.0, tt);
-        col = dk_card(col, pc, floor(f) + step(0.5, frac(f)) * 2.0 - 1.0, 11.0, 1.0, tt);
+        col = dk_card(col, pc, floor(f), 11.0, 1.0, tt, red);
+        col = dk_card(col, pc, floor(f) + step(0.5, frac(f)) * 2.0 - 1.0, 11.0, 1.0, tt, red);
         pc = bc_rot(p, -0.05 * sd + 0.7);
         f = atan2(pc.y, pc.x) / 0.69813;
-        col = dk_card(col, pc, floor(f), 9.0, 0.0, tt);
-        col = dk_card(col, pc, floor(f) + step(0.5, frac(f)) * 2.0 - 1.0, 9.0, 0.0, tt);
+        col = dk_card(col, pc, floor(f), 9.0, 0.0, tt, red);
+        col = dk_card(col, pc, floor(f) + step(0.5, frac(f)) * 2.0 - 1.0, 9.0, 0.0, tt, red);
     }
 """
 
@@ -325,7 +347,7 @@ DROPSLAM = """    float sd = dk_sd();
     float bps = bt_bpm / 60.0;
     float hd = step(dk_rnd(q24 + floor(q12 * 97.0), 9.0), mx_tear_amount());
     float at = lerp(1.0 - exp(-sd * 25.0), 1.0, hd);
-    float bnc = exp(-sd * 3.0) * abs(cos(3.1416 * sd * bps)) * at;
+    float bnc = exp(-sd * 2.2) * abs(cos(3.1416 * sd * bps)) * at;
     float z = 1.0 - (0.45 + 0.20 * dk_rnd(q24, 4.0)) * bnc - 0.09 * q1 * smoothstep(0.02, 0.15, q23);
     float tw = 0.30 * (step(0.5, frac(q24 * 0.5)) * 2.0 - 1.0) * exp(-sd * 3.5) * cos(3.1416 * sd * bps) * at;
     float2 sh = float2(sin(sd * bps * 12.566 + q24 * 2.4), sin(sd * bps * 9.425 + q24 * 4.1)) * 0.022 * exp(-sd * 2.4);
