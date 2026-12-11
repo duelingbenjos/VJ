@@ -299,19 +299,27 @@ s = o * scan + float3(tw, tw, tw * 1.2) + float3(0.004, 0.004, 0.008);
                  BGZ=big or 1.0, BGY=(OY + JY + 15.0) * 0.5)
 
 
-def src(key, label, about, origin, needs, code):
-    SOURCES[key] = dict(label=label, about=about, origin=origin, needs=needs, code=_indent(code))
+def src(key, label, about, origin, needs, code, **more):
+    SOURCES[key] = dict(label=label, about=about, origin=origin, needs=needs, code=_indent(code), **more)
 
 
 _NEEDS = ["si_sheet", "hash", "hsv", "rot", "mx_since"]
 _ORIGIN = "new: our own pixel suits, jack, queen, king and joker (photo_tools/make_suitinv.py)"
+# The four suits keep their colours (white spades, red hearts, cyan diamonds, green clubs): they are how the rows are
+# told apart. So both sources take none of the lab's hue turn (hue_turn, mixer.py: above _load_parts), as the front or
+# the back; the drop, the pump, the light and the camera react as before. (11 Dec 2026, software takes: with the lab's
+# hue turn, a step a bar and a fifth of a turn more on each drop, the hearts went purple, magenta and pink through a
+# phrase and the clubs orange and yellow; held, 76% of the coloured pixels sit on the set colours through the phrase,
+# against 40%, and 72% against 50% with the fleet as a back behind a front that still turns.)
+_HOLD = dict(hue_turn=0.0)
 
 src("suitinv", "Suit invaders", "rows of pixel spades, hearts, diamonds and clubs marching on the beat under a jack, queen and king; "
     "the joker picks one off a beat, a new row is dealt at each wall, and the whole fleet explodes into suits on the drop",
     _ORIGIN, _NEEDS,
-    body(PX=184.0, NC=6, NR=4, SX=18, SY=14, NS=4, STEP=18.0, OY=-51.0, Y0=-29.0, FG=5.0, JG=3.0))
+    body(PX=184.0, NC=6, NR=4, SX=18, SY=14, NS=4, STEP=18.0, OY=-51.0, Y0=-29.0, FG=5.0, JG=3.0), **_HOLD)
 
 src("suitfleet", "Suit fleet", "a slow fleet of pixel suits under its jack, queen and king, a step a beat, a new row dealt at each wall, "
     "exploding into suits on the drop (made for the back layer)",
     _ORIGIN, _NEEDS,
-    body(PX=264.0, NC=9, NR=5, SX=18, SY=15, NS=8, STEP=11.0, OY=-62.0, Y0=-40.0, fast=False, guns=False, lit=0.9))
+    body(PX=264.0, NC=9, NR=5, SX=18, SY=15, NS=8, STEP=11.0, OY=-62.0, Y0=-40.0, fast=False, guns=False, lit=0.9),
+    **_HOLD)

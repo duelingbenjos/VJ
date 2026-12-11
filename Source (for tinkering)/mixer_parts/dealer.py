@@ -80,8 +80,9 @@ each phrase (the phrase accent, mixer.py TEMPO_FRAME), without counting a drop i
     the blast   dl_bl(), 1 as a real drop lands and 0 from 0.9 s after it, and 0 all through a phrase accent. Only a
                 real drop gets it: the picture punched a third bigger and easing back, the shower at its fullest and
                 run on five beats in that time (dl_tw: a continuous clock, fast at first), the fruit thrown sixteen
-                beats on, the rays closed up white. The lab whites the first quarter second out; after that the blast
-                is in full colour.
+                beats on, the rays closed up white. The lab's burn to white is held back for these pictures
+                (DROP_BURN, at the bottom of this file: on the rig it whited the whole screen out for half a second
+                and more), so the blast lands in full colour.
     the glow    dl_dg(), 1 for the first 0.6 s after a drop and gone 1.9 s after it (about 0.6 for half a second on
                 a phrase accent): the deep half of each background lights up in a bright colour, so the second after
                 a drop is the brightest the picture gets, in colour, not white.
@@ -927,6 +928,20 @@ if (fa.w < 0.995)
 o = o * (1.0 - fa.w) + fa.xyz;
 s = o * dl_lv();
 """)
+
+# ================================================================= the drop's burn (11 Dec 2026)
+# The lab burns the drop's highlights to white (mixer.py LAB_REACT: x4 as the drop lands, easing back over about a
+# second). These pictures are lit edge to edge in full colour already, so on the rig the burn took the whole screen to
+# white for half a second and more after a drop, even with each source's own level capped while the drop glowed. So
+# they take none of it (drop_burn, mixer.py: above _load_parts): the drop keeps its colour as it brightens, and the
+# lunge, the colour surge and each picture's own drop (the royal flush, the waterfall, the jackpot, the wave of fruit)
+# land as before. On the rig (11 Dec, software takes, both drops of the test audio, all four sources): from the
+# breakdown's trails to full colour on the drop's first frame, and from 0.1 to 1 s after the drop at most 4% of the
+# screen white (it was 45-77% on average, 70-100% at +0.45 s). A quarter of the burn kept (0.25, tried on the fruit
+# storm) left a pink-white wash for 0.4 s on a drop heard in the tune, so 0 for all four.
+DROP_BURN = dict(dealthand=0.0, cascade=0.0, chips=0.0, fruitstorm=0.0)
+for _k, _v in DROP_BURN.items():
+    SOURCES[_k]["drop_burn"] = _v
 
 # ================================================================= costs (mixer_costs.py weights)
 # Set here, not in mixer_costs.py, so this file is the whole addition. NOT MEASURED as they stand: the first version was

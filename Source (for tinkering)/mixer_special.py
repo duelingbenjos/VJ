@@ -106,6 +106,9 @@ def specialise(sc, punch=0.05, vig=0.5):
     comp += M.LAB_VEIL_COMP
     for q in [n for n in M.POSTS if n in P]:
         comp += _fixed(M.POSTS[q])
+    hold = M._hold_fixed(sc)                          # the source's and back's holds (mixer.lab_holds), as constants
+    if hold:
+        comp += hold + "    float hold_hue = hold_hf;\n    float hold_burn = hold_bf;\n"
     comp += """    float2 vc = (uv - float2(0.5, 0.5)) * aspect.xy;
     col *= 1.0 - %.2f * dot(vc, vc);
     ret = col;

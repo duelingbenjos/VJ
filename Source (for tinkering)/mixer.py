@@ -22,7 +22,8 @@ no more than one.
 
 THE PART CONTRACT (every part, here and in mixer_parts/*.py, keeps it; mixer.py checks what it can when it loads)
 A part is a dict: code (HLSL statements, indented four spaces) and needs (keys of NEEDS, the helper code it calls),
-and as needed exports, requires, label, about, origin (below). Per slot, what it reads and what it sets:
+and as needed exports, requires, label, about, origin, and for a source hue_turn and drop_burn (below _load_parts:
+how much of the lab's hue turn and of the drop's burn to white it takes). Per slot, what it reads and what it sets:
     SOURCE   warp  reads c (float2: the screen, centred: x -0.5..0.5 across, y down, about -0.28..0.28; one unit is
                    the full width) and sets s (float3: its picture, starts black). Leave some dark room in it (the
                    back layer shows through the front's darks), but the lit parts may be as big and bright as they like.
@@ -185,6 +186,7 @@ from build_presets import HM_BOIL, HM_LIGHT
 #   drop      the lunge is 20% (was 10%), the picture surges 55% and the highlights burn out to white (x4, the darks stay
 #             dark) and ease back in about a quarter of a second (a lerp to white looked milky grey). Stage 6 made the
 #             stretch between drops livelier (the pump, the light), so the drop surge went up from 25% to keep it standing out
+#             (11 Dec: a source may take less of the burn, the part key drop_burn: the card table takes none of it)
 #
 # SMOOTH ACTION (stage 6, 10 Dec 2026). Benji, 01:02: "the tearing is getting a bit jarring on the eyes after long
 # periods. We need other ways to make the app react to the music." 01:35: "For the tears etc id like if those vary.
@@ -211,8 +213,9 @@ from build_presets import HM_BOIL, HM_LIGHT
 #             clips a whole area to white between drops and the drop keeps its headroom) and, while the light leads,
 #             a fan of beams swinging from above the screen; the hue turned a step every bar (out for eight bars and
 #             back for eight: half a turn at the far end while the light leads, a quarter otherwise) and a fifth of a
-#             turn on every drop; and in the warp the trails follow the energy (LAB_TRAIL_WARP: long ghosts in a
-#             breakdown, a little tighter while the tune runs).
+#             turn on every drop (11 Dec: a source may hold out of it, the part key hue_turn: Suit invaders do); and in
+#             the warp the trails follow the energy (LAB_TRAIL_WARP: long ghosts in a breakdown, a little tighter
+#             while the tune runs).
 #   C CAMERA  on the beat clock, all eased: a new pose every bar (a roll of up to 6 degrees, a swing of up to 5% and a
 #             push of up to 10%, reached over the bar's first beat), on every beat a push and a small whip to a new
 #             lean and push (reached in the beat's first 0.4), a sway from side to side a beat each way, a slow dolly
@@ -339,6 +342,23 @@ LAB_BACK_PUMP = """    bkx_gain = 1.0 + (0.25 + 0.55 * lab_ip) * lab_dk;
     u = lerp(u, (u - float2(0.5, 0.5)) * (1.0 - (0.03 + 0.07 * lab_ip) * lab_dk) + float2(0.5, 0.5), step(0.5, bkx_flag));
 """
 build_presets.FINISHES["lab"] = (LAB_BOIL, LAB_REACT, HM_LIGHT)
+# HOLDS (11 Dec 2026): LAB_REACT for a preset holding a source that takes less of the hue turn or of the drop's burn
+# (the part keys hue_turn and drop_burn, above _load_parts). It reads hold_hue and hold_burn, set per pixel just
+# before it (lab_holds and _hold_fixed, below): how much of the hue turn and of the burn the picture here holds out of,
+# 0..1. At 0 both it is LAB_REACT to the bit (each change multiplies by 1.0 or mixes by 0.0). Made from LAB_REACT by
+# exact replacements, so the two cannot drift apart. lab_write picks it for a comp shader that declares hold_hue.
+#   the hue turn   its angle times (1 - hold_hue)
+#   the burn       rwo times (1 - hold_burn); and while the drop rings (rkw: hold_burn, eased out as q23 falls from
+#                  0.25, about 1.6 s after the drop, to 0) the white-hot step is held back and the colour is scaled
+#                  down so its brightest channel is at most 1 (hue and saturation kept) instead of clipping to white
+LAB_REACT_HOLD = LAB_REACT
+for _old, _new in (
+        ("0.21 * (q24 - q23 * q23));\n", "0.21 * (q24 - q23 * q23)) * (1.0 - hold_hue);\n"),
+        ("    float rwo = q23 * q23 * q23 * q23;\n", "    float rwo = q23 * q23 * q23 * q23 * (1.0 - hold_burn);\n    float rkw = hold_burn * smoothstep(0.0, 0.25, q23);\n"),
+        ("float3(0.30, 0.55, 0.15))) * 0.7);\n", "float3(0.30, 0.55, 0.15))) * 0.7 * (1.0 - rkw));\n    col = lerp(col, col / max(max(col.x, max(col.y, col.z)), 1.0), rkw);\n")):
+    assert LAB_REACT_HOLD.count(_old) == 1, _old
+    LAB_REACT_HOLD = LAB_REACT_HOLD.replace(_old, _new)
+build_presets.FINISHES["lab_hold"] = (LAB_BOIL, LAB_REACT_HOLD, HM_LIGHT)
 from build_presets3 import sdf_fn
 from build_presets5 import H_TTX
 from build_presets6 import modes, MODEW, C0
@@ -792,7 +812,24 @@ def check_palette(name):
 #   label     the short name shown in the app (default: the key)
 #   about     one line: what it looks like
 #   origin    the pack preset(s) it was taken from
-PART_KEYS = {"code", "needs", "exports", "requires", "label", "about", "origin"}
+# and a SOURCE may take less of two of the lab's reactions (LAB_REACT; both 0..1, 1 the default: all of it, as every
+# other part). The generator does the rest: in the lab (and the group, saved and specialised presets) whichever source
+# is chosen, as the front or as the back, carries its own values, pixel by pixel where the two layers mix; a preset
+# that holds no such source is made exactly as before (LAB_REACT_HOLD).
+#   hue_turn  how much of the lab's hue turn it takes (the colours turned a step every bar, out and back over the
+#             phrase, and a fifth of a turn more on every drop). 0: its colours hold all night, while the drop, the
+#             pump, the light and the camera still react. For colours that mean something (Suit invaders: the four
+#             suits' colours). Its own colours only: under a palette other than original, which replaces them, the
+#             hue turns as usual.
+#   drop_burn how much of the drop's burn to white it takes (the highlights x4 as the drop lands, easing back over
+#             about a second; the white-hot step after it). Below 1 the burn is cut to that share, and for the few
+#             seconds the drop rings (q23) the rest of the picture keeps its colour as it brightens: the white-hot step
+#             held back and the brightest channel kept at white with the others in proportion, instead of every
+#             channel clipping to white. The lunge, the colour surge and the source's own drop moments land as before;
+#             the kicks between drops still go white-hot. For pictures that are bright and lit edge to edge already
+#             (the card table).
+PART_KEYS = {"code", "needs", "exports", "requires", "label", "about", "origin", "hue_turn", "drop_burn"}
+HOLD_KEYS = ("hue_turn", "drop_burn")
 # The BACK layer (mixer_parts/backdrop.py, 29 Nov 2026): its slogan boards, styles, swaps and colours, and the code that
 # puts it into the lab and the Mix presets. Filled by the parts files like the tables above.
 BOARDS, BACKSTYLES, BACKSWAPS, BACKPALS, BACKDROP = {}, {}, {}, {}, {}
@@ -938,6 +975,11 @@ def _check_parts():
             what = "%s %r" % (slot[:-1], n)
             for key in set(p) - PART_KEYS:
                 problems.append("%s: unknown key %r%s" % (what, key, " (use exports)" if key == "lab" else ""))
+            for key in HOLD_KEYS:
+                if key in p and slot != "sources":
+                    problems.append("%s: %s is for sources only" % (what, key))
+                elif key in p and (isinstance(p[key], bool) or not isinstance(p[key], (int, float)) or not 0.0 <= p[key] <= 1.0):
+                    problems.append("%s: %s must be a number from 0 to 1, not %r" % (what, key, p[key]))
             code, ex = p.get("code", ""), p.get("exports", "")
             missing = [need for need in p.get("needs", []) if need not in NEEDS]
             for need in missing:
@@ -1023,8 +1065,9 @@ def _check_scene(sc):
                         raise SystemExit("%s %r needs %s %r in the same scene" % (slot[:-1], n, rslot[:-1], r))
 
 
-def build(scenes, punch=0.05, vig=0.5):
-    """Warp and comp shader for a list of scenes (see scene())."""
+def build(scenes, punch=0.05, vig=0.5, holds=False):
+    """Warp and comp shader for a list of scenes (see scene()). holds: for the lab's reaction layer (lab_write), the
+    scenes' holds (hue_turn, drop_burn) summed by the scenes' weights into hold_hue and hold_burn."""
     n = len(scenes)
     for sc in scenes:
         _check_scene(sc)
@@ -1040,6 +1083,9 @@ def build(scenes, punch=0.05, vig=0.5):
     comp = _needs(cparts) + "shader_body\n{\n" + (MODEW(n) if n > 1 else "") + \
         "    float2 u0 = (uv - float2(0.5, 0.5)) / (1.0 + %.3f * q1) + float2(0.5, 0.5);\n" % punch + \
         "    float3 acc = float3(0.0, 0.0, 0.0);\n"
+    hold = [_hold_fixed(sc) if holds else "" for sc in scenes]
+    if any(hold):
+        comp += "    float hold_hue = 0.0;\n    float hold_burn = 0.0;\n"
     for k, sc in enumerate(scenes):
         bright = _uses_bright(sc["geoms"])
         pal = palette_code(sc.get("palette", "original"))
@@ -1049,6 +1095,8 @@ def build(scenes, punch=0.05, vig=0.5):
             "".join(_part(GEOMS[g]) for g in sc["geoms"]) + _part(LOOKS[sc["look"]]) + ("    col *= bright;\n" if bright else "") + \
             (BACKDROP["mix"]([sc["back"]], [sc["backstyle"]]) if bk else "") + \
             (_scope(pal) if pal else "") + (BACKDROP["post"] if bk else "") + "".join(_part(POSTS[q]) for q in sc["posts"])
+        if hold[k]:
+            body += hold[k] + "    hold_hue += %s * hold_hf;\n    hold_burn += %s * hold_bf;\n" % (weight(k), weight(k))
         comp += _block(weight(k), body, n)
     comp += """    float2 vc = (uv - float2(0.5, 0.5)) * aspect.xy;
     float3 col = acc * (1.0 - %.2f * dot(vc, vc));
@@ -1177,6 +1225,60 @@ def _toggle(q, k, p):
     return p.get("exports", "") + "    if (%s)\n    {\n%s    }\n" % (_bit(q, k), _indent(p["code"]))
 
 
+# ---- HOLDS (the part keys hue_turn and drop_burn; LAB_REACT_HOLD): the comp code that sets hold_hue and hold_burn
+# before the vignette. hold_hf/hold_bf are the front source's holds and hold_hb/hold_bb the back's; where a back layer
+# is shown the two are mixed by how much of the pixel is the back SOURCE (bkx_w is how much is the layer behind, which
+# under a swap is the front's picture). The names start hold_: lab_ ones are the reaction layer's (lab_sh is a slice).
+def _holds(p):
+    """(hue hold, burn hold) of a source: how much of the hue turn and of the drop's burn it holds out of."""
+    return 1.0 - p.get("hue_turn", 1.0), 1.0 - p.get("drop_burn", 1.0)
+
+
+def _hold_set(p, side):
+    """A source's holds as the code of its branch in lab_holds' if-chain (side f: the front's, b: the back's)."""
+    return "    hold_h%s = %.3f;\n    hold_b%s = %.3f;\n" % (side, _holds(p)[0], side, _holds(p)[1])
+
+
+HOLD_BACK = """    float hold_sh = saturate(lerp(bkx_w, 1.0 - bkx_w, bkx_flag));
+    hold_hf += (hold_hb - hold_hf) * hold_sh;
+    hold_bf += (hold_bb - hold_bf) * hold_sh;
+"""
+
+
+def lab_holds(S, B):
+    """For build_lab: the holds of whichever source (q31) and back (bkx_src) are on, or "" if none of S and B holds
+    out of anything (that preset is then made exactly as before). The hue hold counts only under the original
+    palette."""
+    fr = [n for n in S if any(_holds(SOURCES[n]))]
+    bk = [n for n in B if n != "none" and any(_holds(BACKS[n]))]
+    if not fr and not bk:
+        return ""
+    out = "    float hold_hf = 0.0;\n    float hold_bf = 0.0;\n"
+    if fr:
+        out += _chain("q31", fr, {n: dict(code=_hold_set(p, "f")) for n, p in SOURCES.items()})
+    if len(B) > 1:
+        out += "    float hold_hb = 0.0;\n    float hold_bb = 0.0;\n"
+        if bk:
+            out += _chain("bkx_src", bk, {n: dict(code=_hold_set(p, "b")) for n, p in BACKS.items()})
+        out += HOLD_BACK
+    return out + "    float hold_hue = hold_hf * step(bkx_pal, 0.5);\n    float hold_burn = hold_bf;\n"
+
+
+def _hold_fixed(sc):
+    """The holds of one scene whose choices are made (a Mix scene, a specialised preset): code that sets hold_hf and
+    hold_bf for the scene, the back mixed in; "" if neither its source nor its back holds out of anything."""
+    hf, bf = _holds(SOURCES[sc["source"]])
+    hb, bb = _holds(BACKS[sc["back"]]) if _has_back(sc) else (0.0, 0.0)
+    if sc.get("palette", "original") != "original":
+        hf = hb = 0.0
+    if not any((hf, bf, hb, bb)):
+        return ""
+    out = "    float hold_hf = %.3f;\n    float hold_bf = %.3f;\n" % (hf, bf)
+    if _has_back(sc):
+        out += "    float hold_hb = %.3f;\n    float hold_bb = %.3f;\n" % (hb, bb) + HOLD_BACK
+    return out
+
+
 def build_lab(punch=0.05, vig=0.5, S=None, M=None, G=None, L=None, P=None, B=None):
     """The lab preset's shaders. With no lists: every part (--lab). Otherwise only the named parts (--lab-all).
     B: the backs it holds (mixer_parts/backdrop.py; "none" is always there): every style, swap and colour comes with
@@ -1209,6 +1311,7 @@ def build_lab(punch=0.05, vig=0.5, S=None, M=None, G=None, L=None, P=None, B=Non
     comp += LAB_VEIL_COMP
     for q in P:
         comp += _toggle("q18", pi.index(q), POSTS[q])
+    comp += lab_holds(S, B)
     comp += """    float2 vc = (uv - float2(0.5, 0.5)) * aspect.xy;
     col *= 1.0 - %.2f * dot(vc, vc);
     ret = col;
@@ -1226,8 +1329,10 @@ def _lab_head(comp):
 
 
 def lab_write(name, warp, comp, frame_extra=(), init_extra=()):
-    """write_preset with the lab's reaction layer (LAB_BOIL, LAB_REACT) and the helpers it calls."""
-    return write_preset(name, warp, _lab_head(comp), frame_extra=frame_extra, init_extra=init_extra, finish="lab")
+    """write_preset with the lab's reaction layer (LAB_BOIL, LAB_REACT; LAB_REACT_HOLD where the comp sets the holds)
+    and the helpers it calls."""
+    finish = "lab_hold" if re.search(r"\bfloat hold_hue\b", comp) else "lab"
+    return write_preset(name, warp, _lab_head(comp), frame_extra=frame_extra, init_extra=init_extra, finish=finish)
 
 
 def _text(name, warp, comp, frame=(), init=()):
@@ -1842,7 +1947,7 @@ def group_presets(only=None):
             if _key(c) in keys:
                 continue
             sc = _combo_scene(c)
-            w, cc = build(scenes + [sc])
+            w, cc = build(scenes + [sc], holds=True)
             n = len(scenes) + 1
             mi, mf = modes(n, 12) if n > 1 else ([], [])
             bi, bf = back_frame(scenes + [sc])
@@ -1855,7 +1960,7 @@ def group_presets(only=None):
                 continue
             scenes.append(sc)
             keys.add(_key(c))
-        w, cc = build(scenes)
+        w, cc = build(scenes, holds=True)
         mi, mf = modes(len(scenes), 12) if len(scenes) > 1 else ([], [])
         bi, bf = back_frame(scenes)
         name = "Group - " + re.sub(r'[\\/:*?"<>|]', "_", g["name"])
@@ -2327,7 +2432,7 @@ if __name__ == "__main__":
         print(json.dumps(dict(format=1, slots=parts_info()), indent=1))
     elif a[:1] == ["--emit"]:          # one combination as a preset, printed
         sc = parse_combo(a[1:])
-        w, c = build([sc])
+        w, c = build([sc], holds=True)
         pal = "" if sc["palette"] == "original" else " " + sc["palette"]
         bi, bf = back_frame([sc])
         bk = " over %s %s" % (sc["back"], sc["backstyle"]) if _has_back(sc) else ""
@@ -2398,7 +2503,7 @@ if __name__ == "__main__":
         build_presets.OUT = out
         for i, line in enumerate(l for l in open(SAVED) if l.strip() and not l.startswith("#")):
             sc = parse_combo(line.split())
-            w, c = build([sc])
+            w, c = build([sc], holds=True)
             pal = "" if sc["palette"] == "original" else " " + sc["palette"]
             bi, bf = back_frame([sc])
             bk = " over %s" % sc["back"] if _has_back(sc) else ""
