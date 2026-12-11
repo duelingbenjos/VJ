@@ -131,19 +131,24 @@ done
 api "http://127.0.0.1:$PORT/api/hello" | grep -q '"ok"' || { echo "the remote never answered"; tail -30 "$RUN/app.log"; exit 1; }
 echo "remote up; warming up: each look for ${WARMUP}s, so its presets are compiled before the take"
 jname() { printf '%s' "$1" | python3 -I -c 'import json,sys;print(json.dumps(sys.stdin.read()))'; }
-[ ${#LOOKS[@]} -gt 0 ] || sleep "$WARMUP"
+IFS=';' read -r -a RECCMDS <<< "${BOG_REC_CMDS:-}"
+send_cmds() {
+  for c in "${RECCMDS[@]}"; do
+    [ -n "$c" ] || continue
+    if [[ $c == \{* ]]; then payload=$c; else payload="{\"cmd\":$(jname "$c")}"; fi
+    echo "command $c -> $(cmd "$payload" | head -c 200)"
+  done
+}
+# no looks: the take's commands go in before the warm-up as well, so what they put on screen is compiled before the
+# take (a lab preset can take many seconds to compile on a busy machine; the take would start on a stalled picture)
+if [ ${#LOOKS[@]} -eq 0 ]; then send_cmds; sleep "$WARMUP"; fi
 for name in ${LOOKS[0]+"${LOOKS[@]}" "${LOOKS[0]}"}; do
   cmd "{\"cmd\":\"look.play\",\"name\":$(jname "$name")}" >/dev/null
   sleep "$WARMUP"
 done
 
 # commands for the take (BOG_REC_CMDS), sent after the warm-up so the looks are already compiled
-IFS=';' read -r -a RECCMDS <<< "${BOG_REC_CMDS:-}"
-for c in "${RECCMDS[@]}"; do
-  [ -n "$c" ] || continue
-  if [[ $c == \{* ]]; then payload=$c; else payload="{\"cmd\":$(jname "$c")}"; fi
-  echo "command $c -> $(cmd "$payload" | head -c 200)"
-done
+send_cmds
 # the take: the track starts, a new look every SECS/N seconds
 STEP=$(python3 -I -c "print($SECS/max(1,${#LOOKS[@]}))")
 T0=$(date +%s.%N)
