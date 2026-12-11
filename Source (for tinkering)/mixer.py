@@ -231,9 +231,45 @@ from build_presets import HM_BOIL, HM_LIGHT
 # (To feed it from the app later: make mx_tear_amount() return the app's value instead of this constant.)
 TEAR_AMOUNT = 0.35
 
+# CALM MOTION (11 Dec 2026). Benji, 23:51: "looking at the screen for a while gets jarring, like the movements are too
+# influenced by the beats, almost as if there should be more consistent motion and the reaction to the beats should be
+# less violent." MOTION_PUNCH is how hard an ordinary kick moves the picture, 0..1: 1 = as on 10 Dec (every kick shoves
+# the frame at once and the camera whips to a new lean on every beat), the default is calmer. Light is not touched:
+# the kick's pop, the hits, the bloom and the drop's burn flash as before (Benji: no flash limit). What it does:
+#   mx_kick() (NEEDS) is the kick the picture moves by: at 1 the kick envelope q1 itself; lower, a share of q1 plus a
+#             nudge that eases in over about 0.09 s and fades by 0.36 s (gone before the next kick at 165 BPM, so it
+#             never jumps). Bar 1 of a phrase (its first beat, with the tempo locked) and a real drop's first moments
+#             (q23 above 0.45) get the full kick at any setting. The lab's sources, motions and folds read it in place
+#             of q1 (build_lab), so their own kick moves calm down with the shared ones.
+#   shared    the kick's push-in and punch follow mx_kick(); the pump's duck is a third of its size; the camera's per-beat
+#             push and whip are a fifth, easing over the whole beat instead of its first 0.4; the rumble of a roll is a
+#             slow sway, and so is the rush shake inside the tear window (was a new offset every frame).
+#   drift     a steady base motion under everything: a drift, turn and breath (a flywheel: a constant pace, each beat
+#             adds a little speed and it coasts back), up to 5% and 5 degrees over 8 to 15 s, about 4% a second, so the
+#             picture always floats.
+# The drop's lunge, bar 1, the bar-to-bar camera poses, the sway and the phrase dolly are unchanged.
+MOTION_PUNCH = float(os.environ.get("BOG_MOTION_PUNCH") or 0.2)
+
+
+def _calm_counters():
+    """CALM MOTION: mx_kicks() and mx_snares(), the counts that 40 parts step a turn or a move by (one step a kick or a
+    snare, eased out by the envelope: 80% there in about 0.12 s). Below MOTION_PUNCH 1 a share of the step becomes a
+    steady flow on the beat clock (a kick a beat, a snare every two), and the rest eases out more slowly (the envelope
+    to a power under 1). Continuous: the flow moves at the clock's pace, the step still lands on its hit."""
+    if MOTION_PUNCH >= 0.999:
+        return "q2 - q1", "q20 - q19"
+    f = 0.6 * (1.0 - MOTION_PUNCH)
+    k = 0.5 + 0.5 * MOTION_PUNCH
+    w = "%.3f * saturate(bt_lock)" % f
+    return ("lerp(q2 - pow(max(q1, 0.0), %.3f), bt_beats, %s)" % (k, w),
+            "lerp(q20 - pow(max(q19, 0.0), %.3f), bt_beats * 0.5, %s)" % (k, w))
+
 LAB_BOIL = """    float bst = floor(q11 * 10.0);
     float2 uvb = uv + float2(sin(uv.y * 37.0 + bst * 1.7) + 0.5 * sin(uv.y * 91.0 - bst * 2.3), cos(uv.x * 41.0 - bst * 1.3) + 0.5 * cos(uv.x * 87.0 + bst * 2.9)) * 0.0012;
     float lab_tear = mx_tear();
+    float mx_k1 = mx_kick();
+    float lab_mp = mx_punch();
+    float lab_mb = 0.2 + 0.8 * lab_mp;
     float lab_bars = floor(bt_bars + 0.5);
     float lab_fn = floor(lab_bars / 8.0);
     float lab_fx = smoothstep(0.0, 2.0, (lab_bars - 8.0 * lab_fn) * 4.0 + bt_barpos);
@@ -247,7 +283,7 @@ LAB_BOIL = """    float bst = floor(q11 * 10.0);
     float lab_ic = lerp(step(1.5, lab_f0), step(1.5, lab_f1), lab_fx);
     float lab_h1 = frac(sin(lab_bars * 12.9898 + q12 * 78.233) * 43758.5453);
     float lab_h0 = frac(sin((lab_bars - 1.0) * 12.9898 + q12 * 78.233) * 43758.5453);
-    float lab_be = smoothstep(0.0, 1.0, bt_barpos);
+    float lab_be = smoothstep(0.0, 1.0 + 1.5 * (1.0 - lab_mp), bt_barpos);
     float lab_en = 0.35 + 0.65 * q22;
     float lab_ca = (0.35 + 0.65 * lab_ic) * lab_en;
     float lab_cr = lerp(frac(lab_h0 * 3.17), frac(lab_h1 * 3.17), lab_be) - 0.5;
@@ -255,9 +291,10 @@ LAB_BOIL = """    float bst = floor(q11 * 10.0);
     float lab_cz = lerp(frac(lab_h0 * 13.7), frac(lab_h1 * 13.7), lab_be);
     float lab_bp = smoothstep(0.0, 0.18, bt_phase) * (1.0 - bt_phase) * (1.0 - bt_phase);
     float lab_bn = floor(bt_beats - bt_phase + 0.5);
+    float lab_fw = q11 * 0.35 + 0.10 * (lab_bn + 1.0 - (1.0 - bt_phase) * (1.0 - bt_phase));
     float lab_g1 = frac(sin(lab_bn * 12.9898 + q12 * 78.233 + 4.1) * 43758.5453);
     float lab_g0 = frac(sin((lab_bn - 1.0) * 12.9898 + q12 * 78.233 + 4.1) * 43758.5453);
-    float lab_ge = smoothstep(0.0, 0.4, bt_phase);
+    float lab_ge = smoothstep(0.0, 1.0 - 0.6 * lab_mp, bt_phase);
     float lab_wr = lerp(frac(lab_g0 * 3.17), frac(lab_g1 * 3.17), lab_ge) - 0.5;
     float lab_wz = lerp(frac(lab_g0 * 7.31), frac(lab_g1 * 7.31), lab_ge);
     float lab_sw = sin(3.14159 * bt_barpos);
@@ -278,10 +315,10 @@ LAB_BOIL = """    float bst = floor(q11 * 10.0);
     float lab_sj = (sgh - 0.5) * step(0.7, frac(sgh * 7.31)) * q19 * (0.03 + 0.10 * q25) * lab_tear;
     uvb += lerp(float2(lab_sj, 0.0), float2(0.0, lab_sj * 1.5), lab_so);
     float shk = floor(q11 * 60.0);
-    uvb += (float2(frac(sin(shk * 12.9898) * 43758.5453), frac(sin(shk * 78.233) * 43758.5453)) - float2(0.5, 0.5)) * 0.02 * max(q25 - 0.5, 0.0) * q22 * lab_tear;
-    float lab_zm = 1.0 - 0.20 * q23 - 0.045 * q1 * q22 * (1.0 - 0.8 * lab_ip) + 0.04 * q1 * lab_ip + (0.020 + 0.110 * lab_ip) * lab_dk - (0.05 * lab_bp + 0.10 * lab_cz + 0.06 * lab_wz) * lab_ca - 0.06 * lab_dl * lab_en - 0.05 * lab_ru;
-    float lab_ra = (0.20 * lab_cr + 0.09 * lab_wr) * lab_ca;
-    float2 lab_of = float2(0.10 * lab_cx + 0.02 * lab_sw, 0.012 * cos(1.5708 * bt_barpos)) * lab_ca + float2(sin(q11 * 47.0), cos(q11 * 41.0)) * 0.004 * lab_ru;
+    uvb += lerp(float2(sin(q11 * 3.1 + 1.0), cos(q11 * 2.6)) * 0.5, float2(frac(sin(shk * 12.9898) * 43758.5453), frac(sin(shk * 78.233) * 43758.5453)) - float2(0.5, 0.5), lab_mp) * 0.02 * max(q25 - 0.5, 0.0) * q22 * lab_tear;
+    float lab_zm = 1.0 - 0.20 * q23 - 0.045 * mx_k1 * q22 * (1.0 - 0.8 * lab_ip) + 0.04 * mx_k1 * lab_ip + (0.020 + 0.110 * lab_ip) * lab_dk * (0.15 + 0.85 * lab_mp) - ((0.05 * lab_bp + 0.06 * lab_wz) * lab_mb + 0.10 * lab_cz) * lab_ca - 0.06 * lab_dl * lab_en - 0.05 * lab_ru - 0.05 * (0.5 + 0.5 * sin(lab_fw * 0.71)) * (1.0 - lab_mp);
+    float lab_ra = (0.20 * lab_cr + 0.09 * lab_wr * lab_mb) * lab_ca + 0.08 * sin(lab_fw * 0.83 + q12 * 6.2832) * (1.0 - lab_mp);
+    float2 lab_of = float2(0.10 * lab_cx + 0.02 * lab_sw, 0.012 * cos(1.5708 * bt_barpos)) * lab_ca + lerp(float2(sin(q11 * 2.3), cos(q11 * 1.9)) * 0.010, float2(sin(q11 * 47.0), cos(q11 * 41.0)) * 0.004, lab_mp) * lab_ru + float2(sin(lab_fw * 1.3), sin(lab_fw * 0.97 + 1.7)) * 0.05 * (1.0 - lab_mp);
     float2 lab_p = (uvb - float2(0.5, 0.5)) * aspect.xy;
     float lab_cs = cos(lab_ra);
     float lab_sn = sin(lab_ra);
@@ -314,7 +351,7 @@ LAB_REACT = """    float rxl = dot(col, float3(0.30, 0.55, 0.15));
     col = lerp(col, float3(rmx, rmx, rmx), smoothstep(1.1, 2.0, dot(col, float3(0.30, 0.55, 0.15))) * 0.7);
 """
 # The helpers the reaction layer calls (keys of NEEDS): lab_write() and _text() put them in the comp shader's head.
-LAB_NEEDS = ["mx_tear"]
+LAB_NEEDS = ["mx_tear", "mx_kick"]
 # In the lab's warp, after the motion: the trails follow the energy. In a breakdown the last frame lingers where it was
 # (a ghost no brighter than 0.6, fading by 3% a frame at the bottom of the breakdown), so whatever moves leaves a long
 # trail; while the tune runs what the motion added over the source fades 2.5% a frame faster.
@@ -425,13 +462,13 @@ NEEDS = {
     # ---- shared helpers for parts (see THE PART CONTRACT above)
     "mx_kicks": """float mx_kicks()
 {
-    return q2 - q1;
+    return %s;
 }
 float mx_snares()
 {
-    return q20 - q19;
+    return %s;
 }
-""",
+""" % _calm_counters(),
     # the beat clock (Bog Couture.app's bt_* values; see THE BEAT CLOCK above). With no tempo yet they fall back on the
     # kicks (mx_beat) or stay still.
     "mx_beat": """float mx_beat()
@@ -511,6 +548,20 @@ float mx_tear_cut(float n)
     return step(frac(sin(k * 12.9898 + q12 * 78.233) * 43758.5453), mx_tear() - 0.001);
 }
 """ % TEAR_AMOUNT,
+    # CALM MOTION (above): the kick the picture moves by. t is the time since the kick, read back from q1 (x0.80 a frame
+    # at 60 fps, so ln q1 = -13.39 t), as lab_kt does.
+    "mx_kick": """float mx_punch()
+{
+    return %.3f;
+}
+float mx_kick()
+{
+    float t = -log(max(q1, 0.000001)) / 13.39;
+    float e = smoothstep(0.0, 0.09, t) * (1.0 - smoothstep(0.09, 0.36, t));
+    float big = max(step(0.01, bt_lock) * step(abs(bt_bar - 1.0), 0.5) * step(bt_barpos, 1.0), smoothstep(0.45, 0.75, q23));
+    return lerp(0.45 * e, q1, max(mx_punch(), big));
+}
+""" % MOTION_PUNCH,
     # a kaleidoscope's segment count on the beat clock: n, easing to n - 2, n, n + 2 or n + 4 every two bars (over the
     # unit's first two beats). The fold must be seamless for a count that is not whole: fold abs(angle) (kaleido, below)
     "mx_kseg": """float mx_kseg(float n)
@@ -1279,6 +1330,22 @@ def _hold_fixed(sc):
     return out
 
 
+def _calm(table):
+    """CALM MOTION: a parts table whose code and exports read the lab's kick, mx_k1 (mx_kick(), set at the top of
+    both shaders), in place of q1, and whose quick eased steps on the beat clock (smoothstep(0.0, x, bt_phase or
+    bt_barpos), x under 0.4 of a beat or a bar's first beats) take longer below MOTION_PUNCH 1 (up to 2.5 times, at most a
+    beat or two beats). Their helpers (needs) keep q1."""
+    def ease(m):
+        x = float(m.group(1))
+        cap = 1.0 if m.group(2) == "phase" else 2.0
+        return "smoothstep(0.0, %.3f, bt_%s)" % (x + (min(cap, x * 2.5) - x) * (1.0 - MOTION_PUNCH), m.group(2))
+
+    def calm(t):
+        t = re.sub(r"\bq1\b", "mx_k1", t)
+        return re.sub(r"smoothstep\(0\.0, ([0-9.]+), bt_(phase|barpos)\)", ease, t) if MOTION_PUNCH < 0.999 else t
+    return {n: dict(p, code=calm(p["code"]), exports=calm(p.get("exports", ""))) for n, p in table.items()}
+
+
 def build_lab(punch=0.05, vig=0.5, S=None, M=None, G=None, L=None, P=None, B=None):
     """The lab preset's shaders. With no lists: every part (--lab). Otherwise only the named parts (--lab-all).
     B: the backs it holds (mixer_parts/backdrop.py; "none" is always there): every style, swap and colour comes with
@@ -1288,18 +1355,19 @@ def build_lab(punch=0.05, vig=0.5, S=None, M=None, G=None, L=None, P=None, B=Non
     B = [n for n in BACKS if n == "none" or B is None or n in B]
     ST = list(BACKSTYLES)
     gi, pi = list(GEOMS), list(POSTS)
-    warp = _needs([SOURCES[n] for n in S] + [MOTIONS[n] for n in M]) + "shader_body\n{\n" + C0 + \
-        "    float3 s = float3(0.0, 0.0, 0.0);\n" + _chain("q31", S, SOURCES) + \
-        "    float3 col = s;\n    float lab_mo = q32 - 64.0 * floor(q32 / 64.0 + 0.001);\n" + _chain("lab_mo", M, MOTIONS) + \
+    CS, CM, CG = _calm(SOURCES), _calm(MOTIONS), _calm(GEOMS)
+    warp = _needs([SOURCES[n] for n in S] + [MOTIONS[n] for n in M] + [dict(needs=["mx_kick"])]) + "shader_body\n{\n" + C0 + \
+        "    float mx_k1 = mx_kick();\n    float3 s = float3(0.0, 0.0, 0.0);\n" + _chain("q31", S, CS) + \
+        "    float3 col = s;\n    float lab_mo = q32 - 64.0 * floor(q32 / 64.0 + 0.001);\n" + _chain("lab_mo", M, CM) + \
         LAB_TRAIL_WARP + LAB_VEIL_WARP + "    ret = col;\n}\n"
     bright = _uses_bright(G)
     back = len(B) > 1
     comp = _needs([GEOMS[n] for n in G] + [LOOKS[n] for n in L] + [POSTS[n] for n in P] +
                   (BACKDROP["parts_for"](B, ST) if back else [])) + "shader_body\n{\n" + BACKDROP["lab_decode"] + \
-        "    float2 u0 = (uv - float2(0.5, 0.5)) / (1.0 + %.3f * q1) + float2(0.5, 0.5);\n    float2 u = u0;\n" % punch + \
+        "    float2 u0 = (uv - float2(0.5, 0.5)) / (1.0 + %.3f * mx_k1) + float2(0.5, 0.5);\n    float2 u = u0;\n" % punch + \
         ("    float bright = 1.0;\n" if bright else "") + (BACKDROP["pre"](ST) + LAB_BACK_PUMP if back else "")
     for g in G:
-        comp += _toggle("q17", gi.index(g), GEOMS[g])
+        comp += _toggle("q17", gi.index(g), CG[g])
     comp += "    float3 col = float3(0.0, 0.0, 0.0);\n" + _chain("bkx_look", L, LOOKS) + LAB_BLOOM + ("    col *= bright;\n" if bright else "")
     if back:
         comp += BACKDROP["mix"](B, ST)
@@ -1330,7 +1398,10 @@ def _lab_head(comp):
 
 def lab_write(name, warp, comp, frame_extra=(), init_extra=()):
     """write_preset with the lab's reaction layer (LAB_BOIL, LAB_REACT; LAB_REACT_HOLD where the comp sets the holds)
-    and the helpers it calls."""
+    and the helpers it calls. BOG_TEST_SEED (test rigs only) pins the visit's seed (q12), so two takes of one combo get
+    the same flavours and draws."""
+    if os.environ.get("BOG_TEST_SEED"):
+        init_extra = list(init_extra) + ["seed=%.3f;" % float(os.environ["BOG_TEST_SEED"])]
     finish = "lab_hold" if re.search(r"\bfloat hold_hue\b", comp) else "lab"
     return write_preset(name, warp, _lab_head(comp), frame_extra=frame_extra, init_extra=init_extra, finish=finish)
 
