@@ -157,10 +157,18 @@ FRAME = [
     # (breakdown) and high when the level more than doubles (the tune comes back) or kicks are clearly running.
     "dens=dens*pow(0.5,dt/0.6)+isbeat; isjump=min(1,above(asm,aslow*2.2)+above(msm,mslow*2.5)+above(tsm,tslow*2.5)); isfall=below(asm,aslow*0.45)*below(dens,0.8);",
     "lastfall=if(isfall,time,lastfall); hi=if(isjump,1,if(isfall,0,hi)); hi=if(above(dens,1.6)+above(time-lastfall,12),1,hi); energy=energy+(0.12+0.88*hi-energy)*min(1,dt*if(above(hi,0.5),14,2.5));",
-    # drop = a band more than doubling, or the first kick after a roll / fill / riser lets go. At most one every 3 s.
-    "isrel=above(rpk,0.7)*isbeat*min(1,below(rush,rpk*0.5)+above(bgap,0.6));",
+    # drop = the music coming back after a break, at the jump (isjump) that brings it back (11 Dec 2026). dfb/dfm/dft
+    # are the three band levels with light smoothing (1/16 s, so the first kick counts), each over its own peak of
+    # the last half minute (half-life 30 s): dlev = how loud the music is now against the loud parts of the tune,
+    # 0..1. dlref = its recent level: the 5 s average of its 0.6 s peak hold, so kicks and stabs count at their
+    # peaks. A drop needs dlev above 1.5 x dlref and 0.4: a fill, a roll or a stop inside a running groove releases
+    # into the level the groove already had (no drop), a drop after a breakdown or a build lands far above it. It
+    # used to be any band more than doubling against its 1.4 s average, or the first kick after a snare roll let
+    # go: most of those fired on fills and rolls in a running groove. A start from silence does not fire (the
+    # peaks start there too). At most one every 2.5 s.
+    "dfb=dfb+(alvl-dfb)*min(1,dt*16); dfm=dfm+(mid_att*exp(lgm)-dfm)*min(1,dt*16); dft=dft+(treb_att*exp(lgt)-dft)*min(1,dt*16); dpkb=max(dfb,dpkb*pow(0.5,dt/30)); dpkm=max(dfm,dpkm*pow(0.5,dt/30)); dpkt=max(dft,dpkt*pow(0.5,dt/30));",
     # a drop fires the moment it is heard (10 Dec 2026: it used to wait out the 0.5 s after a flash)
-    "dpend=max(dpend,min(1,isjump+isrel)*above(time-lastdrop,3)*above(time-t0,1.5)); rpk=if(isrel,0,rpk);",
+    "dlev=(dfb/max(dpkb,0.000001)+dfm/max(dpkm,0.000001)+dft/max(dpkt,0.000001))/3; dlpe=max(dlev,dlpe*pow(0.5,dt/0.6)); dlref=if(above(dlref,0),dlref+(dlpe-dlref)*min(1,dt/5),dlpe); isback=above(dlev,dlref*1.5)*above(dlev,0.4)*isjump; dpend=max(dpend,isback*above(time-lastdrop,2.5)*above(time-t0,1.5));",
     "isdrop=dpend; dpend=if(isdrop,0,dpend);",
     "lastdrop=if(isdrop,time,lastdrop); drop=max(isdrop,drop*pow(0.5,dt/0.8)); dcount=dcount+isdrop;",
     "q19=snare; q20=sncount; q21=hat; q22=energy; q23=drop; q24=dcount; q25=rush; q26=mid_att; q27=snrnd; q28=hcount; q29=tops;",

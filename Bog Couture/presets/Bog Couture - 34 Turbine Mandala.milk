@@ -101,8 +101,8 @@ per_frame_22=sdens=sdens*pow(0.5,dt/0.35)+issn; tens=max(min(max(sdens-0.9,0)/2.
 per_frame_23=rush=rush+(tens-rush)*min(1,dt*6); rpk=max(rush,rpk*pow(0.5,dt));
 per_frame_24=dens=dens*pow(0.5,dt/0.6)+isbeat; isjump=min(1,above(asm,aslow*2.2)+above(msm,mslow*2.5)+above(tsm,tslow*2.5)); isfall=below(asm,aslow*0.45)*below(dens,0.8);
 per_frame_25=lastfall=if(isfall,time,lastfall); hi=if(isjump,1,if(isfall,0,hi)); hi=if(above(dens,1.6)+above(time-lastfall,12),1,hi); energy=energy+(0.12+0.88*hi-energy)*min(1,dt*if(above(hi,0.5),14,2.5));
-per_frame_26=isrel=above(rpk,0.7)*isbeat*min(1,below(rush,rpk*0.5)+above(bgap,0.6));
-per_frame_27=dpend=max(dpend,min(1,isjump+isrel)*above(time-lastdrop,3)*above(time-t0,1.5)); rpk=if(isrel,0,rpk);
+per_frame_26=dfb=dfb+(alvl-dfb)*min(1,dt*16); dfm=dfm+(mid_att*exp(lgm)-dfm)*min(1,dt*16); dft=dft+(treb_att*exp(lgt)-dft)*min(1,dt*16); dpkb=max(dfb,dpkb*pow(0.5,dt/30)); dpkm=max(dfm,dpkm*pow(0.5,dt/30)); dpkt=max(dft,dpkt*pow(0.5,dt/30));
+per_frame_27=dlev=(dfb/max(dpkb,0.000001)+dfm/max(dpkm,0.000001)+dft/max(dpkt,0.000001))/3; dlpe=max(dlev,dlpe*pow(0.5,dt/0.6)); dlref=if(above(dlref,0),dlref+(dlpe-dlref)*min(1,dt/5),dlpe); isback=above(dlev,dlref*1.5)*above(dlev,0.4)*isjump; dpend=max(dpend,isback*above(time-lastdrop,2.5)*above(time-t0,1.5));
 per_frame_28=isdrop=dpend; dpend=if(isdrop,0,dpend);
 per_frame_29=lastdrop=if(isdrop,time,lastdrop); drop=max(isdrop,drop*pow(0.5,dt/0.8)); dcount=dcount+isdrop;
 per_frame_30=q19=snare; q20=sncount; q21=hat; q22=energy; q23=drop; q24=dcount; q25=rush; q26=mid_att; q27=snrnd; q28=hcount; q29=tops;
